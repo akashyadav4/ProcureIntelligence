@@ -19,3 +19,10 @@
 {"time": "2026-10-31 23:00 UTC", "judged_pairs": 1597, "unjudged_in_results": 0, "bm25_p5": 0.535, "hybrid_p5": 0.68, "bm25_r10": 0.444, "hybrid_r10": 0.647, "gate_prec": null}
 {"time": "2026-10-31 23:00 UTC", "judged_pairs": 1597, "unjudged_in_results": 0, "bm25_p5": 0.537, "hybrid_p5": 0.69, "bm25_r10": 0.444, "hybrid_r10": 0.646, "gate_prec": null}
 {"time": "2026-11-01 00:26 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}
+{"time": "2026-11-01 03:27 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}
+{"time": "2026-11-01 18:43 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}
+{"time": "2026-11-01 18:57 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}
+{"time": "2026-11-01 19:06 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}
+{"time": "2026-11-01 19:18 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}
+{"time": "2026-11-02 16:40 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}
+{"time": "2026-11-02 16:47 UTC", "judged_pairs": 1620, "unjudged_in_results": 0, "bm25_p5": 0.532, "hybrid_p5": 0.69, "bm25_r10": 0.445, "hybrid_r10": 0.642, "gate_prec": null}

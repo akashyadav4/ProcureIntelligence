@@ -1,4 +1,4 @@
-# Evaluation report (2026-11-01 00:26 UTC)
+# Evaluation report (2026-11-02 16:47 UTC)
 
 Models: answers and relevance judge `openai/saluki-27b`; embeddings `openai/embeddinggemma-2`; decision `http://127.0.0.1:8082`.
 80 answerable questions; 1620 judged (question, passage) pairs.
@@ -10,10 +10,10 @@ Faithfulness is judged by the answer model and by an independent model, `openai/
 
 | metric | now | previous run |
 |---|---|---|
-| BM25 precision@5 | 0.53 | 0.54 |
+| BM25 precision@5 | 0.53 | 0.53 |
 | Hybrid precision@5 | 0.69 | 0.69 |
-| BM25 recall@10 | 0.45 | 0.44 |
-| Hybrid recall@10 | 0.64 | 0.65 |
+| BM25 recall@10 | 0.45 | 0.45 |
+| Hybrid recall@10 | 0.64 | 0.64 |
 | Evidence gate precision | 0.90 (not re-run; from 2026-10-25 10:17 UTC) | – |
 
 ## Answers
@@ -30,7 +30,7 @@ Not re-run this time; figures from 2026-10-25 10:17 UTC.
 
 ## User feedback
 
-137 responses logged.
+155 responses logged.
 
 | page | useful | not useful | citations flagged |
 |---|---|---|---|
