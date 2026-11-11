@@ -28,6 +28,11 @@ def test_admins_switch_intake_off_and_on(client):
     assert client.post("/data/intake", json={"on": True}).json()["on"] is True
 
 
+def test_admins_get_the_api_description_even_with_public_docs_off(client):
+    spec = client.get("/data/openapi").json()
+    assert "/data/overview" in spec["paths"] and "/data/openapi" not in spec["paths"]
+
+
 def test_every_way_in_is_refused_while_off(client):
     intake.set_on(False, "tester", "test")
     r = client.post("/connectors/Notice/webhook", json={"items": []})
