@@ -1,5 +1,7 @@
 # Data model (Module 1)
 
+> **Superseded as the design (2026-11-11):** the consolidated PRISM data model is in [docs/data/data-model.md](data/data-model.md). This file still describes the tables built today.
+
 Built by `src/procintel/ingestion/tables.py` from the raw ingest tables. Evidence tier: row counts and rates in the
 "Measured properties" section were measured on the 120-ICR slice (2026-10-23) and are not refreshed; the current
 corpus is larger (151 projects, 22,060 passages, 11,895 notices, 8,175 packages as of 2026-10-27). Every table below is built.
