@@ -26,6 +26,7 @@ flowchart LR
 | 3 · Parquet and Databricks sources | `parquet.py` (also `export()`), `databricks.py`; reference dataset `tests/fixtures/reference/` | `PROCINTEL_PARQUET_DIR`; `PROCINTEL_DATABRICKS_HOST`, `_SCHEMA` (catalog.schema), `_WAREHOUSE`, `_TOKEN` (the name of the variable holding the token) |
 | 4 · Sync | `procintel.datasource.sync`, job kind `sync` | `python -m procintel.datasource.sync --source parquet` (dry run), `--apply` to do it; or the Data page |
 | 5 · Standard columns, versions, coverage | `src/procintel/datamodel/` (`standard.py`, `history.py`, `coverage.py`) | run by the refresh (steps "versions kept", "standard columns", "coverage report"); each also runs alone with `python -m` |
+| Intake switch | `procintel.core.intake`; held in the job worker, refused at every way in | the switch on the Data layer and Connectors pages; `GET/POST /data/intake` |
 | Admin portal | `web/src/app/data/`, `web/src/components/data/`; backend `GET /data/overview` and friends | the **Data layer** tab for admins: Flow, Sources and contract, Activity, Coverage, API |
 
 ### Standard columns, as built
@@ -40,6 +41,24 @@ The version columns (`_valid_from`, `_valid_to`, `_is_current`) are on the histo
 point-in-time view. History starts on the day it was first run: earlier versions were never stored.
 `_contract_status`, `_completeness` and `_link_confidence` from the [data model](data-model.md) are not built yet
 (they belong to silver and gold in Phase 0).
+
+### The intake switch
+
+One setting stops all data coming in (`procintel.core.intake`, file `data/intake.json`, absent means on). Switched
+from the top of the Data layer area or Pipeline → Connectors, or with `POST /data/intake {"on": false, "reason": …}`
+(admins only). While it is off:
+
+| Way in | While off |
+|---|---|
+| Scheduled source reads, "Read now", the weekly refresh, syncs | not queued and not started; a running one stops at its next step boundary and waits |
+| Live MCP subscriptions | closed within 2 s, not reopened; a change heard is not read |
+| Webhooks | 503 with `Retry-After: 300`; nothing stored, the sender delivers again later |
+| Uploads, approving an upload, project media | refused (409) |
+| Command-line refresh and sync | refuse to start |
+
+Answers from the stored data, the admin pages and background jobs that read no source (evaluation, retention, tagging,
+model training) keep running. Switching back on resumes every source where it stopped (cursors are kept) and runs the
+held jobs in their usual order.
 
 ### What the sync guarantees
 
