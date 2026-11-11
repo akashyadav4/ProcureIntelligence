@@ -159,7 +159,7 @@ Measured on the local database, 2026-11-11 (155 projects in 80 countries).
 | `organisation`, `organisation_alias` | `firm` (5,135), `supplier`, `supplier_entity` | Have; matching is by supplier ID only, no name matching and no review list |
 | `contract_party` | inside `contract_award` | Partial |
 | `milestone`, `bid`, `amendment` | none | Missing (STEP) |
-| `notice_obs` | `notices` (raw), `notice_m` (12,186; 348 with version > 1) | Partial: only the latest version is kept; one `notice_id` appears twice |
+| `notice_obs` | `notices` (raw), `notice_m` (12,185; 348 with version > 1), `notices_history` | Partial: versions kept from 2026-11-11 on; the duplicated `notice_id` was removed (piece 5) |
 | `award_obs` | `contract_award` (as of 1–5 Nov 2026) | Partial: FY2020 onward only; FY2001–2016 (DS01004, about 232,000 rows) not loaded; no history of earlier as-of dates |
 | `plan_version`, `plan_activity_obs` | none | Missing |
 | `rating_obs` | `rating_check`, `procurement_check` (derived) | Partial |
@@ -168,7 +168,7 @@ Measured on the local database, 2026-11-11 (155 projects in 80 countries).
 | `passage`, `passage_embedding` | `chunk` (29,153), `chunk_vec`, `chunk__semantic` | Have |
 | `lesson` | `chunk_tag`, `chunk_problem` (tags, not lesson rows) | Partial |
 | Links | `package_icr_link`, `award_supplier`; contracts matched to packages for 183 packages | Partial: no score, method or review columns |
-| Standard columns | `contract_award.as_of_date` only | Missing on all other tables |
+| Standard columns | all 24 serving tables since 2026-11-11 ([foundation.md](foundation.md#standard-columns-as-built)) | Have: source, ref, ingested, as-of, public-from, classification, row hash; versions on `notices_history` and `documents_history` |
 
 Coverage facts that the model must state rather than hide (same measurement):
 

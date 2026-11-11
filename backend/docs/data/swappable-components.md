@@ -36,7 +36,7 @@ App state never comes from a data source and is never touched by a sync.
 
 | Component | Interface | Implementations | Setting | Today |
 |---|---|---|---|---|
-| **Data source** | Lists gold tables, reads a table (all rows or changes since a version), reports its as-of time | `local`, `databricks`, `parquet` | `PROCINTEL_DATA_SOURCE` | `local` built (`procintel.datasource`); `parquet` and `databricks` planned. Nothing reads through it until the sync is built |
+| **Data source** | Lists gold tables, reads a table (all rows or changes since a version), reports its as-of time | `local`, `databricks`, `parquet` | `PROCINTEL_DATA_SOURCE` | Built: `local`, `parquet`, `databricks` (`procintel.datasource`); the sync reads through it ([foundation.md](foundation.md)) |
 | **Serving store** | A database connection that runs the backend's SQL | DuckDB files, Postgres | `PROCINTEL_DB_URL` | Built (`procintel.core.db`) |
 | **Vector store** | Stores passage vectors, ranks them with filters | In memory, Qdrant | `PROCINTEL_VECTOR_URL` | Built (`procintel.core.vector_index`) |
 | **File store** | Stores raw files and uploads | Local folder, S3-compatible | `PROCINTEL_BLOB_URL` | Built (`procintel.core.blob`) |
@@ -44,17 +44,17 @@ App state never comes from a data source and is never touched by a sync.
 | **Source connectors** | Read a source since a cursor | See the [connector library](sources-and-contracts.md#connector-library) | Source descriptors | Built in code; registry proposed |
 | **Rules and thresholds** | Versioned configuration | Files and the Settings page | Settings page | Partly built (rules page; versions not recorded yet) |
 
-## Data source settings (proposed)
+## Data source settings
 
 | Setting | For | Example |
 |---|---|---|
 | `PROCINTEL_DATA_SOURCE` | Which implementation | `local` (default) · `databricks` · `parquet` |
 | `PROCINTEL_DATABRICKS_HOST` | Workspace URL | `https://adb-….azuredatabricks.net` |
 | `PROCINTEL_DATABRICKS_WAREHOUSE` | SQL warehouse ID | |
-| `PROCINTEL_DATABRICKS_CATALOG` | Catalog for the environment | `prism_dev` |
-| `PROCINTEL_DATABRICKS_TOKEN` | Name of the secret holding the token or service principal credential (the value is never in settings) | |
+| `PROCINTEL_DATABRICKS_SCHEMA` | Catalog and schema holding the tables (changed from a catalog-only setting when built) | `prism_dev.gold` |
+| `PROCINTEL_DATABRICKS_TOKEN` | Name of the environment variable holding the token (the value is never in settings) | `PROCINTEL_DATABRICKS` (default) |
 | `PROCINTEL_PARQUET_DIR` | Folder of exported gold tables | `data/gold/` |
-| `PROCINTEL_SYNC_EVERY` | How often the sync runs | `5m` |
+| `PROCINTEL_SYNC_EVERY` | How often the sync runs (not built: syncs run when started from the Data page or the command line) | `5m` |
 
 ## Contract tests every data source must pass
 

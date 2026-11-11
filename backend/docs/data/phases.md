@@ -53,7 +53,7 @@ flowchart LR
 **Purpose.** Lay the parts every later phase plugs into, using the data we already have locally, so that moving
 to Databricks later is a setting and not a rewrite.
 
-**Data work (proposed):**
+**Data work:** built on branch `data-foundation` (2026-11-11); status and verification in [foundation.md](foundation.md).
 
 | Work | Done when |
 |---|---|
