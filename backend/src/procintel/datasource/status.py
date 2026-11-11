@@ -131,6 +131,36 @@ def _jobs() -> list[dict]:
         return []
 
 
+def _coverage() -> dict | None:
+    """The last coverage report (procintel.datamodel.coverage): gaps, languages, and rows per source and year."""
+    try:
+        from procintel.datamodel import coverage
+        return coverage.load()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _versions() -> dict:
+    """Kept versions of notices and documents (procintel.datamodel.history): rows, current, removed, since when."""
+    out: dict = {}
+    try:
+        con = db.connect(read_only=True)
+        try:
+            for t in ("notices", "documents"):
+                h = f"{t}_history"
+                if con.execute("SELECT 1 FROM duckdb_tables() WHERE table_name = ? AND schema_name = current_schema()",
+                               [h]).fetchall():
+                    n, cur, rem, since = con.execute(
+                        f"SELECT count(*), count(*) FILTER (WHERE _is_current AND NOT _removed), "
+                        f"count(*) FILTER (WHERE _removed), min(_valid_from)::VARCHAR FROM {h}").fetchall()[0]
+                    out[t] = {"versions": n, "current": cur, "removed": rem, "since": since}
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 def _health(ok: bool | None, warn: bool = False) -> str:
     return "unknown" if ok is None else ("fail" if not ok else ("warn" if warn else "ok"))
 
@@ -163,6 +193,8 @@ def overview() -> dict:
         "refresh": _refresh(),
         "connectors": _connectors(),
         "jobs": _jobs(),
+        "coverage": _coverage(),
+        "versions": _versions(),
     }
     out["graph"] = graph(out)
     return out
@@ -197,7 +229,7 @@ def graph(o: dict) -> dict:
 
     dbx = next((s for s in o["sources"] if s["name"] == "databricks"), None)   # the lakehouse (target design)
     live = bool(dbx and dbx["configured"])
-    node("lakehouse", "lakehouse", "Databricks lakehouse", "ok" if live else "planned",
+    node("lakehouse", "ingestion", "Databricks lakehouse", "ok" if live else "planned",
          f"{dbx['schema']} (bronze, silver, gold)" if live else "bronze, silver, gold in Unity Catalog: not connected yet")
     if dbx:
         edge("lakehouse", "src:databricks", "gold tables", active=live)
@@ -231,6 +263,14 @@ def graph(o: dict) -> dict:
     sv = o["serving"]
     node("serving", "serving", f"Serving store ({sv['backend']})", "fail" if sv.get("error") else "ok",
          sv.get("error") or f"{sv.get('tables')} tables, {sv.get('rows')} rows")
+    v = o.get("versions") or {}
+    node("versions", "serving", "Kept versions", "ok" if v else "unknown",
+         ", ".join(f"{t}: {x['versions']} versions" for t, x in v.items()) or "no history yet")
+    edge("serving", "versions", "every change")
+    cov = o.get("coverage")
+    node("coverage", "serving", "Coverage report", "ok" if cov else "unknown",
+         f"{len(cov['gaps'])} named gaps, built {cov['builtAt']}" if cov else "not built yet")
+    edge("serving", "coverage", "measured")
     vs = o["vectorStore"]
     node("vectors", "serving", f"Vector store ({vs['backend']})", "ok", vs["url"] or "in memory, built from the store")
     edge("serving", "vectors", "embeddings")
@@ -239,5 +279,5 @@ def graph(o: dict) -> dict:
     edge("vectors", "api", "search")
     node("consumer-ui", "consumers", "Consumer UI", "planned", "separate app, reads the API")
     edge("api", "consumer-ui", "HTTP")
-    return {"layers": ["upstream", "ingestion", "lakehouse", "source", "contract", "sync", "serving", "consumers"],
+    return {"layers": ["upstream", "ingestion", "source", "contract", "sync", "serving", "consumers"],   # lakehouse: beside ingestion
             "nodes": nodes, "edges": edges}

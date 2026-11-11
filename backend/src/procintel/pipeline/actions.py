@@ -25,6 +25,15 @@ class Action:
     light: bool = False                # uses neither the answer nor the embedding model: may run while the app is in use
 
 
+def _after_write(con, table: str) -> None:
+    """Rows written between refreshes get their standard columns, and notice and document versions are kept (a partial
+    read: absence is not a removal; the weekly refresh marks removals)."""
+    from procintel.datamodel import history, standard
+    standard.apply(con, [table])
+    if table in history.TRACKED:
+        history.record(con, complete=False)
+
+
 def _upsert(table: str, key_sql: str, rows: list[dict], removed: list[str]) -> int:
     """Replace the rows whose key (an SQL expression over the table) is among the given ones; insert by column name."""
     con = db.connect()
@@ -35,6 +44,7 @@ def _upsert(table: str, key_sql: str, rows: list[dict], removed: list[str]) -> i
         if rows:
             df = pd.DataFrame([{k: v for k, v in r.items() if k != "__key"} for r in rows])
             con.execute(f"INSERT INTO {table} BY NAME SELECT * FROM df")
+        _after_write(con, table)
         return len(rows)
     finally:
         con.close()

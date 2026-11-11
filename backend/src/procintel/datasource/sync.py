@@ -95,8 +95,8 @@ def history(limit: int = 20, ops_db: Path | None = None) -> list[dict]:
     try:
         if not con.execute("SELECT 1 FROM duckdb_tables() WHERE table_name = 'sync_log'").fetchall():
             return []
-        cur = con.execute("SELECT id, started_at::VARCHAR, finished_at::VARCHAR, source, contract, mode, status, "
-                          "as_of::VARCHAR, contract_counts, tables, steps, error FROM sync_log "
+        cur = con.execute("SELECT id, started_at::VARCHAR AS started_at, finished_at::VARCHAR AS finished_at, source, "
+                          "contract, mode, status, as_of::VARCHAR AS as_of, contract_counts, tables, steps, error FROM sync_log "
                           "ORDER BY started_at DESC LIMIT ?", [limit])
         cols = [d[0] for d in cur.description]
         rows = [dict(zip(cols, r)) for r in cur.fetchall()]

@@ -42,3 +42,17 @@ def test_a_sync_is_queued_as_a_job(client):
     assert job["kind"] == "sync" and job["params"] == {"source": "parquet", "apply": False}
     assert client.post("/data/sync", json={"source": "nope"}).status_code == 404
     assert client.get("/data/syncs").json() == {"syncs": []}
+
+
+def test_the_overview_still_answers_once_a_sync_has_run(client, tmp_path):
+    from pathlib import Path
+    from procintel.core import paths
+    from procintel.datasource import sync
+    from procintel.datasource.parquet import ParquetSource
+    s = ParquetSource(Path(__file__).resolve().parents[1] / "fixtures" / "reference")
+    sync.run(s, apply=False, ops_db=paths.OPS_DB)   # a dry run: logged, nothing changed
+    s.close()
+    o = client.get("/data/overview")
+    assert o.status_code == 200
+    node = next(n for n in o.json()["graph"]["nodes"] if n["id"] == "sync")
+    assert node["status"] == "ok" and "dry-run from parquet" in node["detail"]

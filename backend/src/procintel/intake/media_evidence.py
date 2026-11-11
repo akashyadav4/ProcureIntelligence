@@ -71,6 +71,8 @@ def sync() -> dict:
                                   "title": f"{'Video' if m['kind'] == 'video' else 'Photo'}: {m['caption']}"[:200],
                                   "pdf_url": None, "txt_url": None, "text": text[doc_id(m["id"])]} for m in new])
             con.execute("INSERT INTO documents BY NAME SELECT * FROM rows")
+        from procintel.pipeline.actions import _after_write
+        _after_write(con, "documents")   # standard columns and kept versions for the media documents
         return {"added": len(new), "removed": len(gone)}
     finally:
         con.close()

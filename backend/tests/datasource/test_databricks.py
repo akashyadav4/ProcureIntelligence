@@ -105,7 +105,7 @@ def test_type_names_translate_to_duckdb():
 def test_reference_dataset_through_databricks_passes_the_serving_contract(source):
     report = contract.check(source, "v0")
     assert report.ok, [r for r in report.results if r.status == "fail"]
-    assert report.counts()["pass"] == 94
+    assert report.counts()["pass"] == 120   # 24 tables x 5 checks (present, columns, key, rows, standard)
 
 
 def test_large_results_are_read_chunk_by_chunk(source):

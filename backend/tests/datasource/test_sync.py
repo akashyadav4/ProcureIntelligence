@@ -112,3 +112,5 @@ def test_history_lists_runs_newest_first(store, reference):
     h = sync.history(ops_db=ops)
     assert [x["id"] for x in h] == [second["id"], first["id"]]
     assert h[0]["tables"]["chunk"]["incoming"] == 379 and h[0]["steps"][0]["step"] == "check"
+    assert set(h[0]) >= {"id", "started_at", "finished_at", "source", "mode", "status", "as_of", "error"}   # the page reads these
+    assert h[0]["started_at"].startswith("20") and h[0]["finished_at"] and h[0]["as_of"].startswith("2026-11-01")

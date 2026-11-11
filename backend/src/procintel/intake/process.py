@@ -201,5 +201,7 @@ def _add_document(doc_id: str, project_ids: str, title: str, text: str, doc_type
     try:
         con.execute("DELETE FROM documents WHERE doc_id = ?", [doc_id])
         con.execute("INSERT INTO documents BY NAME SELECT * FROM row")
+        from procintel.pipeline.actions import _after_write
+        _after_write(con, "documents")   # standard columns and a kept version for the upload
     finally:
         con.close()

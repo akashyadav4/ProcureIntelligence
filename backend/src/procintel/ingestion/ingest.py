@@ -77,6 +77,7 @@ def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
     projects: dict[str, dict] = {}
     documents: list[dict] = []
     notices: list[dict] = []
+    seen_notices: set[str] = set()
     if keep_existing and DB_PATH.exists():
         con = db.connect(DB_PATH, read_only=True)
         # format in UTC: strftime on a zoned time uses the session's zone, and the Z then mislabelled local time as
@@ -111,7 +112,11 @@ def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
             continue
         projects[pid] = project_row(ps[0])
         for n in c.iter_notices(MAX_NOTICES_PER_PROJECT, project_id=pid):
-            notices.append(notice_row(n))
+            row = notice_row(n)
+            if row["notice_id"] in seen_notices:   # the listing's pages can overlap: one notice was stored twice
+                continue                            # (OP00208475, found by the serving contract, 2026-11-11)
+            seen_notices.add(row["notice_id"])
+            notices.append(row)
         if i % 10 == 0:
             print(f"  {i} projects, {len(notices)} notices")
 

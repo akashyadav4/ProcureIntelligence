@@ -8,6 +8,9 @@ Written definitions of the data the backend depends on, checked in code.
   (`python -m procintel.datasource.contract --source <name>`), and the sync refuses data that fails.
 - `v0` describes today's table names (2026-11-11). Phase 0 adds `v1` with the gold table names
   ([docs/data/layers-and-catalog.md](../docs/data/layers-and-catalog.md)); a breaking change always goes in a new version.
+- `_standard.yaml` lists the standard columns every table of the version carries (source, ref, ingested, as-of,
+  public-from, classification, row hash); the checker requires them on every table. Added to `v0` on 2026-11-11, before
+  anything consumed `v0`.
 - `known_issues` names a problem that is accepted for now. The checker reports it as *known*, never as a pass, and warns
   when the problem is gone so the entry is removed.
 

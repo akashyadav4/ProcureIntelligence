@@ -9,6 +9,8 @@ Checks per table, each with one of four outcomes:
   columns and types ........ fail when a listed column is missing or its type differs; warn on extra columns
   key unique and not null .. fail, or "known" when the table lists that issue in known_issues
   row count ................ fail below min_rows
+  standard columns ......... fail when one is missing, has another type, a required one is blank, or a
+                             classification is not one of the listed classes (contracts/serving/<v>/_standard.yaml)
 A known issue that no longer occurs is reported as a warning, so the contract is corrected rather than left stale.
 
     python -m procintel.datasource.contract [--source local] [--version v0]   # exits 1 on any failure
@@ -49,6 +51,13 @@ class Result:
     detail: str = ""
 
 
+@dataclass(frozen=True)
+class Standard:
+    columns: dict[str, str]
+    required: list[str]
+    classifications: list[str]
+
+
 @dataclass
 class Report:
     version: str
@@ -78,12 +87,27 @@ def versions(root: Path = CONTRACT_DIR) -> list[str]:
     return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.exists() else []
 
 
-def load(version: str | None = None, root: Path = CONTRACT_DIR) -> dict[str, TableContract]:
+def _folder(version: str | None, root: Path) -> Path:
     folder = root / (version or selected_version())
     if not folder.is_dir():
         raise FileNotFoundError(f"no serving contract {folder.name!r} in {root}")
+    return folder
+
+
+def load_standard(version: str | None = None, root: Path = CONTRACT_DIR) -> Standard | None:
+    """The standard columns every table carries (_standard.yaml), or None when the version defines none."""
+    f = _folder(version, root) / "_standard.yaml"
+    if not f.exists():
+        return None
+    doc = yaml.safe_load(f.read_text()) or {}
+    return Standard(columns={c: _norm(t) for c, t in doc["standard_columns"].items()}, required=list(doc.get("required", [])),
+                    classifications=list(doc.get("classifications", [])))
+
+
+def load(version: str | None = None, root: Path = CONTRACT_DIR) -> dict[str, TableContract]:
+    folder = _folder(version, root)
     tables: dict[str, TableContract] = {}
-    for f in sorted(folder.glob("*.yaml")):
+    for f in sorted(p for p in folder.glob("*.yaml") if not p.name.startswith("_")):
         doc = yaml.safe_load(f.read_text()) or {}
         for name, t in (doc.get("tables") or {}).items():
             if name in tables:
@@ -107,6 +131,7 @@ def _q(name: str) -> str:
 def check(source: DataSource, version: str | None = None, root: Path = CONTRACT_DIR) -> Report:
     version = version or selected_version()
     contract = load(version, root)
+    std = load_standard(version, root)
     present = {t.name: t for t in source.tables()}
     results: list[Result] = []
     for name, c in sorted(contract.items()):
@@ -115,13 +140,16 @@ def check(source: DataSource, version: str | None = None, root: Path = CONTRACT_
             results.append(Result(name, "present", FAIL, "table missing"))
             continue
         results.append(Result(name, "present", PASS))
-        results.append(_columns(c, {k: _norm(v) for k, v in info.columns.items()}))
+        actual = {k: _norm(v) for k, v in info.columns.items()}
+        results.append(_columns(c, {k: v for k, v in actual.items() if not (std and k in std.columns)}))
         if all(k in info.columns for k in c.key):
             results.append(_key(c, source))
         else:
             results.append(Result(name, "key_unique", FAIL, "a key column is missing"))
         results.append(Result(name, "min_rows", PASS if info.rows >= c.min_rows else FAIL,
                               f"{info.rows} rows (minimum {c.min_rows})"))
+        if std:
+            results.append(_standard(c, std, actual, source))
     return Report(version=version, source=source.name, results=results)
 
 
@@ -135,6 +163,24 @@ def _columns(c: TableContract, actual: dict[str, str]) -> Result:
     if extra:
         return Result(c.name, "columns", WARN, f"extra columns not in the contract: {', '.join(extra)}")
     return Result(c.name, "columns", PASS, f"{len(c.columns)} columns")
+
+
+def _standard(c: TableContract, std: Standard, actual: dict[str, str], source: DataSource) -> Result:
+    missing = [k for k in std.columns if k not in actual]
+    changed = [f"{k}: {actual[k]} (contract {t})" for k, t in std.columns.items() if k in actual and actual[k] != t]
+    if missing or changed:
+        parts = ([f"missing {', '.join(missing)}"] if missing else []) + ([f"type changed {'; '.join(changed)}"] if changed else [])
+        return Result(c.name, "standard", FAIL, "; ".join(parts))
+    blanks = ", ".join(f"count(*) FILTER (WHERE {_q(k)} IS NULL)" for k in std.required)
+    allowed = ", ".join("'" + v.replace("'", "''") + "'" for v in std.classifications)
+    bad_class = f"count(*) FILTER (WHERE _classification NOT IN ({allowed}))" if allowed else "0"
+    counts = source.read(c.name).aggregate(f"{blanks}, {bad_class}").fetchall()[0]
+    problems = [f"{n} blank {k}" for k, n in zip(std.required, counts[:-1]) if n]
+    if counts[-1]:
+        problems.append(f"{counts[-1]} row(s) with an unknown classification")
+    if problems:
+        return Result(c.name, "standard", FAIL, "; ".join(problems))
+    return Result(c.name, "standard", PASS, f"{len(std.columns)} standard columns filled")
 
 
 def _key(c: TableContract, source: DataSource) -> Result:

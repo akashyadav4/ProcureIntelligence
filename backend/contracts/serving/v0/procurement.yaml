@@ -47,9 +47,6 @@ tables:
       description:    VARCHAR
       suppliers:      VARCHAR
       relinked:       BOOLEAN
-    known_issues:
-      - check: key_unique
-        note: "notice OP00208475 is stored twice as identical rows (same version, same text); removed when rows carry a row hash (foundation piece 5)"
   notices:
     description: "One procurement notice as read from the notices API (raw; replaced by gold names in Phase 0)"
     built_by: procintel.ingestion.ingest
@@ -72,9 +69,6 @@ tables:
       price_amount:   DOUBLE
       suppliers:      VARCHAR
       text:           VARCHAR
-    known_issues:
-      - check: key_unique
-        note: "notice OP00208475 is stored twice as identical rows (same version, same text); removed when rows carry a row hash (foundation piece 5)"
   contract_award:
     description: "One supplier on one signed contract (Finances One contract awards, FY2020 on)"
     built_by: procintel.ingestion.contract_awards

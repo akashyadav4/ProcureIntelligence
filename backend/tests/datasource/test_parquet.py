@@ -69,4 +69,4 @@ def test_reference_dataset_passes_the_serving_contract():
     report = contract.check(s, "v0")
     s.close()
     assert report.ok, [r for r in report.results if r.status == "fail"]
-    assert report.counts()["pass"] == 94
+    assert report.counts()["pass"] == 120   # 24 tables x 5 checks (present, columns, key, rows, standard)

@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from procintel.core import db, decide, embed, llm, paths, vector_index
+from procintel.datamodel import coverage, history, standard
 from procintel.ingestion import chunk, contract_awards, entities, fx, ingest, problem_tag, sectors, tables, tag, wgi
 from procintel.pipeline import detect
 from procintel.prediction import evidence, predict, procurement_rating, ratings
@@ -79,6 +80,8 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
     try:
         if fetch:
             step("ingest (fresh listings, keep existing ICRs)", lambda: ingest.run(n_icrs, fresh=True, keep_existing=True))
+            # every version of notices and documents (a full listing: a record that is gone is marked removed)
+            step("versions kept (notices, documents)", lambda: history.record_db(complete=True, db_path=db_path))
         step("model tables", tables.build)
         if fetch:
             step("contract awards (Finances One)", contract_awards.build)
@@ -100,6 +103,9 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
         step("re-bid and amendment evidence", lambda: evidence.build(evidence.KINDS))
         if fetch:
             step("exchange rates", fx.build)
+        # source, dates, classification and row hash on every serving row; then what is covered and what is missing
+        step("standard columns", lambda: standard.apply_db(db_path=db_path))
+        step("coverage report", lambda: coverage.build_db(db_path=db_path))
         step("prediction models", predict.main)
         # the change-detection state learns what this refresh wrote, so the next hourly run does not redo it
         counts["pipeline_reconciled"] = step("change-detection state", lambda: sum(detect.reconcile().values()))
