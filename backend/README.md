@@ -36,7 +36,7 @@ Developed on macOS (Apple M5, 32 GB), Python 3.13.17, Node 24.
 
 ```bash
 python3.13 -m venv .venv
-.venv/bin/pip install -r requirements.txt          # or requirements.lock for the exact versions used
+.venv/bin/python -m pip install -r requirements.txt        # or requirements.lock for the exact versions used
 PYTHONPATH=src .venv/bin/python -m pytest -q tests  # 66 tests
 ```
 
@@ -101,7 +101,7 @@ under the folder named by `PROCINTEL_DATA_DIR`.
 ### 4. Run
 
 ```bash
-PYTHONPATH=src .venv/bin/uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000
+PYTHONPATH=src .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000
 cd web && API_URL=http://localhost:8000 npm run dev    # http://localhost:3100 (no API_URL: in-app mock)
 ```
 

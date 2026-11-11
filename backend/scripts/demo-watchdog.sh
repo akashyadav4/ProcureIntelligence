@@ -25,7 +25,7 @@ site_ok()    { case "$(code "$SITE/api/backend/auth/me" 25)" in 200|401) return 
 start_backend() {
   log "starting the backend"
   ( cd "$ROOT" && set -a && . ./.env.example && [ -f .env ] && . ./.env; set +a
-    PYTHONPATH=src nohup .venv/bin/uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000 >> "$RUN/api.log" 2>&1 & )
+    PYTHONPATH=src nohup .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000 >> "$RUN/api.log" 2>&1 & )
 }
 start_model() {   # port, then llama-server arguments
   local port="$1"; shift
