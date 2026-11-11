@@ -36,7 +36,7 @@ App state never comes from a data source and is never touched by a sync.
 
 | Component | Interface | Implementations | Setting | Today |
 |---|---|---|---|---|
-| **Data source** | Lists gold tables, reads a table (all rows or changes since a version), reports its as-of time | `local`, `databricks`, `parquet` | `PROCINTEL_DATA_SOURCE` (proposed) | **Not built**: the backend reads its local tables directly |
+| **Data source** | Lists gold tables, reads a table (all rows or changes since a version), reports its as-of time | `local`, `databricks`, `parquet` | `PROCINTEL_DATA_SOURCE` | `local` built (`procintel.datasource`); `parquet` and `databricks` planned. Nothing reads through it until the sync is built |
 | **Serving store** | A database connection that runs the backend's SQL | DuckDB files, Postgres | `PROCINTEL_DB_URL` | Built (`procintel.core.db`) |
 | **Vector store** | Stores passage vectors, ranks them with filters | In memory, Qdrant | `PROCINTEL_VECTOR_URL` | Built (`procintel.core.vector_index`) |
 | **File store** | Stores raw files and uploads | Local folder, S3-compatible | `PROCINTEL_BLOB_URL` | Built (`procintel.core.blob`) |
