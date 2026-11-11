@@ -5,7 +5,7 @@ PROCINTEL_DB_URL selects it:
   postgresql://user:pw@host/db Postgres, through DuckDB's postgres extension: the same SQL runs, tables live in
                                Postgres, and several processes (api, workers) can write at once. The main database
                                maps to schema "public", the feedback log to "feedback", the job queue to "jobs",
-                               change detection to "pipeline", accounts and sessions to "auth".
+                               change detection to "pipeline", accounts and sessions to "auth", the sync log to "ops".
 
 Paths other than the three known databases (tests, scratch copies) always open as DuckDB files.
 """
@@ -20,7 +20,7 @@ import duckdb
 from procintel.core import paths
 
 SCHEMAS = {paths.DB_PATH: "public", paths.FEEDBACK_DB: "feedback", paths.JOBS_DB: "jobs",
-           paths.PIPELINE_DB: "pipeline", paths.AUTH_DB: "auth"}
+           paths.PIPELINE_DB: "pipeline", paths.AUTH_DB: "auth", paths.OPS_DB: "ops"}
 
 
 def url() -> str:

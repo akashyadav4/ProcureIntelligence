@@ -21,6 +21,8 @@ which is passed back in to resume after a pause or restart; its return value is 
     evaluate         the evaluation set (procintel.learning.evaluate): judge passages of new questions, then search
                   quality, and with answers=True the answers too (about 10 minutes); appends to eval/history.jsonl;
                   background
+    sync          copy the serving tables from a data source after checking them (procintel.datasource.sync), then
+                  reload; high priority, one step; never overlaps a refresh because the worker runs one job at a time
 """
 from __future__ import annotations
 
@@ -207,3 +209,18 @@ def evaluate_run(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]
     headline = evaluate.report(r, answers=bool(params.get("answers", True)))
     yield {"step": "evaluated"}
     return {k: headline.get(k) for k in ("time", "hybrid_p5", "hybrid_r10", "gate_prec", "answered", "refused_traps")}
+
+
+@handler("sync", priority="high")
+def sync(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
+    """Copy the serving tables from a data source (procintel.datasource.sync); params: source, apply (default False)."""
+    from procintel import datasource
+    from procintel.datasource import sync as sync_mod
+    src = datasource.get(params.get("source"))
+    try:
+        r = sync_mod.run(src, apply=bool(params.get("apply")), reload=ctx.get("reload") if params.get("apply") else None)
+    finally:
+        src.close()
+    yield {"step": r["status"]}
+    # a refused or failed sync is recorded in ops.sync_log and is not retried: the same data would fail the same way
+    return {"sync": r["id"], "status": r["status"], "source": r["source"], "error": r["error"]}

@@ -18,7 +18,8 @@ class LocalSource:
     name = "local"
 
     def __init__(self, db_path: Path | str | None = None):
-        self._con = db.connect(db_path if db_path is not None else paths.DB_PATH, read_only=True)
+        self.path = Path(db_path) if db_path is not None else paths.DB_PATH
+        self._con = db.connect(self.path, read_only=True)
 
     def _names(self) -> list[str]:
         """Base tables of the connection's current database and schema (works for a DuckDB file and for Postgres)."""

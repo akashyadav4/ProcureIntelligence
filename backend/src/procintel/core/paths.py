@@ -25,6 +25,7 @@ PIPELINE_RULES = DATA_DIR / "pipeline_rules.json"  # rules edited on the Setting
 STATUS_RULES = DATA_DIR / "status_rules.json"     # package-status parameters (Pipeline area; absent: defaults)
 CONNECTORS_FILE = DATA_DIR / "connectors.json"   # connector settings edited on the Connectors page (absent: defaults)
 AUTH_DB = DATA_DIR / "auth.duckdb"               # user accounts, sessions, failed logins
+OPS_DB = DATA_DIR / "ops.duckdb"                 # data operations: sync log (procintel.datasource.sync)
 CONFIG_FILE = DATA_DIR / "config.json"           # settings saved from the Settings page
 PROFILES_FILE = DATA_DIR / "config_profiles.json"
 MODEL_DIR = DATA_DIR / "models"                  # trained prediction models
