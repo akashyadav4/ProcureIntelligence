@@ -41,6 +41,9 @@ class TableContract:
     min_rows: int
     columns: dict[str, str]
     known_issues: dict[str, str] = field(default_factory=dict)   # check name -> note
+    kind: str = ""                   # observation, entity, link, evidence or derived (docs/data/data-model.md)
+    target: str = ""                 # what it becomes in the target data model
+    references: dict[str, dict] = field(default_factory=dict)   # column -> {"to": "table.column", "note": ...}
 
 
 @dataclass(frozen=True)
@@ -116,7 +119,14 @@ def load(version: str | None = None, root: Path = CONTRACT_DIR) -> dict[str, Tab
                 name=name, topic=f.stem, description=t.get("description", ""), built_by=t.get("built_by", ""),
                 key=list(t["key"]), min_rows=int(t.get("min_rows", 1)),
                 columns={c: _norm(ty) for c, ty in t["columns"].items()},
-                known_issues={k["check"]: k.get("note", "") for k in t.get("known_issues") or []})
+                known_issues={k["check"]: k.get("note", "") for k in t.get("known_issues") or []},
+                kind=t.get("kind", ""), target=t.get("target", ""),
+                references={c: (r if isinstance(r, dict) else {"to": r}) for c, r in (t.get("references") or {}).items()})
+    for t in tables.values():   # a reference must name a column of this table and a column of a table in the contract
+        for col, ref in t.references.items():
+            to_table, _, to_col = str(ref.get("to", "")).partition(".")
+            if col not in t.columns or to_table not in tables or to_col not in tables[to_table].columns:
+                raise ValueError(f"{t.name}.{col}: reference to {ref.get('to')!r} does not name contract columns")
     return tables
 
 

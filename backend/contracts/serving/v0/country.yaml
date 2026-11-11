@@ -6,6 +6,8 @@ tables:
     built_by: procintel.ingestion.tables
     key: [country_code]
     min_rows: 1
+    kind: entity
+    target: "country"
     columns:
       country_code: VARCHAR
       name:         VARCHAR
@@ -15,6 +17,10 @@ tables:
     built_by: procintel.ingestion.tables
     key: [country_code, year, indicator]
     min_rows: 1
+    kind: observation
+    target: "indicator_obs"
+    references:
+      country_code: {to: country.country_code}
     columns:
       country_code: VARCHAR
       year:         BIGINT
@@ -25,6 +31,10 @@ tables:
     built_by: procintel.ingestion.wgi
     key: [country_code, year, indicator]
     min_rows: 1
+    kind: observation
+    target: "indicator_obs"
+    references:
+      country_code: {to: country.country_code}
     columns:
       country_code: VARCHAR
       year:         BIGINT

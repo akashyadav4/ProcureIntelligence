@@ -6,6 +6,10 @@ tables:
     built_by: procintel.ingestion.chunk
     key: [chunk_id]
     min_rows: 1
+    kind: evidence
+    target: "passage"
+    references:
+      doc_id: {to: document_m.doc_id}
     columns:
       chunk_id: VARCHAR
       doc_id:   VARCHAR
@@ -20,6 +24,10 @@ tables:
     built_by: procintel.core.embed
     key: [chunk_id, model]
     min_rows: 1
+    kind: evidence
+    target: "passage_embedding"
+    references:
+      chunk_id: {to: chunk.chunk_id}
     columns:
       chunk_id:  VARCHAR
       model:     VARCHAR
@@ -31,6 +39,10 @@ tables:
     built_by: procintel.ingestion.tag
     key: [chunk_id, model, tag]
     min_rows: 1
+    kind: derived
+    target: "lesson (topic tags)"
+    references:
+      chunk_id: {to: chunk.chunk_id}
     columns:
       chunk_id:   VARCHAR
       model:      VARCHAR
@@ -43,6 +55,10 @@ tables:
     built_by: procintel.ingestion.problem_tag
     key: [chunk_id, model]
     min_rows: 1
+    kind: derived
+    target: "lesson (problem tags)"
+    references:
+      chunk_id: {to: chunk.chunk_id}
     columns:
       chunk_id:  VARCHAR
       model:     VARCHAR
@@ -54,6 +70,10 @@ tables:
     built_by: procintel.core.embed
     key: [package_id, model]
     min_rows: 1
+    kind: derived
+    target: "package (description embedding)"
+    references:
+      package_id: {to: package.package_id}
     columns:
       package_id: VARCHAR
       model:      VARCHAR

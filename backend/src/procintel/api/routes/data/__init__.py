@@ -6,6 +6,8 @@
     GET  /data/syncs                    the latest sync runs
     GET  /data/intake                   the intake switch: on, who changed it, when, why, and the jobs it holds
     POST /data/intake                   {"on": false, "reason": "..."}: switch all data intake off (or back on)
+    GET  /data/model                    the current data model: every table (kind, key, columns, rows) and every
+                                        reference between tables with its orphans, measured on the source in use
     GET  /data/openapi                  the backend's API description, for the portal's API page: admins only, so it
                                         works while PROCINTEL_DOCS=off hides /docs and /openapi.json from the public
 
@@ -77,6 +79,17 @@ def post_intake(req: IntakeRequest, request: Request) -> dict:
     by = (user or {}).get("username") or (request.client.host if request.client else None) or "admin"
     intake.set_on(req.on, by, req.reason)
     return status.intake_state()
+
+
+@router.get("/data/model")
+def get_model() -> dict:
+    from procintel import datasource
+    from procintel.datamodel import schema
+    src = datasource.get()
+    try:
+        return schema.describe(src)
+    finally:
+        src.close()
 
 
 @router.get("/data/openapi", include_in_schema=False)

@@ -6,6 +6,11 @@ tables:
     built_by: procintel.ingestion.tables
     key: [project_id]
     min_rows: 1
+    kind: entity
+    target: "project"
+    references:
+      project_id: {to: projects.project_id}
+      country_code: {to: country.country_code}
     columns:
       project_id:          VARCHAR
       name:                VARCHAR
@@ -22,6 +27,8 @@ tables:
     built_by: procintel.ingestion.ingest
     key: [project_id]
     min_rows: 1
+    kind: observation
+    target: "project (raw Projects API rows)"
     columns:
       project_id:          VARCHAR
       name:                VARCHAR
@@ -40,6 +47,11 @@ tables:
     built_by: procintel.monitoring.places
     key: [project_id, place]
     min_rows: 1
+    kind: derived
+    target: "project (places)"
+    references:
+      project_id: {to: project.project_id}
+      chunk_id: {to: chunk.chunk_id}
     columns:
       project_id: VARCHAR
       level:      VARCHAR
@@ -53,6 +65,10 @@ tables:
     built_by: procintel.prediction.evidence
     key: [kind, project_id, ref]
     min_rows: 1
+    kind: evidence
+    target: "lesson / rating_obs (re-bid and amendment quotes)"
+    references:
+      project_id: {to: project.project_id}
     columns:
       kind:       VARCHAR
       project_id: VARCHAR

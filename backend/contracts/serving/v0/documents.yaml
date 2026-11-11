@@ -6,6 +6,8 @@ tables:
     built_by: procintel.ingestion.ingest
     key: [doc_id]
     min_rows: 1
+    kind: observation
+    target: "document (raw, with text; every version in documents_history)"
     columns:
       doc_id:     VARCHAR
       project_id: VARCHAR
@@ -20,6 +22,10 @@ tables:
     built_by: procintel.ingestion.tables
     key: [doc_id]
     min_rows: 1
+    kind: evidence
+    target: "document"
+    references:
+      doc_id: {to: documents.doc_id}
     columns:
       doc_id:   VARCHAR
       doc_type: VARCHAR
@@ -33,6 +39,11 @@ tables:
     built_by: procintel.ingestion.tables
     key: [doc_id, project_id]
     min_rows: 1
+    kind: link
+    target: "document_project"
+    references:
+      doc_id: {to: document_m.doc_id}
+      project_id: {to: project.project_id}
     columns:
       doc_id:     VARCHAR
       project_id: VARCHAR
@@ -41,6 +52,10 @@ tables:
     built_by: procintel.ingestion.doc_tables
     key: [doc_id, tseq]
     min_rows: 1
+    kind: evidence
+    target: "passage (tables)"
+    references:
+      doc_id: {to: document_m.doc_id}
     columns:
       doc_id:   VARCHAR
       tseq:     INTEGER

@@ -6,6 +6,10 @@ tables:
     built_by: procintel.ingestion.tables
     key: [package_id]
     min_rows: 1
+    kind: entity
+    target: "package"
+    references:
+      project_id: {to: project.project_id}
     columns:
       package_id:             VARCHAR
       project_id:             VARCHAR
@@ -30,6 +34,11 @@ tables:
     built_by: procintel.ingestion.tables
     key: [notice_id]
     min_rows: 1
+    kind: observation
+    target: "notice_obs linked to package (notice_round_link)"
+    references:
+      project_id: {to: project.project_id}
+      package_id: {to: package.package_id, note: "General Procurement Notices are project-level, so they have no package"}
     columns:
       notice_id:      VARCHAR
       project_id:     VARCHAR
@@ -52,6 +61,10 @@ tables:
     built_by: procintel.ingestion.ingest
     key: [notice_id]
     min_rows: 1
+    kind: observation
+    target: "notice_obs (latest version; every version in notices_history)"
+    references:
+      notice_id: {to: notice_m.notice_id}
     columns:
       notice_id:      VARCHAR
       project_id:     VARCHAR
@@ -74,6 +87,11 @@ tables:
     built_by: procintel.ingestion.contract_awards
     key: [wb_contract_number, supplier_id]
     min_rows: 1
+    kind: observation
+    target: "award_obs (contract, contract_party inside)"
+    references:
+      project_id: {to: project.project_id}
+      firm_id: {to: supplier.firm_id, note: "the World Bank firm id; supplier lists only firms named in notices"}
     columns:
       project_id:         VARCHAR
       contract_ref:       VARCHAR
@@ -94,6 +112,8 @@ tables:
     built_by: procintel.ingestion.tables
     key: [firm_id]
     min_rows: 1
+    kind: entity
+    target: "organisation (firms named in notices)"
     columns:
       firm_id:    INTEGER
       name:       VARCHAR
@@ -104,6 +124,11 @@ tables:
     built_by: procintel.ingestion.tables
     key: [package_id, firm_id]
     min_rows: 1
+    kind: link
+    target: "contract_party / organisation_alias"
+    references:
+      package_id: {to: package.package_id}
+      firm_id: {to: supplier.firm_id}
     columns:
       package_id: VARCHAR
       firm_id:    INTEGER
