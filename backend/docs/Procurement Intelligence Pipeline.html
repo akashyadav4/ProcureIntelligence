@@ -1,0 +1,446 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Procurement Intelligence Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; wide diagrams scroll inside their own frame. Built = solid ink, planned = dashed amber. */
+:root {
+  --bg: #f6f7f8; --surface: #ffffff; --fg: #1d2530; --muted: #5b6573; --line: #d5dbe2;
+  --built: #0b6e66; --built-soft: #e3f2f0; --plan: #b46a0a; --plan-soft: #fbf0e0;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --surface: #19202a; --fg: #e5e9ee; --muted: #9aa4b1; --line: #2c3541;
+  --built: #4fc3b5; --built-soft: #16312f; --plan: #e9a94b; --plan-soft: #33281a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #19202a; --fg: #e5e9ee; --muted: #9aa4b1; --line: #2c3541;
+  --built: #4fc3b5; --built-soft: #16312f; --plan: #e9a94b; --plan-soft: #33281a; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 600; }
+h2 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); margin-top: 10px; font-size: 16px; }
+section { margin-top: 48px; display: grid; gap: 14px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.swatch { width: 22px; height: 14px; border-radius: 3px; display: inline-block; }
+.swatch.built { border: 2px solid var(--built); background: var(--built-soft); }
+.swatch.plan { border: 2px dashed var(--plan); background: var(--plan-soft); }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; min-width: 980px; width: 100%; height: auto; }
+figcaption { font-size: 13px; color: var(--muted); max-width: 90ch; }
+
+svg { color: var(--fg); font-family: var(--font-body); }
+svg .box { stroke-width: 1.6; }
+svg .built .box { fill: var(--built-soft); stroke: var(--built); }
+svg .plan .box { fill: var(--plan-soft); stroke: var(--plan); stroke-dasharray: 6 4; }
+svg .partial .box { fill: var(--built-soft); stroke: var(--built); stroke-dasharray: 2 3; }
+svg .t { font-size: 13px; font-weight: 600; fill: currentColor; }
+svg .s { font-size: 11px; fill: var(--muted); }
+svg .lab { font-size: 10.5px; fill: var(--muted); font-family: var(--font-mono); }
+svg .band { font-family: var(--font-display); font-size: 12px; letter-spacing: 0.08em; fill: var(--muted); }
+svg .edge { stroke: currentColor; stroke-width: 1.3; fill: none; opacity: 0.75; }
+svg .edge.loop { stroke: var(--built); opacity: 1; }
+svg a:focus-visible .box, svg a:hover .box { stroke-width: 2.6; }
+svg a { cursor: pointer; }
+
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; scroll-margin-top: 16px; }
+.card .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.card .num { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.tag.built { color: var(--built); background: var(--built-soft); }
+.tag.plan { color: var(--plan); background: var(--plan-soft); }
+.tag.partial { color: var(--built); background: var(--built-soft); outline: 1px dashed var(--built); }
+.card p { font-size: 14px; }
+.card dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; font-size: 13px; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.card:target { outline: 2px solid var(--built); }
+.group-title { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+
+ol.trace { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+ol.trace li { counter-increment: step; display: grid; grid-template-columns: 2.2em 1fr; gap: 10px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+ol.trace li::before { content: counter(step); font-family: var(--font-mono); font-weight: 500; color: var(--built);
+  width: 1.9em; height: 1.9em; border-radius: 50%; display: grid; place-items: center; background: var(--built-soft); }
+ol.trace .ev { font-family: var(--font-mono); font-size: 12.5px; color: var(--plan); }
+ol.trace p { font-size: 14px; }
+.note { font-size: 13px; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--built); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Procurement Intelligence Pipeline</h1>
+    <p class="lede">How data gets from any source to a planner's screen, and how what the planner does feeds back. Solid boxes run today; dashed boxes are not built or only partly built. Status as of 2026-10-27; the design is in <code>docs/event-pipeline-design.md</code> and the plain-text version in <code>docs/pipeline-overview.md</code>.</p>
+    <div class="legend" aria-label="Legend">
+      <span><i class="swatch built"></i>Built and running</span>
+      <span><i class="swatch plan"></i>Planned, not built yet (subscribe connectors, sources other than World Bank and uploads, contract field extraction)</span>
+      <span><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" rx="3" fill="var(--built-soft)" stroke="var(--built)" stroke-dasharray="2 3" stroke-width="1.6"/></svg>Partly built</span>
+    </div>
+  </header>
+
+  <section aria-labelledby="overview">
+    <h2 id="overview">The whole loop</h2>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1220 560" role="img" aria-label="Data flows from sources through intake and the event system into stores, the backend and the web app; planners' feedback re-enters the event system.">
+          <defs>
+            <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+            </marker>
+            <marker id="arwg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--built)"/>
+            </marker>
+          </defs>
+
+          <text class="band" x="20" y="34">1 · INGESTION: ANY SOURCE BECOMES RECORDS</text>
+          <text class="band" x="20" y="226">2 · EVENT SYSTEM: CHANGES TRIGGER ONLY THE WORK THEY NEED</text>
+          <text class="band" x="20" y="414">3 · SERVING: THE LATEST STATE REACHES THE SCREEN</text>
+
+          <!-- Row 1: ingestion, left to right -->
+          <a href="#st-sources"><g class="partial"><rect class="box" x="20" y="52" width="160" height="68" rx="8"/>
+            <text class="t" x="100" y="80" text-anchor="middle">Sources</text>
+            <text class="s" x="100" y="98" text-anchor="middle">APIs · dumps · PDFs · MCP</text></g></a>
+          <a href="#st-connectors"><g class="built"><rect class="box" x="220" y="52" width="160" height="68" rx="8"/>
+            <text class="t" x="300" y="80" text-anchor="middle">Connectors</text>
+            <text class="s" x="300" y="98" text-anchor="middle">poll · push · subscribe · upload</text></g></a>
+          <a href="#st-intake"><g class="built"><rect class="box" x="420" y="52" width="160" height="68" rx="8"/>
+            <text class="t" x="500" y="80" text-anchor="middle">Intake</text>
+            <text class="s" x="500" y="98" text-anchor="middle">raw item + provenance</text></g></a>
+          <a href="#st-extract"><g class="built"><rect class="box" x="620" y="52" width="160" height="68" rx="8"/>
+            <text class="t" x="700" y="80" text-anchor="middle">Extract by format</text>
+            <text class="s" x="700" y="98" text-anchor="middle">JSON · text · PDF · OCR</text></g></a>
+          <a href="#st-classify"><g class="built"><rect class="box" x="820" y="52" width="160" height="68" rx="8"/>
+            <text class="t" x="900" y="80" text-anchor="middle">Classify content</text>
+            <text class="s" x="900" y="98" text-anchor="middle">contract · report · notice</text></g></a>
+          <a href="#st-link"><g class="partial"><rect class="box" x="1020" y="52" width="180" height="68" rx="8"/>
+            <text class="t" x="1110" y="80" text-anchor="middle">Extract fields + link</text>
+            <text class="s" x="1110" y="98" text-anchor="middle">to project · package · firm</text></g></a>
+
+          <line class="edge" x1="180" y1="86" x2="218" y2="86" marker-end="url(#arw)"/>
+          <line class="edge" x1="380" y1="86" x2="418" y2="86" marker-end="url(#arw)"/>
+          <line class="edge" x1="580" y1="86" x2="618" y2="86" marker-end="url(#arw)"/>
+          <line class="edge" x1="780" y1="86" x2="818" y2="86" marker-end="url(#arw)"/>
+          <line class="edge" x1="980" y1="86" x2="1018" y2="86" marker-end="url(#arw)"/>
+          <text class="lab" x="400" y="142" text-anchor="middle">RawItem.added</text>
+          <text class="lab" x="600" y="142" text-anchor="middle">by file type</text>
+          <text class="lab" x="800" y="142" text-anchor="middle">Document.extracted</text>
+          <text class="lab" x="1000" y="142" text-anchor="middle">Document.classified</text>
+
+          <!-- Row 1 to row 2 -->
+          <line class="edge" x1="1070" y1="120" x2="1070" y2="238" marker-end="url(#arw)"/>
+          <text class="lab" x="1062" y="184" text-anchor="end">records, passages</text>
+
+          <!-- Row 2: event system, right to left -->
+          <a href="#st-state"><g class="built"><rect class="box" x="1020" y="240" width="180" height="68" rx="8"/>
+            <text class="t" x="1110" y="268" text-anchor="middle">State store</text>
+            <text class="s" x="1110" y="286" text-anchor="middle">key + fingerprint per item</text></g></a>
+          <a href="#st-events"><g class="built"><rect class="box" x="820" y="240" width="160" height="68" rx="8"/>
+            <text class="t" x="900" y="268" text-anchor="middle">Events</text>
+            <text class="s" x="900" y="286" text-anchor="middle">added · changed · removed</text></g></a>
+          <a href="#st-rules"><g class="built"><rect class="box" x="620" y="240" width="160" height="68" rx="8"/>
+            <text class="t" x="700" y="268" text-anchor="middle">Rules</text>
+            <text class="s" x="700" y="286" text-anchor="middle">event → actions (UI)</text></g></a>
+          <a href="#st-queue"><g class="built"><rect class="box" x="420" y="240" width="160" height="68" rx="8"/>
+            <text class="t" x="500" y="268" text-anchor="middle">Job queue</text>
+            <text class="s" x="500" y="286" text-anchor="middle">runs only when idle</text></g></a>
+          <a href="#st-actions"><g class="built"><rect class="box" x="220" y="240" width="160" height="68" rx="8"/>
+            <text class="t" x="300" y="268" text-anchor="middle">Actions</text>
+            <text class="s" x="300" y="286" text-anchor="middle">chunk · embed · retrain …</text></g></a>
+          <a href="#st-timers"><g class="built"><rect class="box" x="20" y="240" width="160" height="68" rx="8"/>
+            <text class="t" x="100" y="268" text-anchor="middle">Timers</text>
+            <text class="s" x="100" y="286" text-anchor="middle">drift daily · refresh weekly</text></g></a>
+
+          <line class="edge" x1="1020" y1="274" x2="982" y2="274" marker-end="url(#arw)"/>
+          <line class="edge" x1="820" y1="274" x2="782" y2="274" marker-end="url(#arw)"/>
+          <line class="edge" x1="620" y1="274" x2="582" y2="274" marker-end="url(#arw)"/>
+          <line class="edge" x1="420" y1="274" x2="382" y2="274" marker-end="url(#arw)"/>
+          <text class="lab" x="1000" y="330" text-anchor="middle">diff</text>
+          <text class="lab" x="800" y="330" text-anchor="middle">match</text>
+          <text class="lab" x="600" y="330" text-anchor="middle">queue jobs</text>
+          <text class="lab" x="400" y="330" text-anchor="middle">when idle</text>
+          <!-- timers feed the queue, drawn under the row -->
+          <path class="edge" d="M100,308 L100,350 L500,350 L500,310" marker-end="url(#arw)"/>
+          <text class="lab" x="300" y="345" text-anchor="middle">scheduled jobs</text>
+          <!-- actions emit events: dashed arc over the row -->
+          <path class="edge" d="M300,240 C300,200 900,200 900,238" stroke-dasharray="4 4" marker-end="url(#arw)"/>
+          <text class="lab" x="600" y="206" text-anchor="middle">actions emit events (Model.updated …)</text>
+
+          <!-- Row 2 to row 3 -->
+          <line class="edge" x1="300" y1="308" x2="300" y2="428" marker-end="url(#arw)"/>
+          <text class="lab" x="308" y="390">writes</text>
+
+          <!-- Row 3: serving, left to right -->
+          <a href="#st-stores"><g class="built"><rect class="box" x="220" y="430" width="160" height="68" rx="8"/>
+            <text class="t" x="300" y="458" text-anchor="middle">Data stores</text>
+            <text class="s" x="300" y="476" text-anchor="middle">tables · vectors · models</text></g></a>
+          <a href="#st-backend"><g class="built"><rect class="box" x="480" y="430" width="160" height="68" rx="8"/>
+            <text class="t" x="560" y="458" text-anchor="middle">Backend API</text>
+            <text class="s" x="560" y="476" text-anchor="middle">assess · ask · jobs</text></g></a>
+          <a href="#st-ui"><g class="built"><rect class="box" x="740" y="430" width="160" height="68" rx="8"/>
+            <text class="t" x="820" y="458" text-anchor="middle">Web app</text>
+            <text class="s" x="820" y="476" text-anchor="middle">Assess · Plan · Ask · more</text></g></a>
+          <a href="#st-planners"><g class="built"><rect class="box" x="1020" y="430" width="180" height="68" rx="8"/>
+            <text class="t" x="1110" y="458" text-anchor="middle">Planners</text>
+            <text class="s" x="1110" y="476" text-anchor="middle">read · rate · flag</text></g></a>
+
+          <line class="edge" x1="380" y1="464" x2="478" y2="464" marker-end="url(#arw)"/>
+          <line class="edge" x1="640" y1="464" x2="738" y2="464" marker-end="url(#arw)"/>
+          <line class="edge" x1="900" y1="464" x2="1018" y2="464" marker-end="url(#arw)"/>
+          <text class="lab" x="430" y="522" text-anchor="middle">reload (3 s)</text>
+          <text class="lab" x="690" y="522" text-anchor="middle">JSON</text>
+          <text class="lab" x="960" y="522" text-anchor="middle">answers + citations</text>
+
+          <!-- feedback loop -->
+          <line class="edge loop" x1="1150" y1="430" x2="1150" y2="310" marker-end="url(#arwg)"/>
+          <text class="lab" x="1158" y="378" style="fill: var(--built)">Feedback.added</text>
+        </svg>
+      </div>
+      <figcaption>Every box links to its description below. Row 1 turns whatever arrives into records and passages; row 2 compares them with what is already stored and runs only the jobs the change needs; row 3 serves the updated state. A planner's rating or flag goes back into row 2 like any other change.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="stages">
+    <h2 id="stages">Each stage</h2>
+    <p class="group-title">Ingestion</p>
+    <div class="stages">
+      <article class="card" id="st-sources"><div class="head"><h3>Sources</h3><span class="tag partial">World Bank + uploads</span></div>
+        <p>Where data comes from. Anything: APIs, database dumps, files, hundreds of PDF pages, other systems.</p>
+        <dl><dt>Today</dt><dd>World Bank APIs: projects, procurement notices, completion reports (text exports), supervision reports (ISRs) and restructuring papers, CPIA, WGI, exchange rates, Finances One contract awards; uploaded files (PDF, Word, text, HTML, Markdown)</dd>
+        <dt>Built</dt><dd>Uploaded files (2026-10-25)</dd><dt>Planned</dt><dd>Watched folders, client systems, MCP servers, email</dd></dl></article>
+      <article class="card" id="st-connectors"><div class="head"><h3>Connectors</h3><span class="tag built">Built (poll, push)</span></div>
+        <p>Get data in without understanding it. Each connector declares how changes reach us, then runs on its own:</p>
+        <dl><dt>Poll</dt><dd>asks every interval for what is new since its cursor (World Bank APIs, databases, MCP without subscriptions)</dd>
+        <dt>Push</dt><dd>the source calls our webhook; processed at once, with a daily poll as a safety net</dd>
+        <dt>Subscribe</dt><dd>notified of a change (MCP resource subscriptions, database change logs), then re-read</dd>
+        <dt>Upload</dt><dd>a file added in our UI</dd>
+        <dt>Built (2026-10-26)</dt><dd>Poll and push. Each source has settings (mode, interval, on/off) saved from the Pipeline page. Push is a webhook checked by an HMAC signature, with a daily poll as a safety net. The World Bank sources poll on their own schedule.</dd><dt>Not built</dt><dd>Subscribe mode (no source offers subscriptions yet)</dd></dl></article>
+      <article class="card" id="st-intake"><div class="head"><h3>Intake</h3><span class="tag built">Built</span></div>
+        <p>Store each item as received with where it came from, and a fingerprint so a duplicate is not processed twice.</p>
+        <dl><dt>Built</dt><dd><code>procintel/intake</code>: stores each upload with its source and a fingerprint; duplicates are detected</dd><dt>Emits</dt><dd class="mono">RawItem.added {format}</dd></dl></article>
+      <article class="card" id="st-extract"><div class="head"><h3>Extract by format</h3><span class="tag built">Built</span></div>
+        <p>Read the item according to its file type: parse JSON or CSV into records; turn PDFs into text per page, with OCR for scans, keeping tables and page images.</p>
+        <dl><dt>Today</dt><dd>World Bank JSON, notice text (<code>parse_notice</code>), report text exports with cleaning and flattened-table detection (<code>chunk</code>); uploads: PDF, Word, text, HTML, Markdown; OCR for scanned PDF pages (Apple Vision, RapidOCR, 2026-10-26)</dd>
+        <dt>Emits</dt><dd class="mono">Document.extracted</dd></dl></article>
+      <article class="card" id="st-classify"><div class="head"><h3>Classify content</h3><span class="tag built">Built</span></div>
+        <p>Decide what the item is: contract, completion or supervision report, notice, amendment. Unclear items go to a review list, not into the data.</p>
+        <dl><dt>Built</dt><dd>The title phrase first, else the decision model at 60% or more, else the review list</dd><dt>Emits</dt><dd class="mono">Document.classified {type}</dd></dl></article>
+      <article class="card" id="st-link"><div class="head"><h3>Extract fields + link</h3><span class="tag partial">Partly built</span></div>
+        <p>Pull the fields that matter for the type, and connect them to what we know: the project, the package, the firm. Every value keeps a pointer to its page in the original.</p>
+        <dl><dt>Today</dt><dd>Contracts matched to packages by reference (4,341 of 6,990); firm ids merged into firms; sector and time links. Uploads are linked to projects and countries; a completion report about a tracked project joins the shared evidence and its passages are searchable, other kinds are kept and linked only.</dd><dt>Not built</dt><dd>Field extraction (reference, supplier, amount, signing date) from uploaded contracts</dd>
+        <dt>Emits</dt><dd class="mono">&lt;Type&gt;.added / .changed</dd></dl></article>
+    </div>
+
+    <p class="group-title">Event system</p>
+    <div class="stages">
+      <article class="card" id="st-state"><div class="head"><h3>State store</h3><span class="tag built">Built</span></div>
+        <p>For every tracked item (project, notice, document, passage, contract, indicator, feedback) its key and a fingerprint of the fields we care about. Comparing new fingerprints with stored ones is how changes are found, automatically.</p>
+        <dl><dt>Built (2026-10-25)</dt><dd>Table <code>entity_state</code> in the pipeline database; detectors for projects, notices, documents, supervision documents, contracts, indicators and feedback</dd><dt>Also</dt><dd>Passages carry a text fingerprint, which is why embedding and tagging only touch new text</dd></dl></article>
+      <article class="card" id="st-events"><div class="head"><h3>Events</h3><span class="tag built">Built</span></div>
+        <p>Typed changes, with the item and the fields that changed. Logged, so "why did this prediction change?" has an answer.</p>
+        <dl><dt>Examples</dt><dd class="mono">Notice.added · Document.changed · Project.changed[status] · Feedback.added</dd><dt>Built</dt><dd>Event log table and the Pipeline &gt; Event log page</dd></dl></article>
+      <article class="card" id="st-rules"><div class="head"><h3>Rules</h3><span class="tag built">Built</span></div>
+        <p>"When this event (and condition) happens, run these actions." Defaults ship in code; the Settings page adds, edits, disables and dry-runs them. Rules can only pick registered actions.</p>
+        <dl><dt>Example</dt><dd class="mono">Notice.added where type = Contract Award → update_packages, drift_check</dd><dt>Built</dt><dd>Defaults in code; the Pipeline &gt; Rules page edits, disables, dry-runs and resets them</dd></dl></article>
+      <article class="card" id="st-queue"><div class="head"><h3>Job queue</h3><span class="tag built">Built</span></div>
+        <p>Runs jobs only after a few minutes without requests and pauses between steps when someone uses the app. Jobs survive restarts and retry on failure.</p>
+        <dl><dt>Code</dt><dd><code>procintel/jobs/</code> (store, worker, handlers)</dd></dl></article>
+      <article class="card" id="st-actions"><div class="head"><h3>Actions</h3><span class="tag built">Built</span></div>
+        <p>The units of work: chunk, embed, tag, update packages, fill award dates, rebuild evidence and benchmarks, check drift, retrain, review feedback, reload. Today they run as whole steps of the refresh; the design scopes them to the items that changed. Built (2026-10-25): rules queue actions scoped to the changed items, and the weekly refresh is a reconciliation.</p></article>
+      <article class="card" id="st-timers"><div class="head"><h3>Timers</h3><span class="tag built">Built</span></div>
+        <p>Queue a drift check daily and a full refresh weekly. With the event system the weekly refresh becomes a safety net that reconciles anything a detector missed (built 2026-10-25).</p></article>
+    </div>
+
+    <p class="group-title">Serving</p>
+    <div class="stages">
+      <article class="card" id="st-stores"><div class="head"><h3>Data stores</h3><span class="tag built">Built</span></div>
+        <p>Main DuckDB database (projects, packages, passages, vectors, tags, evidence, firms), the trained prediction models, and separate files for feedback and jobs.</p></article>
+      <article class="card" id="st-backend"><div class="head"><h3>Backend API</h3><span class="tag built">Built</span></div>
+        <p>Holds the search index and models in memory and swaps in new data after a job, so nobody restarts anything. Serves assessments, answers, settings, jobs and feedback review.</p></article>
+      <article class="card" id="st-ui"><div class="head"><h3>Web app</h3><span class="tag built">Built</span></div>
+        <p>Assess a package (with Set a goal), plan a project, ask the evidence, Insights, Documents, and, by role, Pipeline, Evaluation and Settings (models, thresholds, profiles, background jobs, feedback to review). An admin account sees only Pipeline, Evaluation and Settings.</p></article>
+      <article class="card" id="st-planners"><div class="head"><h3>Planners</h3><span class="tag built">Built</span></div>
+        <p>Read answers with citations, rate them, flag a wrong citation. Each rating queues a feedback review; a passage flagged on two separate answers drops to the end of search results.</p></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="trace">
+    <h2 id="trace">One upload, end to end</h2>
+    <p class="note">A signed contract arrives as a 40-page PDF. With the event system, each step is a small job and each arrow an event. Built today: steps 1 to 3 for uploads (store, extraction with OCR, classification) and the event, rule and job machinery from step 5 on. Not built: reading the contract fields and matching them to a package for an uploaded contract (steps 4 and 5 as written); a completion report goes through to searchable passages.</p>
+    <ol class="trace">
+      <li><div><p>An officer uploads the PDF on the web app. The upload connector stores it with its source and fingerprint.</p><span class="ev">RawItem.added {format: pdf}</span></div></li>
+      <li><div><p>Extraction reads its 40 pages (OCR for any scanned ones) and keeps each page's text and tables.</p><span class="ev">Document.extracted</span></div></li>
+      <li><div><p>Classification recognises a contract.</p><span class="ev">Document.classified {type: contract}</span></div></li>
+      <li><div><p>Field extraction finds the contract reference KE-CORE-319249-CW-RFQ, the supplier, US$152,582 and the signing date, each with its page.</p><span class="ev">ContractAward.added</span></div></li>
+      <li><div><p>Linking matches the reference to package P163035/KE-CORE-319249-CW-RFQ. The rule for this event queues <code>fill_award_dates</code> for that one package.</p><span class="ev">Package.award_changed</span></div></li>
+      <li><div><p>Its rules queue a benchmark rebuild and a drift check, merged with any other awards from the same batch. The drift check finds too few new packages to retrain.</p><span class="ev">Data.updated</span></div></li>
+      <li><div><p>The backend reloads in about 3 seconds. The next planner assessing Kenyan works sees the updated benchmark; the contract text is searchable and cites page numbers.</p></div></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="serving">
+    <h2 id="serving">Inside a request</h2>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1220 300" role="img" aria-label="An Ask request passes rephrasing, hybrid search, an evidence check, writing and a fact check before reaching the screen; an Assess request passes benchmarks, risk flags, precedents and similar contracts.">
+          <defs><marker id="arw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+          <text class="band" x="20" y="30">ASK THE EVIDENCE · median 34 s</text>
+          <g class="built">
+            <rect class="box" x="20" y="44" width="150" height="66" rx="8"/><text class="t" x="95" y="71" text-anchor="middle">Question</text><text class="s" x="95" y="89" text-anchor="middle">country · type filters</text>
+            <rect class="box" x="195" y="44" width="150" height="66" rx="8"/><text class="t" x="270" y="71" text-anchor="middle">Rephrase</text><text class="s" x="270" y="89" text-anchor="middle">report vocabulary</text>
+            <rect class="box" x="370" y="44" width="150" height="66" rx="8"/><text class="t" x="445" y="71" text-anchor="middle">Hybrid search</text><text class="s" x="445" y="89" text-anchor="middle">keywords + vectors</text>
+            <rect class="box" x="545" y="44" width="150" height="66" rx="8"/><text class="t" x="620" y="71" text-anchor="middle">Evidence check</text><text class="s" x="620" y="89" text-anchor="middle">keep what helps</text>
+            <rect class="box" x="720" y="44" width="150" height="66" rx="8"/><text class="t" x="795" y="71" text-anchor="middle">Write answer</text><text class="s" x="795" y="89" text-anchor="middle">cited sentences</text>
+            <rect class="box" x="895" y="44" width="150" height="66" rx="8"/><text class="t" x="970" y="71" text-anchor="middle">Fact-check</text><text class="s" x="970" y="89" text-anchor="middle">each sentence</text>
+            <rect class="box" x="1070" y="44" width="130" height="66" rx="8"/><text class="t" x="1135" y="71" text-anchor="middle">Screen</text><text class="s" x="1135" y="89" text-anchor="middle">+ caveats</text>
+          </g>
+          <g>
+            <line class="edge" x1="170" y1="77" x2="193" y2="77" marker-end="url(#arw2)"/><line class="edge" x1="345" y1="77" x2="368" y2="77" marker-end="url(#arw2)"/>
+            <line class="edge" x1="520" y1="77" x2="543" y2="77" marker-end="url(#arw2)"/><line class="edge" x1="695" y1="77" x2="718" y2="77" marker-end="url(#arw2)"/>
+            <line class="edge" x1="870" y1="77" x2="893" y2="77" marker-end="url(#arw2)"/><line class="edge" x1="1045" y1="77" x2="1068" y2="77" marker-end="url(#arw2)"/>
+          </g>
+          <text class="lab" x="270" y="130" text-anchor="middle">Saluki 27B</text>
+          <text class="lab" x="445" y="130" text-anchor="middle">BM25 + EmbeddingGemma</text>
+          <text class="lab" x="620" y="130" text-anchor="middle">Saluki 27B · refuses if none</text>
+          <text class="lab" x="795" y="130" text-anchor="middle">Saluki 27B</text>
+          <text class="lab" x="970" y="130" text-anchor="middle">Laya decision model</text>
+
+          <text class="band" x="20" y="186">ASSESS A PACKAGE</text>
+          <g class="built">
+            <rect class="box" x="20" y="200" width="170" height="66" rx="8"/><text class="t" x="105" y="227" text-anchor="middle">Package</text><text class="s" x="105" y="245" text-anchor="middle">country · type · method</text>
+            <rect class="box" x="225" y="200" width="170" height="66" rx="8"/><text class="t" x="310" y="227" text-anchor="middle">Timeline</text><text class="s" x="310" y="245" text-anchor="middle">history + trees</text>
+            <rect class="box" x="430" y="200" width="170" height="66" rx="8"/><text class="t" x="515" y="227" text-anchor="middle">Risk flags</text><text class="s" x="515" y="245" text-anchor="middle">with their evidence</text>
+            <rect class="box" x="635" y="200" width="170" height="66" rx="8"/><text class="t" x="720" y="227" text-anchor="middle">Precedents</text><text class="s" x="720" y="245" text-anchor="middle">lessons, same sector first</text>
+            <rect class="box" x="840" y="200" width="170" height="66" rx="8"/><text class="t" x="925" y="227" text-anchor="middle">Similar contracts</text><text class="s" x="925" y="245" text-anchor="middle">by description</text>
+            <rect class="box" x="1045" y="200" width="155" height="66" rx="8"/><text class="t" x="1122" y="227" text-anchor="middle">Screen</text><text class="s" x="1122" y="245" text-anchor="middle">+ caveats</text>
+          </g>
+          <g>
+            <line class="edge" x1="190" y1="233" x2="223" y2="233" marker-end="url(#arw2)"/><line class="edge" x1="395" y1="233" x2="428" y2="233" marker-end="url(#arw2)"/>
+            <line class="edge" x1="600" y1="233" x2="633" y2="233" marker-end="url(#arw2)"/><line class="edge" x1="805" y1="233" x2="838" y2="233" marker-end="url(#arw2)"/>
+            <line class="edge" x1="1010" y1="233" x2="1043" y2="233" marker-end="url(#arw2)"/>
+          </g>
+          <text class="lab" x="310" y="286" text-anchor="middle">gradient-boosted trees</text>
+          <text class="lab" x="515" y="286" text-anchor="middle">notices · CPIA · reports</text>
+          <text class="lab" x="720" y="286" text-anchor="middle">picked by Saluki 27B</text>
+          <text class="lab" x="925" y="286" text-anchor="middle">6,070 awarded packages</text>
+        </svg>
+      </div>
+      <figcaption>Both requests read only from the stores the event system keeps current; neither waits for any background job. Every answer sentence and every risk flag links back to the passage, notice or indicator it rests on. Plan a project runs the Assess steps for each package of a new project and lays the results on one timeline.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="deploy">
+    <h2 id="deploy">How it is deployed</h2>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1220 470" role="img" aria-label="The web app talks only to the api; the api queues work for the worker; the worker runs the pipeline and connectors and uses Postgres, Qdrant, object storage and model servers; external sources sit outside.">
+          <defs><marker id="arw3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+          <rect x="200" y="20" width="1000" height="330" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3 5"/>
+          <text class="band" x="216" y="44">OUR SYSTEM · DOCKER CONTAINERS</text>
+          <g class="built"><rect class="box" x="20" y="70" width="150" height="62" rx="8"/><text class="t" x="95" y="96" text-anchor="middle">Browser</text><text class="s" x="95" y="114" text-anchor="middle">planners · admins</text></g>
+          <g class="built"><rect class="box" x="230" y="70" width="170" height="62" rx="8"/><text class="t" x="315" y="96" text-anchor="middle">web</text><text class="s" x="315" y="114" text-anchor="middle">Next.js UI</text></g>
+          <g class="built"><rect class="box" x="470" y="70" width="190" height="62" rx="8"/><text class="t" x="565" y="96" text-anchor="middle">api</text><text class="s" x="565" y="114" text-anchor="middle">requests · webhooks · login</text></g>
+          <g class="built"><rect class="box" x="470" y="180" width="190" height="62" rx="8"/><text class="t" x="565" y="206" text-anchor="middle">worker</text><text class="s" x="565" y="224" text-anchor="middle">pipeline jobs · connectors</text></g>
+          <g class="built"><rect class="box" x="230" y="270" width="150" height="62" rx="8"/><text class="t" x="305" y="296" text-anchor="middle">Postgres</text><text class="s" x="305" y="314" text-anchor="middle">tables · state · jobs</text></g>
+          <g class="built"><rect class="box" x="420" y="270" width="150" height="62" rx="8"/><text class="t" x="495" y="296" text-anchor="middle">Qdrant</text><text class="s" x="495" y="314" text-anchor="middle">vectors</text></g>
+          <g class="partial"><rect class="box" x="610" y="270" width="150" height="62" rx="8"/><text class="t" x="685" y="296" text-anchor="middle">Object storage</text><text class="s" x="685" y="314" text-anchor="middle">raw files · uploads</text></g>
+          <g class="built"><rect class="box" x="800" y="270" width="170" height="62" rx="8"/><text class="t" x="885" y="296" text-anchor="middle">Model servers</text><text class="s" x="885" y="314" text-anchor="middle">answer · embed · decide</text></g>
+          <g class="built"><rect class="box" x="990" y="130" width="190" height="62" rx="8"/><text class="t" x="1085" y="156" text-anchor="middle">Local today</text><text class="s" x="1085" y="174" text-anchor="middle">DuckDB · data/ · llama.cpp</text></g>
+          <line class="edge" x1="170" y1="101" x2="228" y2="101" marker-end="url(#arw3)"/>
+          <line class="edge" x1="400" y1="101" x2="468" y2="101" marker-end="url(#arw3)"/>
+          <line class="edge" x1="565" y1="132" x2="565" y2="178" marker-end="url(#arw3)"/>
+          <text class="lab" x="573" y="160">queues jobs</text>
+          <text class="lab" x="434" y="92" text-anchor="middle">HTTP</text>
+          <path class="edge" d="M520,242 L305,268" marker-end="url(#arw3)"/>
+          <path class="edge" d="M545,242 L495,268" marker-end="url(#arw3)"/>
+          <path class="edge" d="M585,242 L685,268" marker-end="url(#arw3)"/>
+          <path class="edge" d="M610,242 L885,268" marker-end="url(#arw3)"/>
+          <text class="lab" x="990" y="220">swapped by configuration</text>
+          <text class="band" x="20" y="392">OUTSIDE</text>
+          <g class="built"><rect class="box" x="230" y="400" width="430" height="56" rx="8"/><text class="t" x="445" y="424" text-anchor="middle">Sources</text><text class="s" x="445" y="442" text-anchor="middle">World Bank APIs · client databases · MCP servers · document systems</text></g>
+          <path class="edge" d="M565,242 C565,340 640,360 600,398" marker-end="url(#arw3)" stroke-dasharray="4 4"/>
+          <text class="lab" x="672" y="372">poll · subscribe</text>
+          <path class="edge" d="M330,398 C300,250 420,160 468,120" marker-end="url(#arw3)" stroke-dasharray="4 4"/>
+          <text class="lab" x="318" y="200" text-anchor="end">push (webhook)</text>
+        </svg>
+      </div>
+      <figcaption>The UI talks only to the api. The api answers requests, receives webhooks and queues work; the worker runs every pipeline step, including the connector code that polls or subscribes to outside sources. Postgres, Qdrant and object storage replace today's local DuckDB files and data folder by configuration (built: Docker Compose with web, api, worker, Postgres and Qdrant runs; object storage is supported by a setting but is not in the Compose file); model servers are reached by URL. Login is username and password with planner and admin roles; alerts are shown in the app.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="combined">
+    <h2 id="combined">Combined design with Strata (proposed, 2026-11-05)</h2>
+    <p class="lede">The same three-row loop above, with two inputs added at the front and the data layer moved under a Databricks lakehouse. Nothing here is built yet; the boxes keep the legend's meaning, and dotted-teal boxes exist in Strata today but are not connected to us.</p>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1220 500" role="img" aria-label="Strata's lakehouse in Databricks holds the governed data; our api, worker, stores and model gateway run as containers beside it; a gold connector copies gold tables on a short cycle; external feeds and webhooks reach the worker directly; one web shell with Entra sign-in serves both apps' screens.">
+          <defs><marker id="arw4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+          <rect x="200" y="40" width="400" height="330" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3 5"/>
+          <text class="band" x="216" y="64">DATABRICKS · CLIENT WORKSPACE · STRATA'S LAKEHOUSE</text>
+          <rect x="640" y="40" width="560" height="330" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3 5"/>
+          <text class="band" x="656" y="64">AZURE CONTAINERS · SAME REGION · OUR SERVICES</text>
+
+          <g class="partial"><rect class="box" x="220" y="90" width="170" height="62" rx="8"/><text class="t" x="305" y="116" text-anchor="middle">Unity Catalog</text><text class="s" x="305" y="134" text-anchor="middle">bronze · silver · gold</text></g>
+          <g class="partial"><rect class="box" x="220" y="190" width="170" height="62" rx="8"/><text class="t" x="305" y="216" text-anchor="middle">Nightly job</text><text class="s" x="305" y="234" text-anchor="middle">fetch · rebuild · embed · score</text></g>
+          <g class="partial"><rect class="box" x="410" y="90" width="170" height="62" rx="8"/><text class="t" x="495" y="116" text-anchor="middle">Training &amp; scoring</text><text class="s" x="495" y="134" text-anchor="middle">time estimate · re-bid risk</text></g>
+          <g class="partial"><rect class="box" x="410" y="190" width="170" height="62" rx="8"/><text class="t" x="495" y="216" text-anchor="middle">Governance</text><text class="s" x="495" y="234" text-anchor="middle">grants · lineage · public-from</text></g>
+          <g class="partial"><rect class="box" x="410" y="290" width="170" height="62" rx="8"/><text class="t" x="495" y="316" text-anchor="middle">Strata screens</text><text class="s" x="495" y="334" text-anchor="middle">Check a plan · drafts</text></g>
+
+          <g class="plan"><rect class="box" x="660" y="90" width="160" height="62" rx="8"/><text class="t" x="740" y="116" text-anchor="middle">Gold connector</text><text class="s" x="740" y="134" text-anchor="middle">poll · change feed</text></g>
+          <g class="built"><rect class="box" x="660" y="190" width="160" height="62" rx="8"/><text class="t" x="740" y="216" text-anchor="middle">worker</text><text class="s" x="740" y="234" text-anchor="middle">events · rules · alerts</text></g>
+          <g class="built"><rect class="box" x="660" y="290" width="160" height="62" rx="8"/><text class="t" x="740" y="316" text-anchor="middle">Postgres</text><text class="s" x="740" y="334" text-anchor="middle">serving · state · jobs</text></g>
+          <g class="built"><rect class="box" x="840" y="90" width="160" height="62" rx="8"/><text class="t" x="920" y="116" text-anchor="middle">api</text><text class="s" x="920" y="134" text-anchor="middle">assess · ask · plan · MCP</text></g>
+          <g class="built"><rect class="box" x="840" y="190" width="160" height="62" rx="8"/><text class="t" x="920" y="216" text-anchor="middle">Model gateway</text><text class="s" x="920" y="234" text-anchor="middle">any provider · local</text></g>
+          <g class="built"><rect class="box" x="840" y="290" width="160" height="62" rx="8"/><text class="t" x="920" y="316" text-anchor="middle">Qdrant</text><text class="s" x="920" y="334" text-anchor="middle">vectors</text></g>
+          <g class="plan"><rect class="box" x="1020" y="90" width="160" height="62" rx="8"/><text class="t" x="1100" y="116" text-anchor="middle">Web shell</text><text class="s" x="1100" y="134" text-anchor="middle">both apps' screens</text></g>
+
+          <text class="band" x="20" y="410">OUTSIDE</text>
+          <g class="built"><rect class="box" x="200" y="420" width="190" height="56" rx="8"/><text class="t" x="295" y="444" text-anchor="middle">World Bank sources</text><text class="s" x="295" y="462" text-anchor="middle">APIs · documents</text></g>
+          <g class="plan"><rect class="box" x="410" y="420" width="190" height="56" rx="8"/><text class="t" x="505" y="444" text-anchor="middle">External event feeds</text><text class="s" x="505" y="462" text-anchor="middle">regional events · prices</text></g>
+          <g class="built"><rect class="box" x="660" y="420" width="190" height="56" rx="8"/><text class="t" x="755" y="444" text-anchor="middle">Other systems</text><text class="s" x="755" y="462" text-anchor="middle">webhooks · MCP clients</text></g>
+          <g class="built"><rect class="box" x="1020" y="420" width="160" height="56" rx="8"/><text class="t" x="1100" y="444" text-anchor="middle">Browser</text><text class="s" x="1100" y="462" text-anchor="middle">planners · specialists</text></g>
+
+          <line class="edge" x1="305" y1="418" x2="305" y2="254" marker-end="url(#arw4)"/>
+          <text class="lab" x="313" y="390">nightly fetch</text>
+          <line class="edge" x1="305" y1="188" x2="305" y2="154" marker-end="url(#arw4)"/>
+          <text class="lab" x="313" y="175">writes</text>
+          <line class="edge" x1="390" y1="121" x2="408" y2="121" marker-end="url(#arw4)"/>
+          <path class="edge loop" d="M305,88 V30 H740 V88" marker-end="url(#arw4)"/>
+          <text class="lab" x="520" y="24" text-anchor="middle">gold tables · every few minutes · never per request</text>
+          <line class="edge" x1="740" y1="154" x2="740" y2="188" marker-end="url(#arw4)"/>
+          <text class="lab" x="732" y="175" text-anchor="end">rows</text>
+          <line class="edge" x1="740" y1="254" x2="740" y2="288" marker-end="url(#arw4)"/>
+          <path class="edge" d="M790,252 L900,288" marker-end="url(#arw4)"/>
+          <path class="edge" d="M900,152 V172 H762 V188" marker-end="url(#arw4)"/>
+          <text class="lab" x="906" y="168">queues jobs</text>
+          <line class="edge" x1="940" y1="152" x2="940" y2="188" marker-end="url(#arw4)"/>
+          <line class="edge" x1="1018" y1="121" x2="1002" y2="121" marker-end="url(#arw4)"/>
+          <line class="edge" x1="1100" y1="418" x2="1100" y2="154" marker-end="url(#arw4)"/>
+          <text class="lab" x="1092" y="398" text-anchor="end">HTTPS · Entra ID sign-in</text>
+          <path class="edge" d="M505,418 V392 H612 V221 H658" marker-end="url(#arw4)" stroke-dasharray="4 4"/>
+          <text class="lab" x="520" y="386">poll · push · subscribe</text>
+          <path class="edge" d="M660,241 H628 V400 H755 V418" marker-end="url(#arw4)"/>
+          <text class="lab" x="692" y="413" text-anchor="middle">alerts · webhooks</text>
+        </svg>
+      </div>
+      <figcaption>Strata's lakehouse becomes the governed source of truth for World Bank data: Unity Catalog grants, lineage and the public-from date on every row come with it, and its nightly job keeps doing the heavy fetching and parsing. Our containers are unchanged from the deployment diagram above except for one new connector that copies gold tables into Postgres and Qdrant on a short cycle, so no user request ever waits on a SQL warehouse. The worker, event log, rules and alerts stay as they are and gain two live inputs: the gold change feed and external event feeds. One web shell behind Entra ID mounts both apps' screens; Strata's own screens stay on its Databricks App. Not built: the gold connector, the external feeds, the shell and sign-in. The fallback if the client requires a single platform is to run our containers as a Databricks App with Lakebase Postgres, which changes settings, not code.</figcaption>
+    </figure>
+  </section>
+</div>
+
+</body></html>
