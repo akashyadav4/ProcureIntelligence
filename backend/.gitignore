@@ -47,3 +47,6 @@ data/mcp_demo/
 data/model_keys.json
 data/provider_keys.json
 data/model_profiles.json
+
+# personal Claude Code settings for this project (permission rules)
+.claude/settings.local.json
