@@ -1,0 +1,32 @@
+# Serving contract v0, country: tables the backend reads, as they are today (2026-11-11).
+# Types are DuckDB type names. Checked by procintel.datasource.contract.
+tables:
+  country:
+    description: "One borrower country with its region"
+    built_by: procintel.ingestion.tables
+    key: [country_code]
+    min_rows: 1
+    columns:
+      country_code: VARCHAR
+      name:         VARCHAR
+      region:       VARCHAR
+  cpia:
+    description: "One CPIA governance score for one country and year"
+    built_by: procintel.ingestion.tables
+    key: [country_code, year, indicator]
+    min_rows: 1
+    columns:
+      country_code: VARCHAR
+      year:         BIGINT
+      indicator:    VARCHAR
+      value:        DOUBLE
+  wgi:
+    description: "One Worldwide Governance Indicator for one country and year"
+    built_by: procintel.ingestion.wgi
+    key: [country_code, year, indicator]
+    min_rows: 1
+    columns:
+      country_code: VARCHAR
+      year:         BIGINT
+      indicator:    VARCHAR
+      value:        DOUBLE

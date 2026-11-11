@@ -1,0 +1,50 @@
+# Serving contract v0, documents: tables the backend reads, as they are today (2026-11-11).
+# Types are DuckDB type names. Checked by procintel.datasource.contract.
+tables:
+  documents:
+    description: "One project document with its full text (raw; replaced by gold names in Phase 0)"
+    built_by: procintel.ingestion.ingest
+    key: [doc_id]
+    min_rows: 1
+    columns:
+      doc_id:     VARCHAR
+      project_id: VARCHAR
+      doc_type:   VARCHAR
+      doc_date:   TIMESTAMP WITH TIME ZONE
+      title:      VARCHAR
+      pdf_url:    VARCHAR
+      txt_url:    VARCHAR
+      text:       VARCHAR
+  document_m:
+    description: "One project document (modelled, without text)"
+    built_by: procintel.ingestion.tables
+    key: [doc_id]
+    min_rows: 1
+    columns:
+      doc_id:   VARCHAR
+      doc_type: VARCHAR
+      doc_date: TIMESTAMP WITH TIME ZONE
+      title:    VARCHAR
+      pdf_url:  VARCHAR
+      txt_url:  VARCHAR
+      n_chars:  BIGINT
+  document_project:
+    description: "One document linked to one project"
+    built_by: procintel.ingestion.tables
+    key: [doc_id, project_id]
+    min_rows: 1
+    columns:
+      doc_id:     VARCHAR
+      project_id: VARCHAR
+  doc_table:
+    description: "One table extracted from a document"
+    built_by: procintel.ingestion.doc_tables
+    key: [doc_id, tseq]
+    min_rows: 1
+    columns:
+      doc_id:   VARCHAR
+      tseq:     INTEGER
+      page:     INTEGER
+      caption:  VARCHAR
+      n_rows:   INTEGER
+      markdown: VARCHAR

@@ -1,0 +1,115 @@
+# Serving contract v0, procurement: tables the backend reads, as they are today (2026-11-11).
+# Types are DuckDB type names. Checked by procintel.datasource.contract.
+tables:
+  package:
+    description: "One procurement package (project + bid reference)"
+    built_by: procintel.ingestion.tables
+    key: [package_id]
+    min_rows: 1
+    columns:
+      package_id:             VARCHAR
+      project_id:             VARCHAR
+      proc_group:             VARCHAR
+      method_code:            VARCHAR
+      description:            VARCHAR
+      n_notices:              BIGINT
+      tender_start:           TIMESTAMP WITH TIME ZONE
+      first_stage:            VARCHAR
+      award_date:             TIMESTAMP WITH TIME ZONE
+      max_notice_version:     DOUBLE
+      n_award_notices:        BIGINT
+      contract_duration_days: DOUBLE
+      price_currency:         VARCHAR
+      price_amount:           DOUBLE
+      award_relinked:         BOOLEAN
+      tender_to_award_days:   BIGINT
+      rebid_evidence:         VARCHAR
+      award_from_contract:    BOOLEAN
+  notice_m:
+    description: "One procurement notice linked to its package (modelled)"
+    built_by: procintel.ingestion.tables
+    key: [notice_id]
+    min_rows: 1
+    columns:
+      notice_id:      VARCHAR
+      project_id:     VARCHAR
+      package_id:     VARCHAR
+      notice_type:    VARCHAR
+      notice_date:    TIMESTAMP WITH TIME ZONE
+      award_date:     TIMESTAMP WITH TIME ZONE
+      duration_days:  DOUBLE
+      notice_version: DOUBLE
+      price_currency: VARCHAR
+      price_amount:   DOUBLE
+      proc_group:     VARCHAR
+      method_code:    VARCHAR
+      method_name:    VARCHAR
+      description:    VARCHAR
+      suppliers:      VARCHAR
+      relinked:       BOOLEAN
+    known_issues:
+      - check: key_unique
+        note: "notice OP00208475 is stored twice as identical rows (same version, same text); removed when rows carry a row hash (foundation piece 5)"
+  notices:
+    description: "One procurement notice as read from the notices API (raw; replaced by gold names in Phase 0)"
+    built_by: procintel.ingestion.ingest
+    key: [notice_id]
+    min_rows: 1
+    columns:
+      notice_id:      VARCHAR
+      project_id:     VARCHAR
+      notice_type:    VARCHAR
+      bid_ref:        VARCHAR
+      description:    VARCHAR
+      proc_group:     VARCHAR
+      method_code:    VARCHAR
+      method_name:    VARCHAR
+      notice_date:    TIMESTAMP WITH TIME ZONE
+      award_date:     TIMESTAMP WITH TIME ZONE
+      duration_days:  DOUBLE
+      notice_version: DOUBLE
+      price_currency: VARCHAR
+      price_amount:   DOUBLE
+      suppliers:      VARCHAR
+      text:           VARCHAR
+    known_issues:
+      - check: key_unique
+        note: "notice OP00208475 is stored twice as identical rows (same version, same text); removed when rows carry a row hash (foundation piece 5)"
+  contract_award:
+    description: "One supplier on one signed contract (Finances One contract awards, FY2020 on)"
+    built_by: procintel.ingestion.contract_awards
+    key: [wb_contract_number, supplier_id]
+    min_rows: 1
+    columns:
+      project_id:         VARCHAR
+      contract_ref:       VARCHAR
+      description:        VARCHAR
+      signing_date:       DATE
+      category:           VARCHAR
+      method:             VARCHAR
+      review_type:        VARCHAR
+      supplier:           VARCHAR
+      supplier_id:        VARCHAR
+      supplier_country:   VARCHAR
+      amount_usd:         DOUBLE
+      wb_contract_number: VARCHAR
+      as_of_date:         DATE
+      firm_id:            BIGINT
+  supplier:
+    description: "One supplier firm"
+    built_by: procintel.ingestion.tables
+    key: [firm_id]
+    min_rows: 1
+    columns:
+      firm_id:    INTEGER
+      name:       VARCHAR
+      name_key:   VARCHAR
+      n_packages: BIGINT
+  award_supplier:
+    description: "One supplier awarded one package"
+    built_by: procintel.ingestion.tables
+    key: [package_id, firm_id]
+    min_rows: 1
+    columns:
+      package_id: VARCHAR
+      firm_id:    INTEGER

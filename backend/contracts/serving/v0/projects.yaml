@@ -1,0 +1,61 @@
+# Serving contract v0, projects: tables the backend reads, as they are today (2026-11-11).
+# Types are DuckDB type names. Checked by procintel.datasource.contract.
+tables:
+  project:
+    description: "One World Bank project (modelled)"
+    built_by: procintel.ingestion.tables
+    key: [project_id]
+    min_rows: 1
+    columns:
+      project_id:          VARCHAR
+      name:                VARCHAR
+      country_code:        VARCHAR
+      sector:              VARCHAR
+      lending_instrument:  VARCHAR
+      commitment_usd:      DOUBLE
+      board_approval:      TIMESTAMP WITH TIME ZONE
+      closing_date:        TIMESTAMP WITH TIME ZONE
+      status:              VARCHAR
+      implementing_agency: VARCHAR
+  projects:
+    description: "One World Bank project as read from the Projects API (raw; replaced by gold names in Phase 0)"
+    built_by: procintel.ingestion.ingest
+    key: [project_id]
+    min_rows: 1
+    columns:
+      project_id:          VARCHAR
+      name:                VARCHAR
+      country:             VARCHAR
+      country_code:        VARCHAR
+      region:              VARCHAR
+      status:              VARCHAR
+      lending_instrument:  VARCHAR
+      commitment_usd:      DOUBLE
+      board_approval:      TIMESTAMP WITH TIME ZONE
+      closing_date:        TIMESTAMP WITH TIME ZONE
+      sector:              VARCHAR
+      implementing_agency: VARCHAR
+  project_place:
+    description: "One place a project works in, with coordinates"
+    built_by: procintel.monitoring.places
+    key: [project_id, place]
+    min_rows: 1
+    columns:
+      project_id: VARCHAR
+      level:      VARCHAR
+      place:      VARCHAR
+      lat:        DOUBLE
+      lon:        DOUBLE
+      source:     VARCHAR
+      chunk_id:   VARCHAR
+  project_evidence:
+    description: "One quoted piece of evidence about a project (re-bids, amendments)"
+    built_by: procintel.prediction.evidence
+    key: [kind, project_id, ref]
+    min_rows: 1
+    columns:
+      kind:       VARCHAR
+      project_id: VARCHAR
+      source:     VARCHAR
+      ref:        VARCHAR
+      quote:      VARCHAR

@@ -1,0 +1,62 @@
+# Serving contract v0, passages: tables the backend reads, as they are today (2026-11-11).
+# Types are DuckDB type names. Checked by procintel.datasource.contract.
+tables:
+  chunk:
+    description: "One passage of a document"
+    built_by: procintel.ingestion.chunk
+    key: [chunk_id]
+    min_rows: 1
+    columns:
+      chunk_id: VARCHAR
+      doc_id:   VARCHAR
+      seq:      BIGINT
+      section:  VARCHAR
+      para:     VARCHAR
+      kind:     VARCHAR
+      text:     VARCHAR
+      n_chars:  BIGINT
+  chunk_vec:
+    description: "One passage embedding for one model"
+    built_by: procintel.core.embed
+    key: [chunk_id, model]
+    min_rows: 1
+    columns:
+      chunk_id:  VARCHAR
+      model:     VARCHAR
+      dim:       INTEGER
+      text_hash: VARCHAR
+      vec:       FLOAT[]
+  chunk_tag:
+    description: "One topic tag on one passage, by one model"
+    built_by: procintel.ingestion.tag
+    key: [chunk_id, model, tag]
+    min_rows: 1
+    columns:
+      chunk_id:   VARCHAR
+      model:      VARCHAR
+      text_hash:  VARCHAR
+      tag:        VARCHAR
+      confidence: DOUBLE
+      probs:      JSON
+  chunk_problem:
+    description: "Whether one passage describes a procurement problem, by one model"
+    built_by: procintel.ingestion.problem_tag
+    key: [chunk_id, model]
+    min_rows: 1
+    columns:
+      chunk_id:  VARCHAR
+      model:     VARCHAR
+      text_hash: VARCHAR
+      problem:   BOOLEAN
+      kind:      VARCHAR
+  package_vec:
+    description: "One package description embedding for one model"
+    built_by: procintel.core.embed
+    key: [package_id, model]
+    min_rows: 1
+    columns:
+      package_id: VARCHAR
+      model:      VARCHAR
+      dim:        INTEGER
+      text_hash:  VARCHAR
+      vec:        FLOAT[]
