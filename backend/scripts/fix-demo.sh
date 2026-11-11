@@ -30,7 +30,8 @@ health() {   # prints the table; FAILS = how many checks failed
   if pgrep -f "cloudflared tunnel" > /dev/null; then ok "Tunnel process" "running"; else bad "Tunnel process" "not running"; fi
   s=$(code "$SITE/api/backend/auth/me" 25)
   case "$s" in 401|200) ok "Site -> backend" "reachable ($s)";; 530|502) bad "Site -> backend" "$s: the tunnel is down or points elsewhere";; *) bad "Site -> backend" "status ${s:-none}";; esac
-  [ "$(code "$SITE/login" 20)" = 200 ] && ok "Site login page" "loads" || bad "Site login page" "does not load"
+  # /login redirects to /welcome (the landing page with both sign-ins); the admin sign-in page answers directly
+  [ "$(code "$SITE/login/admin" 20)" = 200 ] && ok "Site sign-in page" "loads" || bad "Site sign-in page" "does not load"
   if command -v docker > /dev/null && docker ps > /dev/null 2>&1; then
     c=$(docker ps --format '{{.Names}}' | /usr/bin/grep -c procintel); note "Containers (optional)" "$c procintel container(s) running; the demo does not need them"
   fi

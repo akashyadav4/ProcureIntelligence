@@ -22,7 +22,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from procintel.core import db, decide, embed, llm, paths, vector_index
+from procintel.core import db, decide, embed, intake, llm, paths, vector_index
 from procintel.datamodel import coverage, history, standard
 from procintel.ingestion import chunk, contract_awards, entities, fx, ingest, problem_tag, sectors, tables, tag, wgi
 from procintel.pipeline import detect
@@ -64,6 +64,7 @@ def diff(before: dict, after: dict) -> dict:
 
 
 def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
+    intake.require_on("the refresh")   # data intake switched off (procintel.core.intake): nothing is read or rebuilt
     started = datetime.now(timezone.utc)
     before = snapshot(db_path)
     steps: list[tuple[str, float]] = []
@@ -167,6 +168,9 @@ if __name__ == "__main__":
     ap.add_argument("--skip-fetch", action="store_true", help="rebuild from data already in the database")
     ap.add_argument("--reload-url", help="after the refresh, POST here so a running backend loads the new data")
     a = ap.parse_args()
-    run(a.icrs, fetch=not a.skip_fetch)
+    try:
+        run(a.icrs, fetch=not a.skip_fetch)
+    except intake.IntakePaused as e:
+        raise SystemExit(str(e))
     if a.reload_url:
         reload_backend(a.reload_url)

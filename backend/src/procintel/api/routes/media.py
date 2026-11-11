@@ -8,7 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Form, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 
 from procintel.api.routes.intake import _who
-from procintel.core import blob
+from procintel.core import blob, intake
 from procintel.intake import media, media_evidence
 
 router = APIRouter()
@@ -19,6 +19,8 @@ _RANGE = re.compile(r"bytes=(\d*)-(\d*)$")
 @router.post("/media")
 async def post_media(request: Request, background: BackgroundTasks, file: UploadFile, projectId: str = Form(...), packageRef: str = Form(""),
                      caption: str = Form(""), takenOn: str = Form("")) -> dict:
+    if not intake.is_on():
+        return JSONResponse({"error": intake.message("the media upload")}, status_code=409)
     kind = media.type_of(file.filename or "")
     if kind is None:
         return JSONResponse({"error": f"unsupported file type; accepted: {', '.join(sorted(media.TYPES))}"}, status_code=400)

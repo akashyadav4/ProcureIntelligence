@@ -7,6 +7,7 @@ import json
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from procintel.core import intake
 from procintel.pipeline import webhook
 
 router = APIRouter()
@@ -15,6 +16,9 @@ MAX_BYTES = 5 * 1024 * 1024
 
 @router.post("/connectors/{name}/webhook")
 async def post_webhook(name: str, request: Request) -> dict:
+    if not intake.is_on():   # nothing is stored; the sender is asked to deliver again later
+        return JSONResponse({"error": intake.message("the webhook")}, status_code=503,
+                            headers={"Retry-After": str(intake.RETRY_AFTER)})
     if int(request.headers.get("content-length") or 0) > MAX_BYTES:
         return JSONResponse({"error": f"body over {MAX_BYTES // 2**20} MB"}, status_code=413)
     body = await request.body()

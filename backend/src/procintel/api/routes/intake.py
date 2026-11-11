@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from procintel.api import security
 from procintel.auth import has_role, service
+from procintel.core import intake as intake_switch   # the switch; procintel.intake is the upload package
 from procintel.intake import extract, process, store
 
 router = APIRouter()
@@ -28,6 +29,8 @@ def _mine(up: dict | None, request: Request) -> dict | None:
 
 @router.post("/intake/uploads")
 async def post_upload(file: UploadFile, request: Request, background: BackgroundTasks) -> dict:
+    if not intake_switch.is_on():
+        return JSONResponse({"error": intake_switch.message("the upload")}, status_code=409)
     fmt = extract.format_of(file.filename or "")
     if fmt is None:
         return JSONResponse({"error": f"unsupported file type; accepted: {', '.join(sorted(extract.READERS))}"},
@@ -60,6 +63,8 @@ def delete_upload(upload_id: str, request: Request) -> dict:
 
 @router.post("/intake/uploads/{upload_id}/approve", dependencies=[Depends(security.require("admin"))])
 def approve_upload(upload_id: str) -> dict:
+    if not intake_switch.is_on():
+        return JSONResponse({"error": intake_switch.message("approving an upload")}, status_code=409)
     try:
         up = process.approve(upload_id)
     except ValueError as e:

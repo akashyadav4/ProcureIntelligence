@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from procintel.api import access
 from procintel.api.schemas import RuleSet
+from procintel.core import intake
 from procintel.jobs import store as jobs_store
 from procintel.pipeline import actions, connector_config, connectors, entities, eventlog, rules, store
 
@@ -83,6 +84,8 @@ def post_detect(request: Request, types: str | None = None) -> dict:
     """Queue a detection run now, regardless of the intervals: every entity type, or ?types=Document,Notice."""
     if not access.is_admin(request):
         return access.refuse("starting change detection")
+    if not intake.is_on():
+        return JSONResponse({"error": intake.message("reading the sources")}, status_code=409)
     chosen = [t for t in (types or "").split(",") if t]
     unknown = [t for t in chosen if t not in entities.ENTITY_TYPES]
     if unknown:

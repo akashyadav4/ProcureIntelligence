@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Iterator
 
+from procintel.core import intake
 from procintel.pipeline import actions, connectors, entities, rules, store
 
 DERIVED_PREFIXES = ("Package.", "Data.", "Documents.", "Passages.", "Upload.")
@@ -28,6 +29,7 @@ def _context(name: str) -> dict:
 
 
 def detect_steps(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
+    intake.require_on("reading the sources")   # the job worker holds this job while intake is off; this covers direct calls
     cur = cursor or {"batch": store.new_batch(), "done": [], "counts": {}}
     types = params.get("types") or list(entities.ENTITY_TYPES)
     for name in types:
@@ -83,6 +85,7 @@ def queue_batch(batch: str, why: str, jobs_db=None, priority: str | None = None)
 
 
 def batch_steps(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
+    intake.require_on("applying detected changes")
     batch = params["batch"]
     cur = cursor or {"done": list(params.get("skip", [])), "derived": []}
     while True:

@@ -28,7 +28,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
-from procintel.core import busy, llm
+from procintel.core import busy, intake, llm
 from procintel.jobs import handlers, store
 
 log = logging.getLogger(__name__)
@@ -121,6 +121,10 @@ def run_one(job: dict, activity: Activity, ctx: dict, db_path=None, models: set[
     started = activity.last
     step_started = busy.clock()
     handler = handlers.REGISTRY.get(job["kind"])
+    holds = job["kind"] in intake.INTAKE_JOBS
+    if holds and not intake.is_on():   # switched off after the job was picked: it waits, untouched
+        store.pause(job["id"], db_path)
+        return "pending"
     if handler is None:
         return store.fail(job["id"], f"unknown job kind {job['kind']!r}", db_path)
     gen = handler(job["params"] or {}, job["cursor"], ctx)
@@ -129,6 +133,9 @@ def run_one(job: dict, activity: Activity, ctx: dict, db_path=None, models: set[
             cursor = next(gen)
             store.checkpoint(job["id"], cursor, db_path)
             if store.stop_requested(job["id"], db_path):    # paused or rescheduled from the queue
+                store.pause(job["id"], db_path)
+                return "pending"
+            if holds and not intake.is_on():   # intake switched off: stop at this step boundary, resume when on
                 store.pause(job["id"], db_path)
                 return "pending"
             # a user needed a model this job uses, or a more urgent job is waiting: give the model back.
@@ -160,7 +167,10 @@ class Worker:
     def tick(self) -> str | None:
         """One poll: queue due periodic jobs, then run a pending job: any when the app has been idle long enough, otherwise only
         a light one or one that has waited past its limit."""
+        intake_on = intake.is_on()   # off: nothing that reads a source is queued or started (procintel.core.intake)
         for kind, every in SCHEDULE.items():
+            if not intake_on and kind in intake.INTAKE_JOBS:
+                continue
             if store.due(kind, every, self.db_path):
                 store.enqueue(kind, f"scheduled: every {every}", db_path=self.db_path)
         if isinstance(self.activity, SharedActivity):   # separate workers: the app's requests, as recorded in the store
@@ -169,7 +179,10 @@ class Worker:
         else:   # in the backend: only the models background work uses, and only while a user is using them
             models = busy.background_endpoints()
             idle = busy.free_for(models) >= IDLE_SECONDS
-        job = store.next_pending(self.db_path, self.name, "" if idle else _only_when_busy())
+        only = "" if idle else _only_when_busy()
+        if not intake_on:
+            only += " AND kind NOT IN (" + ", ".join(f"'{k}'" for k in sorted(intake.INTAKE_JOBS)) + ")"
+        job = store.next_pending(self.db_path, self.name, only)
         if job is None:
             return None
         self.current = job["kind"]

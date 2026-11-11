@@ -4,6 +4,8 @@
     POST /data/sources/{name}/check     check one data source against the serving contract now
     POST /data/sync                     queue a sync job: {"source": "parquet", "apply": false}; dry run unless apply
     GET  /data/syncs                    the latest sync runs
+    GET  /data/intake                   the intake switch: on, who changed it, when, why, and the jobs it holds
+    POST /data/intake                   {"on": false, "reason": "..."}: switch all data intake off (or back on)
 
 The whole group needs the admin role (procintel.api.routes.ROUTERS); changing anything (check, sync) also needs an
 admin session or an administrative client address, like the other admin actions.
@@ -15,10 +17,16 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from procintel.api import access
+from procintel.core import intake
 from procintel.datasource import SOURCES, status, sync
 from procintel.jobs import store as jobs_store
 
 router = APIRouter()
+
+
+class IntakeRequest(BaseModel):
+    on: bool
+    reason: str | None = None
 
 
 class SyncRequest(BaseModel):
@@ -46,10 +54,27 @@ def post_sync(req: SyncRequest, request: Request) -> dict:
         return access.refuse("starting a sync")
     if req.source not in SOURCES:
         return JSONResponse({"error": f"unknown data source {req.source!r}"}, status_code=404)
+    if not intake.is_on():
+        return JSONResponse({"error": intake.message("the sync")}, status_code=409)
     what = "apply" if req.apply else "dry run"
     jid = jobs_store.enqueue("sync", f"{what} from {req.source}, requested on the Data page",
                              {"source": req.source, "apply": req.apply})
     return {"queued": jid, "note": None if jid else "a sync is already waiting or running"}
+
+
+@router.get("/data/intake")
+def get_intake() -> dict:
+    return status.intake_state()
+
+
+@router.post("/data/intake")
+def post_intake(req: IntakeRequest, request: Request) -> dict:
+    if not access.is_admin(request):
+        return access.refuse("switching data intake")
+    user = getattr(request.state, "user", None)
+    by = (user or {}).get("username") or (request.client.host if request.client else None) or "admin"
+    intake.set_on(req.on, by, req.reason)
+    return status.intake_state()
 
 
 @router.get("/data/syncs")

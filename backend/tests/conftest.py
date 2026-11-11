@@ -37,3 +37,11 @@ def isolated_connector_settings(tmp_path, monkeypatch):
     """Connector settings (procintel.pipeline.connector_config) never touch data/connectors.json."""
     from procintel.core import paths
     monkeypatch.setattr(paths, "CONNECTORS_FILE", tmp_path / "connectors.json")
+
+
+@pytest.fixture(autouse=True)
+def isolated_intake_switch(tmp_path, monkeypatch):
+    """The intake switch (procintel.core.intake) never reads or writes data/intake.json: switched off there, every
+    test that reads a source would be refused."""
+    from procintel.core import paths
+    monkeypatch.setattr(paths, "INTAKE_FILE", tmp_path / "intake.json")

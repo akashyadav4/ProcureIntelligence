@@ -33,7 +33,7 @@ from typing import Callable
 
 import duckdb
 
-from procintel.core import db, paths
+from procintel.core import db, intake, paths
 from procintel.datasource import contract
 from procintel.datasource.base import DataSource
 from procintel.datasource.local import LocalSource
@@ -122,6 +122,8 @@ def run(source: DataSource, apply: bool = False, version: str | None = None, db_
     work: Path | None = None
     new = db_path.with_name(db_path.stem + ".next.duckdb")
     try:
+        if not intake.is_on():
+            return log.finish("refused", intake.message("the sync"))
         if apply and db.backend() != "duckdb" and db_path == paths.DB_PATH:
             raise RuntimeError("the sync swaps DuckDB files; a Postgres serving store (PROCINTEL_DB_URL) is not built yet")
         if isinstance(source, LocalSource) and source.path == db_path:

@@ -24,6 +24,7 @@ PIPELINE_DB = DATA_DIR / "pipeline.duckdb"       # change detection: entity stat
 PIPELINE_RULES = DATA_DIR / "pipeline_rules.json"  # rules edited on the Settings page (absent: the defaults)
 STATUS_RULES = DATA_DIR / "status_rules.json"     # package-status parameters (Pipeline area; absent: defaults)
 CONNECTORS_FILE = DATA_DIR / "connectors.json"   # connector settings edited on the Connectors page (absent: defaults)
+INTAKE_FILE = DATA_DIR / "intake.json"           # the intake switch: off stops all data coming in (procintel.core.intake)
 AUTH_DB = DATA_DIR / "auth.duckdb"               # user accounts, sessions, failed logins
 OPS_DB = DATA_DIR / "ops.duckdb"                 # data operations: sync log (procintel.datasource.sync)
 CONFIG_FILE = DATA_DIR / "config.json"           # settings saved from the Settings page

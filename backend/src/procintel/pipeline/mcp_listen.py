@@ -17,12 +17,14 @@ import logging
 import threading
 from datetime import datetime, timezone
 
+from procintel.core import intake
 from procintel.pipeline import mcp_source
 
 log = logging.getLogger(__name__)
 DEBOUNCE = 3.0       # seconds: events this close together share one read
 RETRY = 5.0          # seconds before reopening a dropped session, doubled each time
 RETRY_CAP = 300.0
+INTAKE_POLL = 2.0    # seconds: how often a session checks the intake switch (procintel.core.intake)
 
 _state: dict[str, dict] = {}
 _thread: threading.Thread | None = None
@@ -47,6 +49,8 @@ def followed() -> list[dict]:
 
 def queue_read(server: str, jobs_db=None) -> str | None:
     from procintel.jobs import store as jobs_store
+    if not intake.is_on():   # a change heard just as intake was switched off: not read
+        return None
     return jobs_store.enqueue("detect_changes", f"MCP server {server} reported a change",
                               {"force": True, "types": [mcp_source.TYPE], "batchPriority": "high"},
                               dedupe=False, db_path=jobs_db, priority="high")
@@ -82,13 +86,26 @@ async def follow(server: dict, on_change=queue_read, stop: asyncio.Event | None 
     stop = stop or asyncio.Event()
     wait = RETRY
     while not stop.is_set():
+        if not intake.is_on():   # intake switched off: no session at all until it is on again
+            st.update(state="paused", error="data intake is switched off")
+            try:
+                await asyncio.wait_for(stop.wait(), INTAKE_POLL)
+            except asyncio.TimeoutError:
+                pass
+            continue
         session = asyncio.create_task(_session(server, st, on_change))
         stopping = asyncio.create_task(stop.wait())
-        done, _ = await asyncio.wait({session, stopping}, return_when=asyncio.FIRST_COMPLETED)
-        if stopping in done:
+        switched_off = asyncio.create_task(_until_intake_off())
+        done, _ = await asyncio.wait({session, stopping, switched_off}, return_when=asyncio.FIRST_COMPLETED)
+        switched_off.cancel()
+        if stopping in done or switched_off in done:   # stopped, or intake switched off: close the session
             session.cancel()
             await asyncio.gather(session, return_exceptions=True)
-            break
+            if stopping in done:
+                break
+            stopping.cancel()
+            wait = RETRY
+            continue
         stopping.cancel()
         try:
             session.result()
@@ -105,6 +122,11 @@ async def follow(server: dict, on_change=queue_read, stop: asyncio.Event | None 
             pass
         wait = min(wait * 2, RETRY_CAP)
     st.update(state="stopped")
+
+
+async def _until_intake_off() -> None:
+    while intake.is_on():
+        await asyncio.sleep(INTAKE_POLL)
 
 
 def start() -> None:

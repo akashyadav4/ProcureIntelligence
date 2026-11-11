@@ -131,6 +131,19 @@ def _jobs() -> list[dict]:
         return []
 
 
+def intake_state() -> dict:
+    """The intake switch (procintel.core.intake) and the source-reading jobs it is holding."""
+    from procintel.core import intake
+    out = intake.state()
+    try:
+        from procintel.jobs import store
+        out["held"] = [{"id": j["id"], "kind": j["kind"], "reason": j["reason"]} for j in store.recent(100)
+                       if j["kind"] in intake.INTAKE_JOBS and j["status"] == "pending"] if not out["on"] else []
+    except Exception:  # noqa: BLE001
+        out["held"] = []
+    return out
+
+
 def _coverage() -> dict | None:
     """The last coverage report (procintel.datamodel.coverage): gaps, languages, and rows per source and year."""
     try:
@@ -193,6 +206,7 @@ def overview() -> dict:
         "refresh": _refresh(),
         "connectors": _connectors(),
         "jobs": _jobs(),
+        "intake": intake_state(),
         "coverage": _coverage(),
         "versions": _versions(),
     }
@@ -216,15 +230,19 @@ def graph(o: dict) -> dict:
     def edge(a: str, b: str, label: str = "", active: bool = True) -> None:
         edges.append({"from": a, "to": b, "label": label, "active": active})
 
+    on = (o.get("intake") or {}).get("on", True)                         # the intake switch: off stops every source
     for c in o["connectors"]:                                            # upstream sources, read by the connectors
-        st = "off" if not c["enabled"] else ("fail" if c["failures"] else ("ok" if c["lastSuccess"] else "unknown"))
+        st = "off" if not (c["enabled"] and on) else ("fail" if c["failures"] else ("ok" if c["lastSuccess"] else "unknown"))
         last = (c["lastSuccess"] or {}).get("at")
-        node(f"conn:{c['name']}", "upstream", c["name"], st, c["source"], lastSuccess=last, failures=c["failures"])
-        edge(f"conn:{c['name']}", "ingest", c["mode"], active=c["enabled"])
+        node(f"conn:{c['name']}", "upstream", c["name"], st, c["source"] if on else f"paused: intake is off · {c['source']}",
+             lastSuccess=last, failures=c["failures"])
+        edge(f"conn:{c['name']}", "ingest", c["mode"] if on else "paused", active=c["enabled"] and on)
 
     r = o["refresh"]                                                     # ingestion into the local store
-    node("ingest", "ingestion", "Ingestion and refresh", "unknown" if not r else ("ok" if r["status"] == "ok" else "fail"),
-         f"last refresh {r['finishedAt'] or r['startedAt']}: {r['status']}" if r else "no refresh recorded")
+    node("ingest", "ingestion", "Ingestion and refresh",
+         "off" if not on else ("unknown" if not r else ("ok" if r["status"] == "ok" else "fail")),
+         ("intake is switched off: nothing is read" if not on else
+          f"last refresh {r['finishedAt'] or r['startedAt']}: {r['status']}" if r else "no refresh recorded"))
     edge("ingest", "src:local", "writes tables")
 
     dbx = next((s for s in o["sources"] if s["name"] == "databricks"), None)   # the lakehouse (target design)
@@ -246,7 +264,7 @@ def graph(o: dict) -> dict:
         detail = (f"{c.get('pass', 0)} pass, {c.get('fail', 0)} fail, {c.get('known', 0)} known" if c
                   else (chk.get("error") or ("not configured" if not s["configured"] else "not checked yet")))
         node(f"src:{s['name']}", "source", s["name"], st, detail, selected=s["selected"], checkedAt=chk.get("checkedAt"))
-        edge(f"src:{s['name']}", "contract", "checked", active=s["configured"])
+        edge(f"src:{s['name']}", "contract", "checked", active=s["configured"] and on)
 
     cv = o["contract"]
     node("contract", "contract", f"Serving contract {cv['version']}", "fail" if cv["error"] else "ok",
@@ -257,7 +275,7 @@ def graph(o: dict) -> dict:
     node("sync", "sync", "Sync", "unknown" if not last else
          {"applied": "ok", "dry-run": "ok", "running": "running", "refused": "warn"}.get(last["status"], "fail"),
          f"last: {last['status']} from {last['source']} at {last['started_at']}" if last else "no sync run yet")
-    edge("sync", "serving", "check, copy, swap")
+    edge("sync", "serving", "check, copy, swap" if on else "paused", active=on)
     edge("src:local", "serving", "is the store", active=o["selectedSource"] == "local")
 
     sv = o["serving"]
