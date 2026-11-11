@@ -107,7 +107,7 @@ def build(db_path: Path = DB_PATH) -> int:
         vecs = embed([format_document(t, s) for _, s, t, _ in part])
         ids = [cid for cid, *_ in part]
         con.execute("DELETE FROM chunk_vec WHERE model = ? AND dim = ? AND chunk_id IN (SELECT unnest(?))", [m, d, ids])
-        con.executemany("INSERT INTO chunk_vec VALUES (?, ?, ?, ?, ?)",
+        con.executemany("INSERT INTO chunk_vec (chunk_id, model, dim, text_hash, vec) VALUES (?, ?, ?, ?, ?)",
                         [(cid, m, d, h, v.tolist()) for (cid, _, _, h), v in zip(part, vecs)])
         print(f"  {i + len(part)}/{len(todo)}  {time.time() - t0:.0f}s")
     gone = con.execute("DELETE FROM chunk_vec WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk) RETURNING 1").fetchall()
@@ -136,7 +136,7 @@ def build_packages(db_path: Path = DB_PATH) -> int:
         vecs = embed([format_document(t, None) for _, _, t in part])
         con.execute("DELETE FROM package_vec WHERE model = ? AND dim = ? AND package_id IN (SELECT unnest(?))",
                     [m, d, [p for p, _, _ in part]])
-        con.executemany("INSERT INTO package_vec VALUES (?, ?, ?, ?, ?)", [(p, m, d, h, v.tolist()) for (p, h, _), v in zip(part, vecs)])
+        con.executemany("INSERT INTO package_vec (package_id, model, dim, text_hash, vec) VALUES (?, ?, ?, ?, ?)", [(p, m, d, h, v.tolist()) for (p, h, _), v in zip(part, vecs)])
     con.execute("DELETE FROM package_vec WHERE package_id NOT IN (SELECT package_id FROM package)")
     con.close()
     return len(todo)

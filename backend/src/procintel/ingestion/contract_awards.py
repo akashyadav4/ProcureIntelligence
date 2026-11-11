@@ -109,7 +109,8 @@ def build(db_path: Path = DB_PATH, pause: float = 0.2) -> dict:
         signing_date DATE, category VARCHAR, method VARCHAR, review_type VARCHAR, supplier VARCHAR, supplier_id VARCHAR,
         supplier_country VARCHAR, amount_usd DOUBLE, wb_contract_number VARCHAR, as_of_date DATE, firm_id BIGINT)""")
     if rows:
-        con.executemany("INSERT INTO contract_award VALUES (" + ", ".join("?" * len(TABLE_COLUMNS)) + ")", rows)
+        con.executemany("INSERT INTO contract_award (" + ", ".join(TABLE_COLUMNS) + ") VALUES ("
+                        + ", ".join("?" * len(TABLE_COLUMNS)) + ")", rows)
     n_proj = con.execute("SELECT count(DISTINCT project_id) FROM contract_award").fetchone()[0]
     con.close()
     out = {"contracts": len(rows), "projects_with_contracts": n_proj, "projects": len(projects), "failed": failed}

@@ -99,7 +99,7 @@ def build(db_path: Path = DB_PATH) -> None:
             rows.append((doc_id, c["closing"], c["lowest"], c["verdict"], c["conflict"], c["quote"], c["note"]))
     con.execute("""CREATE OR REPLACE TABLE procurement_check (doc_id VARCHAR, closing VARCHAR, lowest VARCHAR,
                    verdict VARCHAR, conflict BOOLEAN, quote VARCHAR, note VARCHAR)""")
-    con.executemany("INSERT INTO procurement_check VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    con.executemany("INSERT INTO procurement_check (doc_id, closing, lowest, verdict, conflict, quote, note) VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
     n_docs = con.execute(f"SELECT count(*) FROM documents WHERE {icr}").fetchone()[0]
     print(f"procurement_check: {len(rows)} of {n_docs} reports state a procurement rating; "
           f"{sum(r[4] for r in rows)} rate it lower than a satisfactory overall verdict")

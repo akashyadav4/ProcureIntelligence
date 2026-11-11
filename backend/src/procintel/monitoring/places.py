@@ -53,7 +53,7 @@ def build(db_path: Path = DB_PATH, client: WBClient | None = None) -> dict:
                 continue
             rows.append((pid, "country", f"{c['capital']}, {c['name']}", c["lat"], c["lon"], SOURCE, None))
         if rows:
-            con.executemany("INSERT INTO project_place VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+            con.executemany("INSERT INTO project_place (project_id, level, place, lat, lon, source, chunk_id) VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
         return {"pinned": len(rows), "no_location": sorted(m for m in missing if m)}
     finally:
         con.close()

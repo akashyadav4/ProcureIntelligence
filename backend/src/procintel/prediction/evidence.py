@@ -63,7 +63,7 @@ def build(kinds: list[Kind], db_path: Path = DB_PATH) -> None:
         if kind.notice_sql:
             rows += [(kind.name, pid, "notice_reference", ref, quote or "") for pid, ref, quote in con.execute(kind.notice_sql).fetchall()]
         con.execute("DELETE FROM project_evidence WHERE kind = ?", [kind.name])
-        con.executemany("INSERT INTO project_evidence VALUES (?, ?, ?, ?, ?)", rows)
+        con.executemany("INSERT INTO project_evidence (kind, project_id, source, ref, quote) VALUES (?, ?, ?, ?, ?)", rows)
         n = con.execute("""SELECT count(DISTINCT project_id), count(DISTINCT project_id) FILTER (WHERE source = 'icr'),
                            count(DISTINCT project_id) FILTER (WHERE source = 'notice_reference')
                            FROM project_evidence WHERE kind = ?""", [kind.name]).fetchone()

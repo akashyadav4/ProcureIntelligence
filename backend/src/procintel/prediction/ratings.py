@@ -101,7 +101,7 @@ def build(db_path: Path = DB_PATH) -> None:
                          c["isr_min_do"], c["conflict"], c["note"]))
     con.execute("""CREATE OR REPLACE TABLE rating_check (doc_id VARCHAR, outcome VARCHAR, isr_n INTEGER,
         isr_last_date VARCHAR, isr_last_do VARCHAR, isr_last_ip VARCHAR, isr_min_do VARCHAR, conflict BOOLEAN, note VARCHAR)""")
-    con.executemany("INSERT INTO rating_check VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    con.executemany("INSERT INTO rating_check (doc_id, outcome, isr_n, isr_last_date, isr_last_do, isr_last_ip, isr_min_do, conflict, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
     n_docs = con.execute(f"SELECT count(*) FROM documents WHERE {icr}").fetchone()[0]
     n_conf = sum(r[7] for r in rows)
     print(f"rating_check: {len(rows)} of {n_docs} reports have both an outcome and ISR ratings; {n_conf} conflicts")

@@ -117,7 +117,8 @@ def _write_vectors(con, chunk_table: str, vec_table: str) -> None:
     m, d = embed.model_name(), embed.dim()
     con.execute(f"CREATE OR REPLACE TABLE {vec_table} (chunk_id VARCHAR, model VARCHAR, dim INTEGER, "
                 "text_hash VARCHAR, vec FLOAT[])")
-    con.execute(f"""INSERT INTO {vec_table} SELECT v.* FROM chunk_vec v JOIN {chunk_table} c USING (chunk_id)
+    con.execute(f"""INSERT INTO {vec_table} SELECT v.chunk_id, v.model, v.dim, v.text_hash, v.vec   -- by name: chunk_vec also has the standard columns
+                    FROM chunk_vec v JOIN {chunk_table} c USING (chunk_id)
                     WHERE v.model = ? AND v.dim = ? AND v.text_hash = sha256(c.section || chr(0) || c.text)[:16]""",
                 [m, d])
     todo = con.execute(f"""SELECT chunk_id, section, text FROM {chunk_table}

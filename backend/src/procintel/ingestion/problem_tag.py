@@ -75,7 +75,7 @@ def build(db_path: Path = DB_PATH) -> int:
     if rows:  # nothing to write when every passage failed (or none was due)
         con = db.connect(db_path)
         con.executemany("DELETE FROM chunk_problem WHERE chunk_id = ? AND model = ?", [(r[0], r[1]) for r in rows])
-        con.executemany("INSERT INTO chunk_problem VALUES (?, ?, ?, ?, ?)", rows)
+        con.executemany("INSERT INTO chunk_problem (chunk_id, model, text_hash, problem, kind) VALUES (?, ?, ?, ?, ?)", rows)
         con.close()
     print(f"done in {time.time() - t0:.0f}s; {failed} failed (retried on the next run)", flush=True)
     return len(todo) - failed

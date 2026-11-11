@@ -60,7 +60,7 @@ def build(db_path: Path = DB_PATH) -> int:
 
     def flush() -> None:
         con.execute("DELETE FROM chunk_tag WHERE model = ? AND chunk_id IN (SELECT unnest(?))", [m, [r[0] for r in rows]])
-        con.executemany("INSERT INTO chunk_tag VALUES (?, ?, ?, ?, ?, ?)", rows)
+        con.executemany("INSERT INTO chunk_tag (chunk_id, model, text_hash, tag, confidence, probs) VALUES (?, ?, ?, ?, ?, ?)", rows)
         rows.clear()
 
     failed = []

@@ -62,7 +62,7 @@ def save(con, doc_id: str, source: str, found: list[pdf_tables.PdfTable]) -> int
     con.execute("DELETE FROM doc_table WHERE doc_id = ?", [doc_id])
     con.execute("DELETE FROM doc_table_read WHERE doc_id = ?", [doc_id])
     for i, t in enumerate(found):
-        con.execute("INSERT INTO doc_table VALUES (?, ?, ?, ?, ?, ?)", [doc_id, i, t.page, t.caption, len(t.rows), t.markdown])
+        con.execute("INSERT INTO doc_table (doc_id, tseq, page, caption, n_rows, markdown) VALUES (?, ?, ?, ?, ?, ?)", [doc_id, i, t.page, t.caption, len(t.rows), t.markdown])
     con.execute("INSERT INTO doc_table_read VALUES (?, ?, ?, now())", [doc_id, source, len(found)])
     return len(found)
 
