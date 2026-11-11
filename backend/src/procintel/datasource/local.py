@@ -32,7 +32,7 @@ class LocalSource:
             cols = self._con.execute("SELECT column_name, data_type FROM duckdb_columns() WHERE database_name = "
                                      "current_database() AND schema_name = current_schema() AND table_name = ? "
                                      "ORDER BY column_index", [t]).fetchall()
-            n = self._con.execute(f'SELECT count(*) FROM "{_ident(t)}"').fetchone()[0]
+            n = self._con.execute(f'SELECT count(*) FROM "{_ident(t)}"').fetchall()[0][0]
             out.append(TableInfo(name=t, columns=dict(cols), rows=n))
         return out
 
@@ -40,7 +40,7 @@ class LocalSource:
         """The end of the last successful refresh (procintel.ingestion.refresh logs each run); None if none ran."""
         if "refresh_log" not in self._names():
             return None
-        row = self._con.execute("SELECT max(finished_at) FROM refresh_log WHERE status = 'ok'").fetchone()
+        row = self._con.execute("SELECT max(finished_at) FROM refresh_log WHERE status = 'ok'").fetchall()[0]
         return row[0] if row else None
 
     def read(self, table: str, since: str | None = None) -> duckdb.DuckDBPyRelation:

@@ -2,9 +2,10 @@
 
 PROCINTEL_DATA_SOURCE selects it:
   local (default)   the backend's own main database (procintel.datasource.local)
+  parquet           a folder of <table>.parquet files, PROCINTEL_PARQUET_DIR (procintel.datasource.parquet)
 
 Adding a source is one module implementing procintel.datasource.base.DataSource plus one line in SOURCES.
-Planned: parquet (a folder of exported gold tables) and databricks (gold tables through a SQL warehouse).
+Planned: databricks (gold tables through a SQL warehouse).
 """
 from __future__ import annotations
 
@@ -13,8 +14,9 @@ from typing import Callable
 
 from procintel.datasource.base import ChangesNotSupported, DataSource, DataSourceError, TableInfo
 from procintel.datasource.local import LocalSource
+from procintel.datasource.parquet import ParquetSource
 
-SOURCES: dict[str, Callable[..., DataSource]] = {"local": LocalSource}
+SOURCES: dict[str, Callable[..., DataSource]] = {"local": LocalSource, "parquet": ParquetSource}
 
 __all__ = ["ChangesNotSupported", "DataSource", "DataSourceError", "SOURCES", "TableInfo", "get", "selected"]
 
