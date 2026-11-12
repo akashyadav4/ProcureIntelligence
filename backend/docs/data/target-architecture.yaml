@@ -1,0 +1,357 @@
+# The intended (target) PRISM data platform, as one diagram: every source family, connector, ingestion pathway,
+# Databricks layer, gold product, governance part, our backend's serving path, services and consumers.
+# Drawn by the admin portal's Data layer > Target tab (GET /data/target). Status is as built on 2026-11-11:
+#   built    exists and works today
+#   partial  some of it exists, often in our backend instead of Databricks (the detail says what)
+#   planned  designed, not built yet (the detail says when or what it waits for)
+# Every part names the design document it comes from. Edit this file when the design or the status changes.
+layers:
+  - {id: sources, label: "Sources"}
+  - {id: connectors, label: "Connectors"}
+  - {id: ingest, label: "Registry and pathways"}
+  - {id: bronze, label: "Bronze (as received)"}
+  - {id: silver, label: "Silver (typed, versioned, linked)"}
+  - {id: gold, label: "Gold (products)"}
+  - {id: governance, label: "Governance (Unity Catalog)"}
+  - {id: serving, label: "Serving (our backend)"}
+  - {id: services, label: "Services"}
+  - {id: consumers, label: "Consumers"}
+
+nodes:
+  # --- sources: the six families of System Architecture v3 ------------------------------------------------------------
+  - id: src-ops
+    layer: sources
+    label: Operations & Development
+    status: partial
+    detail: "ISRs, ICRs, restructuring papers and CPIA are read today; PADs, CPFs, IEG evaluations and lessons are not."
+    items: [ISRs, ICRs, IEG evaluations, lessons, PADs, CPF, CPIA]
+    doc: docs/data/sources-and-contracts.md#source-families-system-architecture-v3
+  - id: src-fiduciary
+    layer: sources
+    label: Fiduciary / Procurement
+    status: partial
+    detail: "Procurement notices and Finances One contract awards (FY2020 on) are read; STEP, procurement plans, amendments and bid evaluations wait for STEP access (D2)."
+    items: [STEP activities, procurement plans, contracts, amendments, bid evaluations, procurement notices]
+    doc: docs/data/sources-and-contracts.md#contracts-per-source-group
+  - id: src-finance
+    layer: sources
+    label: Financial, Risk & Compliance
+    status: planned
+    detail: "Disbursements, trust funds, audit findings, the debarment list and complaints; internal data, added from Phase 2 with the data owners' sign-off."
+    items: [disbursements, trust funds, audit findings, debarment list, complaints]
+    doc: docs/data/phases.md#phase-2--assisted-planning-release-2-sprints-1015
+  - id: src-country
+    layer: sources
+    label: Country & Expertise
+    status: planned
+    detail: "Policies, regulations, market benchmarks, specialists and Communities of Practice."
+    items: [policies, regulations, market benchmarks, specialists, Communities of Practice]
+    doc: docs/data/sources-and-contracts.md#source-families-system-architecture-v3
+  - id: src-open
+    layer: sources
+    label: Open & External Data
+    status: partial
+    detail: "The Documents & Reports API and the World Bank's public APIs are read; ProACT, OCDS and company ownership and sanctions data are not."
+    items: [Documents & Reports API, Projects API, indicators API, ProACT, OCDS, company ownership and sanctions]
+    doc: docs/data/sources-and-contracts.md#source-families-system-architecture-v3
+  - id: src-realtime
+    layer: sources
+    label: Real-time & Geospatial
+    status: planned
+    detail: "Satellite and drone imagery, sensors, disaster data; later, only when a use needs it (Phase 3)."
+    items: [satellite and drone imagery, IoT sensors, disaster data]
+    doc: docs/data/phases.md#phase-3--wider-rollout-releases-3-and-4
+
+  # --- connectors: the connector library ------------------------------------------------------------------------------
+  - id: con-http
+    layer: connectors
+    label: http_api
+    status: partial
+    detail: "Built in our backend as code per source (8 connectors); in the target they run as Databricks ingestion jobs configured by the registry."
+    doc: docs/data/sources-and-contracts.md#connector-library
+  - id: con-table
+    layer: connectors
+    label: table
+    status: planned
+    detail: "Reads a table in another database or catalog (STEP extracts, Finances One, Postgres)."
+    doc: docs/data/sources-and-contracts.md#connector-library
+  - id: con-file
+    layer: connectors
+    label: file_drop
+    status: planned
+    detail: "Files landed in a folder or object store (CSV, Parquet, PDF)."
+    doc: docs/data/sources-and-contracts.md#connector-library
+  - id: con-upload
+    layer: connectors
+    label: upload
+    status: partial
+    detail: "Built in our backend (documents and project media); in the target the files land in a Databricks volume."
+    doc: docs/data/sources-and-contracts.md#connector-library
+  - id: con-webhook
+    layer: connectors
+    label: webhook
+    status: partial
+    detail: "Built in our backend, signature-checked; in the target the pushed rows land in bronze."
+    doc: docs/data/sources-and-contracts.md#connector-library
+  - id: con-mcp
+    layer: connectors
+    label: mcp
+    status: built
+    detail: "MCP servers as sources, including Databricks functions (scripts/databricks_mcp_server.py)."
+    doc: docs/data/sources-and-contracts.md#connector-library
+  - id: con-stream
+    layer: connectors
+    label: stream
+    status: planned
+    detail: "Event streams and real-time feeds; later."
+    doc: docs/data/sources-and-contracts.md#connector-library
+
+  # --- registry and the four pathways ---------------------------------------------------------------------------------
+  - id: registry
+    layer: ingest
+    label: Source registry
+    status: planned
+    detail: "Each source as three declarations: a descriptor, a data contract and a mapping. Adding a source is configuration, not code. Today the eight sources are declared in code."
+    items: [descriptor, data contract, mapping]
+    doc: docs/data/sources-and-contracts.md#adding-a-source-three-declarations-no-core-code
+  - id: path-structured
+    layer: ingest
+    label: Structured pathway
+    status: partial
+    detail: "Rows since a cursor → bronze → contract check → mapping SQL → versioned entities → links. Today done by our backend's refresh, without bronze."
+    doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+  - id: path-semi
+    layer: ingest
+    label: Semi-structured pathway
+    status: partial
+    detail: "Files → layout parsing and OCR → field extraction checked against reviewed samples → observations (plan versions, ratings). Today: notice parsing and ISR/ICR rating checks."
+    doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+  - id: path-unstructured
+    layer: ingest
+    label: Unstructured pathway
+    status: partial
+    detail: "Text per page with a quality score → section-aware passages → embeddings → lessons → tags. Today done in our backend (29,000 passages)."
+    doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+  - id: path-realtime
+    layer: ingest
+    label: Real-time pathway
+    status: planned
+    detail: "Stream into bronze with event time → windowed summaries into silver; defined, not built."
+    doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+
+  # --- bronze ---------------------------------------------------------------------------------------------------------
+  - id: bronze-tables
+    layer: bronze
+    label: Bronze tables
+    status: planned
+    detail: "One table per source (<source>__<dataset>), rows exactly as read, append only, keyed by record ID and content hash so a rerun adds nothing. Waits for the real workspace (D1)."
+    doc: docs/data/layers-and-catalog.md#three-layers
+  - id: bronze-files
+    layer: bronze
+    label: Raw files volume
+    status: planned
+    detail: "Documents (PDF, text) as received, with a metadata table; every file or a reason why not."
+    doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+
+  # --- silver: the data model ------------------------------------------------------------------------------------------
+  - id: silver-obs
+    layer: silver
+    label: Observations
+    status: partial
+    detail: "What each source said, every version kept. Today: notices and documents with history since 2026-11-11, contract awards, ratings checks, indicators."
+    items: [notice_obs, award_obs, plan_version, plan_activity_obs, rating_obs, indicator_obs]
+    doc: docs/data/data-model.md#source-observations
+  - id: silver-entities
+    layer: silver
+    label: Entities
+    status: partial
+    detail: "The things themselves with stable IDs. Today 4 of 9 core entities are tables (country, project, package, supplier); contract and organisation sit inside other tables; financing, round and lot do not exist yet."
+    items: [country, project, financing, package, procurement_round, lot, contract, organisation, contract_party, milestone, bid, amendment]
+    doc: docs/data/data-model.md#core-entities
+  - id: silver-links
+    layer: silver
+    label: Links (scored)
+    status: partial
+    detail: "Every connection with its method, score and reviewer: the knowledge graph as tables. Today links exist without score or review columns."
+    items: [notice_round_link, award_contract_link, contract_lot_link, organisation_alias, passage_package_link]
+    doc: docs/data/data-model.md#links
+  - id: silver-evidence
+    layer: silver
+    label: Evidence
+    status: partial
+    detail: "Documents, passages, embeddings and lessons. Today built in our backend; lessons are tags, not their own rows."
+    items: [document, document_project, passage, passage_embedding, lesson]
+    doc: docs/data/data-model.md#evidence
+
+  # --- gold: products the backend reads --------------------------------------------------------------------------------
+  - {id: gold-package, layer: gold, label: package_view, status: planned, detail: "One package with project, rounds, contract, suppliers, dates and every link's confidence. Today's nearest: package.", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+  - {id: gold-timeline, layer: gold, label: timeline_comparables, status: planned, detail: "One package with the features known at the notice date and its outcome; feeds the timeline model.", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+  - {id: gold-passage, layer: gold, label: passage_index, status: planned, detail: "One passage with document, project, section, page, language, tags and classification. Today's nearest: chunk with chunk_tag.", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+  - {id: gold-lesson, layer: gold, label: lesson, status: planned, detail: "One lesson with its passage and project.", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+  - {id: gold-project, layer: gold, label: project_profile, status: planned, detail: "One project with ratings over time (self-rated and independent), latest ISR and plan dates.", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+  - {id: gold-org, layer: gold, label: organisation_profile, status: planned, detail: "One organisation with its names, IDs, contracts and countries; supplier history.", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+  - {id: gold-indicator, layer: gold, label: indicator, status: planned, detail: "One country, year and indicator. Today's nearest: cpia and wgi.", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+  - {id: gold-coverage, layer: gold, label: coverage, status: partial, detail: "One source, region, year and measure. Today built by our backend (ops.coverage, 7 named gaps).", doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed}
+
+  # --- governance -----------------------------------------------------------------------------------------------------
+  - id: gov-uc
+    layer: governance
+    label: Unity Catalog
+    status: planned
+    detail: "Catalogs prism_dev, prism_staging, prism_prod with schemas bronze, silver, gold, ops, ml; tags (classification, source, owner, personal data) drive row filters and column masks at query time."
+    items: [prism_dev, prism_staging, prism_prod, classification tags, row filters, column masks]
+    doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+  - id: gov-ops
+    layer: governance
+    label: ops (contracts, quality, coverage)
+    status: partial
+    detail: "Data contracts, check results, coverage and the load log. Today our backend has the serving contract (120 checks), the coverage report and the sync log (data/ops.duckdb)."
+    doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+  - id: gov-ml
+    layer: governance
+    label: ml (features, models)
+    status: partial
+    detail: "Features and model outputs, models in the MLflow registry. Today the timeline models are trained and stored by our backend."
+    doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+
+  # --- serving: our backend --------------------------------------------------------------------------------------------
+  - id: srv-source
+    layer: serving
+    label: Data source (databricks)
+    status: partial
+    detail: "Reads gold through a SQL warehouse. Built and tested against a simulated workspace; the demo workspace refuses to start its warehouse, and the real one waits for D1. Today the local source is in use."
+    doc: docs/data/foundation.md
+  - id: srv-contract
+    layer: serving
+    label: Serving contract
+    status: built
+    detail: "Every table the backend reads, with columns, key, standard columns and references; checked before any sync (contracts/serving/v0)."
+    doc: contracts/README.md
+  - id: srv-sync
+    layer: serving
+    label: Sync
+    status: built
+    detail: "Check, copy, verify, swap; a failure changes nothing; logged. Stopped by the intake switch."
+    doc: docs/data/foundation.md
+  - id: srv-store
+    layer: serving
+    label: Serving store
+    status: built
+    detail: "DuckDB files today; Postgres by a setting (PROCINTEL_DB_URL). Every version of notices and documents kept."
+    doc: docs/data/swappable-components.md
+  - id: srv-vectors
+    layer: serving
+    label: Vector store
+    status: built
+    detail: "Passage vectors in memory or in Qdrant (PROCINTEL_VECTOR_URL)."
+    doc: docs/data/swappable-components.md
+  - id: srv-files
+    layer: serving
+    label: File store
+    status: built
+    detail: "Raw files and uploads in a folder or S3-compatible storage (PROCINTEL_BLOB_URL)."
+    doc: docs/data/swappable-components.md
+  - id: srv-intake
+    layer: serving
+    label: Intake switch
+    status: built
+    detail: "One switch that stops all data coming in (data/intake.json)."
+    doc: docs/data/foundation.md
+
+  # --- services ---------------------------------------------------------------------------------------------------------
+  - {id: svc-api, layer: services, label: Backend API, status: built, detail: "91 endpoints; the admin-only API description is on the API tab.", doc: README.md}
+  - {id: svc-assess, layer: services, label: Assess, status: built, detail: "Timeline and risk for a planned package, with precedents and caveats.", doc: README.md}
+  - {id: svc-ask, layer: services, label: Ask, status: built, detail: "Answers with citations from the evidence; needs the model servers.", doc: README.md}
+  - {id: svc-plan, layer: services, label: Plan, status: built, detail: "Project planning workspace and chat.", doc: README.md}
+  - {id: svc-models, layer: services, label: Prediction models, status: built, detail: "Gradient-boosted timeline and risk models, compared with the median baseline.", doc: README.md}
+  - {id: svc-rules, layer: services, label: Rules and alerts, status: built, detail: "Change events fire rules and alerts; in the target driven by changes in gold.", doc: docs/event-pipeline-design.md}
+
+  # --- consumers ----------------------------------------------------------------------------------------------------------
+  - {id: con-admin, layer: consumers, label: Admin portal, status: built, detail: "This app: Data layer, Pipeline, Quality, Settings.", doc: docs/ui-design.md}
+  - {id: con-ui, layer: consumers, label: Consumer UI, status: planned, detail: "The separate app planners and task teams use; built by the frontend engineers on the World Bank design (design/DESIGN.md).", doc: design/DESIGN.md}
+  - {id: con-agents, layer: consumers, label: Agents and MCP tools, status: partial, detail: "PRISM's tools for agents; an MCP server exists (src/procintel/mcp_server.py).", doc: README.md}
+  - {id: con-step, layer: consumers, label: STEP (two-way), status: planned, detail: "A brief opens from STEP and links back (US-113, Release 4). PRISM recommends; it never writes to STEP.", doc: docs/data/phases.md#phase-3--wider-rollout-releases-3-and-4}
+
+edges:
+  # sources -> connectors
+  - {from: src-ops, to: con-http}
+  - {from: src-ops, to: con-file}
+  - {from: src-fiduciary, to: con-table, label: STEP}
+  - {from: src-fiduciary, to: con-http}
+  - {from: src-finance, to: con-table}
+  - {from: src-country, to: con-file}
+  - {from: src-country, to: con-upload}
+  - {from: src-open, to: con-http}
+  - {from: src-open, to: con-mcp}
+  - {from: src-open, to: con-webhook}
+  - {from: src-realtime, to: con-stream}
+  # connectors -> registry -> pathways
+  - {from: con-http, to: registry}
+  - {from: con-table, to: registry}
+  - {from: con-file, to: registry}
+  - {from: con-upload, to: registry}
+  - {from: con-webhook, to: registry}
+  - {from: con-mcp, to: registry}
+  - {from: con-stream, to: registry}
+  - {from: registry, to: path-structured, label: "kind: structured"}
+  - {from: registry, to: path-semi, label: "kind: semi-structured"}
+  - {from: registry, to: path-unstructured, label: "kind: unstructured"}
+  - {from: registry, to: path-realtime, label: "kind: real-time"}
+  # pathways -> bronze
+  - {from: path-structured, to: bronze-tables}
+  - {from: path-semi, to: bronze-files}
+  - {from: path-semi, to: bronze-tables}
+  - {from: path-unstructured, to: bronze-files}
+  - {from: path-realtime, to: bronze-tables}
+  # bronze -> silver
+  - {from: bronze-tables, to: silver-obs, label: "contract check + mapping"}
+  - {from: bronze-files, to: silver-evidence, label: "parse, chunk, embed"}
+  - {from: bronze-files, to: silver-obs, label: "extract fields"}
+  - {from: silver-obs, to: silver-entities}
+  - {from: silver-obs, to: silver-links}
+  - {from: silver-entities, to: silver-links}
+  # silver -> gold
+  - {from: silver-entities, to: gold-package}
+  - {from: silver-links, to: gold-package}
+  - {from: silver-obs, to: gold-timeline}
+  - {from: silver-evidence, to: gold-passage}
+  - {from: silver-evidence, to: gold-lesson}
+  - {from: silver-obs, to: gold-project}
+  - {from: silver-entities, to: gold-org}
+  - {from: silver-obs, to: gold-indicator}
+  - {from: silver-obs, to: gold-coverage}
+  # governance watches the layers
+  - {from: gov-uc, to: gold-package, label: "access at query time"}
+  - {from: gold-coverage, to: gov-ops}
+  - {from: gold-timeline, to: gov-ml, label: features}
+  # gold -> our backend
+  - {from: gold-package, to: srv-source}
+  - {from: gold-timeline, to: srv-source}
+  - {from: gold-passage, to: srv-source}
+  - {from: gold-lesson, to: srv-source}
+  - {from: gold-project, to: srv-source}
+  - {from: gold-org, to: srv-source}
+  - {from: gold-indicator, to: srv-source}
+  - {from: gold-coverage, to: srv-source}
+  - {from: srv-source, to: srv-contract, label: checked}
+  - {from: srv-contract, to: srv-sync, label: passes}
+  - {from: srv-intake, to: srv-sync, label: "gates"}
+  - {from: srv-sync, to: srv-store, label: "check, copy, swap"}
+  - {from: srv-store, to: srv-vectors, label: embeddings}
+  - {from: srv-store, to: svc-api}
+  - {from: srv-vectors, to: svc-api}
+  - {from: srv-files, to: svc-api}
+  - {from: gov-ml, to: svc-models, label: models}
+  # services -> consumers
+  - {from: svc-api, to: svc-assess}
+  - {from: svc-api, to: svc-ask}
+  - {from: svc-api, to: svc-plan}
+  - {from: svc-models, to: svc-assess}
+  - {from: svc-api, to: svc-rules}
+  - {from: svc-assess, to: con-ui}
+  - {from: svc-ask, to: con-ui}
+  - {from: svc-plan, to: con-ui}
+  - {from: svc-rules, to: con-ui, label: alerts}
+  - {from: svc-api, to: con-admin}
+  - {from: svc-api, to: con-agents}
+  - {from: svc-assess, to: con-step, label: briefs}

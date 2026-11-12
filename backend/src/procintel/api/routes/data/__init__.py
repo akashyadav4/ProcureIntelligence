@@ -8,6 +8,7 @@
     POST /data/intake                   {"on": false, "reason": "..."}: switch all data intake off (or back on)
     GET  /data/model                    the current data model: every table (kind, key, columns, rows) and every
                                         reference between tables with its orphans, measured on the source in use
+    GET  /data/target                   the intended platform (docs/data/target-architecture.yaml) with what is built
     GET  /data/openapi                  the backend's API description, for the portal's API page: admins only, so it
                                         works while PROCINTEL_DOCS=off hides /docs and /openapi.json from the public
 
@@ -90,6 +91,12 @@ def get_model() -> dict:
         return schema.describe(src)
     finally:
         src.close()
+
+
+@router.get("/data/target")
+def get_target() -> dict:
+    from procintel.datamodel import target
+    return target.describe()
 
 
 @router.get("/data/openapi", include_in_schema=False)

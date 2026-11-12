@@ -37,7 +37,7 @@ def test_roles_are_enforced_in_the_backend(local):
     for method, path in [("get", "/config"), ("get", "/jobs"), ("get", "/pipeline"), ("get", "/prompts"),
                          ("get", "/feedback/review"), ("get", "/auth/users"), ("get", "/shadows"),
                          ("get", "/data/overview"), ("get", "/data/syncs"), ("get", "/data/openapi"),
-                         ("get", "/data/model")]:
+                         ("get", "/data/model"), ("get", "/data/target")]:
         assert getattr(planner, method)(path).status_code == 403, path                      # planner: not admin
     assert admin.post("/auth/login", json={"username": "root", "password": "admin-pass-12"}).status_code == 200
     assert admin.get("/auth/users").status_code == 200 and admin.get("/jobs").status_code == 200

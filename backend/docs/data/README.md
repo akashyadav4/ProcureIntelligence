@@ -77,6 +77,7 @@ flowchart LR
 | [layers-and-catalog.md](layers-and-catalog.md) | What goes in bronze, silver and gold; versioning and the point-in-time view; the Unity Catalog layout across environments |
 | [sources-and-contracts.md](sources-and-contracts.md) | The four ingestion pathways; which sources come first; the data contract for each source group; quality scoring and the coverage report |
 | [swappable-components.md](swappable-components.md) | Each replaceable part, the settings that pick it, and the contract tests a replacement must pass |
+| [target-architecture.yaml](target-architecture.yaml) | The intended platform as one definition (sources, connectors, pathways, bronze, silver, gold, governance, serving, services, consumers) with what is built today; drawn by the portal's Data layer > Target tab |
 | [foundation.md](foundation.md) | What the foundation built: the data sources, serving contract, sync, standard columns, versions, coverage report and the admin Data page; what was verified and what is open |
 | [phases.md](phases.md) | How the data layer grows from the foundation through Phases 0–3: what each phase loads, proves and depends on, mapped to the releases and gates |
 
