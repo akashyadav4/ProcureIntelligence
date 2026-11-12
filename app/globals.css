@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --background: #fff;
+  --foreground: #141d2d;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --primary: #294bb6;
+  --primary-foreground: #fff;
+  --secondary: #19253a;
+  --secondary-foreground: #fff;
+  --muted: #f7f9fd;
+  --muted-foreground: #4c586b;
+  --accent: #e3ecfc;
+  --accent-foreground: #203e83;
+  --border: #e0e5ed;
+  --ring: #3154bc;
+  --timeline: #eff5ff;
+  --hero: #fdfefe;
+  --hero-panel: #edf4ff;
+  --warning: #fcf2d9;
+  --warning-foreground: #684b16;
+  --success: #eaf4ee;
+  --success-foreground: #285840;
+  --radius: .875rem;
+  --page-width: 77rem;
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --font-prism: "Inter Variable", Inter, sans-serif;
+}
+
+@theme inline {
+  --font-sans: var(--font-prism);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  body { @apply bg-background font-sans text-foreground antialiased; }
+  h1, h2, h3 { @apply font-semibold; letter-spacing: -.04em; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-ring; }
+  ::selection { @apply bg-accent text-accent-foreground; }
+  svg { @apply shrink-0; }
+}
+
+@layer components {
+  .ui-button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors;
+  }
+  .ui-button[data-variant="default"] { @apply bg-primary text-primary-foreground hover:bg-accent-foreground; }
+  .ui-button[data-variant="secondary"] { @apply bg-secondary text-secondary-foreground hover:bg-secondary/85; }
+  .ui-button[data-variant="outline"] { @apply border border-border bg-card hover:bg-muted; }
+  .ui-button svg { @apply size-4; }
+
+  .ui-accordion-item { @apply border-t border-border last:border-b; }
+  .ui-accordion-trigger {
+    @apply flex min-h-[4.5rem] w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-lg font-semibold hover:text-primary;
+  }
+  .ui-accordion-trigger svg { @apply size-5 text-primary transition-transform; }
+  .ui-accordion-trigger[data-state="open"] svg { transform: rotate(45deg); }
+  .ui-accordion-content { @apply max-w-[62ch] pb-5 pr-7 text-muted-foreground; }
+
+  .ui-dialog-overlay { @apply fixed inset-0 z-20 bg-secondary/40; }
+  .ui-dialog {
+    @apply fixed left-1/2 top-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-1/2 rounded-lg bg-card p-6 shadow-xl;
+  }
+  .ui-dialog h2 { @apply pr-8 text-2xl; }
+  .ui-dialog p { @apply mt-2 mb-5 text-muted-foreground; }
+  .ui-dialog-close {
+    @apply absolute top-3 right-3 grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-muted;
+  }
+}
