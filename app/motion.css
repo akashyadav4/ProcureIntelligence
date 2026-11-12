@@ -1,0 +1,101 @@
+@reference "./globals.css";
+
+@layer components {
+  .hero-art { perspective: 900px; }
+  .hero-facets { @apply pointer-events-none absolute inset-0 -z-10 overflow-hidden; }
+  .hero-facets span {
+    position: absolute;
+    inset: 5%;
+    clip-path: polygon(48% 0, 100% 80%, 0 100%);
+    background: linear-gradient(146deg, #6688ee66, #96cfff11 48%, #d4e5ff99);
+    transform: rotate(-13deg) scale(.92);
+  }
+  .hero-facets span:nth-child(2) {
+    background: linear-gradient(110deg, #7595f244, #d4e7ff88 55%, #7997e944);
+    transform: translate(9%, 2%) rotate(42deg) scale(.85);
+  }
+  .hero-facets span:nth-child(3) {
+    background: linear-gradient(155deg, #d8edffbb, #6282e344);
+    transform: translate(-14%, 10%) rotate(88deg) scale(.76);
+  }
+
+  .workflow-step {
+    @apply relative flex cursor-pointer flex-col items-start rounded-b-lg border-t border-border px-3 py-5 text-left;
+    transition: background-color 180ms, border-color 180ms;
+  }
+  .workflow-step:is(:hover, [data-state="active"]) { @apply border-primary bg-muted; }
+  .workflow-step-title { @apply mb-2 text-[clamp(1.35rem,2vw,1.75rem)] leading-tight font-semibold tracking-tight; }
+  .workflow-step-copy { @apply max-w-[38ch] text-muted-foreground; }
+  .workflow-arrow { @apply absolute top-5 right-3 size-4 text-primary; }
+  .workflow-example { @apply mt-3 rounded-lg border border-border px-4 py-3; }
+  .workflow-example p, .chart-detail p { @apply text-sm text-muted-foreground; }
+
+  .chart { @apply text-xs text-muted-foreground; }
+  .chart-row, .chart-scale {
+    @apply grid w-full items-center gap-3;
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+  }
+  .chart-row { @apply min-h-9 cursor-pointer rounded-sm px-2 text-left; }
+  .chart-scale { @apply px-2; }
+  .chart-row:is(:hover, [aria-pressed="true"]) { @apply bg-accent text-accent-foreground; }
+  .chart-row[aria-pressed="true"] > span:first-child { @apply font-semibold; }
+  .chart-row[aria-pressed="true"] .chart-bar { background: var(--primary); }
+  .chart-detail { @apply mt-4 min-h-17 rounded-lg bg-muted px-4 py-3 text-sm; }
+
+  .evidence-citation { @apply cursor-pointer rounded-sm; }
+  .citation-context { @apply mt-2 rounded-lg bg-muted px-3 py-2 text-sm; }
+  .document-card .citation-context p { @apply m-0; }
+  .evidence-grid[data-tracing="true"] .document-card:first-child { @apply border-primary; }
+  .evidence-grid[data-tracing="true"] blockquote { @apply bg-primary text-primary-foreground; }
+  .evidence-grid[data-tracing="true"] .evidence-arrow { @apply bg-primary text-primary-foreground; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-copy { animation: enter 650ms cubic-bezier(.2,.8,.2,1) both; }
+    .hero-facets { animation: prism-arrive 1.7s cubic-bezier(.18,.8,.24,1) both; }
+    .hero-facets span { animation: facet-turn 2.3s cubic-bezier(.16,1,.3,1) both; }
+    .hero-facets span:nth-child(2) { animation-delay: 80ms; }
+    .hero-facets span:nth-child(3) { animation-delay: 160ms; }
+    .hero-art:focus-within .hero-facets, .hero-art:hover .hero-facets { rotate: -4deg; scale: 1.08; }
+    .hero-facets, .ui-button, .workflow-arrow, .chart-bar {
+      transition: scale 320ms, rotate 320ms, translate 220ms, background-color 220ms;
+    }
+    .ui-button:hover { translate: 0 -2px; }
+    .ui-button:active { translate: 0 1px; }
+    .workflow-step:is(:hover, [data-state="active"]) .workflow-arrow { translate: 3px -3px; }
+    .workflow-example[data-state="active"], .demo-panel[data-state="active"],
+    .chart-detail-inner, .demo-metrics dd, .citation-context:not([hidden]) { animation: enter 420ms cubic-bezier(.18,.8,.24,1) both; }
+    .benchmark-range { transition: transform 750ms cubic-bezier(.16,1,.3,1); }
+    .benchmark-median { transition: opacity 280ms ease; }
+    @supports (animation-timeline: view()) {
+      .benchmark-track { animation: benchmark-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+    }
+    .chart-bar { transform-origin: left; animation: draw-bar 650ms cubic-bezier(.18,.8,.24,1) both; }
+    .chart-bar-1 { animation-delay: 70ms; }
+    .chart-bar-2 { animation-delay: 140ms; }
+    .chart-bar-3 { animation-delay: 210ms; }
+
+    .evidence-grid .document-card, .evidence-grid blockquote { transition: border-color 300ms, background-color 300ms, color 300ms; }
+    .evidence-grid[data-tracing="true"] .evidence-arrow { animation: trace-hop 780ms cubic-bezier(.18,.8,.24,1) both; }
+    .evidence-grid[data-tracing="true"] blockquote { animation: trace-source 850ms cubic-bezier(.18,.8,.24,1) both; }
+    .ui-accordion-content[data-state="open"] { animation: enter 280ms ease-out both; }
+
+    @supports (animation-timeline: view()) {
+      .review .document-card {
+        animation: section-arrive linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 85%;
+      }
+    }
+    @keyframes enter { from { opacity: .25; transform: translateY(12px); } }
+    @keyframes prism-arrive { from { opacity: .3; transform: rotateZ(-32deg) scale(.65); } }
+    @keyframes facet-turn { from { opacity: .25; rotate: 75deg; scale: .42; } }
+    @keyframes benchmark-reveal { from { clip-path: inset(0 100% 0 0); } }
+    @keyframes draw-bar { from { transform: scaleX(.03); opacity: .35; } }
+    @keyframes trace-hop { 45% { scale: 1.35; } }
+    @keyframes trace-source { 45% { box-shadow: 0 0 0 6px #3154bc33; } }
+    @keyframes section-arrive { from { opacity: .6; scale: .97; translate: 0 1.5rem; } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-button, .ui-accordion-trigger svg { transition: none; }
+  }
+}
