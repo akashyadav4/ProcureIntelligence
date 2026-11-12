@@ -8,7 +8,10 @@
     POST /data/intake                   {"on": false, "reason": "..."}: switch all data intake off (or back on)
     GET  /data/model                    the current data model: every table (kind, key, columns, rows) and every
                                         reference between tables with its orphans, measured on the source in use
-    GET  /data/target                   the intended platform (docs/data/target-architecture.yaml) with what is built
+    GET  /data/target                   PRISM at the end state (docs/data/target-architecture.yaml): every part with
+                                        what exists today and what is missing
+    PUT  /data/target                   {"version": "...", "nodes": [...], "edges": [...]}: the portal's edit mode
+                                        saves the parts and arrows; refused if a check fails or the file changed
     GET  /data/openapi                  the backend's API description, for the portal's API page: admins only, so it
                                         works while PROCINTEL_DOCS=off hides /docs and /openapi.json from the public
 
@@ -32,6 +35,12 @@ router = APIRouter()
 class IntakeRequest(BaseModel):
     on: bool
     reason: str | None = None
+
+
+class TargetEdit(BaseModel):
+    version: str
+    nodes: list[dict]
+    edges: list[dict]
 
 
 class SyncRequest(BaseModel):
@@ -97,6 +106,21 @@ def get_model() -> dict:
 def get_target() -> dict:
     from procintel.datamodel import target
     return target.describe()
+
+
+@router.put("/data/target")
+def put_target(req: TargetEdit, request: Request) -> dict:
+    from procintel.datamodel import target
+    if not access.is_admin(request):
+        return access.refuse("editing the target architecture")
+    user = getattr(request.state, "user", None)
+    by = (user or {}).get("username") or (request.client.host if request.client else None) or "admin"
+    try:
+        return target.save(req.nodes, req.edges, req.version, by)
+    except target.Conflict as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 @router.get("/data/openapi", include_in_schema=False)

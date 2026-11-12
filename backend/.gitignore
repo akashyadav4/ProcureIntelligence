@@ -50,3 +50,4 @@ data/model_profiles.json
 
 # personal Claude Code settings for this project (permission rules)
 .claude/settings.local.json
+data/target-architecture.backup.yaml
