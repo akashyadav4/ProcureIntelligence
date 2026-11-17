@@ -1,14 +1,56 @@
 # PRISM
 
-PRISM is a prototype that shows how World Bank staff could use procurement records and lessons from past projects to plan a package and review the evidence behind a draft brief. The demo uses fictional data.
+**Procurement Risk, Intelligence & Strategic Management.** PRISM gives World Bank procurement specialists and task
+team leaders evidence-based, cited answers on timelines, risks and lessons, drawn from World Bank procurement
+records and project reports. It recommends; it never acts on its own, and every answer points to the record it
+comes from.
 
-[Open the live demo](https://procureintelligence.vercel.app/) · [Project documents](docs/README.md)
+[Live demo](https://procureintelligence.vercel.app/) · [Documents](docs/README.md)
 
-Use Node.js 20.9 or later. Run these commands from the repository root.
+## What is in this repository
+
+| Folder | What it is | Start here |
+|---|---|---|
+| [`frontend/`](frontend/) | The web app (Next.js): product overview, package planning, evidence review | [frontend/README.md](frontend/README.md) |
+| [`backend/`](backend/) | The data layer and API (Python, FastAPI): World Bank data ingestion, the data model, forecasts, cited answers, evaluation | [backend/README.md](backend/README.md) |
+| [`docs/`](docs/) | Shared documents: architecture, data inventory, sample reports, decks | [docs/README.md](docs/README.md) |
+
+The two apps are independent: each has its own dependencies, tests and setup, and they talk only over HTTP.
+
+## Quick start
+
+Frontend (Node.js 20.9 or later):
 
 ```sh
+cd frontend
 npm ci
-npm run dev
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm run build` to check the app.
+Backend (Python 3.13):
+
+```sh
+cd backend
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+PYTHONPATH=src .venv/bin/python -m pytest -q tests
+```
+
+The backend README covers building the data, the models and running the API.
+
+## How PRISM fits together
+
+```
+World Bank sources ──► backend: ingest ──► data model ──► forecasts · risk flags · cited answers ──► API ──► frontend
+(projects, notices,         (raw, then          (projects, packages,    (with evidence for every           (planning, review)
+ contract awards, ICRs)      cleaned)            contracts, suppliers)    claim)
+```
+
+The full end-state design is in [docs/architecture/](docs/architecture/) and
+[backend/docs/data/](backend/docs/data/).
+
+## Working in this repository
+
+- Work on a branch and open a pull request into `main`.
+- Keep app-specific files inside their app folder; shared documents go in `docs/`.
+- Never commit secrets: copy `backend/.env.example` to `backend/.env` for local settings.

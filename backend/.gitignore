@@ -20,11 +20,6 @@ data/auth_salt
 data/uploads/
 data/pdfs/
 
-# Next.js (web/ also has its own .gitignore)
-web/node_modules/
-web/.next/
-web/next-env.d.ts
-
 # OS / env
 .DS_Store
 .env
@@ -35,8 +30,6 @@ data/models/
 data/config*.json
 data/logs/
 
-# the assessment brief: kept locally, not published
-assessment.md
 
 # a local API key file: never commit
 /api

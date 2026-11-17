@@ -1,10 +1,10 @@
-# The whole system as containers: web -> api -> worker(s), Postgres for tables, Qdrant for vectors.
+# The backend as containers: api -> worker(s), Postgres for tables, Qdrant for vectors.
 #
 #   docker compose up -d                      start (first start loads ./data into Postgres and Qdrant)
 #   docker compose up -d --scale worker=3     more background workers (jobs are claimed once each)
 #   docker compose down                       stop (data stays in the volumes)
 #
-# Web app: http://localhost:3300 · API: http://localhost:8100
+# API: http://localhost:8100
 # The models keep running on this Mac (llama-server on ports 8080-8082): containers cannot use the Apple GPU, and
 # they reach the host as host.docker.internal. In production these URLs point at GPU servers or a hosted endpoint.
 # Object storage (MinIO / S3) is added when uploads exist; until then fetched files stay in the data volume.
@@ -74,7 +74,7 @@ services:
     <<: *backend
     environment:
       <<: *backend-env
-      PROCINTEL_ADMIN_CLIENTS: 127.0.0.1,::1,172.16.0.0/12  # the web container forwards queued jobs from Settings
+      PROCINTEL_ADMIN_CLIENTS: 127.0.0.1,::1,172.16.0.0/12  # a frontend container may forward queued jobs from Settings
     ports:
       - 127.0.0.1:8100:8000
     depends_on:
@@ -86,16 +86,6 @@ services:
     depends_on:
       seed: {condition: service_completed_successfully}
 
-  web:
-    build: ./web
-    image: procintel-web:dev
-    environment:
-      API_URL: http://api:8000
-    ports:
-      - 127.0.0.1:3300:3100
-    depends_on:
-      - api
-    restart: unless-stopped
 
 volumes:
   pgdata:

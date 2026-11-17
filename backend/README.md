@@ -1,4 +1,10 @@
-# Procurement Intelligence (prototype)
+# PRISM backend
+
+The data layer and API of PRISM: a FastAPI service over World Bank procurement data. It lives in `backend/` of
+the PRISM repository; run every command below from this folder. The repository overview is in the
+[top-level README](../README.md).
+
+## What it does
 
 Evidence-backed decision support for procurement planners, built on World Bank open data. It links three kinds of
 records on `project_id`:
@@ -18,15 +24,6 @@ Two pages use them:
 Feedback buttons on both pages, a refresh command, an evaluation report and a settings page close the loop. Work
 status per module of the brief: [docs/TRACKER.md](docs/TRACKER.md). Data model: [docs/data-model.md](docs/data-model.md).
 Latest evaluation: [eval/report.md](eval/report.md).
-
-## Quick look without models (web app on mock data)
-
-```bash
-cd web && npm install && npm run dev        # http://localhost:3100
-```
-
-The web app ships with an in-app mock API built from real exported data (`web/src/mocks/data.json`), so both pages work
-without Python or models. Responses are labelled MOCK.
 
 ## Full setup
 
@@ -102,11 +99,10 @@ under the folder named by `PROCINTEL_DATA_DIR`.
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000
-cd web && API_URL=http://localhost:8000 npm run dev    # http://localhost:3100 (no API_URL: in-app mock)
 ```
 
 The backend serves `/options`, `/assess`, `/ask`, `/feedback` and `/config` (`/health` for checks). It listens on
-127.0.0.1 only, and its CORS rules let browsers call it only from the web app's origin; `/config` can change model
+127.0.0.1 only, and its CORS rules let browsers call it only from the configured web app origin; `/config` can change model
 endpoints, so do not expose it beyond localhost. After a refresh, `POST /admin/reload` (accepted only from this
 machine) loads the new data without a restart; requests keep using the old data until the new one is ready.
 
@@ -118,26 +114,17 @@ sign-in off for a one-person install.
 ### 5. Run as containers (the production layout)
 
 ```bash
-docker compose up -d                      # web, api, worker, Postgres, Qdrant; first start loads ./data into them
+docker compose up -d                      # api, worker, Postgres, Qdrant; first start loads ./data into them
 docker compose up -d --scale worker=3     # more background workers
 docker compose down                       # stop; data stays in the volumes
 ```
 
-Web app on http://localhost:3300, API on http://localhost:8100. The same images run anywhere: scaling up means more
+API on http://localhost:8100. The same images run anywhere: scaling up means more
 api and worker replicas, Postgres and Qdrant as managed services, and the model URLs pointing at GPU servers, all by
 configuration (`compose.yaml`, `.env.example`). On a Mac the models stay on the host (Docker cannot use the Apple
 GPU) and the containers reach them as `host.docker.internal`. Docker here runs through Colima
 (`brew install colima docker docker-compose docker-buildx`, `colima start --cpu 4 --memory 6 --disk 60`).
 
-### Keeping a public demo up
-
-The demo site (Vercel) forwards to the backend on this machine through a Cloudflare quick tunnel, whose address changes
-each time it starts. **Before a demo, or whenever something is wrong, run `scripts/fix-demo.sh`**: it prints a health table, fixes what is broken (models, backend, tunnel, the site's pointer to the tunnel, with a redeploy) and checks again, about two minutes in the worst case; `--check` only looks, `--menu` offers single actions (restart the backend, the models, the tunnel, the containers, a network check). `scripts/restart-tunnel.sh` is the tunnel part on its own. For manual control there is `scripts/control.sh`: a menu that shows which services are up, shows or follows each one's log (the last 50 lines by default), and starts, stops or restarts one service at a time. The optional `scripts/demo-watchdog.sh` does that and more by itself while it runs: it checks the path a visitor takes (site, then tunnel, then backend), restarts
-the backend or a model server that stopped, and, when the tunnel has changed, restarts it, points the site at the new
-address and redeploys (at most once every 10 minutes). Run it in a terminal (`scripts/demo-watchdog.sh`); `--once` does
-one pass. It cannot help while the machine sleeps. A macOS background service (LaunchAgent) cannot run it from
-`~/Documents`: macOS blocks background services from reading that folder. A permanent tunnel address would remove the
-redeploys; it needs a Cloudflare setting that this repository does not make.
 
 ## How it works
 
@@ -223,9 +210,8 @@ src/procintel/
   learning/      Module 4: feedback, feedback review, evaluation, pilot KPIs
   jobs/          background job queue and workers
   api/           FastAPI app: state, background jobs, access, schemas, routes/ (one module per endpoint group), settings
-  tools/         mock-fixture export for the web app
+  tools/         export of mock fixtures for a frontend
 tests/           pytest suite
-web/             Next.js app (Overview dashboard, Assess, Ask, Settings) with an in-app mock API
 eval/            questions, relevance judgments, hand check, report, history
 docs/            data model, work tracker
 data/            DuckDB files, HTTP cache, trained model (not in git)

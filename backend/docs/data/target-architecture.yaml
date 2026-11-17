@@ -612,7 +612,7 @@ nodes:
   detail: The app planners and task teams use.
   today: Planner pages in this prototype app (Assess, Plan, Ask, Insights).
   missing: The separate consumer app on the World Bank design, built by the frontend engineers.
-  doc: design/DESIGN.md
+  doc: docs/ui-design.md
 - id: ch-step
   layer: channels
   label: STEP
