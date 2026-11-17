@@ -1,0 +1,39 @@
+# Serving contract v0, checks: tables the backend reads, as they are today (2026-11-11).
+# Types are DuckDB type names. Checked by procintel.datasource.contract.
+tables:
+  rating_check:
+    description: "One completion report's rating compared with the project's ISR ratings"
+    built_by: procintel.prediction.ratings
+    key: [doc_id]
+    min_rows: 1
+    kind: derived
+    target: "rating_obs (ICR vs ISR)"
+    references:
+      doc_id: {to: document_m.doc_id}
+    columns:
+      doc_id:        VARCHAR
+      outcome:       VARCHAR
+      isr_n:         INTEGER
+      isr_last_date: VARCHAR
+      isr_last_do:   VARCHAR
+      isr_last_ip:   VARCHAR
+      isr_min_do:    VARCHAR
+      conflict:      BOOLEAN
+      note:          VARCHAR
+  procurement_check:
+    description: "One completion report's procurement rating check"
+    built_by: procintel.prediction.procurement_rating
+    key: [doc_id]
+    min_rows: 1
+    kind: derived
+    target: "rating_obs (procurement rating)"
+    references:
+      doc_id: {to: document_m.doc_id}
+    columns:
+      doc_id:   VARCHAR
+      closing:  VARCHAR
+      lowest:   VARCHAR
+      verdict:  VARCHAR
+      conflict: BOOLEAN
+      quote:    VARCHAR
+      note:     VARCHAR

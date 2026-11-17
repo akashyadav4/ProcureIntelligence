@@ -1,0 +1,31 @@
+# Python >= 3.11 (llama-index-llms-litellm); developed on 3.13.17.  Exact versions: requirements.lock
+requests>=2.31
+beautifulsoup4>=4.12
+pandas>=2.0
+numpy>=1.24
+duckdb>=1.0
+scikit-learn>=1.3        # prediction models (HistGradientBoosting), joblib for the saved model
+joblib>=1.3
+fastapi>=0.110
+uvicorn>=0.29
+litellm>=1.50            # one client for every model endpoint (llama.cpp, Ollama, hosted APIs)
+llama-index-core>=0.14.25
+llama-index-llms-litellm>=0.8.0
+llama-index-retrievers-bm25>=0.8.0
+bm25s>=0.2               # imported directly (stopwords); also pulled in by the BM25 retriever
+PyStemmer>=2.2
+pypdf>=6.0               # uploads: PDF text (procintel.intake)
+pdfplumber>=0.11         # tables from the PDF layout (procintel.ingestion.pdf_tables)
+py3langid>=0.4           # language of each report and passage, offline (procintel.ingestion.language)
+python-docx>=1.1         # uploads: Word text
+pypdfium2>=5.14          # uploads: rendering scanned PDF pages for OCR
+rapidocr>=3.10           # uploads: OCR on any platform (PROCINTEL_OCR=rapidocr)
+onnxruntime>=1.31        # runs rapidocr's models
+ocrmac>=1.0.1; sys_platform == "darwin"   # uploads: OCR with Apple Vision (PROCINTEL_OCR=vision, macOS)
+python-multipart>=0.0.9  # uploads: FastAPI form files
+mcp>=2.3,<3              # MCP servers as a source (procintel.pipeline.mcp_source, scripts/demo_mcp_server.py)
+pytest
+moto>=5.2                # tests: an in-memory S3 for procintel.core.blob (boto3 itself comes with litellm)
+httpx>=0.27              # FastAPI TestClient in tests/test_api.py
+pyyaml>=6.0              # data contracts (contracts/, procintel.datasource.contract)
+# optional: anthropic>=0.40, only if PROCINTEL_LLM_MODEL points at a Claude model through LiteLLM

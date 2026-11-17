@@ -1,0 +1,31 @@
+{
+ "source": "local",
+ "as_of": "2026-11-01T19:18:03.706756",
+ "exported_at": "2026-11-11T22:31:24+00:00",
+ "tables": {
+  "award_supplier": 24,
+  "chunk": 379,
+  "chunk_problem": 54,
+  "chunk_tag": 290,
+  "chunk_vec": 379,
+  "contract_award": 35,
+  "country": 2,
+  "cpia": 228,
+  "doc_table": 66,
+  "document_m": 5,
+  "document_project": 5,
+  "documents": 5,
+  "notice_m": 49,
+  "notices": 49,
+  "package": 37,
+  "package_vec": 35,
+  "procurement_check": 2,
+  "project": 2,
+  "project_evidence": 7,
+  "project_place": 2,
+  "projects": 2,
+  "rating_check": 2,
+  "supplier": 24,
+  "wgi": 301
+ }
+}
