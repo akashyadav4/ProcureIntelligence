@@ -61,9 +61,15 @@ Deleting a run deletes its database file and folder.
 Bank's text has a form feed between pages. An upload's pages are joined with blank lines (`"\n\n".join(pages)` in
 `intake/process.py`).
 
-**Deduction (not yet run):** the chunker therefore sees an uploaded report as one long page, so running headers and
-footers inside the document are probably not stripped and can end up inside passages. The Debugging tab is meant to
-show this directly (same report, both ways in, side by side) before it is fixed.
+**Measured 2026-11-19, and it disproved the first guess.** The guess was that an upload, read as one long page, would
+keep running headers and footers inside its passages. On 20 reports (10 ICRs, 10 ISRs), pypdf pages joined with blank
+lines and joined with form feeds gave **identical passages in all 20** (checked passage by passage on one report: 84
+and 84, no "Page N of M" footer left in either). The chunker removes headers and footers line by line, so the page join
+does not matter and there is no page-join fix to make. What does differ is the extractor (section 6).
+
+Also found while measuring: 21 of the 126 completion reports and 14 of the 150 ISRs in the corpus have World Bank text
+with no page breaks (all 21 ICRs loaded in one batch on 2026-11-11). Given the result above this is very likely
+harmless to their passages; not investigated further.
 
 ## 4. The 15 stages
 
@@ -117,21 +123,27 @@ Algorithms: only the ones the pipeline has today. Switching between alternative 
 
 ## 6. Extractor measurement (one-off)
 
-For every fetched report we hold both the Bank's text and the PDF, so our extractor can be scored against the Bank's
-text. On about 20 reports (ICRs and ISRs), compare:
+For every fetched report we hold both the Bank's text and the PDF, so an extractor can be scored against the Bank's
+text: `python -m procintel.debugrun.measure_extractors [n_per_type]` (reads the database read-only; writes its report
+to `<data dir>/debug/_extractor_measurement.json`). Scores: whole-document **similarity** of the words, and **passage
+agreement**, the share of passages cut from the Bank's text that the same chunker also cuts from the candidate's text
+(same anchor, nearly the same words). Agreement decides, because search and citations depend on it.
 
-1. pypdf as now, pages joined with blank lines;
-2. pypdf, pages joined with a form feed (the page-join fix in section 3);
-3. pypdf in layout mode, and pdfplumber (already installed);
-4. `pdftotext` (Poppler; not installed on this Mac). **Deduction:** the Bank's text looks like `pdftotext` output
-   (form feeds between pages, layout-preserving lines); a near-exact match would confirm it.
+Measured 2026-11-19 on 10 ICRs and 10 ISRs (sampled from reports whose Bank text has page breaks):
 
-Scores: text similarity to the Bank's text, and **chunk agreement** (the same passages with the same anchors), which
-matters more because search and citations depend on it. The best scorer becomes the upload extractor. Separately, when
-an uploaded PDF is a World Bank report we already hold (same file or document number), the Bank's text can be used
-directly.
+| Candidate | Similarity ICR / ISR | Agreement ICR / ISR | Agreement, all |
+|---|---|---|---|
+| pypdf, pages joined with blank lines (uploads today) | 0.939 / 0.820 | 0.584 / 0.350 | 0.467 |
+| pypdf, pages joined with form feeds | 0.939 / 0.820 | 0.584 / 0.350 | 0.467 |
+| **pypdf, layout mode** | 0.978 / 0.992 | **0.667 / 0.800** | **0.734** |
+| pdfplumber | 0.980 / 0.970 | 0.612 / 0.300 | 0.456 |
+| `pdftotext` (Poppler) | not installed on the machine measured | | |
 
-This is a measurement script, not a permanent second extractor. In the tab, stage 3 shows the comparison for one PDF.
+pypdf's layout mode reproduces the Bank-text passages best, for ISRs by far. Switching uploads to it would change what
+the upload path computes, so it needs the owner's decision; it is not made here. Separately, an uploaded PDF that is
+byte-for-byte a report the corpus holds is recognised (stage 1), so its Bank text could be used directly.
+
+In the tab, stage 3 shows the comparison for one PDF.
 
 ## 7. Landing page
 
