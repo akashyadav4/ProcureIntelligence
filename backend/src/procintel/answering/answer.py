@@ -504,6 +504,29 @@ def ask(retriever: Retriever, question: str, country: str | None = None, proc_gr
             return ev["result"]
 
 
+def needs_second_search(rephrased: list[str] | None, hits: list[Hit], judged_by: str) -> bool:
+    """Whether to search again with the question reworded: too little evidence, no rephrased search done yet, and not
+    when the answer LLM found no evidence at all. Measured on the 100 evaluation questions plus a paraphrase, every
+    answerable question kept at least 1 passage on the first pass and 18 of 20 unanswerable ones kept none, while the
+    second search let the "high-speed rail" trap through on a passage about an unrelated "HSIP" project."""
+    return not rephrased and len(hits) < MIN_EVIDENCE and llm.available() and bool(hits or judged_by != "llm")
+
+
+def second_search(retriever: Retriever, question: str, hits: list[Hit], judged_by: str, country: str | None = None,
+                  proc_group: str | None = None) -> tuple[list[Hit], str, list[str] | None]:
+    """(evidence, how judged, the reworded queries when they were used): the question reworded in the reports'
+    vocabulary and searched again with it; the new evidence replaces the old only when there is more of it."""
+    try:
+        queries = reformulate(question)
+    except Exception:  # model down: keep the first search
+        queries = []
+    if queries:
+        more, how = supporting(question, search_multi(retriever, [question] + queries, SEARCH_K, country, proc_group))
+        if len(more) > len(hits):
+            return more, how, queries
+    return hits, judged_by, None
+
+
 def gather_evidence(retriever: Retriever, question: str, own: list[Hit], rephrased: list[str] | None,
                     country: str | None = None, proc_group: str | None = None) -> tuple[list[Hit], str]:
     """(the evidence passages, how they were judged) from the question's own search and, when the question was
@@ -550,21 +573,12 @@ def ask_events(retriever: Retriever, question: str, country: str | None = None, 
             rephrased = None
     yield stage(f"Checking which of {len(own)} passages help answer it…")
     hits, judged_by = gather_evidence(retriever, question, own, rephrased, country, proc_group)
-    second_search = rephrased or None
-    # step 2: too little evidence; search again with the question rephrased in the reports' vocabulary. Not when the
-    # answer LLM found no evidence at all: measured on the 100 evaluation questions plus a paraphrase, every answerable
-    # question kept at least 1 passage on the first pass and 18 of 20 unanswerable ones kept none, while the second
-    # search let the "high-speed rail" trap through on a passage about an unrelated "HSIP" project.
-    if not rephrased and len(hits) < MIN_EVIDENCE and llm.available() and (hits or judged_by != "llm"):
+    second_search_queries = rephrased or None
+    # step 2: too little evidence; search again with the question rephrased (when and why: needs_second_search)
+    if needs_second_search(rephrased, hits, judged_by):
         yield stage("Little evidence found; searching again with other wording…")
-        try:
-            queries = reformulate(question)
-        except Exception:  # model down: keep the first search
-            queries = []
-        if queries:
-            more, how2 = supporting(question, search_multi(retriever, [question] + queries, SEARCH_K, country, proc_group))
-            if len(more) > len(hits):
-                hits, judged_by, second_search = more, how2, queries
+        hits, judged_by, queries = second_search(retriever, question, hits, judged_by, country, proc_group)
+        second_search_queries = queries or second_search_queries
     use_decide = judged_by in ("llm", "decision") and decide.available()  # sentences are checked by the decision model
     checker = f"the decision model {decide.api_base()}" if use_decide else "word overlap"
     caveats = ([f"Understood as: {clarified!r}."] if clarified else []) + ([] if judged_by != "terms" or not decide.available() else [
@@ -573,7 +587,7 @@ def ask_events(retriever: Retriever, question: str, country: str | None = None, 
     if not hits:
         why = (f"{judge} judged none of the retrieved passages relevant to the question." if judge
                else "No evaluation passage shares enough terms with the question to count as evidence.")
-        fb = yield from fallback_events(retriever, question, own, use_decide, second_search)
+        fb = yield from fallback_events(retriever, question, own, use_decide, second_search_queries)
         yield {"type": "done", "result": {"answer": [], "citations": [], "unsupported": True, "fallback": fb, "meta": meta(caveats + [why]),
                                           "provenance": provenance(llm.model_name() if llm.available() else None, [basis(
                                               "passages", "No passage supported an answer", "the closest ones are shown as such")])}}
@@ -608,11 +622,11 @@ def ask_events(retriever: Retriever, question: str, country: str | None = None, 
                        "Related passages were found, but no sentence in them answers the question directly.")
     caveats.append(retrieval_note(hits) + {"llm": f" Relevance judged by {llm.model_name()}.",
                                            "decision": " Relevance judged by the decision model."}.get(judged_by, ""))
-    if second_search:
+    if second_search_queries:
         caveats.append(("The question was also searched as: " if rephrased else
                         "The first search found little evidence, so the question was searched again as: ")
-                       + "; ".join(f"'{q}'" for q in second_search) + ".")
-    fb = (yield from fallback_events(retriever, question, hits, use_decide, second_search)) if not answer else None
+                       + "; ".join(f"'{q}'" for q in second_search_queries) + ".")
+    fb = (yield from fallback_events(retriever, question, hits, use_decide, second_search_queries)) if not answer else None
     used = sorted({c for s in answer for c in s["citations"]})
     caveats += conflict_notes(retriever, [hits[i] for i in used])
     remap = {old: new for new, old in enumerate(used)}
