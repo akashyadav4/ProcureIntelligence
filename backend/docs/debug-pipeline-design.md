@@ -140,10 +140,11 @@ is separate; the planner pages stay reachable for occasional use.
 
 ## 8. Where it lives
 
-- Web: a **Debugging** tab in the Pipeline section (`/pipeline/debug`), next to Connectors, Event log, Rules and
-  Upload. Admin only.
-- Backend: a new folder `src/procintel/debugrun/` (the run engine, the sandbox store, one module per stage that calls
-  the existing code), and admin-only API routes.
+- Web: a **Debugging** tab in the admin app's Pipeline section (`admin/`, route `/pipeline/debug`), next to
+  Connectors, Event log, Rules and Upload. Admin only.
+- Backend: a new folder `backend/src/procintel/debugrun/` (the run engine, the sandbox store, one module per stage
+  that calls the existing code), and admin-only API routes. Backend and admin UI live in this one repository, so a
+  change to a stage and to its panel go in the same commit.
 - It needs the backend and the models running on the machine that hosts them.
 
 ## 9. Build steps

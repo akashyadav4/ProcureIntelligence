@@ -13,9 +13,11 @@ comes from.
 |---|---|---|
 | [`frontend/`](frontend/) | The web app (Next.js): product overview, package planning, evidence review | [frontend/README.md](frontend/README.md) |
 | [`backend/`](backend/) | The data layer and API (Python, FastAPI): World Bank data ingestion, the data model, forecasts, cited answers, evaluation | [backend/README.md](backend/README.md) |
+| [`admin/`](admin/) | The operator's web app for the backend (Next.js): data pipeline, models and settings, evaluation, accounts, and the pipeline Debugging tab | [admin/README.md](admin/README.md) |
 | [`docs/`](docs/) | Shared documents: architecture, data inventory, sample reports, decks | [docs/README.md](docs/README.md) |
 
-The two apps are independent: each has its own dependencies, tests and setup, and they talk only over HTTP.
+The apps are independent: each has its own dependencies, tests and setup, and they talk to the backend only over
+HTTP.
 
 ## Quick start
 
@@ -37,6 +39,14 @@ PYTHONPATH=src .venv/bin/python -m pytest -q tests
 ```
 
 The backend README covers building the data, the models and running the API.
+
+Admin app (Node.js 20.9 or later; needs a running backend):
+
+```sh
+cd admin
+npm ci
+API_URL=http://127.0.0.1:8000 npm run dev   # http://localhost:3100
+```
 
 ## How PRISM fits together
 

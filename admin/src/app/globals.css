@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/* Colours follow the World Bank's own web design system ("The Loop", as worldbank.org's stylesheet defines it, read
+   2026-11-01): navy and blue for text and actions, its neutral greys, and its red / yellow / green states for risk.
+   Light by default, as the World Bank's sites are; dark only when chosen in the user menu (data-theme="dark"). No gradients, glows or coloured shadows. */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #181f25;        /* neutral-solid-90 */
+  --surface: #ffffff;
+  --subtle: #f5f7f9;            /* neutral-solid-05 */
+  --line: #dae3eb;              /* neutral-solid-15 */
+  --ink-muted: #586e84;         /* neutral-solid-50 */
+  --brand: #004370;             /* blue-70: the Loop's primary */
+  --brand-strong: #002244;      /* brand dark blue */
+  --brand-2: #009fda;           /* brand blue */
+  --brand-soft: #e9f7fd;        /* blue-10 */
+  --on-brand: #ffffff;
+  --risk-high: #c91c25;         /* red-60 */
+  --risk-high-soft: #fdf2f2;    /* red-10 */
+  --risk-medium: #896001;       /* yellow-80 */
+  --risk-medium-soft: #fef3d7;  /* yellow-20 */
+  --risk-low: #2d7655;          /* pale green-60 */
+  --risk-low-soft: #e1f4eb;     /* pale green-10 */
+  /* chart series, fixed order */
+  --series-1: #004370;
+  --series-2: #df3416;
+  --series-3: #2d7655;
+  --series-4: #b27c00;
+  --series-5: #009fda;
+  --series-6: #586e84;
+  /* shadcn/ui theme names, mapped onto the colours above (components in src/components/ui) */
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: var(--subtle);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--subtle);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--subtle);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--risk-high);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--brand-2);
+  --radius: 0.5rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0c0f12;
+  --foreground: #e7edf3;
+  --surface: #12171c;
+  --subtle: #181f25;
+  --line: #252e37;
+  --ink-muted: #8a9db1;
+  --brand: #169af3;
+  --brand-strong: #7fd8ff;
+  --brand-2: #47c4eb;
+  --brand-soft: #053657;
+  --on-brand: #ffffff;
+  --risk-high: #ec747a;
+  --risk-high-soft: #3a1416;
+  --risk-medium: #fed881;
+  --risk-medium-soft: #3b2c08;
+  --risk-low: #59c090;
+  --risk-low-soft: #10291d;
+  --series-1: #169af3;
+  --series-2: #f17f6a;
+  --series-3: #59c090;
+  --series-4: #fed881;
+  --series-5: #7fd8ff;
+  --series-6: #8a9db1;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-2: var(--brand-2);
+  --color-on-brand: var(--on-brand);
+  --color-risk-high: var(--risk-high);
+  --color-risk-high-soft: var(--risk-high-soft);
+  --color-risk-medium: var(--risk-medium);
+  --color-risk-medium-soft: var(--risk-medium-soft);
+  --color-risk-low: var(--risk-low);
+  --color-risk-low-soft: var(--risk-low-soft);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --font-sans: var(--font-open-sans);
+  --font-mono: var(--font-roboto-mono);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
+}
+
+/* Primary actions are solid navy (the Loop's primary), with white text, in both themes. */
+.bg-brand,
+.bg-primary {
+  background-color: var(--brand);
+  color: var(--on-brand);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-2);
+  outline-offset: 2px;
+}
