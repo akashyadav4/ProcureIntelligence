@@ -340,25 +340,36 @@ def figure_chunks(figs: list[dict]) -> list[Chunk]:
     return out
 
 
+def chunks_for(doc_type: str | None, text: str, grids: list[dict] | None = None,
+               figs: list[dict] | None = None) -> list[Chunk]:
+    """One document's passages, before the semantic re-split: the ISR chunker for status reports, the completion-report
+    chunker otherwise (restructuring papers have its layout); tables read from the PDF (`grids`, when there are any)
+    replace the flattened table text; figures with text are added. build() runs this for every document and the
+    Debugging tab (procintel.debugrun) for one, so both cut the same way."""
+    from procintel.ingestion import isr_chunk, supervision
+    from procintel.ingestion.wb_client import ICR_TYPE
+    from procintel.intake.media_evidence import MEDIA_TYPE
+    cut = isr_chunk.chunk_isr if doc_type == supervision.ISR_TYPE else chunk_document
+    cuts = cut(text) if doc_type != MEDIA_TYPE else [Chunk("Project media", None, "media", text)]
+    if grids is not None:
+        cuts = [c for c in cuts if c.kind != "table"] + grid_chunks(grids, GRID_SKIP_PAGES if doc_type == ICR_TYPE else 0)
+    if figs is not None:
+        cuts = cuts + figure_chunks(figs)
+    return cuts
+
+
 def build(db_path: Path = DB_PATH) -> None:
     con = db.connect(db_path)
     has_chunks = con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'chunk'").fetchone()
     old = dict(con.execute("SELECT chunk_id, text FROM chunk").fetchall()) if has_chunks else {}
     rows = []
-    from procintel.ingestion import doc_figures, doc_tables, isr_chunk, supervision
-    from procintel.ingestion.wb_client import ICR_TYPE
-    from procintel.intake.media_evidence import MEDIA_TYPE
+    from procintel.ingestion import doc_figures, doc_tables
     figs = doc_figures.for_chunks(con)
     grids = doc_tables.for_chunks(con)    # reports whose PDF tables were read: those replace the flattened table text
     typed = con.execute("SELECT 1 FROM duckdb_columns() WHERE table_name = 'documents' AND column_name = 'doc_type'").fetchone()
     for doc_id, doc_type, text in con.execute(
             f"SELECT doc_id, {'doc_type' if typed else 'NULL'}, text FROM documents").fetchall():
-        cut = isr_chunk.chunk_isr if doc_type == supervision.ISR_TYPE else chunk_document   # restructuring papers: ICR layout
-        cuts = cut(text) if doc_type != MEDIA_TYPE else [Chunk("Project media", None, "media", text)]
-        if doc_id in grids:
-            cuts = [c for c in cuts if c.kind != "table"] + grid_chunks(grids[doc_id], GRID_SKIP_PAGES if doc_type == ICR_TYPE else 0)
-        if doc_id in figs:
-            cuts = cuts + figure_chunks(figs[doc_id])
+        cuts = chunks_for(doc_type, text, grids.get(doc_id), figs.get(doc_id))
         for i, c in enumerate(cuts):
             rows.append({"chunk_id": f"{doc_id}:{i}", "doc_id": doc_id, "seq": i, "section": c.section,
                          "para": c.para, "kind": c.kind, "text": c.text, "n_chars": len(c.text)})

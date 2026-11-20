@@ -27,6 +27,7 @@ class PdfTable:
     page: int                     # 1-based
     caption: str | None
     rows: list[list[str]]         # first row is the header
+    bbox: tuple[float, float, float, float] | None = None   # (x0, top, x1, bottom) in PDF points, for drawing it
 
     @property
     def markdown(self) -> str:
@@ -110,7 +111,7 @@ def tables(path: Path) -> list[PdfTable]:
             for t in found:
                 rows = clean(t.extract())
                 if _usable(rows):
-                    out.append(PdfTable(i + 1, _caption(page, t.bbox), rows))
+                    out.append(PdfTable(i + 1, _caption(page, t.bbox), rows, tuple(t.bbox)))
     return out
 
 

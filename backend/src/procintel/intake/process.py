@@ -40,6 +40,12 @@ def evidence_type(kind: str, text: str) -> str | None:
 MIN_CHARS = 500     # less text than this: a scan without a text layer, or an empty file
 
 
+def document_text(pages: list[str]) -> str:
+    """The text an upload is classified, linked and chunked from: its pages joined. The Debugging tab
+    (procintel.debugrun) calls this too, so it shows exactly what the upload path does."""
+    return "\n\n".join(pages).strip()
+
+
 def _pages(up: dict) -> tuple[list[str], int]:
     """(pages, how many were read by OCR)."""
     # the path column holds a blob key; uploads from before object storage hold an absolute file path
@@ -60,7 +66,7 @@ def run(upload_id: str, db_path: Path | None = None, jobs_db: Path | None = None
     except Exception as e:
         store.advance(upload_id, "extract", f"could not read the file: {e}", "failed", db_path, error=str(e)[:500])
         return store.get(upload_id, db_path)
-    text = "\n\n".join(pages).strip()
+    text = document_text(pages)
     if len(text) < MIN_CHARS:
         why = ("even after OCR" if scanned else "a scan needs OCR, which is not available here" if not ocr.engine()
                else "too little text")
@@ -119,7 +125,7 @@ def approve(upload_id: str, db_path: Path | None = None, jobs_db: Path | None = 
     known = [p["id"] for p in (up["links"] or {}).get("projects", []) if p["known"]]
     if not known:
         raise ValueError("it names no tracked project, so it cannot be linked to the evidence")
-    text = "\n\n".join(_pages(up)[0]).strip()
+    text = document_text(_pages(up)[0])
     as_type = evidence_type(up["doc_type"] or "", text)
     if as_type is None:
         raise ValueError(f"only {EVIDENCE_KINDS} can be added to the evidence")
