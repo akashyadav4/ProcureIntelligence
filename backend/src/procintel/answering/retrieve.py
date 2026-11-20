@@ -35,6 +35,7 @@ from procintel.prediction.stats import GROUP_TERMS
 log = logging.getLogger(__name__)
 POOL = 50  # candidates taken from each ranking before fusion
 RRF_K = 60  # reciprocal rank fusion constant (Cormack et al. 2009)
+KINDS = ("text", "grid", "figure", "media")   # passage kinds searched by default ("table": flattened text, kept unsearched)
 # A table passage (kind "grid") counts this much of a text passage's rank score: 0 = never, 1 = like text.
 # 0.8 from a sweep on the 80 evaluation questions (2026-10-31), hybrid P@5: 1.0 0.680, 0.8 0.690, 0.6 0.688, 0 0.680.
 GRID_WEIGHT = float(os.environ.get("PROCINTEL_GRID_WEIGHT", "0.8"))
@@ -125,20 +126,38 @@ class Retriever:
         self._index = {r["chunk_id"]: i for i, r in enumerate(self.records)}
         self._bm25 = BM25Retriever.from_defaults(nodes=nodes, similarity_top_k=10, token_pattern=language.TOKEN_PATTERN)
 
-    def search(self, query: str, k: int = 8, country: str | None = None, proc_group: str | None = None,
-               kinds: tuple[str, ...] = ("text", "grid", "figure", "media")) -> list[Hit]:
-        mask = np.array([r["kind"] in kinds
+    def _mask(self, country: str | None, proc_group: str | None, kinds: tuple[str, ...]) -> np.ndarray:
+        """Which passages a query may return (the filters), as one boolean per record."""
+        return np.array([r["kind"] in kinds
                          and (country is None or country in r["country_codes"])
                          and (proc_group is None or proc_group in r["groups"])
                          for r in self.records])
-        if not mask.any():
-            return []
+
+    def _rankings(self, query: str, mask: np.ndarray) -> dict[str, list[int]]:
+        """Each method's ranking of record indexes, best first: "bm25", and "vector" when vectors are there."""
         ranked = {"bm25": self._bm25_ranking(query, mask)}
         if self.vectors is not None:
             try:
                 ranked["vector"] = self._vector_ranking(query, mask)
             except Exception as e:  # server down or misconfigured: keyword results are still valid evidence
                 log.warning("vector search failed, using BM25 only: %s", e)
+        return ranked
+
+    def rankings(self, query: str, country: str | None = None, proc_group: str | None = None,
+                 kinds: tuple[str, ...] = KINDS) -> dict[str, list[str]]:
+        """Each method's ranking before fusion, as chunk ids best first (up to POOL each): what search() fuses. For
+        inspecting retrieval (procintel.debugrun); search() is the one to use for results."""
+        mask = self._mask(country, proc_group, kinds)
+        if not mask.any():
+            return {}
+        return {name: [self.records[i]["chunk_id"] for i in idx] for name, idx in self._rankings(query, mask).items()}
+
+    def search(self, query: str, k: int = 8, country: str | None = None, proc_group: str | None = None,
+               kinds: tuple[str, ...] = KINDS) -> list[Hit]:
+        mask = self._mask(country, proc_group, kinds)
+        if not mask.any():
+            return []
+        ranked = self._rankings(query, mask)
         fused: dict[int, float] = {}
         found_by: dict[int, list[str]] = {}
         for name, idx in ranked.items():

@@ -22,6 +22,10 @@ no longer compete with users' requests and the worker does not make them wait fo
 
 A second model, the independent judge of the evaluation, is set the same way with PROCINTEL_JUDGE_MODEL,
 PROCINTEL_JUDGE_API_BASE, PROCINTEL_JUDGE_API_KEY and PROCINTEL_JUDGE_EXTRA_BODY; calls pass prefix=JUDGE.
+
+record() keeps, while it is active, every complete() and stream() call made in the same thread or task: the model,
+the exact system and user prompts, the reply as the model wrote it, and the time taken. It changes nothing about the
+calls; the Debugging tab (procintel.debugrun) uses it to show what the model was given and what it wrote.
 """
 from __future__ import annotations
 
@@ -29,6 +33,7 @@ import contextlib
 import contextvars
 import json
 import os
+import time
 from typing import Any, Iterator
 
 
@@ -36,6 +41,28 @@ ANSWER = "PROCINTEL_LLM"
 JUDGE = "PROCINTEL_JUDGE"
 BATCH = "PROCINTEL_BATCH"
 _in_batch: contextvars.ContextVar[bool] = contextvars.ContextVar("llm_in_batch", default=False)
+_recording: contextvars.ContextVar[list[dict] | None] = contextvars.ContextVar("llm_recording", default=None)
+
+
+@contextlib.contextmanager
+def record() -> Iterator[list[dict]]:
+    """A list that collects one entry per complete() or stream() call made inside the block:
+    {"model", "system", "user", "reply", "seconds", "temperature", "max_tokens"}."""
+    calls: list[dict] = []
+    token = _recording.set(calls)
+    try:
+        yield calls
+    finally:
+        _recording.reset(token)
+
+
+def _note(args: dict, system: str, user: str, reply: str, started: float) -> None:
+    """Add a finished call to the active record(), if there is one."""
+    calls = _recording.get()
+    if calls is not None:
+        calls.append({"model": args["model"], "system": system, "user": user, "reply": reply,
+                      "seconds": round(time.time() - started, 2), "temperature": args.get("temperature"),
+                      "max_tokens": args.get("max_tokens")})
 
 
 @contextlib.contextmanager
@@ -169,8 +196,10 @@ def complete(system: str, user: str, *, temperature: float | None = None, max_to
     import litellm  # imported lazily: it is slow to import and not needed for retrieval-only paths
 
     from procintel.core import busy
+    started = time.time()
     with busy.user_call(busy.endpoint(args["model"], args["api_base"])):   # background work waits for a busy model
         choice = litellm.completion(**args).choices[0]
+    _note(args, system, user, choice.message.content or "", started)
     if choice.finish_reason == "length":
         raise _cut(max_tokens)
     return choice.message.content or ""
@@ -183,12 +212,17 @@ def stream(system: str, user: str, *, temperature: float | None = None, max_toke
     import litellm
 
     from procintel.core import busy
-    with busy.user_call(busy.endpoint(args["model"], args["api_base"])):
-        for chunk in litellm.completion(stream=True, **args):
-            if not chunk.choices:
-                continue
-            choice = chunk.choices[0]
-            if choice.delta and choice.delta.content:
-                yield choice.delta.content
-            if choice.finish_reason == "length":
-                raise _cut(max_tokens)
+    started, written = time.time(), []
+    try:
+        with busy.user_call(busy.endpoint(args["model"], args["api_base"])):
+            for chunk in litellm.completion(stream=True, **args):
+                if not chunk.choices:
+                    continue
+                choice = chunk.choices[0]
+                if choice.delta and choice.delta.content:
+                    written.append(choice.delta.content)
+                    yield choice.delta.content
+                if choice.finish_reason == "length":
+                    raise _cut(max_tokens)
+    finally:   # what was written so far, also when the reply was cut or the reader stopped early
+        _note(args, system, user, "".join(written), started)

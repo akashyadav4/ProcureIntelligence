@@ -302,11 +302,16 @@ def asked_in_english(question: str) -> bool:
     return lang == "en" and p >= ENGLISH_SURE
 
 
+def answer_prompt(question: str, hits: list[Hit], prompt: str = "answer") -> tuple[str, str]:
+    """(system, user): exactly what the answer model is given, the evidence passages numbered from 1."""
+    numbered = "\n\n".join(f"[{i + 1}] ({h.project_id}, {h.section}) {h.text}" for i, h in enumerate(hits))
+    return prompts.get(prompt), f"Passages:\n{numbered}\n\nQuestion: {question}"
+
+
 def generative_events(question: str, hits: list[Hit], use_decide: bool = False, streaming: bool = True, prompt: str = "answer"):
     """Like generative(), but yields {"type": "sentence"} for each sentence as soon as it is written and checked, so a
     page can show it while the model goes on. The generator's return value is generative()'s result: it is worked out
     from the whole reply, with the checks already made not repeated, so the streamed sentences are previews of it."""
-    numbered = "\n\n".join(f"[{i + 1}] ({h.project_id}, {h.section}) {h.text}" for i, h in enumerate(hits))
     seen: dict[tuple, bool] = {}   # (text, citations) -> supported: each sentence is checked once
     in_english = asked_in_english(question)
 
@@ -326,7 +331,7 @@ def generative_events(question: str, hits: list[Hit], use_decide: bool = False, 
         return {"text": s["text"].strip(), "citations": cites} | ({"en": english.strip()} if english and english.strip() != s["text"].strip() else {})
 
     raw, objects = "", _Objects()
-    for piece in _pieces(prompts.get(prompt), f"Passages:\n{numbered}\n\nQuestion: {question}", streaming):
+    for piece in _pieces(*answer_prompt(question, hits, prompt), streaming):
         raw += piece
         for text in objects.feed(piece):
             try:
@@ -499,6 +504,27 @@ def ask(retriever: Retriever, question: str, country: str | None = None, proc_gr
             return ev["result"]
 
 
+def gather_evidence(retriever: Retriever, question: str, own: list[Hit], rephrased: list[str] | None,
+                    country: str | None = None, proc_group: str | None = None) -> tuple[list[Hit], str]:
+    """(the evidence passages, how they were judged) from the question's own search and, when the question was
+    rephrased in the reports' vocabulary, the searches for those phrasings fused with it. ask_events() uses this, and
+    the Debugging tab (procintel.debugrun) calls it as its own step."""
+    if not rephrased:
+        return supporting(question, own)
+    hits, judged_by = supporting(question, fuse([own] + [retriever.search(q, k=SEARCH_K, country=country,
+                                                                    proc_group=proc_group) for q in rephrased], SEARCH_K))
+    own_ids = {h.chunk_id for h in own}
+    if judged_by == "llm" and not any(h.chunk_id in own_ids for h in hits):
+        # evidence only through the rephrasing: judge the question's own search; nothing there means the question is
+        # out of scope and the rephrased evidence is a look-alike (the "HSIP" case); otherwise use both
+        try:
+            confirmed = llm_gate(question, own)
+        except Exception:
+            confirmed = []
+        hits = (hits + [h for h in confirmed if h not in hits])[:MAX_PASSAGES] if confirmed else []
+    return hits, judged_by
+
+
 def ask_events(retriever: Retriever, question: str, country: str | None = None, proc_group: str | None = None,
                streaming: bool = True):
     """ask() as a stream of events, so a page can show what exists while the rest is worked out: {"type": "stage"}
@@ -523,20 +549,7 @@ def ask_events(retriever: Retriever, question: str, country: str | None = None, 
         except Exception:  # model down: search with the question only
             rephrased = None
     yield stage(f"Checking which of {len(own)} passages help answer it…")
-    if rephrased:
-        hits, judged_by = supporting(question, fuse([own] + [retriever.search(q, k=SEARCH_K, country=country,
-                                                                        proc_group=proc_group) for q in rephrased], SEARCH_K))
-        own_ids = {h.chunk_id for h in own}
-        if judged_by == "llm" and not any(h.chunk_id in own_ids for h in hits):
-            # evidence only through the rephrasing: judge the question's own search; nothing there means the question is
-            # out of scope and the rephrased evidence is a look-alike (the "HSIP" case); otherwise use both
-            try:
-                confirmed = llm_gate(question, own)
-            except Exception:
-                confirmed = []
-            hits = (hits + [h for h in confirmed if h not in hits])[:MAX_PASSAGES] if confirmed else []
-    else:
-        hits, judged_by = supporting(question, own)
+    hits, judged_by = gather_evidence(retriever, question, own, rephrased, country, proc_group)
     second_search = rephrased or None
     # step 2: too little evidence; search again with the question rephrased in the reports' vocabulary. Not when the
     # answer LLM found no evidence at all: measured on the 100 evaluation questions plus a paraphrase, every answerable
