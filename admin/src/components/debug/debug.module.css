@@ -1,0 +1,49 @@
+/* The Debugging canvas: a stage that is working pulses, and the wire into it glows and flows. Motion is dropped for
+   visitors who ask for reduced motion; the colours alone still tell the state. */
+
+.flow :global(.react-flow__edge-path) {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+/* data has passed: the stage before finished and this one took it */
+.flow :global(.react-flow__edge.passed .react-flow__edge-path) {
+  stroke: var(--brand);
+  stroke-width: 2.5;
+}
+
+/* data is flowing now: the stage this wire leads to is running */
+.flow :global(.react-flow__edge.flowing .react-flow__edge-path) {
+  stroke: var(--brand-2);
+  stroke-width: 3;
+  stroke-dasharray: 10 7;
+  filter: drop-shadow(0 0 4px var(--brand-2));
+  animation: flow 0.7s linear infinite;
+}
+
+.flow :global(.react-flow__edge-textbg) {
+  fill: var(--surface);
+}
+
+.flow :global(.react-flow__edge-text) {
+  fill: var(--ink-muted);
+  font-size: 11px;
+}
+
+.running {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes flow {
+  to { stroke-dashoffset: -17; }
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-2) 45%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--brand-2) 0%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow :global(.react-flow__edge.flowing .react-flow__edge-path) { animation: none; }
+  .running { animation: none; }
+}
