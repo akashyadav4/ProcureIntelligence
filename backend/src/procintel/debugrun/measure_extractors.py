@@ -10,7 +10,8 @@ the PDF and scored against the World Bank's text:
 
 Candidates (each joins pages with a form feed unless its name says otherwise):
 
-    pypdf, blank lines   what uploads use today (intake.process.document_text)
+    uploads              what the upload path does now (intake.extract, then intake.process.document_text)
+    pypdf, blank lines   pypdf's default mode, pages joined as uploads join them
     pypdf                the same pages, joined with form feeds as the World Bank's text is
     pypdf layout         pypdf's layout mode, which keeps lines and spacing closer to the page
     pdfplumber           pdfplumber's text extraction
@@ -37,7 +38,7 @@ from procintel.core import blob, db, paths
 from procintel.debugrun import textcompare
 from procintel.ingestion import chunk, doc_tables, supervision
 from procintel.ingestion.wb_client import ICR_TYPE
-from procintel.intake import process
+from procintel.intake import extract, process
 
 FORM_FEED = "\x0c"
 
@@ -66,6 +67,7 @@ def _pdftotext(pdf: Path) -> str:
 def candidates() -> dict[str, Callable[[Path], str]]:
     """name -> function from a PDF to the full text the chunker would be given."""
     found = {
+        "uploads (intake.extract)": lambda pdf: process.document_text(extract.pages_ocr(pdf, "pdf")[0]),
         "pypdf, blank lines": lambda pdf: process.document_text(_pypdf_pages(pdf)),
         "pypdf": lambda pdf: FORM_FEED.join(_pypdf_pages(pdf)),
         "pypdf layout": lambda pdf: FORM_FEED.join(_pypdf_pages(pdf, layout=True)),

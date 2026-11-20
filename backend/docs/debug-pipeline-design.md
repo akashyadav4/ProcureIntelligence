@@ -139,8 +139,9 @@ Measured 2026-11-19 on 10 ICRs and 10 ISRs (sampled from reports whose Bank text
 | pdfplumber | 0.980 / 0.970 | 0.612 / 0.300 | 0.456 |
 | `pdftotext` (Poppler) | not installed on the machine measured | | |
 
-pypdf's layout mode reproduces the Bank-text passages best, for ISRs by far. Switching uploads to it would change what
-the upload path computes, so it needs the owner's decision; it is not made here. Separately, an uploaded PDF that is
+pypdf's layout mode reproduces the Bank-text passages best, for ISRs by far. **Uploads use it since 2026-11-19**
+(owner's decision; `intake.extract.PDF_EXTRACTION_MODE`); re-measured the same day, the upload path itself (the
+"uploads (intake.extract)" row the script now includes) scores 0.734. Separately, an uploaded PDF that is
 byte-for-byte a report the corpus holds is recognised (stage 1), so its Bank text could be used directly.
 
 In the tab, stage 3 shows the comparison for one PDF.

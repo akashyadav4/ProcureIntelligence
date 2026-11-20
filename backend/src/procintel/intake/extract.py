@@ -9,6 +9,10 @@ from typing import Callable
 
 MAX_BYTES = 50 * 1024 * 1024
 SCANNED_CHARS = 40    # a PDF page with less text than this is treated as a scan
+# pypdf's layout mode keeps each page's lines and spacing. Measured 2026-11-19 on 20 reports the corpus holds both ways
+# (procintel.debugrun.measure_extractors): passages cut from it match those cut from the World Bank's own text for
+# 0.734 of passages, against 0.467 in pypdf's default mode (ISRs 0.80 against 0.35).
+PDF_EXTRACTION_MODE = "layout"
 
 
 def _pdf(path: Path) -> list[str]:
@@ -18,7 +22,7 @@ def _pdf(path: Path) -> list[str]:
 def _pdf_ocr(path: Path) -> tuple[list[str], int]:
     from pypdf import PdfReader
     from procintel.intake import ocr
-    pages = [p.extract_text() or "" for p in PdfReader(str(path)).pages]
+    pages = [p.extract_text(extraction_mode=PDF_EXTRACTION_MODE) or "" for p in PdfReader(str(path)).pages]
     scans = [i for i, t in enumerate(pages) if len(t.strip()) < SCANNED_CHARS]
     read = ocr.read_pdf_pages(path, scans)
     for i, t in read.items():
