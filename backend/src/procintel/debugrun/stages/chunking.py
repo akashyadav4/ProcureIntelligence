@@ -62,9 +62,14 @@ def _resplit(ctx: StageContext, cuts: list[chunk.Chunk]) -> tuple[list[dict], st
 
 
 def _page_texts(ctx: StageContext) -> list[str]:
-    """The page texts the chunked text came from (stage 3): the World Bank's for a corpus report, ours otherwise."""
+    """Page texts to find passages in (stage 3): the text the passages were cut from (the World Bank's for a corpus
+    report, ours for an upload), unless it has no page breaks; then ours from the PDF, which always has its pages.
+    Passages are found by their words, so the two texts' different spacing does not matter."""
+    pages = ctx.output("extract")
     side = "world_bank" if ctx.meta["way"] == "corpus" else "ours"
-    return [p.get(side) or "" for p in ctx.output("extract")]
+    if sum(1 for p in pages if p.get(side)) <= 1:
+        side = "ours"
+    return [p.get(side) or "" for p in pages]
 
 
 def _locate(passages: list[dict], pages: list[str]) -> None:
