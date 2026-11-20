@@ -34,6 +34,7 @@ data/logs/
 # a local API key file: never commit
 /api
 data/figures/
+data/debug/
 data/media/
 data/mcp_sources.json
 data/mcp_demo/
