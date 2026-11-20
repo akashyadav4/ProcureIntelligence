@@ -2,9 +2,12 @@
 
 // The Debugging tab: choose a document, run it through the pipeline stage by stage, and inspect any stage.
 // While a run is working the page asks for its state twice a second, so the canvas shows stages starting and
-// finishing as they happen; a paused, finished or failed run is not polled.
+// finishing as they happen; a paused, finished or failed run is not polled. Full screen (the canvas's corner button,
+// Esc to close) shows the controls, canvas and stage panel over the whole window.
 import { useCallback, useEffect, useState } from "react";
+import { useFullScreen } from "@/components/data/diagram";
 import { debugApi, type DebugRun } from "@/lib/api/debug";
+import { cn } from "@/lib/utils";
 import { DebugCanvas } from "./canvas";
 import { Controls } from "./controls";
 import { RunPicker } from "./run-picker";
@@ -17,6 +20,7 @@ export function DebugView() {
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [full, setFull] = useFullScreen();
 
   const open = useCallback((r: DebugRun | string) => {
     setError(null);
@@ -61,7 +65,7 @@ export function DebugView() {
       <RunPicker current={run?.run_id ?? null} onOpen={open} />
       {error && <p role="alert" className="text-sm text-risk-high">{error}</p>}
       {run && (
-        <div className="grid gap-3">
+        <div className={cn("grid gap-3", full && "fixed inset-0 z-50 content-start overflow-y-auto bg-background p-4")}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-semibold">{run.title?.trim() || run.filename}</h2>
             <span className="text-xs text-ink-muted">
@@ -70,7 +74,8 @@ export function DebugView() {
             </span>
           </div>
           <Controls run={run} busy={busy} onAction={act} />
-          <DebugCanvas stages={run.stages} status={run.status} selected={selected} onSelect={setSelected} />
+          <DebugCanvas stages={run.stages} status={run.status} selected={selected} onSelect={setSelected}
+            full={full} onToggleFull={() => setFull(!full)} />
           {stage ? <StagePanel key={`${run.run_id}-${stage.id}`} run={run} stage={stage} />
             : <p className="text-sm text-ink-muted">Click a stage to inspect what it was given, its settings and what it produced.</p>}
         </div>

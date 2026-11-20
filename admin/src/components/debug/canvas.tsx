@@ -3,12 +3,15 @@
 // The stages as shapes joined by wires, left to right in pipeline order, at most PER_ROW to a row: the document's
 // stages first, then the question's. A stage pulses while it runs and the wire into it glows; a finished stage shows its
 // headline number, and the wire out of it carries that number ("41 pages", "123 passages"). Clicking a stage selects it.
+// Stages can be dragged; this browser remembers where (Reset layout puts them back). The full-screen button is in the
+// corner controls, beside zoom.
 import { useMemo } from "react";
-import { Background, Handle, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
-import { AlertTriangle, CheckCircle2, Circle, Loader2, PauseCircle } from "lucide-react";
+import { Background, ControlButton, Controls, Handle, Panel, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
+import { AlertTriangle, CheckCircle2, Circle, Loader2, Maximize2, Minimize2, PauseCircle } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 import { cn } from "@/lib/utils";
 import type { DebugStage, RunStatus } from "@/lib/api/debug";
+import { useAppTheme, useSavedLayout } from "@/components/data/diagram";
 import { headline } from "./headline";
 import styles from "./debug.module.css";
 
@@ -17,6 +20,7 @@ const COL_W = 270;   // horizontal distance between stages: room for the label o
 const ROW_H = 120;   // vertical distance between rows
 const PART_GAP = 40; // extra space between the document's rows and the question's
 const NODE_W = 196;
+const LAYOUT_KEY = "procintel.debugCanvasLayout.v1";   // where this browser keeps the stages an admin moved
 
 type StageData = { stage: DebugStage; paused: boolean; selected: boolean };
 
@@ -95,7 +99,7 @@ function layout(stages: DebugStage[], paused: boolean, selected: string | null) 
   for (const part of ["document", "question"] as const) {
     const row = stages.filter((s) => s.part === part);
     row.forEach((s, i) => nodes.push({
-      id: s.id, type: "stage", draggable: false,
+      id: s.id, type: "stage",
       position: { x: (i % PER_ROW) * COL_W, y: top + Math.floor(i / PER_ROW) * ROW_H },
       data: { stage: s, paused, selected: s.id === selected },
     }));
@@ -104,27 +108,46 @@ function layout(stages: DebugStage[], paused: boolean, selected: string | null) 
   return { nodes, height: Math.max(170, top + 40) };
 }
 
-export function DebugCanvas({ stages, status, selected, onSelect }: {
+export function DebugCanvas({ stages, status, selected, onSelect, full, onToggleFull }: {
   stages: DebugStage[];
   status: RunStatus;
   selected: string | null;
   onSelect: (id: string) => void;
+  full: boolean;                 // shown over the whole window
+  onToggleFull: () => void;
 }) {
+  const theme = useAppTheme();
   const paused = status === "paused" || status === "interrupted";
-  const { nodes, height } = useMemo(() => layout(stages, paused, selected), [stages, paused, selected]);
+  const { nodes: placed, height } = useMemo(() => layout(stages, paused, selected), [stages, paused, selected]);
   const edges = useMemo(() => wires(stages), [stages]);
+  const moved = useSavedLayout(LAYOUT_KEY, placed);   // positions the admin dragged, over the computed ones
 
   return (
-    <div className={cn("w-full rounded-lg border border-line bg-subtle", styles.flow)} style={{ height }}>
+    <div className={cn("w-full rounded-lg border border-line bg-subtle", styles.flow)} style={{ height: full ? "62vh" : height }}>
       <ReactFlow
-        nodes={nodes} edges={edges} nodeTypes={NODE_TYPES}
+        key={full ? "full" : "inline"}               // refit when the canvas changes size
+        nodes={moved.nodes} edges={edges} nodeTypes={NODE_TYPES} onNodesChange={moved.onNodesChange}
         onNodeClick={(_, n) => onSelect(n.id)}
-        fitView fitViewOptions={{ padding: 0.15 }} minZoom={0.4} maxZoom={1.4}
-        nodesConnectable={false} elementsSelectable={false} panOnScroll={false} zoomOnScroll={false}
-        preventScrolling={false}
+        fitView fitViewOptions={{ padding: 0.15 }} minZoom={0.3} maxZoom={1.6} colorMode={theme}
+        nodesDraggable nodesConnectable={false} elementsSelectable={false} panOnScroll={false}
+        zoomOnScroll={full}                          // inline, the wheel scrolls the page; full screen, it zooms
+        preventScrolling={full}
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={20} size={1} />
+        {/* + and - zoom; the fit-view button is left out (the canvas fits on opening), full screen takes its place */}
+        <Controls showInteractive={false} showFitView={false}>
+          <ControlButton onClick={onToggleFull} title={full ? "Close full screen (Esc)" : "Full screen"}
+            aria-label={full ? "Close full screen" : "Show the pipeline full screen"}>
+            {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+          </ControlButton>
+        </Controls>
+        {moved.hasMoved && (
+          <Panel position="top-right">
+            <button type="button" onClick={moved.reset} title="Put every stage back where the canvas places it"
+              className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs hover:bg-subtle">Reset layout</button>
+          </Panel>
+        )}
       </ReactFlow>
     </div>
   );
