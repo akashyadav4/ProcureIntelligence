@@ -1,9 +1,8 @@
 # Debugging pipeline: design
 
-Status: **design, agreed in conversation on 2026-11-19, nothing built yet.** The Debugging tab is an admin-only page
+Status: **built (steps 1 to 3), 2026-11-19; the landing page (step 4) follows.** The Debugging tab is an admin-only page
 for inspecting the document pipeline one stage at a time on a single PDF, changing what it does, and seeing whether
-the result improves. Related: `docs/pipeline-overview.md` (the whole pipeline), `docs/event-pipeline-design.md` (the
-event-driven update pipeline), `docs/data/` (the data foundation).
+the result improves.
 
 Evidence tiers used below: **verified** means read in the code on 2026-11-19 (file named); **deduction** means
 inferred and not yet confirmed by running anything.
@@ -162,13 +161,27 @@ is separate; the planner pages stay reachable for occasional use.
 
 ## 9. Build steps
 
-1. Engine and sandbox store, stages 1 to 6, both ways in; the extractor measurement; the page-join fix if the
-   measurement confirms it.
-2. Canvas with Play, Pause, Step, Reset and the panels for stages 1 to 6.
-3. Stages 7 to 15.
+1. **Built.** Engine and sandbox store, stages 1 to 6, both ways in; the extractor measurement (the page-join fix was
+   not needed, section 3; uploads now use pypdf's layout mode, section 6).
+2. **Built.** Canvas with Play, Pause, Step, Reset, full screen and draggable stages; the panels for stages 1 to 6.
+3. **Built.** Stages 7 to 15 and their panels; a question box once the document's stages are done.
 4. Landing page.
 
-Each step is tested on one real ICR and one real ISR, and step 1 includes the isolation test.
+Each step was tested on a real completion report (40113045, 41 pages) and a real ISR (40078375) with the models on.
+
+How stages 10 to 15 stay the app's own path: they call the steps of `answer.ask_events` in its order, and the steps
+that were inline there were moved into functions both use (`answer_prompt`, `gather_evidence`, `needs_second_search`,
+`second_search`). `Retriever.rankings` gives each method's ranking before fusion, and `core.llm.record` keeps every
+model call's exact prompt and reply while a stage runs. The run's index is the real retriever over the run's own
+`index.duckdb` (`debugrun/searchindex.py`).
+
+Findings from the first runs (not changed; for the owner to decide):
+
+- Report 40113045, page 12: the table reader read the "Theory of Change" diagram as a table ("Table 7").
+- ISR 40078375: the ISR chunker kept one text passage and three indicator tables from six pages; the risk-rating table
+  was not among them. Asked about risks and procurement, the evidence gate (answer model) kept none of the four.
+- Report 40113045, "How long did the procurement of the solar plant take, and what delayed it?": 12 candidates, the
+  evidence gate kept one, and the answer model wrote no sentence from it (`{"sentences": []}`).
 
 ## 10. Open questions
 

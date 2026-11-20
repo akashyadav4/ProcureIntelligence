@@ -184,7 +184,7 @@ def step(run_id: str, part: str = "document") -> None:
 def _control(run_id: str, part: str, step: bool) -> None:
     with _workers_lock:
         w = _workers.get(run_id)
-        if w is None or not w.alive():
+        if w is None or not w.alive():   # a new worker for this part (the last one finished, or ran the other part)
             w = _workers[run_id] = Worker(run_id, _stages_of(part))
         w.start(step=step)
 
@@ -197,13 +197,13 @@ def pause(run_id: str) -> None:
 
 
 def reset(run_id: str) -> None:
-    """Stop the run and forget every stage's results; the source document stays."""
+    """Stop the run and forget every stage's results and its question; the source document stays."""
     with _workers_lock:
         w = _workers.pop(run_id, None)
     if w:
         w.stop()
     store.clear_stages(run_id)
-    store.set_meta(run_id, {"status": "ready", "error": None})
+    store.set_meta(run_id, {"status": "ready", "error": None, "question": None})
 
 
 def delete(run_id: str) -> None:

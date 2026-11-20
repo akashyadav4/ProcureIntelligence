@@ -7,7 +7,8 @@ Admin only (procintel.api.routes.ROUTERS). Nothing here writes to the corpus, th
     POST   /debug/runs                        a run for an uploaded PDF (multipart "file")
     POST   /debug/runs/corpus                 a run for a corpus report ({"doc_id": ...})
     GET    /debug/runs/{id}                   the run: status, and each stage's settings, summary and timing
-    POST   /debug/runs/{id}/play|pause|step|reset
+    POST   /debug/runs/{id}/ask               ask a question of the document ({"question": ...}); runs the question stages
+    POST   /debug/runs/{id}/play|pause|step|reset     Play and Step act on the current part (the question's once asked)
     DELETE /debug/runs/{id}
     GET    /debug/runs/{id}/stages/{stage}/items?offset=&limit=    a stage's outputs, a page at a time
     GET    /debug/runs/{id}/pages/{n}.png     a picture of page n
@@ -74,11 +75,29 @@ def get_run(run_id: str) -> dict:
     return _missing(run_id) or runs.view(run_id)
 
 
+class Question(BaseModel):
+    question: str
+
+
+# declared before the controls below, whose "/runs/{run_id}/{action}" would otherwise take "ask" as an action
+@router.post("/runs/{run_id}/ask")
+def ask(run_id: str, body: Question) -> dict:
+    if (bad := _missing(run_id)) is not None:
+        return bad
+    try:
+        runs.ask(run_id, body.question)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return runs.view(run_id)
+
+
 @router.post("/runs/{run_id}/{action}")
 def control(run_id: str, action: str) -> dict:
     if (bad := _missing(run_id)) is not None:
         return bad
-    actions = {"play": engine.play, "pause": engine.pause, "step": engine.step, "reset": engine.reset}
+    part = runs.current_part(run_id)
+    actions = {"play": lambda r: engine.play(r, part), "step": lambda r: engine.step(r, part),
+               "pause": engine.pause, "reset": engine.reset}
     if action not in actions:
         return JSONResponse({"error": f"unknown action {action!r}; one of {sorted(actions)}"}, status_code=400)
     actions[action](run_id)

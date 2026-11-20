@@ -155,14 +155,20 @@ def stages(run_id: str) -> dict[str, dict]:
     return out
 
 
-def clear_stages(run_id: str) -> None:
-    """Forget every stage's results (Reset); the run's source document stays."""
+def clear_stages(run_id: str, stage_ids: list[str] | None = None) -> None:
+    """Forget stages' results: every stage (Reset; the run's source document stays), or only the given ones (a new
+    question clears the question stages and keeps the document's)."""
     with connect(run_id) as con:
-        con.execute("DELETE FROM stage")
-        con.execute("DELETE FROM item")
-    for sub in ("pages", "figures"):
-        for f in (run_dir(run_id) / sub).glob("*.png"):
-            f.unlink()
+        if stage_ids is None:
+            con.execute("DELETE FROM stage")
+            con.execute("DELETE FROM item")
+        else:
+            con.execute("DELETE FROM stage WHERE stage IN (SELECT unnest(?))", [stage_ids])
+            con.execute("DELETE FROM item WHERE stage IN (SELECT unnest(?))", [stage_ids])
+    if stage_ids is None:
+        for sub in ("pages", "figures"):
+            for f in (run_dir(run_id) / sub).glob("*.png"):
+                f.unlink()
 
 
 # --- items: what each stage produced ----------------------------------------------------------------------------

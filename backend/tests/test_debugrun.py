@@ -1,5 +1,6 @@
-"""The Debugging tab's engine (procintel.debugrun): stages 1 to 6 on a real upload and a real corpus report, pause and
-step, and the isolation promise: a run writes only inside its own folder."""
+"""The Debugging tab's engine (procintel.debugrun): the document's stages on a real upload and a real corpus report, a
+question asked of it, pause and step, and the isolation promise: a run writes only inside its own folder. No model is
+configured here, so the runs take the app's no-model paths (keywords only, quoted sentences)."""
 from __future__ import annotations
 
 import hashlib
@@ -10,7 +11,7 @@ import pytest
 
 from procintel.core import paths
 from procintel.debugrun import engine, runs, store, textcompare
-from procintel.debugrun.stages import STAGES
+from procintel.debugrun.stages import QUESTION_STAGES, STAGES
 from procintel.ingestion import supervision
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -23,7 +24,8 @@ def data_dir(tmp_path, monkeypatch):
     isolation test checks is this one, never data/."""
     monkeypatch.setattr(paths, "DATA_DIR", tmp_path)
     monkeypatch.setattr(paths, "DB_PATH", tmp_path / "procintel.duckdb")
-    for var in ("PROCINTEL_DECIDE_API_BASE", "PROCINTEL_EMBED_MODEL", "PROCINTEL_VISION_MODEL", "PROCINTEL_CHUNKER"):
+    for var in ("PROCINTEL_DECIDE_API_BASE", "PROCINTEL_EMBED_MODEL", "PROCINTEL_VISION_MODEL", "PROCINTEL_CHUNKER",
+                "PROCINTEL_LLM_MODEL", "PROCINTEL_BATCH_MODEL"):
         monkeypatch.delenv(var, raising=False)
     con = duckdb.connect(str(tmp_path / "procintel.duckdb"))
     con.execute("CREATE TABLE documents (doc_id VARCHAR, project_id VARCHAR, doc_type VARCHAR, doc_date DATE, "
@@ -34,10 +36,17 @@ def data_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
+DOCUMENT = [s.id for s in STAGES if s.part == "document"]
+
+
 def _run_to_end(run_id: str, part: str = "document") -> None:
-    """Play a run and wait for its worker thread to finish."""
+    """Play a run's part and wait for its worker thread to finish."""
     engine.play(run_id, part)
     engine._workers[run_id]._thread.join(120)
+
+
+def _status(run_id: str) -> dict[str, str]:
+    return {s["id"]: s["status"] for s in runs.view(run_id)["stages"]}
 
 
 def _fingerprint(folder: Path) -> dict[str, str]:
@@ -52,7 +61,8 @@ def test_upload_runs_every_document_stage(data_dir):
 
     view = runs.view(run_id)
     assert view["status"] == "done", view
-    assert [s["status"] for s in view["stages"]] == ["done"] * len(STAGES)
+    assert all(_status(run_id)[s] == "done" for s in DOCUMENT)
+    assert all(_status(run_id)[s] == "waiting" for s in QUESTION_STAGES)     # the question part waits for a question
     by_id = {s["id"]: s for s in view["stages"]}
     assert by_id["source"]["summary"]["pages"] == 1
     assert by_id["extract"]["params"]["pages joined with"].startswith("blank lines")
@@ -61,6 +71,30 @@ def test_upload_runs_every_document_stage(data_dir):
     assert table["bbox"] and table["rows"]                                # drawable, with its rows
     passages = store.all_items(run_id, "chunking")
     assert passages and all("page" in p and "seq" in p for p in passages)
+
+
+def test_a_question_runs_the_question_stages_on_this_document_only(data_dir):
+    run_id = runs.from_corpus(ISR_ID)
+    with pytest.raises(ValueError):                                       # not before the document is indexed
+        runs.ask(run_id, "What are the key issues?")
+    _run_to_end(run_id)
+    by_id = {s["id"]: s for s in runs.view(run_id)["stages"]}
+    assert "skipped" in by_id["embedding"]["summary"] and by_id["index"]["summary"]["passages indexed"] > 0
+
+    runs.ask(run_id, "How was the procurement rating of the Matanza-Riachuelo project?")
+    engine._workers[run_id]._thread.join(120)
+    assert all(_status(run_id)[s] == "done" for s in QUESTION_STAGES), _status(run_id)
+    by_id = {s["id"]: s for s in runs.view(run_id)["stages"]}
+    retrieval = store.all_items(run_id, "retrieval")
+    assert retrieval[0]["bm25"] and retrieval[0]["vector"] is None        # keywords only without an embedding model
+    assert by_id["evidence"]["summary"]["decided by"].startswith("shared words")
+    assert "skipped" in by_id["model"]["summary"]                          # no answer model: quoted sentences instead
+    prompt = store.all_items(run_id, "prompt")[0]
+    assert prompt["user"].startswith("Passages:\n") and prompt["user"].endswith("Matanza-Riachuelo project?")
+    assert by_id["evidence"]["summary"]["kept"] == len(prompt["numbered"])  # the prompt numbers exactly the evidence
+
+    engine.reset(run_id)
+    assert runs.view(run_id)["question"] is None
 
 
 def test_corpus_report_uses_the_world_bank_text_and_the_isr_chunker(data_dir):
