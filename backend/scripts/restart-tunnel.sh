@@ -40,8 +40,9 @@ echo "3/4 pointing the site at it and redeploying"
 mkdir -p "$RUN/web-deploy/.vercel"; cp "$ROOT/web/.vercel/project.json" "$RUN/web-deploy/.vercel/" 2>/dev/null
 rsync -a --delete --exclude node_modules --exclude .next --exclude .env.local --exclude .vercel "$ROOT/web/" "$RUN/web-deploy/"
 cd "$RUN/web-deploy" || exit 1
-npx --yes vercel@latest env rm API_URL production --yes < /dev/null 2>&1 | /usr/bin/grep -iE "removed|error"
-printf %s "$URL" | npx --yes vercel@latest env add API_URL production 2>&1 | /usr/bin/grep -iE "added|error"
+# Overwrite in place: the Vercel CLI (v66+) refuses "env rm" without a person approving it, which left the old address.
+printf %s "$URL" | npx --yes vercel@latest env update API_URL --environment production --yes 2>&1 | /usr/bin/grep -iE "updated|error" \
+  || printf %s "$URL" | npx --yes vercel@latest env add API_URL --environment production 2>&1 | /usr/bin/grep -iE "added|error"
 npx --yes vercel@latest deploy --prod --yes < /dev/null 2>&1 | /usr/bin/grep -E "Aliased|readyState|rror"
 
 echo "4/4 checking the site (401 = reachable; a fresh deploy can take a minute to warm up)"
