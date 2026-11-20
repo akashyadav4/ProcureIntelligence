@@ -7,6 +7,8 @@ design is `docs/event-pipeline-design.md`, the deployment mapping is in `docs/pr
 Legend: **built** runs today; **partly** works for the World Bank sources and uploads only; **design** is described
 but not built.
 
+Inspecting one document stage by stage (sandboxed, admin only): `docs/debug-pipeline-design.md`.
+
 ## The whole loop
 
 ```
