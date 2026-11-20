@@ -1,6 +1,6 @@
 # Debugging pipeline: design
 
-Status: **built (steps 1 to 3), 2026-11-19; the landing page (step 4) follows.** The Debugging tab is an admin-only page
+Status: **built, 2026-11-19 (steps 1 to 4).** The Debugging tab is an admin-only page
 for inspecting the document pipeline one stage at a time on a single PDF, changing what it does, and seeing whether
 the result improves.
 
@@ -165,7 +165,7 @@ is separate; the planner pages stay reachable for occasional use.
    not needed, section 3; uploads now use pypdf's layout mode, section 6).
 2. **Built.** Canvas with Play, Pause, Step, Reset, full screen and draggable stages; the panels for stages 1 to 6.
 3. **Built.** Stages 7 to 15 and their panels; a question box once the document's stages are done.
-4. Landing page.
+4. **Built.** Landing page: `/welcome` is the administrator sign-in, with a small Planner sign-in link.
 
 Each step was tested on a real completion report (40113045, 41 pages) and a real ISR (40078375) with the models on.
 
