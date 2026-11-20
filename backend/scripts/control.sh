@@ -79,9 +79,9 @@ start_svc() {
   case "$1" in
     backend) start_backend; wait_state backend up 120;;
     web)
-      [ -d web/.next ] || { echo "   no build yet: run (cd web && npm run build) first"; return; }
-      # only the server goes to the background (with "cd web && ... &" a copy of this script would, holding the terminal)
-      ( cd web || exit 1; API_URL=http://127.0.0.1:8000 nohup npx next start -p 3100 >> "$RUN/web.log" 2>&1 < /dev/null & )
+      [ -d "$ADMIN/.next" ] || { echo "   no build yet: run (cd \"$ADMIN\" && npm run build) first"; return; }
+      # only the server goes to the background (with "cd ... && ... &" a copy of this script would, holding the terminal)
+      ( cd "$ADMIN" || exit 1; API_URL=http://127.0.0.1:8000 nohup npx next start -p 3100 >> "$RUN/web.log" 2>&1 < /dev/null & )
       wait_state web up 40;;
     m8080) start_model 8080 -m "$MODELS/underdog-saluki-27b-1.0-iq2.gguf" --alias saluki-27b -c 8192 -np 1; wait_state m8080 up 180;;
     m8081) start_model 8081 -m "$MODELS/embeddinggemma-2-q8_0.gguf" --embedding --alias embeddinggemma-2 -c 8192 -b 2048 -ub 2048 -np 4; wait_state m8081 up 180;;

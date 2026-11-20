@@ -8,6 +8,8 @@
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUN="${PROCINTEL_RUN_DIR:-$HOME/.procintel-demo}"; mkdir -p "$RUN"
+# The admin web app deployed to the Vercel site: the repository's admin/ folder, next to backend/.
+ADMIN="${PROCINTEL_ADMIN_DIR:-$(cd "$ROOT/../admin" 2>/dev/null && pwd)}"
 SITE="${PROCINTEL_SITE:-https://procintel-demo.vercel.app}"
 INTERVAL="${WATCHDOG_INTERVAL:-45}"
 MIN_REPOINT_GAP="${MIN_REPOINT_GAP:-600}"
@@ -59,8 +61,10 @@ repoint() {
   done
   log "tunnel $url health=$c"
   [ "$c" = 200 ] || return
-  mkdir -p "$RUN/web-deploy/.vercel"; cp "$ROOT/web/.vercel/project.json" "$RUN/web-deploy/.vercel/" 2>/dev/null
-  rsync -a --delete --exclude node_modules --exclude .next --exclude .env.local --exclude .vercel "$ROOT/web/" "$RUN/web-deploy/"
+  # never sync from an empty path: "$ADMIN/" would then be "/"
+  [ -n "$ADMIN" ] && [ -f "$ADMIN/package.json" ] || { log "admin app not found (ADMIN=$ADMIN): site not redeployed"; return; }
+  mkdir -p "$RUN/web-deploy/.vercel"; cp "$ADMIN/.vercel/project.json" "$RUN/web-deploy/.vercel/" 2>/dev/null
+  rsync -a --delete --exclude node_modules --exclude .next --exclude .env.local --exclude .vercel "$ADMIN/" "$RUN/web-deploy/"
   ( cd "$RUN/web-deploy" \
     && npx --yes vercel@latest env rm API_URL production --yes < /dev/null 2>&1 | /usr/bin/grep -iE "removed|error" >> "$LOG"
     printf %s "$url" | ( cd "$RUN/web-deploy" && npx --yes vercel@latest env add API_URL production 2>&1 | /usr/bin/grep -iE "added|error" >> "$LOG" )

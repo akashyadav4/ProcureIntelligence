@@ -5,6 +5,8 @@
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUN="${PROCINTEL_RUN_DIR:-$HOME/.procintel-demo}"; mkdir -p "$RUN"
+# The admin web app deployed to the Vercel site: the repository's admin/ folder, next to backend/.
+ADMIN="${PROCINTEL_ADMIN_DIR:-$(cd "$ROOT/../admin" 2>/dev/null && pwd)}"
 SITE="${PROCINTEL_SITE:-https://procintel-demo.vercel.app}"
 
 if [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" != 200 ]; then
@@ -37,8 +39,10 @@ done
 [ "$C" = 200 ] || echo "    this Mac cannot reach the new address yet (status ${C:-none}); continuing, step 4 will tell"
 
 echo "3/4 pointing the site at it and redeploying"
-mkdir -p "$RUN/web-deploy/.vercel"; cp "$ROOT/web/.vercel/project.json" "$RUN/web-deploy/.vercel/" 2>/dev/null
-rsync -a --delete --exclude node_modules --exclude .next --exclude .env.local --exclude .vercel "$ROOT/web/" "$RUN/web-deploy/"
+# never sync from an empty path: "$ADMIN/" would then be "/"
+[ -n "$ADMIN" ] && [ -f "$ADMIN/package.json" ] || { echo "    admin app not found (ADMIN=$ADMIN); set PROCINTEL_ADMIN_DIR"; exit 1; }
+mkdir -p "$RUN/web-deploy/.vercel"; cp "$ADMIN/.vercel/project.json" "$RUN/web-deploy/.vercel/" 2>/dev/null
+rsync -a --delete --exclude node_modules --exclude .next --exclude .env.local --exclude .vercel "$ADMIN/" "$RUN/web-deploy/"
 cd "$RUN/web-deploy" || exit 1
 # Overwrite in place: the Vercel CLI (v66+) refuses "env rm" without a person approving it, which left the old address.
 printf %s "$URL" | npx --yes vercel@latest env update API_URL --environment production --yes 2>&1 | /usr/bin/grep -iE "updated|error" \
