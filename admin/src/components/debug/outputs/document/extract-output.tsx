@@ -4,10 +4,10 @@
 // Pages are coloured by that closeness, so the pages where extraction differs stand out.
 import { useState } from "react";
 import type { PageText } from "@/lib/api/debug";
-import { PageImage } from "../page-image";
-import { PageStrip, type PageMark } from "./page-strip";
-import type { OutputProps } from "./types";
-import { useItems } from "./use-items";
+import { PageImage } from "../../page-image";
+import { PageStrip, type PageMark } from "../page-strip";
+import type { OutputProps } from "../types";
+import { useItems } from "../use-items";
 
 function tone(s: number | null): PageMark["tone"] {
   if (s === null) return "none";

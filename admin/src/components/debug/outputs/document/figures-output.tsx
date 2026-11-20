@@ -3,8 +3,8 @@
 // Stage 5: every figure cut out of the PDF, with the caption found beside it and the vision model's description.
 // For a chart, this is all that is kept: the values plotted in it are not read.
 import { debugApi, type FigureItem } from "@/lib/api/debug";
-import type { OutputProps } from "./types";
-import { useItems } from "./use-items";
+import type { OutputProps } from "../types";
+import { useItems } from "../use-items";
 
 export function FiguresOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<FigureItem>(run.run_id, stage.id, stage.started);

@@ -6,10 +6,10 @@
 import { useMemo, useState } from "react";
 import type { FigureItem, PassageItem, TableItem } from "@/lib/api/debug";
 import { cn } from "@/lib/utils";
-import { PageImage, type PageBox } from "../page-image";
-import { PageStrip } from "./page-strip";
-import type { OutputProps } from "./types";
-import { useItems } from "./use-items";
+import { PageImage, type PageBox } from "../../page-image";
+import { PageStrip } from "../page-strip";
+import type { OutputProps } from "../types";
+import { useItems } from "../use-items";
 
 const KIND = {
   text: "border-l-brand",

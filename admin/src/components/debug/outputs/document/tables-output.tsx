@@ -5,9 +5,9 @@
 import { useState } from "react";
 import type { TableItem } from "@/lib/api/debug";
 import { cn } from "@/lib/utils";
-import { PageImage } from "../page-image";
-import type { OutputProps } from "./types";
-import { useItems } from "./use-items";
+import { PageImage } from "../../page-image";
+import type { OutputProps } from "../types";
+import { useItems } from "../use-items";
 
 export function TablesOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<TableItem>(run.run_id, stage.id, stage.started);

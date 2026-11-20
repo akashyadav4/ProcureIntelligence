@@ -9,6 +9,7 @@ import { useFullScreen } from "@/components/data/diagram";
 import { debugApi, type DebugRun } from "@/lib/api/debug";
 import { cn } from "@/lib/utils";
 import { DebugCanvas } from "./canvas";
+import { QuestionBox } from "./question-box";
 import { Controls } from "./controls";
 import { RunPicker } from "./run-picker";
 import { StagePanel } from "./stage-panel";
@@ -38,6 +39,21 @@ export function DebugView() {
     }, POLL_MS);
     return () => clearInterval(t);
   }, [working, run?.run_id]); // eslint-disable-line react-hooks/exhaustive-deps -- poll per run, not per state change
+
+  async function ask(question: string) {
+    if (!run) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await debugApi.ask(run.run_id, question);
+      setRun({ ...next, status: "running" });   // the question stages start at once; the poll follows them
+      setSelected("question");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function act(action: "play" | "pause" | "step" | "reset") {
     if (!run) return;
@@ -74,6 +90,7 @@ export function DebugView() {
             </span>
           </div>
           <Controls run={run} busy={busy} onAction={act} />
+          <QuestionBox key={`${run.run_id}-${run.question ?? ""}`} run={run} busy={busy || run.status === "running"} onAsk={ask} />
           <DebugCanvas stages={run.stages} status={run.status} selected={selected} onSelect={setSelected}
             full={full} onToggleFull={() => setFull(!full)} />
           {stage ? <StagePanel key={`${run.run_id}-${stage.id}`} run={run} stage={stage} />

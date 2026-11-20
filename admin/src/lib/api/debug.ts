@@ -2,6 +2,14 @@
 // client.ts so this area's types and calls live in one place. All routes need the admin role.
 import { API_BASE, call } from "./client";
 
+/** POST JSON; a 400 answer's message is thrown as the error (e.g. "run the document's stages first"). */
+async function send<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error ?? `failed (${res.status})`);
+  return out as T;
+}
+
 /** One stage as the canvas draws it: its definition plus its result so far. */
 export interface DebugStage {
   id: string;
@@ -33,6 +41,7 @@ export interface DebugRun {
   bank_text: boolean | null;
   page_sizes: { width: number; height: number }[] | null;   // PDF points, for drawing boxes over page pictures
   error: string | null;
+  question: string | null;                        // the question asked of this document, once one has been
   status: RunStatus;
   stages: DebugStage[];
 }
@@ -73,6 +82,29 @@ export interface PassageItem {
 }
 export interface IdentifyItem { opening: string; scores: Record<string, number> | null }
 
+/** One language-model call as recorded by the backend (core.llm.record): exactly what was sent and what came back. */
+export interface LlmCall {
+  model: string; system: string; user: string; reply: string; seconds: number;
+  temperature: number | null; max_tokens: number | null;
+}
+export interface EmbeddingItem { seq: number; section: string; kind: string; norm: number; first_values: number[] }
+export interface TaggingItem {
+  seq: number; section: string; para: string | null; text: string; tag: string; confidence: number;
+  probs: Record<string, number>;
+  check: { problem: boolean | null; kind: string | null; error: string | null; calls: LlmCall[] } | null;
+}
+/** A passage as the question stages show it (seq: its number in stage 6's list). */
+export interface PassageRef {
+  seq: number; section: string; para: string | null; kind: string; text: string;
+  score?: number; via?: string; number?: number;
+}
+export type RetrievalItem =
+  | { query: string; bm25: number[]; vector: number[] | null; fused: PassageRef[] }
+  | { query: null; merged: PassageRef[] };
+export type EvidenceItem = ({ kept: boolean } & PassageRef) | { calls: LlmCall[] };
+export interface PromptItem { system: string; user: string; numbered: PassageRef[] }
+export interface AnswerItem { text: string; kept: boolean; citations?: number[]; why?: string; how?: string }
+
 // --- calls --------------------------------------------------------------------------------------------------------
 
 const enc = encodeURIComponent;
@@ -92,6 +124,8 @@ export const debugApi = {
     if (!res.ok) throw new Error(out.error ?? `upload failed (${res.status})`);
     return out as DebugRun;
   },
+  ask: (id: string, question: string) =>
+    send<DebugRun>(`/debug/runs/${enc(id)}/ask`, { question }),
   control: (id: string, action: "play" | "pause" | "step" | "reset") =>
     call<DebugRun>(`/debug/runs/${enc(id)}/${action}`, { method: "POST" }),
   remove: (id: string) => call<{ deleted: string }>(`/debug/runs/${enc(id)}`, { method: "DELETE" }),

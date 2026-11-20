@@ -2,8 +2,8 @@
 
 // Stage 2: the opening the classifier read, and the decision model's probability for each kind (when it was asked).
 import type { IdentifyItem } from "@/lib/api/debug";
-import type { OutputProps } from "./types";
-import { useItems } from "./use-items";
+import type { OutputProps } from "../types";
+import { useItems } from "../use-items";
 
 export function IdentifyOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<IdentifyItem>(run.run_id, stage.id, stage.started);

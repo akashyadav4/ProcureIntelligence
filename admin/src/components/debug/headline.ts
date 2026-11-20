@@ -15,6 +15,15 @@ const HEADLINES: Record<string, (s: Summary) => string> = {
   tables: (s) => ("skipped" in s ? "skipped" : `${n(s.tables)} tables`),
   figures: (s) => ("skipped" in s ? "skipped" : `${n(s.figures)} figures`),
   chunking: (s) => `${n(s.passages)} passages`,
+  embedding: (s) => ("skipped" in s ? "skipped" : `${n(s["passages embedded"])} vectors`),
+  tagging: (s) => ("skipped" in s ? "skipped" : `${n(s["tagged as a problem (step 1)"])} problems`),
+  index: (s) => `${n(s["passages indexed"])} indexed`,
+  question: (s) => (Array.isArray(s["reworded queries"]) ? `+${s["reworded queries"].length} rewordings` : "as typed"),
+  retrieval: (s) => `${n(s.candidates)} candidates`,
+  evidence: (s) => `${n(s.kept)} kept`,
+  prompt: (s) => `~${n(s["about tokens"])} tokens`,
+  model: (s) => ("skipped" in s ? "skipped" : `${n(s.seconds)} s`),
+  answer: (s) => ("kept" in s ? `${n(s.kept)} kept · ${n(s.dropped)} dropped` : `${n(s.sentences)} quoted`),
 };
 
 export function headline(stage: DebugStage): string {
