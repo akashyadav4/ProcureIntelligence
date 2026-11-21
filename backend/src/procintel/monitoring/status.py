@@ -38,7 +38,7 @@ def frame(con=None) -> pd.DataFrame:
                    k.tender_to_award_days, k.contract_duration_days, k.rebid_evidence,
                    n.first_notice, n.last_notice, n.n_notices,
                    p.name AS project_name, p.country_code, p.status AS project_status,
-                   p.closing_date::DATE AS closing_date,
+                   (p.closing_date AT TIME ZONE 'UTC')::DATE AS closing_date,
                    p.project_id IN (SELECT unnest(string_split(project_id, ',')) FROM documents WHERE doc_type = '{ICR}')
                        AS has_completion_report
             FROM package k JOIN projects p USING (project_id)
