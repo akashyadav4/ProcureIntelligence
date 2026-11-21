@@ -1,0 +1,250 @@
+# PRISM backend API
+
+What the frontend needs to know to call the backend: what kind of API it is, where it is, how to sign in, what the
+answers look like, and the project endpoints in detail.
+
+## What it is and where
+
+- A **REST API over HTTP**; requests and answers are **JSON**. One FastAPI server (`backend/`).
+- **Where:** the address the backend runs at. Locally that is `http://127.0.0.1:8000`
+  (`PYTHONPATH=src .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000`); the Docker
+  Compose stack serves it on `http://localhost:8100`. Paths below are added to that address: `GET /projects` means
+  `GET http://127.0.0.1:8000/projects`.
+- **Reading it:** with the backend running,
+  - `/docs` is an interactive page (Swagger UI) listing every route, its parameters and the exact answer shape;
+  - `/redoc` is the same as a readable reference;
+  - `/openapi.json` is the machine-readable description.
+
+  These three are on unless `PROCINTEL_DOCS=off`, which the demo settings use and which any backend reachable from the
+  internet should keep. **Without running anything:** [`openapi.json`](openapi.json) in this folder is a committed copy
+  (106 paths). A test fails when it drifts from the code; regenerate it with
+  `PYTHONPATH=src .venv/bin/python -m procintel.api.openapi_export`.
+- **Types for TypeScript:** the spec can generate them with a tool such as `openapi-typescript`, for example
+  `npx openapi-typescript backend/docs/api/openapi.json -o src/api-types.ts` (that tool's standard usage; not yet run
+  against this spec).
+
+## Calling it from a web app
+
+The browser should not call the backend directly. The admin app (`admin/`) shows the pattern and the frontend can copy
+it: the browser calls its **own server** at `/api/backend/<path>`, and a small route
+(`admin/src/app/api/backend/[...path]/route.ts`) forwards the request, with its cookie, to the backend address in the
+`API_URL` setting. That keeps the session cookie on one origin and needs no CORS. The typed client is
+`admin/src/lib/api/client.ts` (the Debugging tab's calls are in `admin/src/lib/api/debug.ts`).
+
+## Signing in and roles
+
+- `POST /auth/login` with `{"username": "...", "password": "...", "portal": "planner" | "admin"}`. On success the
+  answer is the user, and the server sets an HttpOnly session cookie, `procintel_session`; send it on later calls
+  (a browser does this by itself, `curl` needs `-c` and `-b`). `POST /auth/logout` ends it; `GET /auth/me` says who is
+  signed in (401 when nobody).
+- Two roles, **planner < admin**: an admin may call everything a planner may. A call without a session gets **401**; a
+  signed-in user whose role is too low gets **403**.
+- With `PROCINTEL_AUTH=off` (local development) there is no sign-in and every caller is an admin.
+- The cookie is `Secure` unless `PROCINTEL_COOKIE_SECURE=0`: plain `http` on a host other than localhost needs that.
+
+## Conventions
+
+- **Errors:** `404` gives `{"error": "no such project"}`; a request that fails validation gives **400** with
+  `{"error": "invalid request", "detail": [{"loc": [...], "msg": "..."}]}`.
+- **Dates** are plain `"YYYY-MM-DD"` strings (UTC dates); **money** is a number in US dollars.
+- Field names are camelCase in the endpoints described below; check the spec for each route.
+- **Missing values are `null`**, never empty strings.
+
+## What is where
+
+| Area | Who may call | What it does |
+|---|---|---|
+| `/projects` | planner | every project, and one project (below) |
+| `/monitoring` | planner | projects with active procurement, their packages and forecasts |
+| `/assess`, `/ask`, `/assistant`, `/conversations` | planner | assess a package, cited answers, the planning chat |
+| `/dashboard`, `/insights` | planner | overview figures, the watch-list and alerts |
+| `/intake`, `/media`, `/export`, `/shares`, `/figures`, `/feedback` | planner | uploads, project photos and videos, Word exports, shared links, figure images, ratings |
+| `/config`, `/prompts`, `/pipeline`, `/data`, `/shadows`, `/evaluation` | admin | settings, prompts, the data pipeline, the data layer, quality |
+| `/debug` | admin | the Debugging tab: one document through the pipeline ([design](../debug-pipeline-design.md)) |
+| `/auth`, `/health`, `/webhooks` | open (the account routes check roles themselves) | sign-in, health, source systems pushing changes |
+
+`/docs` has the full list with every parameter.
+
+## Projects
+
+Every project in the data (157 today), not only the ones with procurement packages.
+
+### `GET /projects`
+
+A page of projects, newest board approval first.
+
+| Parameter | Meaning |
+|---|---|
+| `q` | part of the project name or id, any case |
+| `country` | two-letter country code, e.g. `SB` |
+| `active` | `true`: the closing date has not passed; `false`: it has; omit for both. A project with no closing date matches neither |
+| `tracked` | `true`: has packages with active procurement; `false`: has none |
+| `limit` | page size, 1 to 200 (default 50) |
+| `offset` | how many projects to skip (default 0) |
+
+`total` counts all the projects matching the filters, so a page can show "31 to 60 of 124". Example,
+`GET /projects?country=SB&limit=1`:
+
+```json
+{
+    "total": 1,
+    "limit": 1,
+    "offset": 0,
+    "projects": [
+        {
+            "projectId": "P181295",
+            "name": "Community Access and Urban Services Enhancement Project II",
+            "country": {
+                "code": "SB",
+                "name": "Solomon Islands",
+                "region": "East Asia and Pacific"
+            },
+            "sector": null,
+            "lendingInstrument": "Investment Project Financing",
+            "commitmentUsd": 20200000.0,
+            "approvedOn": "2024-10-15",
+            "closingDate": "2030-09-30",
+            "status": "Active",
+            "openToday": true,
+            "tracked": true,
+            "packages": {
+                "active": 48,
+                "finished": 26,
+                "stale": 3,
+                "replaced": 0
+            }
+        }
+    ]
+}
+```
+
+### `GET /projects/{project_id}`
+
+One project: the same facts, a procurement summary, the newest status-report rating (`isr`, null when none) and the
+reports we hold, newest first. It answers for **every** project, including one with no packages (zero counts); only an
+unknown id gives 404. Example, `GET /projects/P181295` (documents shortened):
+
+```json
+{
+  "projectId": "P181295",
+  "name": "Community Access and Urban Services Enhancement Project II",
+  "country": {
+    "code": "SB",
+    "name": "Solomon Islands",
+    "region": "East Asia and Pacific"
+  },
+  "sector": null,
+  "lendingInstrument": "Investment Project Financing",
+  "commitmentUsd": 20200000.0,
+  "approvedOn": "2024-10-15",
+  "closingDate": "2030-09-30",
+  "status": "Active",
+  "openToday": true,
+  "tracked": true,
+  "implementingAgency": null,
+  "procurement": {
+    "packages": {
+      "active": 48,
+      "finished": 26,
+      "stale": 3,
+      "replaced": 0
+    },
+    "bidding": 4
+  },
+  "isr": null,
+  "documents": [
+    {
+      "docId": "media-7c6e58cc1a0c",
+      "type": "Project media",
+      "title": "Video: Works progress clip (synthetic)",
+      "date": "2026-10-31"
+    },
+    {
+      "docId": "media-b860d21f8248",
+      "type": "Project media",
+      "title": "Photo: Earthworks on the access road, chainage 2+400 (synthetic)",
+      "date": "2026-10-24"
+    }
+  ]
+}
+```
+
+Add **`?include=packages`** for every package with its forecast (the same package shape as
+`/monitoring/projects/{id}`) and `procurement.packagesWithWarnings`. It is off by default because a forecast is
+computed for each active package. Excerpt of `GET /projects/P181295?include=packages` (77 packages in the full answer):
+
+```json
+{
+  "projectId": "P181295",
+  "procurement": {
+    "packages": {
+      "active": 48,
+      "finished": 26,
+      "stale": 3,
+      "replaced": 0
+    },
+    "bidding": 4,
+    "packagesWithWarnings": 11
+  },
+  "packageList": [
+    {
+      "packageId": "P181295/SB-HCC-458890-CS-CDS",
+      "projectId": "P181295",
+      "description": "Resident Works Supervisor [PIU-based, Noro-Munda]",
+      "procGroup": "CS",
+      "methodCode": "CDS",
+      "status": "active",
+      "phase": "bidding",
+      "reason": "no award yet, open 581 days (limit 683)",
+      "ageDays": 581,
+      "tenderStart": "2025-04-18",
+      "awardDate": null,
+      "lastNotice": "2025-04-18",
+      "contractEnd": null,
+      "forecast": {
+        "asOf": "2026-11-20",
+        "stages": [
+          {
+            "stage": "bidding",
+            "start": "2025-04-18",
+            "status": "in progress",
+            "elapsedDays": 581
+          },
+          "\u2026"
+        ],
+        "warnings": [
+          {
+            "kind": "slow",
+            "text": "Open 581 days: slower already than 9 in 10 comparable tenders (all CS, n=966; 1 in 10 took over 356 days)."
+          }
+        ],
+        "award": {
+          "medianDays": 98,
+          "p90Days": 590,
+          "date": "2027-02-26",
+          "\u2026": "\u2026"
+        },
+        "\u2026": "\u2026"
+      },
+      "warnings": [
+        "slow"
+      ]
+    },
+    "\u2026 76 more"
+  ]
+}
+```
+
+### What the fields mean
+
+- **`approvedOn`** is the board approval date, the nearest thing to a start date; there is no effectiveness date in the
+  data. **`closingDate`** is the planned closing date with extensions, not the actual end of a closed project. Either is
+  `null` when the World Bank gave none.
+- **`status`** is the World Bank's own word and can lag: most projects in the data say `"Active"` with a closing date
+  already past. Use **`openToday`** (the closing date has not passed) to know whether a project is still running.
+- **`tracked`** is true when the project has packages with active procurement: the set the Monitoring screens show.
+- **`packages` / `procurement.packages`** count a project's procurement packages by status: `active`, `finished`,
+  `stale` (open far longer than comparable tenders) and `replaced` (re-issued). The list carries them as `packages`;
+  the single project carries them under `procurement`.
+- **`country`** has the code, the World Bank's name for it (e.g. `"Republic of Kenya"`) and its region; `name` and
+  `region` are `null` for a code the data has no country for.

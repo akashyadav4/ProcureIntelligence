@@ -101,7 +101,9 @@ under the folder named by `PROCINTEL_DATA_DIR`.
 PYTHONPATH=src .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000
 ```
 
-The backend serves `/options`, `/assess`, `/ask`, `/feedback` and `/config` (`/health` for checks). It listens on
+The backend serves `/options`, `/assess`, `/ask`, `/feedback` and `/config` (`/health` for checks).
+Every route, its parameters and its answer shape are described in [docs/api/](docs/api/README.md) (the guide for
+frontend developers) and, with the backend running, at `/docs`. It listens on
 127.0.0.1 only, and its CORS rules let browsers call it only from the configured web app origin; `/config` can change model
 endpoints, so do not expose it beyond localhost. After a refresh, `POST /admin/reload` (accepted only from this
 machine) loads the new data without a restart; requests keep using the old data until the new one is ready.
