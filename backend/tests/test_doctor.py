@@ -85,11 +85,23 @@ def test_sign_in_off_and_a_short_token_are_failures_on_a_hosted_profile(monkeypa
     assert by_name("local")["sign-in"].status == doctor.WARN                                # allowed for local development
 
 
-def test_an_unsupported_files_url_is_refused_and_the_exit_code_follows_the_failures(monkeypatch, capsys):
+def test_azure_blob_is_accepted_and_an_unsupported_files_url_is_refused_and_the_exit_code_follows_the_failures(monkeypatch, capsys):
     monkeypatch.setenv("PROCINTEL_BLOB_URL", "azure://acct/container")
-    assert by_name("local")["files"].status == doctor.FAIL and "azure:// is planned" in by_name("local")["files"].hint
+    assert by_name("local")["files"].status == doctor.SKIP and "Azure Blob" in by_name("local")["files"].detail      # not tested offline
+    monkeypatch.setenv("PROCINTEL_BLOB_URL", "ftp://somewhere")
+    assert by_name("local")["files"].status == doctor.FAIL and "azure://account/container" in by_name("local")["files"].hint
     assert doctor.main(["--profile", "azure", "--offline", "--json"]) == 1
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False and out["profile"] == "azure" and any(c["status"] == "fail" for c in out["checks"])
     monkeypatch.delenv("PROCINTEL_BLOB_URL")
     assert doctor.main(["--profile", "local", "--offline"]) == 0
+
+
+def test_microsoft_sign_in_is_checked_for_a_half_configuration_and_a_short_metrics_token(monkeypatch):
+    assert by_name("local")["Microsoft sign-in"].status == doctor.OK
+    monkeypatch.setenv("PROCINTEL_OIDC_ISSUER", "https://login.microsoftonline.com/t/v2.0")
+    assert by_name("local")["Microsoft sign-in"].status == doctor.FAIL and "PROCINTEL_OIDC_AUDIENCE" in by_name("local")["Microsoft sign-in"].detail
+    monkeypatch.setenv("PROCINTEL_OIDC_AUDIENCE", "api://prism")
+    assert by_name("local")["Microsoft sign-in"].status == doctor.SKIP
+    monkeypatch.setenv("PROCINTEL_METRICS_TOKEN", "short")
+    assert by_name("local")["metrics token"].status == doctor.FAIL

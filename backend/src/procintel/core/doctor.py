@@ -92,10 +92,18 @@ def check_vectors(profile: str, offline: bool) -> list[Check]:
                       "set PROCINTEL_VECTOR_URL (Qdrant)" if status == FAIL else "")]
     if offline:
         return [Check("vector store", SKIP, f"Qdrant {vector_index.url()}: not tested offline")]
-    code, why = _get(vector_index.url() + "/collections")
+    keyed = bool(vector_index.api_key())
+    try:
+        code, why = vector_index.request("GET", "/collections", timeout=TIMEOUT).status_code, ""
+    except Exception as e:   # noqa: BLE001 - the helper masks the key in the message
+        code, why = None, type(e).__name__
     if code == 200:
-        return [Check("vector store", OK, f"Qdrant {vector_index.url()} answers")]
-    return [Check("vector store", FAIL, f"Qdrant {vector_index.url()}: {code or why}", "check the address and that the service is up; a managed Qdrant needs an API key, which is not supported yet (docs/deployment.md)")]
+        out = [Check("vector store", OK, f"Qdrant {vector_index.url()} answers" + (" (API key accepted)" if keyed else ""))]
+        if not keyed and profile == "azure":
+            out.append(Check("vector store key", WARN, "no PROCINTEL_VECTOR_API_KEY: Qdrant accepts anyone who can reach it", "fine only on a private network; set the key and QDRANT__SERVICE__API_KEY otherwise"))
+        return out
+    return [Check("vector store", FAIL, f"Qdrant {vector_index.url()}: {code or why}",
+                  "the key is missing or wrong (401/403): set PROCINTEL_VECTOR_API_KEY" if code in (401, 403) else "check the address and that the service is up")]
 
 
 def check_files(profile: str, offline: bool) -> list[Check]:
@@ -113,7 +121,17 @@ def check_files(profile: str, offline: bool) -> list[Check]:
             return [Check("files", OK, f"object store {blob} answers")]
         except Exception as e:   # noqa: BLE001
             return [Check("files", FAIL, f"object store {blob}: {type(e).__name__}", "check the bucket, PROCINTEL_S3_ENDPOINT and the AWS_* credentials")]
-    return [Check("files", FAIL, f"PROCINTEL_BLOB_URL={blob!r}", "it must be empty or s3://bucket/prefix (azure:// is planned, not built)")]
+    if blob.startswith("azure://"):
+        if offline:
+            return [Check("files", SKIP, f"Azure Blob {blob}: not tested offline")]
+        try:
+            from procintel.core import blob as blobs
+            blobs.store()                         # opens the store and checks that the container exists (read-only)
+            return [Check("files", OK, f"Azure Blob {blob} answers")]
+        except Exception as e:   # noqa: BLE001
+            return [Check("files", FAIL, f"Azure Blob {blob}: {type(e).__name__}: {str(e)[:100]}",
+                          "check the account and container, and that the app's managed identity has Storage Blob Data Contributor (or set AZURE_STORAGE_CONNECTION_STRING for a test)")]
+    return [Check("files", FAIL, f"PROCINTEL_BLOB_URL={blob!r}", "it must be empty, s3://bucket/prefix or azure://account/container[/prefix]")]
 
 
 def _has_key(prefix: str, model: str) -> bool:
@@ -185,7 +203,7 @@ def check_workers(profile: str) -> list[Check]:
     return [Check("background jobs", OK, f"PROCINTEL_JOBS={mode}")]
 
 
-def check_security(profile: str) -> list[Check]:
+def check_security(profile: str, offline: bool = True) -> list[Check]:
     out = []
     auth = env("PROCINTEL_AUTH") or "local"
     out.append(Check("sign-in", FAIL if auth == "off" and profile in HOSTED else OK if auth != "off" else WARN, f"PROCINTEL_AUTH={auth}",
@@ -199,14 +217,36 @@ def check_security(profile: str) -> list[Check]:
     if token:
         out.append(Check("shared token", OK if len(token) >= 24 else FAIL, f"set, {len(token)} characters" if len(token) >= 24 else f"set but only {len(token)} characters: it is ignored",
                          "" if len(token) >= 24 else "use at least 24 characters: python -c \"import secrets; print(secrets.token_urlsafe(32))\""))
+    out += check_oidc(offline)
+    if (m := env("PROCINTEL_METRICS_TOKEN")):
+        out.append(Check("metrics token", OK if len(m) >= 24 else FAIL, f"set, {len(m)} characters" if len(m) >= 24 else f"set but only {len(m)} characters: it is ignored",
+                         "" if len(m) >= 24 else "use at least 24 characters"))
     if profile in HOSTED and not env("PROCINTEL_ADMIN_USER") and not (paths.AUTH_DB.exists() or db.backend() == "postgres"):
         out.append(Check("first admin", WARN, "PROCINTEL_ADMIN_USER / _PASSWORD not set and no accounts file found", "set them for the first start (they create the first admin when there are no accounts)"))
     return out
 
 
+def check_oidc(offline: bool) -> list[Check]:
+    issuer, audience = env("PROCINTEL_OIDC_ISSUER"), env("PROCINTEL_OIDC_AUDIENCE")
+    if not issuer and not audience:
+        return [Check("Microsoft sign-in", OK, "off (local accounts and the shared token only)")]
+    missing = [n for n, v in (("PROCINTEL_OIDC_ISSUER", issuer), ("PROCINTEL_OIDC_AUDIENCE", audience)) if not v]
+    if missing:
+        return [Check("Microsoft sign-in", FAIL, "half configured: missing " + ", ".join(missing), "both the issuer and the audience are needed, or neither")]
+    if offline:
+        return [Check("Microsoft sign-in", SKIP, f"issuer {issuer}, audience {audience}: keys not fetched offline")]
+    try:
+        from procintel.auth import oidc
+        oidc.clear_keys()
+        oidc._fetch()
+        return [Check("Microsoft sign-in", OK, f"issuer {issuer}: {len(oidc._keys)} signing key(s) fetched; roles from the '{env('PROCINTEL_OIDC_ROLE_CLAIM') or 'roles'}' claim")]
+    except Exception as e:   # noqa: BLE001
+        return [Check("Microsoft sign-in", FAIL, f"could not fetch the signing keys: {type(e).__name__}", "check PROCINTEL_OIDC_ISSUER (or PROCINTEL_OIDC_JWKS_URL) and that the server can reach it")]
+
+
 def run(profile: str, offline: bool) -> list[Check]:
     checks = [*check_database(profile, offline), *check_vectors(profile, offline), *check_files(profile, offline), *check_models(profile, offline),
-              *check_data_source(offline), *check_workers(profile), *check_security(profile)]
+              *check_data_source(offline), *check_workers(profile), *check_security(profile, offline)]
     return checks
 
 
