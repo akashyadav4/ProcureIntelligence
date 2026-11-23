@@ -1,0 +1,30 @@
+# Two API replicas, a worker, Postgres and Qdrant on one machine: the nearest thing to the Azure layout you can run on a laptop.
+# The named volume `appdata` plays the part of the Azure Files share (settings and keys saved on one replica are read by the other).
+#
+#   PROCINTEL_SEED_DIR=$HOME/prism-data docker compose -p scale -f compose.yaml -f deploy/compose.scale.yaml up -d
+#   curl -s localhost:8100/v1/health ; curl -s localhost:8101/v1/health        # two replicas
+#   docker compose -p scale -f compose.yaml -f deploy/compose.scale.yaml down -v   # remove it, volumes included
+#
+# The first start copies the folder PROCINTEL_SEED_DIR (default ./data) into Postgres and Qdrant: a few minutes for 1 GB.
+# The admin below is for this test stack only.
+services:
+  seed:
+    volumes:
+      - appdata:/data
+      - ${PROCINTEL_SEED_DIR:-./data}:/seed:ro
+  api:
+    environment: &testenv
+      PROCINTEL_ADMIN_USER: testadmin
+      PROCINTEL_ADMIN_PASSWORD: test-only-password-123
+      PROCINTEL_COOKIE_SECURE: "0"
+      PROCINTEL_SHARED_STATE_SECONDS: "1"
+      PROCINTEL_API_TOKEN: scale-stack-test-token-0123456789   # for the load test below; this stack only
+  api2:
+    extends:
+      file: compose.yaml
+      service: api
+    ports: !override
+      - 127.0.0.1:8101:8000
+    environment: *testenv
+  worker:
+    environment: *testenv
