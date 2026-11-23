@@ -39,6 +39,9 @@ it: the browser calls its **own server** at `/api/backend/<path>`, and a small r
   signed in (401 when nobody).
 - Two roles, **planner < admin**: an admin may call everything a planner may. A call without a session gets **401**; a
   signed-in user whose role is too low gets **403**.
+- **Code that cannot hold a cookie** (scripts, another team's dev server) can send a fixed shared token instead:
+  `Authorization: Bearer <token>`, set by the operator as `PROCINTEL_API_TOKEN`. It acts as a planner, never an admin.
+  Details: [auth.md](auth.md).
 - With `PROCINTEL_AUTH=off` (local development) there is no sign-in and every caller is an admin.
 - The cookie is `Secure` unless `PROCINTEL_COOKIE_SECURE=0`: plain `http` on a host other than localhost needs that.
 
