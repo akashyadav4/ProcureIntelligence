@@ -17,6 +17,11 @@ WORKDIR /app
 COPY --from=deps /install /usr/local
 COPY src ./src
 COPY eval ./eval
+# read at run time by the Data pages: the serving contracts and the data-architecture description, which checks that every
+# document it links exists (README.md, docs/*.md); the slide deck and the HTML copy are left out (.dockerignore)
+COPY contracts ./contracts
+COPY docs ./docs
+COPY README.md ./README.md
 RUN useradd --create-home --uid 1001 app && mkdir -p /data && chown app /data /app/eval
 USER app
 # DuckDB's postgres extension, so PROCINTEL_DB_URL can point at Postgres

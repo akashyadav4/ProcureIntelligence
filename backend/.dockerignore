@@ -2,7 +2,9 @@
 data
 web
 tests
-docs
+docs/*.pptx
+docs/*.html
+docs/api
 scripts
 **/__pycache__
 *.pyc
