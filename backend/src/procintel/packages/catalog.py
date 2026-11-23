@@ -12,7 +12,7 @@ import math
 from procintel.core import db
 from procintel.ingestion import fx
 from procintel.insights.dashboard import PROJECT_URL
-from procintel.monitoring import views
+from procintel.monitoring import cache, views
 from procintel.projects.catalog import project_documents
 
 VALUE_RATIO = 2.0         # values within this factor of each other count as similar
@@ -84,7 +84,11 @@ def comparables(con, pkg: dict, similar, k: int = 5) -> list[dict]:
 
 
 def get_package(package_id: str, similar=None, k: int = 5) -> dict | None:
-    """The package, or None when there is no such package."""
+    """The package, or None when there is no such package. Kept briefly (monitoring.cache): the similarity search and the forecast are the cost."""
+    return cache.memo("package-page", (package_id, k, similar is None), lambda: _get_package(package_id, similar, k))
+
+
+def _get_package(package_id: str, similar, k: int) -> dict | None:
     base = views.package(package_id)
     if base is None:
         return None

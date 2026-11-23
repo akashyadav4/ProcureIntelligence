@@ -13,6 +13,15 @@ os.environ["PROCINTEL_KEYS_DIR"] = tempfile.mkdtemp(prefix="procintel-test-keys-
 
 
 @pytest.fixture(autouse=True)
+def fresh_views_cache():
+    """The monitoring views keep finished answers briefly (procintel.monitoring.cache): none may carry over from one test to the next."""
+    from procintel.monitoring import cache
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def isolated_keys(tmp_path, monkeypatch):
     monkeypatch.setenv("PROCINTEL_KEYS_DIR", str(tmp_path))
 

@@ -9,7 +9,7 @@ from datetime import date
 import pandas as pd
 
 from procintel.core import db
-from procintel.monitoring import forecast, isr_ratings, status
+from procintel.monitoring import cache, forecast, isr_ratings, status
 
 
 def _iso(v):
@@ -49,6 +49,10 @@ def _package_json(r, f: dict | None) -> dict:
 
 def projects(only: list[str] | None = None) -> list[dict]:
     """Projects with active packages (or the given ones), each with its packages by status and its warnings count."""
+    return cache.memo("projects", None if only is None else tuple(sorted(only)), lambda: _projects(only))
+
+
+def _projects(only: list[str] | None) -> list[dict]:
     cl = _classified()
     hist = cl[cl.status != "stale"]
     active = cl[cl.status == "active"]
@@ -68,6 +72,10 @@ def projects(only: list[str] | None = None) -> list[dict]:
 
 
 def project(project_id: str) -> dict | None:
+    return cache.memo("project", project_id, lambda: _project(project_id))
+
+
+def _project(project_id: str) -> dict | None:
     cl = _classified()
     mine = cl[cl.project_id == project_id]
     if mine.empty:
@@ -86,6 +94,10 @@ def project(project_id: str) -> dict | None:
 
 
 def package(package_id: str) -> dict | None:
+    return cache.memo("package", package_id, lambda: _package(package_id))
+
+
+def _package(package_id: str) -> dict | None:
     cl = _classified()
     row = cl[cl.package_id == package_id]
     if row.empty:
