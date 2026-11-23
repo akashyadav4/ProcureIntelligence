@@ -1,0 +1,62 @@
+"use client";
+
+import * as Dialog from "@radix-ui/react-dialog";
+import { ArrowUpRight, ClipboardList, Folder, Search, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Project } from "./workspace";
+
+export function WorkspaceSearch({ projects }: { projects: Project[] }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen((value) => !value);
+      }
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
+
+  const normalized = query.trim().toLowerCase();
+  const entries = projects.filter((project) => !project.archived).flatMap((project) => {
+    const href = `/workspace?project=${encodeURIComponent(project.id)}`;
+    return [
+      { id: project.id, name: project.name, context: [project.country, project.reference].filter(Boolean).join(" · ") || "Project", href, package: false },
+      ...project.packages.map((item) => ({
+        id: `${project.id}-${item.id}`, name: item.name, context: project.name,
+        href: `${href}&package=${encodeURIComponent(item.id)}`, package: true,
+      })),
+    ];
+  }).filter((item) => `${item.name} ${item.context}`.toLowerCase().includes(normalized)).slice(0, 10);
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger aria-label="Search projects and packages" className="workspace-global-search"><Search size={16} aria-hidden="true" /><span>Search projects and packages</span><kbd>⌘ K</kbd></Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="workspace-search-overlay" />
+        <Dialog.Content className="workspace-search-dialog">
+          <Dialog.Title className="sr-only">Search workspace</Dialog.Title>
+          <Dialog.Description className="sr-only">Find a project or package by name, country, or project ID.</Dialog.Description>
+          <div className="workspace-search-input">
+            <Search size={19} aria-hidden="true" />
+            <input autoFocus type="search" placeholder="Find a project or package…" aria-label="Search workspace"
+              value={query} onChange={(event) => setQuery(event.target.value)} />
+            <Dialog.Close aria-label="Close search"><X size={18} /></Dialog.Close>
+          </div>
+          <div className="workspace-search-results">
+            {entries.length ? <ul>{entries.map((item) => <li key={item.id}>
+              <Dialog.Close asChild><Link href={item.href}>
+                {item.package ? <ClipboardList size={18} aria-hidden="true" /> : <Folder size={18} aria-hidden="true" />}
+                <span><strong>{item.name}</strong><small>{item.context}</small></span><ArrowUpRight size={15} aria-hidden="true" />
+              </Link></Dialog.Close>
+            </li>)}</ul> : <p>{query ? "No matching projects or packages." : "Add a project to start your workspace."}</p>}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
