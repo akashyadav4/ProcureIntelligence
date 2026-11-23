@@ -167,3 +167,26 @@ def test_each_sign_in_page_admits_its_roles(local):
         if not ok:
             assert "sign-in" in r.json()["error"]
 
+
+
+TOKEN = "t" * 32
+
+
+def test_the_shared_bearer_token_opens_planner_routes_but_never_admin_ones(local, monkeypatch):
+    monkeypatch.setenv("PROCINTEL_API_TOKEN", TOKEN)
+    c = client(local)
+    assert c.get("/auth/me").status_code == 401                                          # no credentials at all
+    ok = c.get("/auth/me", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert ok.status_code == 200 and ok.json()["role"] == "planner"
+    assert c.get("/auth/users", headers={"Authorization": f"Bearer {TOKEN}"}).status_code == 403   # an admin route
+
+
+def test_a_wrong_short_or_unset_token_is_refused(local, monkeypatch):
+    c = client(local)
+    monkeypatch.setenv("PROCINTEL_API_TOKEN", TOKEN)
+    assert c.get("/auth/me", headers={"Authorization": "Bearer nope"}).status_code == 401
+    assert c.get("/auth/me", headers={"Authorization": f"Basic {TOKEN}"}).status_code == 401
+    monkeypatch.setenv("PROCINTEL_API_TOKEN", "short")                                    # under 24 characters: ignored
+    assert c.get("/auth/me", headers={"Authorization": "Bearer short"}).status_code == 401
+    monkeypatch.delenv("PROCINTEL_API_TOKEN")                                             # setting removed = token revoked
+    assert c.get("/auth/me", headers={"Authorization": f"Bearer {TOKEN}"}).status_code == 401

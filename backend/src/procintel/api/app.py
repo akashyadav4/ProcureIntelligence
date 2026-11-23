@@ -56,7 +56,7 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json" if docs else None)
     origins = [o.strip() for o in os.environ.get("PROCINTEL_CORS_ORIGINS", CORS_DEFAULT).split(",") if o.strip()]
     api.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
-                       allow_headers=["Content-Type"])
+                       allow_headers=["Content-Type", "Authorization"])
 
     @api.middleware("http")
     async def mark_activity(request: Request, call_next):

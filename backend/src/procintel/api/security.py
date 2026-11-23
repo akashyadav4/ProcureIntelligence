@@ -1,9 +1,12 @@
 """Who is calling: the session cookie names a signed-in user (procintel.auth); require() guards an endpoint by role.
+Code that cannot hold a browser cookie (another team's scripts or dev server) may instead send the fixed shared token
+PROCINTEL_API_TOKEN as "Authorization: Bearer <token>"; it acts as a planner, never as an admin.
 
 The user is put on request.state.user for the route (the response log records a pseudonymous id of it).
 """
 from __future__ import annotations
 
+import hmac
 import os
 
 from fastapi import HTTPException, Request, Response
@@ -11,14 +14,27 @@ from fastapi import HTTPException, Request, Response
 from procintel.auth import has_role, service
 
 COOKIE = "procintel_session"
+API_TOKEN_ENV = "PROCINTEL_API_TOKEN"
+API_TOKEN_MIN_LENGTH = 24        # shorter values are ignored, so a typo cannot open the API with a guessable token
+API_TOKEN_USER = {"username": "api-token", "role": "planner"}   # fixed: the token can never be an admin
 
 
 def token(request: Request) -> str | None:
     return request.cookies.get(COOKIE)
 
 
+def api_token_user(request: Request) -> dict | None:
+    """The shared-token caller, or None when the setting is off, the header is absent or the token differs.
+    Compared in constant time; the token itself is never logged."""
+    expected = os.environ.get(API_TOKEN_ENV, "").strip()
+    scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
+    if len(expected) < API_TOKEN_MIN_LENGTH or scheme.lower() != "bearer" or not supplied.strip():
+        return None
+    return dict(API_TOKEN_USER) if hmac.compare_digest(supplied.strip().encode(), expected.encode()) else None
+
+
 def current_user(request: Request) -> dict | None:
-    return service.user_for(token(request))
+    return api_token_user(request) or service.user_for(token(request))
 
 
 def require(role: str):
