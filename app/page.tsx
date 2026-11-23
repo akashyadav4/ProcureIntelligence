@@ -1,11 +1,8 @@
-import { Evidence } from "@/components/landing/evidence";
+import { EvidenceJourney } from "@/components/landing/evidence-journey";
 import { Faq } from "@/components/landing/faq";
 import { Hero } from "@/components/landing/hero";
-import { Review } from "@/components/landing/review";
 import { SiteFooter, SiteHeader } from "@/components/landing/site-shell";
-import { Timeline } from "@/components/landing/timeline";
 import { Workflow } from "@/components/landing/workflow";
-import "./landing.css";
 import "./motion.css";
 
 export default function Home() {
@@ -15,9 +12,7 @@ export default function Home() {
       <main id="main">
         <Hero />
         <Workflow />
-        <Timeline />
-        <Evidence />
-        <Review />
+        <EvidenceJourney />
         <Faq />
       </main>
       <SiteFooter />

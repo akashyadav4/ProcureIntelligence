@@ -1,0 +1,71 @@
+@reference "../../app/globals.css";
+
+@layer components {
+  .workflow-walkthrough {
+    @apply grid justify-items-center gap-3 border-b border-border bg-muted px-5 py-12 text-center sm:py-16;
+  }
+  .workflow-walkthrough p { @apply max-w-[44ch] text-sm leading-relaxed text-muted-foreground; }
+
+  .feature-story {
+    @apply grid content-center border-b border-border;
+    min-height: 100svh;
+    padding-block: clamp(3.5rem, 7vw, 6.5rem);
+  }
+  .feature-spread {
+    @apply grid items-start gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)];
+    column-gap: clamp(2rem, 6vw, 6rem);
+  }
+  .feature-copy h2 {
+    @apply max-w-[18ch] text-balance font-semibold;
+    color: var(--wb-navy);
+    font-size: clamp(2.25rem, 5vw, 4.4rem);
+    line-height: 1.04;
+  }
+  .feature-copy p {
+    @apply mt-4 max-w-[52ch] text-base leading-relaxed text-muted-foreground sm:text-lg;
+  }
+  .feature-copy .sample-filter { @apply mt-5; }
+  .feature-copy .feature-meta { @apply mt-3 text-sm; }
+  .feature-comparables { background: var(--wb-sky); }
+  .feature-timeline { background: var(--background); }
+  .feature-lessons { background: var(--wb-sky); }
+  .feature-brief {
+    height: calc(100svh - var(--site-nav-height));
+    min-height: 0;
+    align-content: stretch;
+    grid-template-rows: minmax(0, 1fr);
+    padding-block: clamp(1rem, 4svh, 2.5rem);
+    background: var(--wb-pale-blue);
+  }
+  .feature-brief > .wrap {
+    @apply grid min-h-0 grid-rows-[auto_auto_minmax(8rem,1fr)] overflow-y-auto;
+  }
+  .feature-brief .feature-copy h2 {
+    @apply max-w-none;
+    font-size: clamp(2rem, 4.2vw, 3.5rem);
+  }
+  .feature-brief .feature-copy p { @apply mt-2 max-w-[68ch] text-sm sm:text-base; }
+
+  .comparison-visual, .lesson-visual { @apply rounded-lg border border-border bg-card; }
+  .comparison-heading { @apply flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3 text-sm sm:px-5; }
+  .comparison-heading span { @apply text-xs text-muted-foreground; }
+  .comparison-visual .demo-disclosure:last-child,
+  .lesson-visual .demo-disclosure:last-child { @apply border-b-0; }
+  .comparison-visual summary, .lesson-visual summary { @apply ps-4 sm:ps-5; }
+  .comparison-track { @apply col-span-2 mt-2 block h-1.5 rounded-full bg-accent; }
+  .comparison-track > span { @apply block h-full origin-left rounded-full; background: var(--wb-blue); }
+  .lesson-visual .demo-disclosure-body { @apply px-4 sm:px-5; }
+  .lesson-visual .demo-disclosure-body blockquote { @apply p-4 text-base leading-relaxed; }
+  .timeline-spread { @apply mt-8 grid items-start gap-7 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-10; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .comparison-track > span {
+        animation: comparison-draw linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 100%;
+      }
+      @keyframes comparison-draw { from { scale: .15 1; } }
+    }
+  }
+}

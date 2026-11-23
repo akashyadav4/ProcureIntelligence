@@ -31,10 +31,10 @@ export function SignIn() {
         <Dialog.Content className="ui-dialog">
           <Dialog.Title>Sign-in is unavailable</Dialog.Title>
           <Dialog.Description>
-            This PRISM preview uses sample data. You can explore it without a work account.
+            You can explore PRISM features without signing in.
           </Dialog.Description>
           <Dialog.Close asChild>
-            <Button asChild><a href="#example">Explore the example</a></Button>
+            <Button asChild><a href="#example">Explore PRISM features</a></Button>
           </Dialog.Close>
           <Dialog.Close className="ui-dialog-close" aria-label="Close"><X size={18} /></Dialog.Close>
         </Dialog.Content>
