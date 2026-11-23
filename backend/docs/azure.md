@@ -33,13 +33,13 @@ One image runs both roles: the API (default command) and the worker (`python -m 
 | API | Container Apps, HTTP ingress, **at least 2 replicas** | image from Azure Container Registry | works today |
 | Worker | Container Apps, no ingress | `PROCINTEL_JOBS=external` | works today |
 | Database | PostgreSQL Flexible Server | `PROCINTEL_DB_URL=postgresql://...?sslmode=require` | works today (the image installs the extension at build) |
-| Vectors | Qdrant as a container app with a volume | `PROCINTEL_VECTOR_URL` | works inside the private network; a **managed Qdrant that needs an API key is to build** (no key setting) |
+| Vectors | Qdrant as a container app with a volume | `PROCINTEL_VECTOR_URL` | works inside the private network; an API key is supported (`PROCINTEL_VECTOR_API_KEY`, verified against a real Qdrant with a key) |
 | Settings, prompts, trained models | an Azure Files share mounted at `/data` on **every** replica | `PROCINTEL_DATA_DIR=/data` | works today; see "What limits you" no. 3 |
 | Uploads and web cache | the same share, or an object store | `PROCINTEL_BLOB_URL` | share works today; `azure://` Blob adapter is **to build** (small: one class beside `S3Store`) |
 | Models | Azure OpenAI or AI Foundry deployments | `PROCINTEL_LLM_MODEL=azure/<deployment>` + base + key | works today (LiteLLM). The embedding model must give the vectors' dimension, or the vectors are rebuilt |
 | Secrets | Key Vault, referenced by the container apps | environment variables | works today (nothing is read from Key Vault by the code; the platform sets the variables) |
 | Sign-in | Microsoft Entra ID | `PROCINTEL_AUTH` | **to build** (local accounts work today) |
-| Data source | Databricks stays where it is | `PROCINTEL_DATA_SOURCE=databricks` + 3 settings and a token | works today; very large tables need a mode that is not built |
+| Data source | Databricks stays where it is | `PROCINTEL_DATA_SOURCE=databricks` + 3 settings and a token | works today; large tables are streamed through the external-links mode (`PROCINTEL_DATABRICKS_RESULTS`; written to Databricks' documented behaviour, **not tested against a live workspace**) |
 | Admin portal | stays on Vercel, or a container app | its `API_URL` points at the Azure address | decision |
 
 ## Migration, step by step
@@ -81,32 +81,40 @@ Once the database, the vectors and the files are shared, API replicas are interc
 
 1. **The models.** Most of the time and the cost is model calls, and a provider's request and token quotas cap throughput long before the servers do. Plan quota per deployment, use a cheaper model for background jobs (`PROCINTEL_BATCH_MODEL`), and rate-limit per caller. (Estimate: an answer makes several model calls; not counted.)
 2. **Threads per process.** Request handlers that wait on a model run in the framework's thread pool, whose default is 40 threads per process (estimate: the library default, not checked here). A 10 s call holds a thread, so one replica serves roughly 4 such calls a second before requests queue. More replicas, not more CPU, is the lever.
-3. **Edits are per process and saved in files (verified).** The Settings page, prompts, pipeline rules, connectors and the intake switch are written as JSON files in the data folder, and a setting changed through the API applies **only in the process that served it** until that process restarts (`api/config.py`). With several replicas an admin's change can show on one replica and not another. Until this is built: use the shared `/data` share, change settings, then restart the revision; the fix is to read saved settings on every call or publish a version in Postgres. **Do this before running more than one API replica.**
+3. **Edits are saved in files in the shared data folder.** The Settings page, prompts, pipeline rules, connectors and the intake switch are JSON files in `/data`; rules, connectors, prompts and the intake switch are read on each use, and the two that are cached in a process (settings and model keys) are re-read when another replica saves them (`core/shared_state.py`, checked every `PROCINTEL_SHARED_STATE_SECONDS`, default 2). **Verified on a local two-replica stack:** a setting and a model key saved on one replica showed on the other within about 3 s. Not verified: an Azure Files share (SMB), whose file timestamps may lag; the check compares the file's size and time, so keep the share's cache short.
 4. **Memory grows with the corpus.** Each replica loads its own search index and vectors; startup took about 10 s here (observed). Ten times the passages would cost roughly ten times the memory per replica (estimate). Qdrant already serves vector search by URL; the keyword index is in the process too (estimate: it is built from the passages the process loads).
-5. **Monitoring and dashboard numbers are recomputed from the database on each call** (verified: the package classification is rebuilt per call). Fine at 8.6k packages; at ten times, expect the "several seconds" to grow. Cache or precompute them (to build).
+5. **Monitoring and package views are cached for up to 60 s per process** (`PROCINTEL_VIEWS_CACHE_SECONDS`, 0 = off; dropped by a data refresh, a status-rules edit or a new day). Uncached, `views.projects()` took 1.17 s (measured); the load test below still shows package pages slow when every call asks for a different package, because each one is a miss. At ten times the packages expect this to grow.
 6. **Postgres goes through DuckDB's Postgres extension** (verified): each request attaches Postgres from an in-process DuckDB. The cost per request and which queries are pushed down are **not measured**; measure before sizing the database, and add a connection pooler if connections become the limit (estimate).
 7. **The Debugging tab** keeps one DuckDB file per run in the data folder (verified). Locking on an SMB share is unreliable (estimate): keep that tab on one replica, or treat it as admin-only and occasional.
 
-### A starting size (estimate, to be replaced by a load test)
+### Measured on a laptop (2026-11-23, two API replicas, Postgres and Qdrant, 10 virtual users, 30 s, read scenario, one replica each)
+
+No errors. One process answered about 6 requests/s. 95th percentile: dashboard 0.5 s, projects 1.7-2.2 s, one project 2.2-2.5 s, **one package 4.9-6.8 s** (above the 2 s read target; the similarity search and forecast per package). So one replica is not enough for a few hundred users; the lever is more replicas, and the package page is the first thing to optimise. This is a laptop (4 CPUs shared with the databases), not Azure: read the shape, not the numbers. Run `scripts/loadtest.py` against the real deployment ([deploy/loadtest](../deploy/loadtest/README.md)).
+
+### A starting size (estimate, to be confirmed by the load test on Azure)
 
 API: 2 replicas, 1 vCPU and 2 GiB each, scaling to 6 on concurrent requests. Worker: 1 replica, 1 vCPU and 2 GiB, scaling on the length of the job queue. Postgres: 2 vCores. Qdrant: 1 vCPU and 2 GiB, one node (30k vectors is small). Before committing: run a load test (a few hundred concurrent users on `/v1/projects`, `/v1/ask` and `/v1/packages/{id}/plan-check`) and read the targets off it: reads under 2 s at the 95th percentile, answers under 30 s, no growth of memory over an hour.
 
 ### Cost
 
-Model calls dominate. The levers: the cheaper background model, answer caching for repeated questions (not built), per-token rate limits, and scaling workers to zero between data refreshes.
+Model calls dominate. The levers: the cheaper background model, answer caching for repeated questions (not built; the views cache above covers only monitoring and package pages), per-token rate limits, and scaling workers to zero between data refreshes.
 
-## Not built yet
+## What is built, and what is still open
 
-| Piece | Size | Why it matters |
-|---|---|---|
-| Settings and admin edits shared across replicas | medium | limit no. 3: required before more than one API replica |
-| `azure://` Blob adapter | small | files in object storage instead of a share |
-| Qdrant API-key header | small | a managed Qdrant |
-| Bicep file for the resources above, and a pipeline that runs the doctor | medium | a repeatable deploy |
-| Caching of the monitoring and dashboard views | medium | limit no. 5 |
-| Entra ID sign-in | medium to large | company sign-in instead of local accounts |
-| Databricks external-links mode | medium | tables above a few hundred MB |
-| A metrics endpoint and a load test | small / medium | to size by measurement, not estimate |
+| Piece | State |
+|---|---|
+| Settings and model keys shared across replicas | built; verified on two local replicas |
+| `azure://account/container[/prefix]` Blob adapter (managed identity or connection string) | built; verified against Azurite, **not** a real storage account |
+| Qdrant API key | built; verified against a real Qdrant |
+| Bicep (`deploy/azure/`) and a GitHub Actions workflow (`.github/workflows/azure-deploy.yml`) | written; `az bicep build` and lint pass; **never deployed or what-if'd** (no subscription) |
+| Views cache (monitoring, package pages) | built; tested |
+| Microsoft Entra ID sign-in (bearer tokens, role from a claim) | built; tested with locally generated keys; **not tried against a real tenant** |
+| Databricks external-links mode | built; tested against a stub; **not tried against a live workspace** |
+| `GET /v1/metrics` (JSON and Prometheus) and the load test | built; used on the local stack |
+| Doctor checks for all of the above | built |
+| Package page speed (p95 5-7 s under load) | open: first thing to optimise |
+| Answer caching, per-caller rate limits, scale-to-zero workers | open |
+| Qdrant on an SMB share is not Qdrant's recommended storage | open: decide with the company (managed Qdrant, or a disk-backed volume) |
 
 ## Decisions needed from the company
 

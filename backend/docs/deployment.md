@@ -7,7 +7,7 @@ The Azure plan and the scaling limits are in [azure.md](azure.md).
 
 **One image, and every difference between hosts is an environment variable.** The code never says "if Azure". Each thing you may want to swap sits behind an
 interface that one setting selects. Secrets are references (a Key Vault secret, the *name* of a variable), never values in a file. The only files that know
-about a platform are the deploy descriptors: `compose.yaml` today, a Bicep file for Azure (planned, see azure.md).
+about a platform are the deploy descriptors: `compose.yaml` today, a Bicep file for Azure (`deploy/azure/`, see azure.md).
 
 Two independent choices:
 
@@ -20,11 +20,11 @@ Two independent choices:
 |---|---|---|---|
 | Data source | `PROCINTEL_DATA_SOURCE` | `local`, `parquet`, `databricks` | `procintel/datasource/` (a registry and one interface; a new source is one module and one line) |
 | Database | `PROCINTEL_DB_URL` | empty: DuckDB files; `postgresql://...`: Postgres | `core/db.py`. With Postgres the six internal databases (main, feedback, jobs, pipeline, accounts, ops) become **schemas** in it, so several processes can write at once |
-| Vector store | `PROCINTEL_VECTOR_URL` | empty: in memory per process; a Qdrant URL | `core/vector_index.py`. No API-key setting: a Qdrant that needs a key cannot be used yet |
-| Files (uploads, web cache) | `PROCINTEL_BLOB_URL` | empty: the data folder; `s3://bucket/prefix` (S3 or MinIO) | `core/blob.py`. `azure://` is not built |
+| Vector store | `PROCINTEL_VECTOR_URL` | empty: in memory per process; a Qdrant URL | `core/vector_index.py`. A key goes in `PROCINTEL_VECTOR_API_KEY` |
+| Files (uploads, web cache) | `PROCINTEL_BLOB_URL` | empty: the data folder; `s3://bucket/prefix` (S3 or MinIO); `azure://account/container[/prefix]` (managed identity, or `AZURE_STORAGE_CONNECTION_STRING` for a test) | `core/blob.py` |
 | Models | `PROCINTEL_LLM_*`, `_EMBED_*`, `_DECIDE_*`, `_JUDGE_*`, `_BATCH_*` | any OpenAI-compatible server, or a hosted model by a LiteLLM model string (`azure/<deployment>`, `anthropic/...`) | `core/llm.py`, `core/embed.py` |
 | Background jobs | `PROCINTEL_JOBS` | `1`: in the API process; `external`: separate workers | `jobs/worker.py` |
-| Sign-in | `PROCINTEL_AUTH` | `local` (accounts), `off` | `auth/`. Azure sign-in (Entra ID) is not built |
+| Sign-in | `PROCINTEL_AUTH` | `local` (accounts), `off`; plus Microsoft Entra ID bearer tokens when `PROCINTEL_OIDC_ISSUER` and `PROCINTEL_OIDC_AUDIENCE` are set (role from the `PROCINTEL_OIDC_ROLE_CLAIM` claim, default `roles`) | `auth/` |
 
 ## Settings profiles
 
@@ -64,7 +64,7 @@ Add `deploy/profiles/databricks.env.example` to the profile you use:
   column types translated, so the rest of the backend sees the same types as from any source. An unknown source name fails loudly instead of falling back to local.
 - **The source must meet the serving contract** (`contracts/serving/`): the tables and columns the backend reads. The Data page's "check" runs the contract tests on a source; the doctor
   runs the same check.
-- **Verified limit:** results come back inline as JSON, which suits tables up to a few hundred MB; bigger tables need the API's external-links mode, which is **not built**.
+- **Verified limit:** results come back inline as JSON, which suits tables up to a few hundred MB; bigger tables use the API's external-links mode (`PROCINTEL_DATABRICKS_RESULTS`), which is built to Databricks' documented behaviour but **not tested against a live workspace**.
 - **Verified:** the change-detection source `McpRecord` read through Databricks is failing on this server today (see the failed reads on the Pipeline page): the swap is one
   setting, but the source on the other side has to work.
 - A sync copies the source into the serving database (`POST /v1/data/sync`: dry run unless `apply`), so the backend serves from its own database and Databricks is read when you sync or check.
