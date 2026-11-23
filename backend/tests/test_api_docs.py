@@ -10,11 +10,20 @@ def test_the_generated_tables_in_every_api_page_are_current():
     assert not old, f"out of date: {[p.name for p in old]}; run: python -m procintel.api.docs_export"
 
 
+def test_the_release_number_agrees_with_the_url_version_and_the_changelog():
+    from procintel.api import app as app_module
+    spec = openapi_export.spec()
+    assert spec["info"]["version"] == app_module.API_RELEASE and app_module.API_RELEASE.startswith(app_module.API_VERSION + ".")
+    assert app_module.VERSION_PREFIX == "/v" + app_module.API_VERSION and all(p.startswith(app_module.VERSION_PREFIX + "/") for p in spec["paths"])
+    changelog = (docs_export.PAGES / "CHANGELOG.md").read_text()
+    assert f"## {app_module.API_RELEASE} (" in changelog, "add a line for this release to docs/api/CHANGELOG.md"
+
+
 def test_every_marker_names_a_real_endpoint():
     spec = openapi_export.spec()
     for page in docs_export.pages():
         for m in docs_export.MARKER.finditer(page.read_text()):
-            assert m["method"].lower() in spec["paths"].get(m["path"], {}), f"{page.name}: {m['method']} {m['path']}"
+            assert m["method"].lower() in spec["paths"].get("/v1" + m["path"], {}), f"{page.name}: {m['method']} {m['path']}"
 
 
 def test_the_renderer_describes_parameters_and_a_body():
@@ -31,7 +40,7 @@ HAND_WRITTEN = {("GET", "/projects"), ("GET", "/projects/{project_id}")}
 
 def test_every_endpoint_of_the_api_has_a_documented_page_entry():
     spec = openapi_export.spec()
-    operations = {(m.upper(), p) for p, v in spec["paths"].items() for m in v}
+    operations = {(m.upper(), p.removeprefix("/v1")) for p, v in spec["paths"].items() for m in v}
     documented = {(m["method"], m["path"]) for page in docs_export.pages() for m in docs_export.MARKER.finditer(page.read_text())}
     missing = sorted(operations - documented - HAND_WRITTEN)
     assert not missing, f"no entry in docs/api/*.md for: {missing}; add one with an api:generated marker"

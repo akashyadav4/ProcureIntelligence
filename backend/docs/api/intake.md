@@ -60,7 +60,7 @@ Newest first, at most `limit` (1 to 200, default 50). Real answer (nothing uploa
 
 <!-- /api:generated -->
 
-A **multipart form** with one part named `file`: `curl -X POST -H "Authorization: Bearer $TOKEN" -F "file=@report.pdf" https://<backend>/intake/uploads`.
+A **multipart form** with one part named `file`: `curl -X POST -H "Authorization: Bearer $TOKEN" -F "file=@report.pdf" https://<backend>/v1/intake/uploads`.
 Answer: the new upload record (status `received`); the rest happens in the background in a few seconds, so poll
 `GET /intake/uploads/{upload_id}`. Errors, each `{"error": "..."}`:
 

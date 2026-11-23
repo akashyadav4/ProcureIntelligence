@@ -30,7 +30,7 @@ the assistant can talk about it.
 A real call (answer shortened):
 
 ```
-curl -X POST https://<backend>/assistant/plan -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/assistant/plan -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"messages": [{"role": "user", "content": "I plan 2 road works packages in Kenya, start March 2027, deadline December 2027"}]}'
 ```
 ```json

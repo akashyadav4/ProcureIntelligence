@@ -29,7 +29,7 @@ search; a country with little data often finds nothing relevant (verified: a Ken
 `unsupported: true`, the same question without the country returned cited answers).
 
 ```
-curl -X POST https://<backend>/ask -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/ask -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"question": "What causes delays in bid evaluation?"}'
 ```
 
@@ -98,7 +98,7 @@ blank lines. Use it for a chat window that shows progress.
 | `error` | `message`: what failed (at most 300 characters) | ends the stream |
 
 ```
-curl -N -X POST https://<backend>/ask/stream -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -N -X POST https://<backend>/v1/ask/stream -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"question": "What causes delays in bid evaluation?"}'
 data: {"type": "stage", "text": "Searching the reports…"}
 data: {"type": "passages", "items": [{"projectId": "P157043", ...}]}
@@ -123,7 +123,7 @@ and `X-Accel-Buffering: no`). Verified through the Cloudflare tunnel: events arr
 `chunk_id` is a citation's `id`. Answer: the same object as a citation, with `kind` added (`text` here).
 
 ```
-curl -H "Authorization: Bearer $TOKEN" "https://<backend>/passages/40110921:72"
+curl -H "Authorization: Bearer $TOKEN" "https://<backend>/v1/passages/40110921:72"
 → {"id": "40110921:72", "docId": "40110921", "docType": "Implementation Completion and Results Report",
    "title": "...", "section": "...", "quote": "...", "url": "https://documents.worldbank.org/...", "projectId": "P157043",
    "projectName": "...", "countryCode": "PE", "kind": "text"}

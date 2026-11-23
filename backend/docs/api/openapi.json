@@ -4118,13 +4118,13 @@
     }
   },
   "info": {
-    "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md.",
+    "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
-    "/admin/reload": {
+    "/v1/admin/reload": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS). The refresh script uses this.\n\nLoads refreshed data (search index and what answers use) without a restart; about a minute of work.\nReturns `ok`, `seconds` and `passages` (the number of passages loaded).\n\n**Errors:** 403 caller not allowed; 409 a reload is already running.\n\nFull guide: docs/api/jobs.md",
         "operationId": "jobs_post_reload",
@@ -4154,7 +4154,7 @@
         ]
       }
     },
-    "/ask": {
+    "/v1/ask": {
       "post": {
         "description": "Answer a free-text question from the indexed reports, one sentence at a time, each checked against its evidence.\nReturns `answer` (sentences with citation positions), `citations` (report, section, quote, link), `unsupported`,\n`fallback` (a general answer when no passage supports one), `meta` (caveats, `responseId`) and `provenance`.\n`countryCode` and `procGroup` optionally narrow the search.\n**Who:** planner.\n**Errors:** 400 invalid request (for example no `question`); 401 not signed in.\n\nFull guide: docs/api/ask.md",
         "operationId": "ask_post_ask",
@@ -4202,7 +4202,7 @@
         ]
       }
     },
-    "/ask/stream": {
+    "/v1/ask/stream": {
       "post": {
         "description": "The same question as `/ask`, sent as server-sent events (`text/event-stream`) while the answer is made.\nEvents show the stages, the evidence found and each checked sentence; the last event, `done`, carries the same `result` `/ask` returns.\nA failure ends the stream with an `error` event instead of an HTTP error.\n**Who:** planner.\n**Errors:** 400 invalid request; 401 not signed in.\n\nFull guide: docs/api/ask.md",
         "operationId": "ask_post_ask_stream",
@@ -4248,7 +4248,7 @@
         ]
       }
     },
-    "/assess": {
+    "/v1/assess": {
       "post": {
         "description": "Assess a planned procurement package: forecast timeline, risks, governance and country indicators, procurement stages, similar past packages.\n`countryCode`, `procGroup` and `methodCode` are required; `estimatedValueUsd`, `sector`, `description`, `tenderReference` and `projectId` sharpen the answer.\n`withPrecedents` (default true) adds past-experience passages, which takes about 15 seconds; set false for a fast answer.\n**Who:** planner.\n**Errors:** 400 invalid request; 401 not signed in.\n\nFull guide: docs/api/assess.md",
         "operationId": "assess_post_assess",
@@ -4296,7 +4296,7 @@
         ]
       }
     },
-    "/assess/goal": {
+    "/v1/assess/goal": {
       "post": {
         "description": "Given a package and a target award time in days (`targetDays`), list the set-ups (such as method and lot count, up to `maxLots`) that met that target most often in past procurements.\nReturns the matching set-ups.\n**Who:** planner.\n**Errors:** 400 invalid request; 401 not signed in.\n\nFull guide: docs/api/assess.md",
         "operationId": "assess_post_goal",
@@ -4346,7 +4346,7 @@
         ]
       }
     },
-    "/assistant/plan": {
+    "/v1/assistant/plan": {
       "post": {
         "description": "One turn of the planning chat: send the conversation so far, the current plan and any results, and get a reply with a checked edit of the plan.\nReturns `reply`, `intent`, the updated `plan`, `changes`, `assumptions`, `notes`, `needs`, and `context` (how full the conversation is).\nChat answers also carry an Ask-style `answer`. The server keeps nothing between calls: send the full history each time.\n**Who:** planner.\n**Errors:** 502 the language model did not answer (retry); 503 no language model is configured; 401 not signed in.\nA conversation that is too long returns a normal reply asking to summarize it first.\n\nFull guide: docs/api/assistant.md",
         "operationId": "assistant_post_plan_chat",
@@ -4399,7 +4399,7 @@
         ]
       }
     },
-    "/assistant/summarize": {
+    "/v1/assistant/summarize": {
       "post": {
         "description": "Compact a planning conversation into a short summary, which the page then sends in place of the earlier messages.\nReturns `{\"summary\": \"...\"}`.\n**Who:** planner.\n**Errors:** 401 not signed in; 502 the model did not answer or returned no summary; 503 no language model is configured.\n\nFull guide: docs/api/assistant.md",
         "operationId": "assistant_post_summarize",
@@ -4452,7 +4452,7 @@
         ]
       }
     },
-    "/auth/login": {
+    "/v1/auth/login": {
       "post": {
         "description": "Sign in with a user name and password; the server sets the `procintel_session` cookie.\nReturns the user (`username`, `role`) and `mode` (`local` = accounts, `off` = sign-in is off, everyone is admin).\n`portal` says which sign-in page was used: `planner` admits planners only, `admin` admits admins only; leave it out to admit both.\n**Who:** open.\n**Errors:** 401 wrong user name or password, wrong portal for the account, or an access request still waiting for approval;\n429 after 5 failed attempts for a few minutes.\n\nFull guide: docs/api/auth.md",
         "operationId": "auth_login",
@@ -4502,7 +4502,7 @@
         ]
       }
     },
-    "/auth/logout": {
+    "/v1/auth/logout": {
       "post": {
         "description": "End the current session and clear the session cookie.\nReturns `{\"ok\": true}`. It takes no body and is harmless when nobody is signed in.\n**Who:** open.\n**Errors:** none.\n\nFull guide: docs/api/auth.md",
         "operationId": "auth_logout",
@@ -4526,7 +4526,7 @@
         ]
       }
     },
-    "/auth/me": {
+    "/v1/auth/me": {
       "get": {
         "description": "Return the signed-in user (`username`, `role`) and `mode` (`local` = accounts, `off` = no sign-in, everyone is admin).\nUse it to check whether a cookie or bearer token is accepted.\n**Who:** open (answers 401 when nobody is signed in).\n**Errors:** 401 not signed in (the body still carries `mode`).\n\nFull guide: docs/api/auth.md",
         "operationId": "auth_me",
@@ -4553,7 +4553,7 @@
         ]
       }
     },
-    "/auth/signup": {
+    "/v1/auth/signup": {
       "post": {
         "description": "Send a request for a planner account. It is a request, not a working account: it can sign in once an admin approves it.\nReturns `{\"ok\": true}`.\n**Who:** open.\n**Errors:** 400 bad user name or password, or sign-in is switched off on this server; 429 too many requests from one client.\n\nFull guide: docs/api/auth.md",
         "operationId": "auth_signup",
@@ -4603,7 +4603,7 @@
         ]
       }
     },
-    "/auth/users": {
+    "/v1/auth/users": {
       "get": {
         "description": "List every account, including access requests waiting for approval.\nReturns `{\"users\": [...]}`; each user has `username`, `role`, `active` and `createdAt`.\n**Who:** admin.\n**Errors:** 401 not signed in; 403 not an admin (a planner or the bearer token).\n\nFull guide: docs/api/auth.md",
         "operationId": "auth_list_users",
@@ -4684,7 +4684,7 @@
         ]
       }
     },
-    "/auth/users/{username}": {
+    "/v1/auth/users/{username}": {
       "delete": {
         "description": "Delete an account, or decline an access request. You cannot remove your own account.\nReturns `{\"users\": [...]}`, the full list after the change.\n**Who:** admin.\n**Errors:** 400 you tried to remove your own account; 401 not signed in; 403 admin only; 404 unknown user name.\n\nFull guide: docs/api/auth.md",
         "operationId": "auth_remove_user",
@@ -4810,7 +4810,7 @@
         ]
       }
     },
-    "/config": {
+    "/v1/config": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `settings`: one row per setting with `key`, `label`, `group`, `type`, `value`, `default`,\n`editable`, `note` (plain words), `detail` (technical), and `min`/`max` for numbers.\nSettings that cannot change safely at runtime are listed with `editable: false`. API keys are never returned.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_get_config",
@@ -4875,7 +4875,7 @@
         ]
       }
     },
-    "/config/compare": {
+    "/v1/config/compare": {
       "post": {
         "description": "**Who:** admin. Nothing is applied or saved.\n\nMeasures keyword and hybrid precision@5 and recall@10 over the evaluation questions, under the current settings and under the given `values`.\nReturns `before` and `after`. Answers are not re-run (that would take about 90 minutes).\n\n**Errors:** 400 invalid settings.\n\nFull guide: docs/api/config.md",
         "operationId": "config_post_compare",
@@ -4922,7 +4922,7 @@
         ]
       }
     },
-    "/config/keys": {
+    "/v1/config/keys": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `keys`: per model role (`llm`, `judge`, `batch`) whether an API key is set and where it comes from (this page or the environment).\nThe key itself is never returned.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_get_keys",
@@ -4946,7 +4946,7 @@
         ]
       }
     },
-    "/config/keys/{role}": {
+    "/v1/config/keys/{role}": {
       "delete": {
         "description": "**Who:** admin. Removes a key set on this page. A key from the environment (.env), if any, applies again.\n\nReturns the updated `keys` status.\n\n**Errors:** 400 unknown role.\n\nFull guide: docs/api/config.md",
         "operationId": "config_delete_key",
@@ -5054,7 +5054,7 @@
         ]
       }
     },
-    "/config/model-profiles": {
+    "/v1/config/model-profiles": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `profiles`: saved one-click switches of the answer model (name, address, options).\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_get_model_profiles",
@@ -5123,7 +5123,7 @@
         ]
       }
     },
-    "/config/model-profiles/{name}": {
+    "/v1/config/model-profiles/{name}": {
       "delete": {
         "description": "**Who:** admin. Removes the model profile named in the path.\n\nReturns the remaining `profiles`.\n\n**Errors:** 404 no model profile with this name.\n\nFull guide: docs/api/config.md",
         "operationId": "config_delete_model_profile",
@@ -5173,7 +5173,7 @@
         ]
       }
     },
-    "/config/model-profiles/{name}/apply": {
+    "/v1/config/model-profiles/{name}/apply": {
       "post": {
         "description": "**Who:** admin. Switches the answer model to the profile named in the path; kept after a restart. Other settings are not touched.\n\nReturns `settings` and `profiles`.\n\n**Errors:** 400 not switched (`detail` says why).\n\nFull guide: docs/api/config.md",
         "operationId": "config_apply_model_profile",
@@ -5223,7 +5223,7 @@
         ]
       }
     },
-    "/config/model-test": {
+    "/v1/config/model-test": {
       "post": {
         "description": "**Who:** admin. Sends one short question to the model of the chosen `role` (`llm`, `judge` or `batch`) as it is set now.\n\nReturns `ok`, `model`, `address`, `seconds` and the `reply` (or an `error` with any key replaced).\nA failed call still returns 200 with `ok: false`; it is the result, not a server error.\n\n**Errors:** 422 for an unknown role.\n\nFull guide: docs/api/config.md",
         "operationId": "config_post_model_test",
@@ -5267,7 +5267,7 @@
         ]
       }
     },
-    "/config/profiles": {
+    "/v1/config/profiles": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `profiles`: each has `name`, `values` (what the profile stores) and `differs` (entries that differ from the current settings).\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_get_profiles",
@@ -5336,7 +5336,7 @@
         ]
       }
     },
-    "/config/profiles/{name}": {
+    "/v1/config/profiles/{name}": {
       "delete": {
         "description": "**Who:** admin. Removes the profile named in the path. Current settings are not changed.\n\nReturns the remaining `profiles`.\n\n**Errors:** 404 no profile with this name.\n\nFull guide: docs/api/config.md",
         "operationId": "config_delete_profile",
@@ -5386,7 +5386,7 @@
         ]
       }
     },
-    "/config/profiles/{name}/apply": {
+    "/v1/config/profiles/{name}/apply": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\nApplies the profile named in the path. `save: true` also keeps the result across restarts.\nReturns the full settings list after the change.\n\n**Errors:** 400 profile not applied (`detail` says why).\n\nFull guide: docs/api/config.md",
         "operationId": "config_apply_profile",
@@ -5444,7 +5444,7 @@
         ]
       }
     },
-    "/config/provider-keys": {
+    "/v1/config/provider-keys": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `providers`: for each provider whether a key is saved. The key is never returned.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_get_provider_keys",
@@ -5468,7 +5468,7 @@
         ]
       }
     },
-    "/config/provider-keys/{provider}": {
+    "/v1/config/provider-keys/{provider}": {
       "delete": {
         "description": "**Who:** admin. Removes the saved key of the provider named in the path.\n\nReturns the updated `providers` status.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_delete_provider_key",
@@ -5573,7 +5573,7 @@
         ]
       }
     },
-    "/connectors/{name}/webhook": {
+    "/v1/connectors/{name}/webhook": {
       "post": {
         "description": "Lets a source system push its new or changed items instead of being polled.\n\nReturns `batch` (id), `items`, `events` and `job` (id or null).\n\n**Who:** open to the network; the caller is checked by its `X-Signature: sha256=<hex>` header (HMAC-SHA256 of the raw body with the connector's secret), not by sign-in.\n\n**Inputs:** `name` is an entity type such as `Notice`; the body is JSON `{\"items\": [...]}`, 1 to 5000 items, at most 5 MB.\n\n**Errors:** 400 not JSON, no items, or an item lacks its key; 401 bad or missing signature; 403 push not set up; 404 no such connector; 409 connector is in poll mode; 413 over 5 MB; 503 intake off (retry later).\n\nFull guide: docs/api/webhooks.md",
         "operationId": "webhooks_post_webhook",
@@ -5641,7 +5641,7 @@
         ]
       }
     },
-    "/conversations": {
+    "/v1/conversations": {
       "get": {
         "description": "List the signed-in user's own saved conversations of one kind.\nReturns `{\"items\": [...]}`; each item has an id, a title (taken from the first question) and a message count.\n`kind` is `plan` (planning chat) or `ask` (questions); the default is `plan`.\n**Who:** planner.\n**Errors:** 400 unknown kind; 401 not signed in.\n\nFull guide: docs/api/conversations.md",
         "operationId": "conversations_list_conversations",
@@ -5695,7 +5695,7 @@
         ]
       }
     },
-    "/conversations/{conversation_id}": {
+    "/v1/conversations/{conversation_id}": {
       "delete": {
         "description": "Delete one of the signed-in user's saved conversations.\nReturns `{\"ok\": true}` or `{\"ok\": false}` (whether something was deleted).\n**Who:** planner.\n**Errors:** 400 malformed id; 401 not signed in.\n\nFull guide: docs/api/conversations.md",
         "operationId": "conversations_delete_conversation",
@@ -5848,7 +5848,7 @@
         ]
       }
     },
-    "/dashboard": {
+    "/v1/dashboard": {
       "get": {
         "description": "Returns everything the home page needs in one call.\n\nFields: `summary` (headline totals), `measures` (what can be ranked), `groups`, `trends` (award time and problems by year), `problemMix` and `fewProjects`.\n\n**Who:** planner (the bearer token works).\n\n**Notes:** show a measure's `note` with it; years after `trends.completeUntil` are incomplete.\n\n**Errors:** none expected.\n\nFull guide: docs/api/dashboard.md",
         "operationId": "dashboard_get_dashboard",
@@ -5872,7 +5872,7 @@
         ]
       }
     },
-    "/dashboard/heatmap": {
+    "/v1/dashboard/heatmap": {
       "get": {
         "description": "Returns a heat map of one package measure across countries and procurement methods.\n\nReturns `measure`, `minN` and `cells` (`country`, `countryLabel`, `method`, `value`, `n`).\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `measure` must be a package measure (`delay` or `long_share`); `min_n` hides cells built on fewer packages.\n\n**Errors:** 400 for an unknown measure or one that is not a package measure.\n\nFull guide: docs/api/dashboard.md",
         "operationId": "dashboard_get_heatmap",
@@ -5935,7 +5935,7 @@
         ]
       }
     },
-    "/dashboard/ranking": {
+    "/v1/dashboard/ranking": {
       "get": {
         "description": "Ranks the groups of one measure from worst to best; rows flagged `few` (too few projects) come last.\n\nReturns `measure`, `group`, `groupLabel` and `rows` (`key`, `value`, `n`, `projects`, `label`, `few`).\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `measure` is a key from the dashboard's `measures`; `group` must be one that measure supports.\n\n**Errors:** 400 for an unknown measure or group, or a pairing the measure does not support.\n\nFull guide: docs/api/dashboard.md",
         "operationId": "dashboard_get_ranking",
@@ -5998,7 +5998,7 @@
         ]
       }
     },
-    "/dashboard/recent": {
+    "/v1/dashboard/recent": {
       "get": {
         "description": "Summarises recent changes in the data, one item per kind of change.\n\nReturns `days`, `since`, `items` (`type`, `label`, `count`, `last`, `examples`) and `total`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `days` is limited to 1 to 90; a value outside that is clamped, not refused.\n\n**Errors:** none expected.\n\nFull guide: docs/api/dashboard.md",
         "operationId": "dashboard_get_recent",
@@ -6046,7 +6046,7 @@
         ]
       }
     },
-    "/dashboard/records": {
+    "/v1/dashboard/records": {
       "get": {
         "description": "Lists the packages or projects behind one number of a ranking, at most 200.\n\nReturns `kind` (`packages` or `projects`) and `records`; package records carry `packageId`, `projectId`, `method`, `description`, `days`, `tenderStart` and `url`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `group` and `key` come from a ranking row (for example `country` and `MA`); `method` narrows to one procurement method.\n\n**Errors:** 400 for an unknown group, key or measure; 400 invalid request when `group` or `key` is missing.\n\nFull guide: docs/api/dashboard.md",
         "operationId": "dashboard_get_records",
@@ -6137,7 +6137,7 @@
         ]
       }
     },
-    "/data/intake": {
+    "/v1/data/intake": {
       "get": {
         "description": "Shows the intake switch: whether new data is being taken in.\n\nReturns whether intake is on, who last changed it, when, the reason given, and the jobs it is holding back.\nReads only; nothing is changed.\n\n**Who:** admin.\n\nFull guide: docs/api/data.md",
         "operationId": "data_get_intake",
@@ -6206,7 +6206,7 @@
         ]
       }
     },
-    "/data/model": {
+    "/v1/data/model": {
       "get": {
         "description": "Shows the current data model, measured on the data source in use.\n\nReturns every table (kind, key, columns, row count) and every reference between tables with its orphans\n(rows pointing at something that is missing).\nReads only; nothing is changed.\n\n**Who:** admin.\n\nFull guide: docs/api/data.md",
         "operationId": "data_get_model",
@@ -6230,7 +6230,7 @@
         ]
       }
     },
-    "/data/overview": {
+    "/v1/data/overview": {
       "get": {
         "description": "Shows every data layer and its live state, and how data flows between them.\n\nReturns `selectedSource`, the serving `contract` (tables and columns), `sources` with their last check, `serving`,\n`vectorStore`, recent `syncs`, `refresh`, `connectors`, `jobs`, `intake` and `coverage`, plus the flow as nodes and edges.\nReads only; nothing is changed.\n\n**Who:** admin.\n\nFull guide: docs/api/data.md",
         "operationId": "data_get_overview",
@@ -6254,7 +6254,7 @@
         ]
       }
     },
-    "/data/sources/{name}/check": {
+    "/v1/data/sources/{name}/check": {
       "post": {
         "description": "Checks one data source now against the serving contract (the tables and columns the app needs) and returns the result.\n\nReturns the check report: `ok`, what failed, the data's `asOf` date, `tables` found, `checkedAt` and `seconds`.\n**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n`name` is a data source name, for example `parquet`.\n\n**Errors:** 403 not allowed (not an admin session or administrative client); 404 unknown data source.\n\nFull guide: docs/api/data.md",
         "operationId": "data_post_check",
@@ -6307,7 +6307,7 @@
         ]
       }
     },
-    "/data/sync": {
+    "/v1/data/sync": {
       "post": {
         "description": "Queues a background job that copies data from one source into the app. By default it is a dry run that changes nothing.\n\nSend `source` (a data source name) and `apply` (false = dry run and report, true = really apply). Returns `queued` (the job id)\nand `note`; `queued` is null when a sync is already waiting or running.\n**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\n**Errors:** 403 not allowed; 404 unknown data source; 409 data intake is switched off.\n\nFull guide: docs/api/data.md",
         "operationId": "data_post_sync",
@@ -6360,7 +6360,7 @@
         ]
       }
     },
-    "/data/syncs": {
+    "/v1/data/syncs": {
       "get": {
         "description": "Lists the most recent sync runs, newest first.\n\nReturns `syncs`, each with `source`, `mode` (dry-run or apply), `status`, `started_at`/`finished_at`, `steps` and `error`.\n`limit` is clamped to 1 to 100.\nReads only; nothing is changed.\n\n**Who:** admin.\n\nFull guide: docs/api/data.md",
         "operationId": "data_get_syncs",
@@ -6408,7 +6408,7 @@
         ]
       }
     },
-    "/data/target": {
+    "/v1/data/target": {
       "get": {
         "description": "Shows PRISM at its end state, from docs/data/target-architecture.yaml.\n\nReturns every part (node) and arrow (edge), with what exists today and what is still missing.\nReads only; nothing is changed.\n\n**Who:** admin.\n\nFull guide: docs/api/data.md",
         "operationId": "data_get_target",
@@ -6483,7 +6483,7 @@
         ]
       }
     },
-    "/debug/corpus": {
+    "/v1/debug/corpus": {
       "get": {
         "description": "Searches the reports already in the corpus, for the \"pick a corpus report\" box.\n\nReturns `reports`, each a report you can start a run on. `q` searches titles (empty lists some); `limit` is clamped to 1 to 200.\nReads only; nothing is changed.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_get_corpus",
@@ -6543,7 +6543,7 @@
         ]
       }
     },
-    "/debug/runs": {
+    "/v1/debug/runs": {
       "get": {
         "description": "Lists every debug run, newest first.\n\nReturns `runs`, each with its id and status. Reads only; nothing is changed.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_get_runs",
@@ -6612,7 +6612,7 @@
         ]
       }
     },
-    "/debug/runs/corpus": {
+    "/v1/debug/runs/corpus": {
       "post": {
         "description": "Creates a debug run for a report already in the corpus, given by `doc_id` (see GET /debug/corpus).\n\nReturns the run: its status and each stage's settings, summary and timing. Nothing is written to the corpus, the event log or the job queue.\n\n**Errors:** 404 no report with that `doc_id` in the corpus.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_post_corpus_run",
@@ -6659,7 +6659,7 @@
         ]
       }
     },
-    "/debug/runs/{run_id}": {
+    "/v1/debug/runs/{run_id}": {
       "delete": {
         "description": "Deletes a debug run and its files.\n\nReturns `deleted` with the run id. The corpus itself is not touched.\n\n**Errors:** 404 unknown run.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_delete_run",
@@ -6757,7 +6757,7 @@
         ]
       }
     },
-    "/debug/runs/{run_id}/ask": {
+    "/v1/debug/runs/{run_id}/ask": {
       "post": {
         "description": "Asks a question of the document in the run and runs the question stages on it.\n\nSend `question`. Returns the run, including the question stages' results. The document's own stages must have run first.\n\n**Errors:** 400 empty question, the document's stages have not all run, or the run is still working; 404 unknown run.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_ask",
@@ -6820,7 +6820,7 @@
         ]
       }
     },
-    "/debug/runs/{run_id}/figures/{figure_number}.png": {
+    "/v1/debug/runs/{run_id}/figures/{figure_number}.png": {
       "get": {
         "description": "Returns the figure with the given number from the run, as cut out of the PDF, as a PNG image.\n\nReads only; nothing is changed.\n\n**Errors:** 404 unknown run or no such figure.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_get_figure",
@@ -6877,7 +6877,7 @@
         ]
       }
     },
-    "/debug/runs/{run_id}/pages/{page}.png": {
+    "/v1/debug/runs/{run_id}/pages/{page}.png": {
       "get": {
         "description": "Returns one page of the run's PDF as a PNG image.\n\nReads only; the picture is cached under the run.\n\n**Errors:** 404 unknown run, the run has no PDF, or the page is not in the document.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_get_page",
@@ -6934,7 +6934,7 @@
         ]
       }
     },
-    "/debug/runs/{run_id}/stages/{stage}/items": {
+    "/v1/debug/runs/{run_id}/stages/{stage}/items": {
       "get": {
         "description": "Lists what one stage produced in a run, a page at a time.\n\nReturns `items`, `total` (all items) and `offset`. `limit` is clamped to 1 to 500; what an item holds depends on the stage.\nReads only; nothing is changed.\n\n**Errors:** 404 unknown run or stage.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_get_items",
@@ -7019,7 +7019,7 @@
         ]
       }
     },
-    "/debug/runs/{run_id}/{action}": {
+    "/v1/debug/runs/{run_id}/{action}": {
       "post": {
         "description": "Controls a run. `action` is one of `play`, `step`, `pause` or `reset`.\n\nPlay and step act on the current part: the document's stages, or the question's once a question has been asked. Returns the run after the change.\n\n**Errors:** 400 unknown action; 404 unknown run.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_control",
@@ -7083,7 +7083,7 @@
         ]
       }
     },
-    "/debug/stages": {
+    "/v1/debug/stages": {
       "get": {
         "description": "Lists the pipeline stages in the order they run, with their settings, so the Debugging canvas can be drawn.\n\nReturns `stages`, each with its id, label and settings. Reads only; nothing is changed.\n\n**Who:** admin (the whole /debug group needs the admin role; no extra address check).\n\nFull guide: docs/api/debug.md",
         "operationId": "debug_get_stages",
@@ -7107,7 +7107,7 @@
         ]
       }
     },
-    "/evaluation": {
+    "/v1/evaluation": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `quality` (one row per evaluation run: search precision and recall, answer support, refused traps),\n`comparisons` (shadows, prompts, models tried) and `models` (prediction-model `retrains` and `driftChecks`).\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/evaluation.md",
         "operationId": "evaluation_get_evaluation",
@@ -7131,7 +7131,7 @@
         ]
       }
     },
-    "/evaluation/labelling": {
+    "/v1/evaluation/labelling": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns passages the judge model rated (`judge.items`), answer sentences whose support two judges disagreed on (`sentences.items`),\nand refused user `questions` that could join the evaluation set.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/evaluation.md",
         "operationId": "evaluation_get_labelling",
@@ -7155,7 +7155,7 @@
         ]
       }
     },
-    "/evaluation/labels/judge": {
+    "/v1/evaluation/labels/judge": {
       "post": {
         "description": "**Who:** admin. Records a person's decision (`relevant`) for question `qid` and passage `chunkId`, under a pseudonymous id.\n\nReturns the labelling queue after the change.\n\n**Errors:** 404 unknown question or passage.\n\nFull guide: docs/api/evaluation.md",
         "operationId": "evaluation_post_judge_label",
@@ -7202,7 +7202,7 @@
         ]
       }
     },
-    "/evaluation/labels/sentence": {
+    "/v1/evaluation/labels/sentence": {
       "post": {
         "description": "**Who:** admin. Records whether the sentence identified by `key` (taken from the queue) is `supported` by its citations, under a pseudonymous id.\n\nReturns the labelling queue after the change.\n\n**Errors:** 404 unknown key.\n\nFull guide: docs/api/evaluation.md",
         "operationId": "evaluation_post_sentence_label",
@@ -7249,7 +7249,7 @@
         ]
       }
     },
-    "/evaluation/questions": {
+    "/v1/evaluation/questions": {
       "post": {
         "description": "**Who:** admin. Adds `question` with `answerable` (should it be answered or refused) and an optional `note`.\n\nReturns `added` (the new row) plus the labelling queue.\n\n**Errors:** 400 empty question or already in the set.\n\nFull guide: docs/api/evaluation.md",
         "operationId": "evaluation_post_question",
@@ -7296,7 +7296,7 @@
         ]
       }
     },
-    "/evaluation/run": {
+    "/v1/evaluation/run": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\n`answers: false` measures search quality only (about a minute); `true` also checks answers (about 10 minutes, uses model calls).\nReturns `queued` (job id) and `note`; `queued` is null if an evaluation is already waiting or running.\n\n**Errors:** 403 caller not allowed.\n\nFull guide: docs/api/evaluation.md",
         "operationId": "evaluation_post_run",
@@ -7343,7 +7343,7 @@
         ]
       }
     },
-    "/export/assessment": {
+    "/v1/export/assessment": {
       "post": {
         "description": "Build a Word (.docx) file of one package assessment. Send the `request` you assessed and the `response` you got back.\nReturns the file as a download named after the country, group and method.\n**Who:** planner.\n**Errors:** 400 the body has no `response` object; 401 not signed in.\n\nFull guide: docs/api/exports.md",
         "operationId": "exports_export_assessment",
@@ -7370,7 +7370,7 @@
         ]
       }
     },
-    "/export/plan": {
+    "/v1/export/plan": {
       "post": {
         "description": "Build a Word (.docx) file of the plan the page shows. Send `packages` (at most 200), their forecasts and the scheduled plan, with an optional `title`.\nReturns the file as a download named after the title and today's date.\n**Who:** planner.\n**Errors:** 400 the body is not a plan, or has more than 200 packages; 401 not signed in.\n\nFull guide: docs/api/exports.md",
         "operationId": "exports_export_plan",
@@ -7397,7 +7397,7 @@
         ]
       }
     },
-    "/feedback": {
+    "/v1/feedback": {
       "post": {
         "description": "Record a rating, with an optional comment and the citation it concerns, for an earlier answer identified by its `responseId`.\nReturns `{\"ok\": true, \"feedbackId\": \"...\"}`. Ratings are reviewed later by an admin.\n**Who:** planner.\n**Errors:** 400 invalid rating or unknown response; 401 not signed in.\n\nFull guide: docs/api/feedback.md",
         "operationId": "feedback_post_feedback",
@@ -7445,7 +7445,7 @@
         ]
       }
     },
-    "/feedback/review": {
+    "/v1/feedback/review": {
       "get": {
         "description": "List what feedback asks a person to look at, as of the last feedback review job.\nReturns `items`, `demoted` (passages pushed down in results) and `demoteAfter` (how many separate responses must flag a passage before it is demoted).\n**Who:** admin.\n**Errors:** 401 not signed in; 403 admin only.\n\nFull guide: docs/api/feedback.md",
         "operationId": "feedback_get_feedback_review",
@@ -7475,7 +7475,7 @@
         ]
       }
     },
-    "/figures/{doc_id}/{figure_number}": {
+    "/v1/figures/{doc_id}/{figure_number}": {
       "get": {
         "description": "Return one figure of a report as a PNG image, such as a figure an answer cites as evidence.\nThe browser may cache it for a day.\n**Who:** planner.\n**Errors:** 401 not signed in; 404 unknown report or figure number.\n\nFull guide: docs/api/figures.md",
         "operationId": "figures_figure_image",
@@ -7535,7 +7535,7 @@
         ]
       }
     },
-    "/freshness": {
+    "/v1/freshness": {
       "get": {
         "description": "Shows when each data source was last read without an error, how often it is read, and whether it is late.\n\nReturns `sources`, each with `entity`, `label`, `lastRead` (UTC), `hoursAgo`, `everyHours` and `late` (true when overdue).\n\n**Who:** planner (the bearer token works).\n\n**Errors:** none expected.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_get_freshness",
@@ -7559,7 +7559,7 @@
         ]
       }
     },
-    "/health": {
+    "/v1/health": {
       "get": {
         "description": "Liveness check: returns `{\"ok\": true}` while the server process is up and answering.\nIt does not check the data, the models or any source; use it for container or load-balancer health checks.\n**Who:** open.\n**Errors:** none (no answer at all means the server is down).\n\nFull guide: docs/api/health.md",
         "operationId": "health_health",
@@ -7583,7 +7583,7 @@
         ]
       }
     },
-    "/insights/alerts": {
+    "/v1/insights/alerts": {
       "get": {
         "description": "Lists the alerts the caller's watch-list produced, newest first.\n\nReturns `alerts` and `unread` (the count of unread alerts); the list is empty when nothing is watched.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `limit` is limited to 1 to 200.\n\n**Errors:** none expected.\n\nFull guide: docs/api/insights.md",
         "operationId": "insights_get_alerts",
@@ -7631,7 +7631,7 @@
         ]
       }
     },
-    "/insights/alerts/read": {
+    "/v1/insights/alerts/read": {
       "post": {
         "description": "Marks alerts as read and returns the alerts list with the new `unread` count.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `ids` lists the alerts to mark; leave it out or send `null` to mark all.\n\n**Errors:** none expected.\n\nFull guide: docs/api/insights.md",
         "operationId": "insights_post_read",
@@ -7675,7 +7675,7 @@
         ]
       }
     },
-    "/insights/recommendations": {
+    "/v1/insights/recommendations": {
       "post": {
         "description": "Assesses a planned package, then offers method alternatives from the statistics and, for each flagged risk, what past projects did (cited).\n\nReturns `recommendations` (`kind` `method` or `mitigation`, `title`, `text`, `citations`) and `meta` (`caveats`, `responseId`).\n\nSlow: about 30 seconds, up to a minute; set a client timeout of at least 90 seconds. It uses the language model.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** the same body as the assess call; show `meta.caveats` with the advice.\n\n**Errors:** 400 invalid request when a required field is missing.\n\nFull guide: docs/api/insights.md",
         "operationId": "insights_post_recommendations",
@@ -7719,7 +7719,7 @@
         ]
       }
     },
-    "/insights/recommendations/history": {
+    "/v1/insights/recommendations/history": {
       "get": {
         "description": "Lists the caller's past recommendations with what they decided, and counts over everyone's answers.\n\nReturns `items` and `totals` (shown, accepted and dismissed, for `method` and `mitigation`).\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `limit` is limited to 1 to 200.\n\n**Errors:** none expected.\n\nFull guide: docs/api/insights.md",
         "operationId": "insights_get_history",
@@ -7767,7 +7767,7 @@
         ]
       }
     },
-    "/insights/trend": {
+    "/v1/insights/trend": {
       "get": {
         "description": "Shows how long awards took, by tender year, for the kind of package on the form.\n\nReturns `series` (`year`, `median_days`, `long_share`, `n`, `incomplete`), `scope` (what was actually used) and `minN`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `procGroup` is required; `methodCode` and `countryCode` narrow it. Read `scope`: a filter with too little data may not be applied. Years with `incomplete` or fewer than `minN` packages are not reliable.\n\n**Errors:** 400 invalid request when `procGroup` is missing.\n\nFull guide: docs/api/insights.md",
         "operationId": "insights_get_trend",
@@ -7850,7 +7850,7 @@
         ]
       }
     },
-    "/insights/watch": {
+    "/v1/insights/watch": {
       "get": {
         "description": "Returns the caller's watch-list: what they want to hear about, as a map from kind to values.\n\nReturns `watch` and `kinds` (`region`, `country`, `sector`, `proc_group`, `method`, `project`).\n\n**Who:** planner (the bearer token works; it has its own list under `api-token`).\n\n**Errors:** none expected.\n\nFull guide: docs/api/insights.md",
         "operationId": "insights_get_watch",
@@ -7919,7 +7919,7 @@
         ]
       }
     },
-    "/intake/uploads": {
+    "/v1/intake/uploads": {
       "get": {
         "description": "Lists uploads, newest first.\n\nReturns `uploads`, `formats` (accepted types), `maxMb` and `all` (true for an admin, whose list holds everyone's uploads).\n\n**Who:** planner sees only their own uploads; admin sees every upload.\n\n**Inputs:** `limit` is limited to 1 to 200.\n\n**Errors:** none expected.\n\nFull guide: docs/api/intake.md",
         "operationId": "intake_get_uploads",
@@ -8018,7 +8018,7 @@
         ]
       }
     },
-    "/intake/uploads/{upload_id}": {
+    "/v1/intake/uploads/{upload_id}": {
       "delete": {
         "description": "Removes the stored file and anything that was added to the evidence from it.\n\nReturns the removed record (status `removed`, with `stages` saying what was deleted).\n\n**Who:** planner removes their own uploads; admin removes any.\n\n**Errors:** 404 for an unknown upload or someone else's (a planner cannot tell the difference).\n\nFull guide: docs/api/intake.md",
         "operationId": "intake_delete_upload",
@@ -8116,7 +8116,7 @@
         ]
       }
     },
-    "/intake/uploads/{upload_id}/approve": {
+    "/v1/intake/uploads/{upload_id}/approve": {
       "post": {
         "description": "Adds a planner's waiting completion report (status `awaiting_approval`) to the evidence everyone searches.\n\nReturns the updated upload record.\n\n**Who:** admin.\n\n**Errors:** 403 not an admin; 409 intake is switched off; 400 the upload is not awaiting approval; 404 unknown upload.\n\nFull guide: docs/api/intake.md",
         "operationId": "intake_approve_upload",
@@ -8175,7 +8175,7 @@
         ]
       }
     },
-    "/jobs": {
+    "/v1/jobs": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `jobs` (the 30 most recent, newest first, with status, priority, `result`, `error`, `attempts`), `kinds` (each kind's default priority) and `lightKinds` (kinds that may run while users are active).\nAlso the worker state: `workerOn`, `workerMode`, `idleSeconds`, `runAfterIdleSeconds`, `waitsForModels`, `modelsFreeSeconds`.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/jobs.md",
         "operationId": "jobs_get_jobs",
@@ -8244,7 +8244,7 @@
         ]
       }
     },
-    "/jobs/{job_id}/later": {
+    "/v1/jobs/{job_id}/later": {
       "post": {
         "description": "**Who:** admin. Starts the job no earlier than the chosen `when`: `30m`, `1h`, `2h`, `4h` or `tonight` (22:00 local time, or now if that has passed).\n\nA running job stops after its current step and resumes then.\nReturns the full queue, as `GET /jobs`.\n\n**Errors:** 409 only a waiting or running job can be paused or moved; 422 invalid `when`.\n\nFull guide: docs/api/jobs.md",
         "operationId": "jobs_post_later",
@@ -8304,7 +8304,7 @@
         ]
       }
     },
-    "/jobs/{job_id}/pause": {
+    "/v1/jobs/{job_id}/pause": {
       "post": {
         "description": "**Who:** admin. Holds the job until it is resumed; a running one stops after its current step and keeps its place.\n\nReturns the full queue, as `GET /jobs`.\n\n**Errors:** 409 only a waiting or running job can be paused or moved.\n\nFull guide: docs/api/jobs.md",
         "operationId": "jobs_post_pause",
@@ -8354,7 +8354,7 @@
         ]
       }
     },
-    "/jobs/{job_id}/resume": {
+    "/v1/jobs/{job_id}/resume": {
       "post": {
         "description": "**Who:** admin. Undoes a pause or a later start: the job runs as soon as the worker can take it.\n\nReturns the full queue, as `GET /jobs`.\n\n**Errors:** 409 only a waiting or running job can be paused or moved.\n\nFull guide: docs/api/jobs.md",
         "operationId": "jobs_post_resume",
@@ -8404,7 +8404,7 @@
         ]
       }
     },
-    "/media": {
+    "/v1/media": {
       "get": {
         "description": "Lists the media attached to one or more projects, newest first.\n\nReturns `items` (`id`, `projectId`, `packageRef`, `kind`, `contentType`, `filename`, `size`, `caption`, `takenOn`, `uploadedBy`, `url`) and `accepted` file types.\n\n**Who:** planner (the bearer token works); every planner sees every project's media.\n\n**Inputs:** `projectIds` is one id or several separated by commas (at most 20 are used).\n\n**Errors:** 400 invalid request when `projectIds` is missing.\n\nFull guide: docs/api/media.md",
         "operationId": "media_get_media",
@@ -8502,7 +8502,7 @@
         ]
       }
     },
-    "/media/{media_id}": {
+    "/v1/media/{media_id}": {
       "delete": {
         "description": "Removes a media item, and with it any evidence made from its caption.\n\nReturns `{\"removed\": \"<id>\"}`.\n\n**Who:** the uploader, or an admin.\n\n**Inputs:** `media_id` is the 12-character id from the media list.\n\n**Errors:** 404 for an unknown id or an item that is not yours.\n\nFull guide: docs/api/media.md",
         "operationId": "media_delete_media",
@@ -8552,7 +8552,7 @@
         ]
       }
     },
-    "/media/{media_id}/file": {
+    "/v1/media/{media_id}/file": {
       "get": {
         "description": "Returns the image or video itself with its content type.\n\nByte ranges work (answer 206), so a video can be played and sought.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `media_id` is the 12-character id from the media list.\n\n**Errors:** 404 for an unknown or malformed id; 416 for a byte range past the end of the file.\n\nFull guide: docs/api/media.md",
         "operationId": "media_get_media_file",
@@ -8601,7 +8601,7 @@
         ]
       }
     },
-    "/monitoring/forecast": {
+    "/v1/monitoring/forecast": {
       "post": {
         "description": "Forecasts the stages, award date and contract end of a package that is not in the data (a plan).\n\nReturns `stages`, `warnings`, `caveats`, `award` (median and 90th percentile days and dates, chance within 30 or 90 days) and `contractEnd`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `procGroup` is required; dates are `YYYY-MM-DD`; `methodCode`, `contractDurationDays`, `reissued` and `closingDate` refine the estimate.\n\n**Errors:** 400 invalid request, for example when `procGroup` is missing.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_post_forecast",
@@ -8648,7 +8648,7 @@
         ]
       }
     },
-    "/monitoring/map": {
+    "/v1/monitoring/map": {
       "get": {
         "description": "Returns the same projects as the project list, with their places for a map (country level today).\n\nReturns `points` (`projectId`, `name`, `countryCode`, `active`, `warnings`, `places`), `unplaced` (projects with no place) and `scope`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `scope` is `ongoing` or `watched`, as in the project list.\n\n**Errors:** none expected.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_get_map",
@@ -8696,7 +8696,7 @@
         ]
       }
     },
-    "/monitoring/package": {
+    "/v1/monitoring/package": {
       "get": {
         "description": "Returns one package: its status, the reason for that status, dates and a live `forecast` (stages, warnings, caveats, expected award and contract end).\n\nPackage ids contain slashes, so the id is a query parameter (URL-encode it).\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `id` is the package id, for example `P181295/SB-HCC-458890-CS-CDS`.\n\n**Errors:** 404 for an unknown package id.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_get_package",
@@ -8746,7 +8746,7 @@
         ]
       }
     },
-    "/monitoring/projects": {
+    "/v1/monitoring/projects": {
       "get": {
         "description": "Lists every project that has active procurement packages, with its package counts.\n\nEach project has `projectId`, `name`, `countryCode`, `projectStatus`, `closingDate`, `packages` (counts by status), `bidding`, `packagesWithWarnings` and `isr`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `scope` is `ongoing` (all projects with active packages) or `watched` (only the caller's watch-list).\n\n**Errors:** none expected.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_get_projects",
@@ -8794,7 +8794,7 @@
         ]
       }
     },
-    "/monitoring/projects/{project_id}": {
+    "/v1/monitoring/projects/{project_id}": {
       "get": {
         "description": "Returns one project with its package counts and `packageList`: every package with its status and forecast.\n\nThe call can take several seconds.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `project_id` is the project id, for example `P181295`.\n\n**Errors:** 404 when the project has no packages (a project with no procurement is not listed here).\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_get_project",
@@ -8844,7 +8844,7 @@
         ]
       }
     },
-    "/monitoring/status-rules": {
+    "/v1/monitoring/status-rules": {
       "get": {
         "description": "Shows the rules that decide each package's status (active, finished, replaced, stale).\n\nReturns `rules` (active values), `defaults`, `customised` (whether they were changed) and `counts` (packages per status now).\n\n**Who:** admin.\n\n**Errors:** 403 when the caller is not an admin.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_get_rules",
@@ -8921,7 +8921,7 @@
         ]
       }
     },
-    "/monitoring/status-rules/dry-run": {
+    "/v1/monitoring/status-rules/dry-run": {
       "post": {
         "description": "Shows what the package status counts would be under changed rules, without saving anything.\n\nSend only the parameters to change, for example `{\"stale_max_days\": 365}`; they are applied on top of the active rules.\n\n**Who:** admin.\n\n**Errors:** 400 `{\"error\": \"...\"}` for an invalid change; 403 when the caller is not an admin.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_post_dry_run",
@@ -8973,7 +8973,7 @@
         ]
       }
     },
-    "/options": {
+    "/v1/options": {
       "get": {
         "description": "List the choices the assessment and planning forms offer: countries, procurement groups, methods and sectors.\nUse these codes in `/assess` and `/assess/goal`.\n**Who:** planner.\n**Errors:** 401 not signed in.\n\nFull guide: docs/api/assess.md",
         "operationId": "assess_get_options",
@@ -8998,7 +8998,7 @@
         ]
       }
     },
-    "/packages/{package_id}": {
+    "/v1/packages/{package_id}": {
       "get": {
         "description": "One procurement package: its status and forecast, its project's reports with links, and comparable packages.\n\n- **Status and forecast:** the same as `GET /monitoring/package` (status, phase, dates, expected award; a forecast only for active packages).\n- **Documents:** the package's `notices`, and the project's reports with PDF and text links. A notice has no page of its own: the\n  project's procurement page (`projectUrl`) lists them.\n- **Comparables:** packages like this one, closest first, each with the reasons it is comparable (same country, same method, similar\n  value, similar description) and how long its award took.\n\n**Who:** planner (the bearer token works).\n**Errors:** 404 no such package. The package id contains a slash (`P181295/SB-HCC-458890-CS-CDS`): put it in the path as it is.\n\nFull guide: docs/api/packages.md",
         "operationId": "packages_get_package",
@@ -9060,7 +9060,7 @@
         ]
       }
     },
-    "/packages/{package_id}/plan-check": {
+    "/v1/packages/{package_id}/plan-check": {
       "post": {
         "description": "Reviews a procurement plan **you provide** for one package against the checklist (`GET /plan-checks`: scope clarity, cost\nestimate, funding, schedule, procurement approach, responsibilities) and returns Pass, Flag or Not checkable for each, with a short\nreason and the evidence.\n\nSend the plan as a multipart form: a `file` (any of the accepted formats) or its text in `text`. A plan is for a whole project and can\nhold hundreds of packages, so the package is found in it by its activity reference (the part of the id after the slash), then the\nnumber inside it, then its description; a small plan is read whole. `locatedBy` says how. `checks` is an optional comma-separated list\nof check ids to run only those.\n\nHow to read the result: **Pass** is clearly met and always has evidence (words found in the plan, or a comparison with past packages);\n**Flag** means the information is there but falls short or looks unrealistic; **Not checkable** means the plan does not contain what is\nneeded. Missing facts are listed in `missing`. Nothing is stored. The result is an aid: the Bank procurement specialist decides.\nThe plan text is sent to the configured language model (Settings, Models).\n\n**Who:** planner (the bearer token works). Takes tens of seconds: the facts are extracted, then each check is judged.\n**Errors:** 400 no plan, unsupported or unreadable file, or an unknown check id; 404 no such package; 413 file too large; 503 no language model.\n\nFull guide: docs/api/plan-check.md",
         "operationId": "packages_post_plan_check",
@@ -9126,7 +9126,7 @@
         ]
       }
     },
-    "/packages/{package_id}/risks-and-lessons": {
+    "/v1/packages/{package_id}/risks-and-lessons": {
       "get": {
         "description": "The risks for the package, each with the records it rests on, and lessons from past reports, each with the passage it\ncomes from and why it matched.\n\nThe package is assessed as if it were being planned (the same assessment as `POST /assess`), using its country, procurement\ngroup, method, value and description. A risk with no record behind it has `cited: false`: show it as unsupported.\nA language model picks the lessons, so the call takes several seconds.\n\n**Who:** planner (the bearer token works).\n**Errors:** 404 no such package; 409 the package has no country or no procurement method, so it cannot be assessed.\nThe package id contains a slash (`P181295/SB-HCC-458890-CS-CDS`): put it in the path as it is.\n\nFull guide: docs/api/packages.md",
         "operationId": "packages_get_risks_lessons",
@@ -9177,7 +9177,7 @@
         ]
       }
     },
-    "/passages/{chunk_id}": {
+    "/v1/passages/{chunk_id}": {
       "get": {
         "description": "Fetch one passage by its id (the `id` of a citation in an answer), in full.\nReturns the passage text with its report (`docId`, `docType`), section and a link to the report.\n**Who:** planner.\n**Errors:** 401 not signed in; 404 unknown passage id.\n\nFull guide: docs/api/ask.md",
         "operationId": "ask_get_passage",
@@ -9230,7 +9230,7 @@
         ]
       }
     },
-    "/pipeline": {
+    "/v1/pipeline": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns what is tracked (counts per entity type), `entityTypes` (how often each is read, watched fields), the active `rules` and whether they are `customised`,\n`eventTypes`, `actions` (with `minHours`, the least time between two runs), and the recent `events` and `firings`.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_get_pipeline",
@@ -9254,7 +9254,7 @@
         ]
       }
     },
-    "/pipeline/connectors": {
+    "/v1/pipeline/connectors": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `connectors`: per source its mode, interval, cursor, last success, last error and failures in a row (reads back off after failures), and `backoffCap`.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_get_connectors",
@@ -9278,7 +9278,7 @@
         ]
       }
     },
-    "/pipeline/connectors/{name}": {
+    "/v1/pipeline/connectors/{name}": {
       "put": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\nSend the settings to change in the body: `mode`, `everyHours`, `enabled`. Values equal to the defaults reset them.\nReturns the same as `GET /pipeline/connectors`.\n\n**Errors:** 403 caller not allowed; 400 invalid change.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_put_connector",
@@ -9343,7 +9343,7 @@
         ]
       }
     },
-    "/pipeline/detect": {
+    "/v1/pipeline/detect": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\nQueues a detection run regardless of the intervals: every entity type, or only those in `types`.\nReturns `queued` (job id) and `note`; `queued` is null if a run is already waiting or running.\n\n**Errors:** 403 caller not allowed; 409 data intake is switched off; 400 unknown entity type.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_post_detect",
@@ -9406,7 +9406,7 @@
         ]
       }
     },
-    "/pipeline/events": {
+    "/v1/pipeline/events": {
       "get": {
         "description": "**Who:** admin. Batches of events, newest first, with the rules they fired, the jobs queued and the actions run.\n\n`type` filters by event type; `limit` is clamped to 1 to 100; `before` is a cursor (pass the `at` of the last batch you saw).\nThe special type `errors` returns only failed source reads (`failedReads`).\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_get_events",
@@ -9490,7 +9490,7 @@
         ]
       }
     },
-    "/pipeline/rules": {
+    "/v1/pipeline/rules": {
       "put": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\nReplaces the active rules with `rules`, checked first.\nReturns the full detection overview, as `GET /pipeline`.\n\n**Errors:** 403 caller not allowed; 400 invalid rules.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_put_rules",
@@ -9540,7 +9540,7 @@
         ]
       }
     },
-    "/pipeline/rules/dry-run": {
+    "/v1/pipeline/rules/dry-run": {
       "post": {
         "description": "**Who:** admin. Nothing is saved.\n\nSend `rules` (at most 200). Replays the last days' events through them and through the active rules.\nReturns `days`, `candidate` and `current`, each with batches, events, rules fired and actions.\n\n**Errors:** 400 invalid rules (`detail` says what is wrong per rule).\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_post_dry_run",
@@ -9587,7 +9587,7 @@
         ]
       }
     },
-    "/pipeline/rules/reset": {
+    "/v1/pipeline/rules/reset": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\nNo input. Discards custom rules.\nReturns the full detection overview, as `GET /pipeline`, with `customised: false`.\n\n**Errors:** 403 caller not allowed.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_reset_rules",
@@ -9614,7 +9614,7 @@
         ]
       }
     },
-    "/plan-checks": {
+    "/v1/plan-checks": {
       "get": {
         "description": "The checks that `POST /packages/{package_id}/plan-check` runs: an id, a short name and the question each asks.\nUse it to draw the checklist before a plan is checked, and for the ids of the optional `checks` field.\n\nThe checklist is data, not code: `checks.json` ships with the code, and `plan_checks.json` in the data folder changes, switches off or adds\nchecks (the file is read on every call). `overrides` says why that file was ignored, if it was.\n\n**Who:** planner (the bearer token works).\n\nFull guide: docs/api/plan-check.md",
         "operationId": "packages_get_plan_checks",
@@ -9636,7 +9636,7 @@
         ]
       }
     },
-    "/projects": {
+    "/v1/projects": {
       "get": {
         "description": "Every project in the data, newest board approval first, with its country, dates and package counts. Not only the\nprojects with procurement packages.\n\nFilter by `q` (part of the name or id), `country`, `active` (closing date not passed) and `tracked` (has active procurement), and\npage with `limit` and `offset`. `total` counts all matches before paging.\n\n**Who:** planner (the bearer token works). **Errors:** 400 for an invalid parameter.\n\nFull guide: docs/api/README.md#projects",
         "operationId": "projects_get_projects",
@@ -9771,7 +9771,7 @@
         ]
       }
     },
-    "/projects/{project_id}": {
+    "/v1/projects/{project_id}": {
       "get": {
         "description": "One project: its facts, procurement summary, latest status-report rating, and its reports with PDF and text links\n(`documents`), plus `projectUrl`, the project's page on the World Bank site. With `include=packages` it adds every package with its\nforecast (slower: a forecast is computed for each active package).\n\n**Who:** planner (the bearer token works). **Errors:** 404 no such project.\n\nFull guide: docs/api/README.md#projects",
         "operationId": "projects_get_project",
@@ -9835,7 +9835,7 @@
         ]
       }
     },
-    "/prompts": {
+    "/v1/prompts": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `prompts`: for each prompt its versions (0 is the shipped default), which one is active, and `evaluatedBy`.\nA version carries `created`, `note`, `activated` and `evaluation` once those happen.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/prompts.md",
         "operationId": "prompts_get_prompts",
@@ -9859,7 +9859,7 @@
         ]
       }
     },
-    "/prompts/{name}": {
+    "/v1/prompts/{name}": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\nSaves `text` (1 to 8000 characters) with an optional `note` as a candidate version. It is not used until activated.\nFor prompts used in answering, an evaluation job against the active version is queued.\nReturns `version` (the new number) and `evaluationJob` (job id or null).\n\n**Errors:** 403 caller not allowed; 404 unknown prompt; 400 invalid text (for example empty).\n\nFull guide: docs/api/prompts.md",
         "operationId": "prompts_post_prompt",
@@ -9925,7 +9925,7 @@
         ]
       }
     },
-    "/prompts/{name}/activate": {
+    "/v1/prompts/{name}/activate": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\nMakes the given `version` the one in use from the next request.\nReturns the full `prompts` list.\n\n**Errors:** 403 caller not allowed; 404 no such version of this prompt.\n\nFull guide: docs/api/prompts.md",
         "operationId": "prompts_activate_prompt",
@@ -9988,7 +9988,7 @@
         ]
       }
     },
-    "/shadows": {
+    "/v1/shadows": {
       "get": {
         "description": "**Who:** admin. No input.\n\nReturns `shadows` (builds that exist, with status, build and evaluation times, metrics, promotion time) and `available` (kinds that can be built).\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/shadows.md",
         "operationId": "shadows_get_shadows",
@@ -10012,7 +10012,7 @@
         ]
       }
     },
-    "/shadows/{name}/{action}": {
+    "/v1/shadows/{name}/{action}": {
       "post": {
         "description": "**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\n`build`, `evaluate` and `promote` queue a background job and return `queued` (job id) and `note` (`queued` is null if a job of that kind is already waiting or running).\n`discard` deletes the shadow at once and returns `discarded`.\n`promote` swaps the shadow's tables in as the live ones: read the evaluation first.\n\n**Errors:** 403 caller not allowed; 404 unknown shadow; 422 unknown action.\n\nFull guide: docs/api/shadows.md",
         "operationId": "shadows_post_shadow",
@@ -10082,7 +10082,7 @@
         ]
       }
     },
-    "/shares": {
+    "/v1/shares": {
       "post": {
         "description": "Create a temporary read-only link to a snapshot of a plan or an assessment.\nSend `{\"kind\": \"plan\" or \"assessment\", \"body\": {...}}`; the body is at most 2 MB.\nReturns `id`, `kind`, `createdAt` and `expiresAt` (7 days by default).\n**Who:** planner.\n**Errors:** 400 unknown kind, missing or oversized body; 401 not signed in.\n\nFull guide: docs/api/shares.md",
         "operationId": "shares_post_share",
@@ -10112,7 +10112,7 @@
         ]
       }
     },
-    "/shares/{share_id}": {
+    "/v1/shares/{share_id}": {
       "delete": {
         "description": "End a share link now. Returns `{\"deleted\": \"<id>\"}`.\nThe creator can delete their own links; an admin can delete any.\n**Who:** planner (creator) or admin.\n**Errors:** 401 not signed in; 404 not your link or unknown id.\n\nFull guide: docs/api/shares.md",
         "operationId": "shares_delete_share",

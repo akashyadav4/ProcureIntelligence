@@ -27,7 +27,7 @@ connector's secret. The secret is set by the operator in the environment as `PRO
 ```
 BODY='{"items": [ ... ]}'
 SIG=$(printf %s "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
-curl -X POST https://<backend>/connectors/Notice/webhook -H "X-Signature: sha256=$SIG" -H 'Content-Type: application/json' -d "$BODY"
+curl -X POST https://<backend>/v1/connectors/Notice/webhook -H "X-Signature: sha256=$SIG" -H 'Content-Type: application/json' -d "$BODY"
 ```
 
 On success the items are compared with the stored state **like a partial read** (an item missing from a push is not a removal), the

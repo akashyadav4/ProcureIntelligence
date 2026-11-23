@@ -17,7 +17,7 @@ Set `PROCINTEL_API_TOKEN` (at least 24 characters; a shorter value is ignored) i
 sends it as `Authorization: Bearer <token>` is treated as the planner account `api-token`:
 
 ```
-curl -H "Authorization: Bearer $TOKEN" "https://<backend>/projects?limit=1"
+curl -H "Authorization: Bearer $TOKEN" "https://<backend>/v1/projects?limit=1"
 ```
 
 - It opens every **planner** endpoint and none that needs **admin** (those answer 403).
@@ -47,7 +47,7 @@ leave it out to admit both. On success the answer is the user and the server set
 `procintel_session` (`Secure` unless `PROCINTEL_COOKIE_SECURE=0`).
 
 ```
-curl -c jar.txt -X POST https://<backend>/auth/login -H 'Content-Type: application/json' \
+curl -c jar.txt -X POST https://<backend>/v1/auth/login -H 'Content-Type: application/json' \
   -d '{"username": "ana", "password": "...", "portal": "planner"}'
 → {"username": "ana", "role": "planner", "mode": "local"}
 ```
@@ -95,7 +95,7 @@ _No parameters and no request body._
 Signed in:
 
 ```
-curl -H "Authorization: Bearer $TOKEN" https://<backend>/auth/me
+curl -H "Authorization: Bearer $TOKEN" https://<backend>/v1/auth/me
 → {"username": "api-token", "role": "planner", "mode": "local"}
 ```
 

@@ -23,7 +23,7 @@ An `id` is chosen by the caller: 8 to 64 letters, digits or hyphens (a UUID work
 <!-- /api:generated -->
 
 ```
-curl -H "Authorization: Bearer $TOKEN" "https://<backend>/conversations?kind=ask"
+curl -H "Authorization: Bearer $TOKEN" "https://<backend>/v1/conversations?kind=ask"
 → {"items": [{"id": "docs-example-0001", "title": "What causes delays?", "updatedAt": "2026-11-23T03:27:15.212378Z", "messages": 2}]}
 ```
 

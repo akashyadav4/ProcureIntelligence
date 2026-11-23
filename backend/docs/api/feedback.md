@@ -30,7 +30,7 @@ Feedback names that id. Sending feedback also queues a background review job tha
 `comment` is optional free text, up to 1000 characters. `citationId` must be one the response actually showed.
 
 ```
-curl -X POST https://<backend>/feedback -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/feedback -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"responseId": "0e3d12d156aa42408808abe009209b29", "rating": "bad_citation", "citationId": "40110921:72", "comment": "does not mention bids"}'
 → {"ok": true, "feedbackId": "..."}
 ```

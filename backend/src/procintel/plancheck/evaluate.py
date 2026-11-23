@@ -11,7 +11,7 @@ from procintel.core import llm, prompts
 from procintel.plancheck import text as T
 
 RESULTS = ("Pass", "Flag", "Not checkable")
-MAX_TOKENS = 700
+MAX_TOKENS = 2500
 WORKERS = 3
 MAX_QUOTES = 3
 MAX_QUOTE = 240

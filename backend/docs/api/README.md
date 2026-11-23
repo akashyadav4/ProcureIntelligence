@@ -8,8 +8,8 @@ answers look like, and the project endpoints in detail.
 - A **REST API over HTTP**; requests and answers are **JSON**. One FastAPI server (`backend/`).
 - **Where:** the address the backend runs at. Locally that is `http://127.0.0.1:8000`
   (`PYTHONPATH=src .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8000`); the Docker
-  Compose stack serves it on `http://localhost:8100`. Paths below are added to that address: `GET /projects` means
-  `GET http://127.0.0.1:8000/projects`.
+  Compose stack serves it on `http://localhost:8100`. Paths below are added to that address **and the version prefix `/v1`**: `GET /projects` means
+  `GET http://127.0.0.1:8000/v1/projects`. See [Versioning](#versioning).
 - **Reading it:** with the backend running,
   - `/docs` is an interactive page (Swagger UI) listing every route, its parameters and the exact answer shape;
   - `/redoc` is the same as a readable reference;
@@ -17,11 +17,24 @@ answers look like, and the project endpoints in detail.
 
   These three are on unless `PROCINTEL_DOCS=off`, which the demo settings use and which any backend reachable from the
   internet should keep. **Without running anything:** [`openapi.json`](openapi.json) in this folder is a committed copy
-  (110 paths). A test fails when it drifts from the code; regenerate it with
+  (110 paths, all under `/v1`). A test fails when it drifts from the code; regenerate it with
   `PYTHONPATH=src .venv/bin/python -m procintel.api.openapi_export`.
 - **Types for TypeScript:** the spec can generate them with a tool such as `openapi-typescript`, for example
   `npx openapi-typescript backend/docs/api/openapi.json -o src/api-types.ts` (that tool's standard usage; not yet run
   against this spec).
+
+## Versioning
+
+- **Every endpoint is under `/v1`**, the major version: `GET /v1/projects`, `POST /v1/packages/{id}/plan-check`. Pages in this folder name
+  endpoints without the prefix to keep them short; every example `curl` uses it.
+- **A breaking change would be a new `/v2` beside `/v1`**, and `/v1` would keep working for a stated period. Changes that do not break a
+  caller (a new endpoint, a new optional parameter, a new field in an answer) are made in `/v1`: so a client must **ignore fields it does not
+  know**.
+- **Every answer carries `X-API-Version: 1`.** The full release number (`1.0.0`: major.minor.patch) is `info.version` in the API description and is explained, with each change, in [CHANGELOG](CHANGELOG.md).
+- **The same paths without `/v1` still work** (`GET /projects`), because the admin app and earlier scripts use them. They are **deprecated**: each
+  answer has `Deprecation: true` and `Link: </v1/projects>; rel="successor-version"`. New code should use `/v1`. FastAPI's own pages (`/docs`,
+  `/redoc`, `/openapi.json`) are not versioned. The API description itself (`openapi.json`, 110 paths) lists only the `/v1` paths, and its `info.version`
+  is the API's own version (`1.0.0`).
 
 ## Calling it from a web app
 

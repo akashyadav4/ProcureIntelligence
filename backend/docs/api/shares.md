@@ -23,7 +23,7 @@ _No parameters and no request body._
 `/export/assessment`.
 
 ```
-curl -X POST https://<backend>/shares -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/shares -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"kind": "plan", "body": {"title": "Docs example", "packages": []}}'
 → {"id": "rpcOdUYab39xKe_g", "kind": "plan", "createdAt": "2026-11-23T03:37:34Z", "expiresAt": "2026-11-30T03:37:34Z"}
 ```

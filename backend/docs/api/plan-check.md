@@ -106,7 +106,7 @@ The package id contains a slash; put it in the path as it is. Takes tens of seco
 pasted text): the facts are extracted, then each check is judged, three at a time.
 
 ```
-curl -X POST https://<backend>/packages/P151847/MW-LUANAR-330754-GO-RFB/plan-check \
+curl -X POST https://<backend>/v1/packages/P151847/MW-LUANAR-330754-GO-RFB/plan-check \
   -H "Authorization: Bearer $TOKEN" -F "file=@plan.pdf"
 ```
 

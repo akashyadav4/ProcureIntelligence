@@ -11,7 +11,7 @@ _No parameters and no request body._
 <!-- /api:generated -->
 
 ```
-curl https://<backend>/health
+curl https://<backend>/v1/health
 → {"ok": true}
 ```
 

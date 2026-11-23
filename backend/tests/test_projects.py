@@ -127,7 +127,7 @@ def test_the_route_answers_404_for_an_unknown_project_and_the_planner_role_is_ne
 def test_the_api_documentation_describes_the_project_endpoints():
     from procintel.api.app import create_app
     spec = create_app().openapi()
-    assert {"/projects", "/projects/{project_id}"} <= set(spec["paths"])
+    assert {"/v1/projects", "/v1/projects/{project_id}"} <= set(spec["paths"])
     detail = spec["components"]["schemas"]["ProjectDetail"]["properties"]
     assert {"projectId", "country", "approvedOn", "closingDate", "openToday", "procurement", "documents"} <= set(detail)
     assert "packages" not in detail                                                  # the counts are under procurement

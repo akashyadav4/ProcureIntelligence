@@ -142,7 +142,7 @@ Package ids contain slashes, so the id is a **query parameter**: `GET /monitorin
 For a package that is not in the data (a plan). `procGroup` is required; the dates are `YYYY-MM-DD`. Real call:
 
 ```
-curl -X POST https://<backend>/monitoring/forecast -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/monitoring/forecast -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"procGroup": "CW", "methodCode": "RFB", "tenderStart": "2026-09-01"}'
 → {"asOf": "2026-11-23",
    "stages": [{"stage": "bidding", "start": "2026-09-01", "status": "in progress", "elapsedDays": 83},

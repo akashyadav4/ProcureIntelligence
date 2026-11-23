@@ -59,7 +59,7 @@ A real answer, shortened:
 `measure` is a `key` from `measures`; `group` one of that measure's `groups` (default `delay` by `country`).
 
 ```
-curl -H "Authorization: Bearer $TOKEN" "https://<backend>/dashboard/ranking?measure=delay&group=country"
+curl -H "Authorization: Bearer $TOKEN" "https://<backend>/v1/dashboard/ranking?measure=delay&group=country"
 → {"measure": {"key": "delay", "label": "Median tender-to-award time", "unit": "days", ...},
    "group": "country", "groupLabel": "Country",
    "rows": [{"key": "MA", "value": 520.0, "n": 3, "projects": 3, "label": "Kingdom of Morocco", "few": false}, ...]}

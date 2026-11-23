@@ -20,7 +20,7 @@ The picture of a figure from a report, as cited in an answer. Role: **planner** 
 is the **image itself**:
 
 ```
-curl -H "Authorization: Bearer $TOKEN" https://<backend>/figures/40110921/0 -o figure.png
+curl -H "Authorization: Bearer $TOKEN" https://<backend>/v1/figures/40110921/0 -o figure.png
 → 200, Content-Type: image/png, Content-Length: 66142, Cache-Control: private, max-age=86400
 ```
 

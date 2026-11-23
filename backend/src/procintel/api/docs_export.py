@@ -22,6 +22,7 @@ from pathlib import Path
 from procintel.api import openapi_export
 
 PAGES = openapi_export.SPEC.parent                         # backend/docs/api
+VERSION_PREFIX = "/v1"                                     # the pages name endpoints without it (every path is under it)
 MARKER = re.compile(r"(<!-- api:generated (?P<method>[A-Z]+) (?P<path>\S+) -->\n)(?P<body>.*?)(<!-- /api:generated -->)",
                     re.DOTALL)
 
@@ -88,7 +89,7 @@ def body_fields(op: dict, spec: dict) -> str:
 
 def render_block(method: str, path: str, spec: dict) -> str:
     """The generated text for one endpoint (empty when it takes neither parameters nor a body)."""
-    op = spec["paths"][path][method.lower()]
+    op = spec["paths"][VERSION_PREFIX + path][method.lower()]
     parts = [t for t in (parameters(op, spec), body_fields(op, spec)) if t]
     return ("\n".join(parts) if parts else "_No parameters and no request body._\n")
 
@@ -96,7 +97,8 @@ def render_block(method: str, path: str, spec: dict) -> str:
 def render_page(text: str, spec: dict) -> str:
     """The page with every generated block rewritten. KeyError when a marker names an endpoint the API lacks."""
     def swap(m: re.Match) -> str:
-        if m["path"] not in spec["paths"] or m["method"].lower() not in spec["paths"][m["path"]]:
+        full = VERSION_PREFIX + m["path"]
+        if full not in spec["paths"] or m["method"].lower() not in spec["paths"][full]:
             raise KeyError(f"{m['method']} {m['path']} is not an endpoint of the API")
         return m.group(1) + "\n" + render_block(m["method"], m["path"], spec) + "\n" + m.group(5)
     return MARKER.sub(swap, text)

@@ -55,7 +55,7 @@ with the real award later) and `projectId` (a tracked project: its approval date
 15 seconds; with `false` the answer comes back in well under a second (verified: 0.11 s).
 
 ```
-curl -X POST https://<backend>/assess -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/assess -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"countryCode": "KE", "procGroup": "CW", "methodCode": "RFB", "sector": "Transport",
        "estimatedValueUsd": 5000000, "description": "Rehabilitation of 40 km of rural roads", "withPrecedents": false}'
 ```

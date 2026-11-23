@@ -25,7 +25,11 @@ from procintel.auth import service
 from procintel.auth import store as auth_store
 
 CORS_DEFAULT = "http://localhost:3100,http://127.0.0.1:3100"
-QUIET_PATHS = {("GET", "/health"), ("GET", "/jobs"), ("GET", "/auth/me")}  # do not postpone background jobs
+QUIET_PATHS = {("GET", "/health"), ("GET", "/jobs"), ("GET", "/auth/me")}  # do not postpone background jobs (paths without the version prefix)
+API_VERSION = "1"                      # the major version: the URL prefix /v1 and the X-API-Version header
+API_RELEASE = "1.0.0"                  # the full version shown in the API description; its first number is API_VERSION. Bump it with docs/api/CHANGELOG.md
+VERSION_PREFIX = f"/v{API_VERSION}"
+NOT_VERSIONED = {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}   # FastAPI's own pages: no version, not deprecated
 POLL_HEADER = "x-procintel-poll"   # "1" on a page's automatic re-check (an open plan page): not a person using the app
 
 
@@ -55,14 +59,15 @@ def create_app() -> FastAPI:
     # PROCINTEL_DOCS=off hides /docs and /openapi.json (the route list), for a backend reachable from the internet
     docs = os.environ.get("PROCINTEL_DOCS", "on").strip().lower() != "off"
     api = FastAPI(
-        title="PRISM backend API", version="0.1.0", lifespan=lifespan,
+        title="PRISM backend API", version=API_RELEASE, lifespan=lifespan,
         description="The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin "
-                    "pipeline. Guide: docs/api/README.md.",
+                    "pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change "
+                    "would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
         openapi_tags=tags.DESCRIPTIONS, generate_unique_id_function=operation_id,
         docs_url="/docs" if docs else None, redoc_url="/redoc" if docs else None,
         openapi_url="/openapi.json" if docs else None)
     origins = [o.strip() for o in os.environ.get("PROCINTEL_CORS_ORIGINS", CORS_DEFAULT).split(",") if o.strip()]
-    api.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
+    api.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                        allow_headers=["Content-Type", "Authorization"])
 
     @api.middleware("http")
@@ -70,9 +75,18 @@ def create_app() -> FastAPI:
         """Every user request postpones background jobs; health checks, the jobs list and a page's automatic re-checks
         (GET with the poll header) do not: an open plan page re-checks its link every 15 s and kept jobs waiting."""
         poll = request.method == "GET" and request.headers.get(POLL_HEADER) == "1"
-        if (request.method, request.url.path) not in QUIET_PATHS and not poll:
+        path = request.url.path
+        versioned = path == VERSION_PREFIX or path.startswith(VERSION_PREFIX + "/")
+        bare = path[len(VERSION_PREFIX):] or "/" if versioned else path
+        if (request.method, bare) not in QUIET_PATHS and not poll:
             background.touch()
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers["X-API-Version"] = API_VERSION
+        if not versioned and path not in NOT_VERSIONED and response.status_code != 404:
+            # the unversioned path is an alias kept for callers that predate /v1: say so, and where to go
+            response.headers["Deprecation"] = "true"
+            response.headers["Link"] = f'<{VERSION_PREFIX}{path}>; rel="successor-version"'
+        return response
 
     @api.exception_handler(RequestValidationError)
     async def bad_request(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -81,7 +95,10 @@ def create_app() -> FastAPI:
         return JSONResponse({"error": "invalid request", "detail": errors}, status_code=400)
 
     for router, role in ROUTERS:
-        api.include_router(router, tags=tags.for_router(router), dependencies=[Depends(security.require(role))] if role else [])
+        deps = [Depends(security.require(role))] if role else []
+        api.include_router(router, prefix=VERSION_PREFIX, tags=tags.for_router(router), dependencies=deps)   # the documented paths
+        # the same routes without the prefix, for callers that predate /v1 (the admin app, scripts); kept out of the API description
+        api.include_router(router, tags=tags.for_router(router), dependencies=deps, include_in_schema=False)
     return api
 
 

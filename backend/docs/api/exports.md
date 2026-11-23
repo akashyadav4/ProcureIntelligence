@@ -22,7 +22,7 @@ The body is free-form JSON (the page's own plan, not a fixed schema). The fields
 `plan` (`end50` and `end90` dates, `bottleneck` a package id, `rows`) and `forecasts` (by package id).
 
 ```
-curl -X POST https://<backend>/export/plan -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/export/plan -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"title": "Docs example plan", "projectStart": "2027-03-01", "deadline": "2027-12-31",
        "packages": [{"id": "p1", "name": "Road works 1"}],
        "plan": {"end50": "2027-09-01", "end90": "2027-11-15", "bottleneck": "p1", "rows": []}, "forecasts": {}}' \
@@ -48,7 +48,7 @@ real `/assess` answer** as `response`: the document reads its `timeline`, `predi
 
 ```
 # 1. assess, 2. send request and response together
-curl -X POST https://<backend>/export/assessment -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST https://<backend>/v1/export/assessment -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"request": {"countryCode": "KE", "procGroup": "CW", "methodCode": "RFB", ...}, "response": { ...the /assess answer... }}' \
   -o assessment.docx
 ```

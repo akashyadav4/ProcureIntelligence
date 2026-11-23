@@ -29,8 +29,9 @@ def test_admins_switch_intake_off_and_on(client):
 
 
 def test_admins_get_the_api_description_even_with_public_docs_off(client):
-    spec = client.get("/data/openapi").json()
-    assert "/data/overview" in spec["paths"] and "/data/openapi" not in spec["paths"]
+    spec = client.get("/v1/data/openapi").json()                  # the old path without /v1 answers the same
+    assert client.get("/data/openapi").json()["paths"].keys() == spec["paths"].keys()
+    assert "/v1/data/overview" in spec["paths"] and "/v1/data/openapi" not in spec["paths"]
 
 
 def test_every_way_in_is_refused_while_off(client):

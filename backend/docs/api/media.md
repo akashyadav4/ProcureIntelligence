@@ -76,7 +76,7 @@ Returns the image or video itself with its `Content-Type`, `Accept-Ranges: bytes
 A **multipart form**: `file` plus the text fields `projectId` (required), `packageRef`, `caption` and `takenOn` (`YYYY-MM-DD`).
 
 ```
-curl -X POST https://<backend>/media -H "Authorization: Bearer $TOKEN" \
+curl -X POST https://<backend>/v1/media -H "Authorization: Bearer $TOKEN" \
   -F "file=@site.jpg" -F "projectId=P181295" -F "caption=Earthworks, chainage 2+400" -F "takenOn=2026-10-24"
 ```
 
