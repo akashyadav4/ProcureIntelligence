@@ -298,7 +298,7 @@
           "stages": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/Stage"
+              "$ref": "#/components/schemas/procintel__api__schemas__Stage"
             },
             "title": "Stages",
             "type": "array"
@@ -330,6 +330,76 @@
           "meta"
         ],
         "title": "AssessResponse",
+        "type": "object"
+      },
+      "Award": {
+        "properties": {
+          "basis": {
+            "description": "model: the trained model's forecast for this package; historical: the median of comparable past packages",
+            "enum": [
+              "model",
+              "historical"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "chanceOver180Days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model's chance (0 to 1) that the award takes more than 180 days; null when there is no model for this package",
+            "title": "Chanceover180Days"
+          },
+          "slowBasis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the slow case comes from, e.g. historical",
+            "title": "Slowbasis"
+          },
+          "slowDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The slow case: how long the slowest tenth of comparable packages took",
+            "title": "Slowdays"
+          },
+          "typicalDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Predicted days from tender notice to award (the median)",
+            "title": "Typicaldays"
+          }
+        },
+        "required": [
+          "typicalDays",
+          "slowDays",
+          "chanceOver180Days",
+          "basis",
+          "slowBasis"
+        ],
+        "title": "Award",
         "type": "object"
       },
       "Basis": {
@@ -774,100 +844,6 @@
           "overrides"
         ],
         "title": "ChecklistResponse",
-        "type": "object"
-      },
-      "Comparable": {
-        "description": "A past or current package that is like this one, and why.",
-        "properties": {
-          "countryCode": {
-            "title": "Countrycode",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "method": {
-            "description": "Procurement method code, e.g. RFB",
-            "title": "Method",
-            "type": "string"
-          },
-          "packageId": {
-            "title": "Packageid",
-            "type": "string"
-          },
-          "projectId": {
-            "title": "Projectid",
-            "type": "string"
-          },
-          "projectName": {
-            "title": "Projectname",
-            "type": "string"
-          },
-          "reason": {
-            "description": "The reasons as one sentence",
-            "title": "Reason",
-            "type": "string"
-          },
-          "reasons": {
-            "description": "Why it is comparable, one short phrase each, e.g. 'same country', 'same method'",
-            "items": {
-              "type": "string"
-            },
-            "title": "Reasons",
-            "type": "array"
-          },
-          "rebid": {
-            "description": "True when there is evidence the package was tendered again",
-            "title": "Rebid",
-            "type": "boolean"
-          },
-          "tenderToAwardDays": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Days from tender notice to award; null when not awarded or not known",
-            "title": "Tendertoawarddays"
-          },
-          "valueUsd": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Contract value in US dollars at the award year's rate; null when not given",
-            "title": "Valueusd"
-          }
-        },
-        "required": [
-          "packageId",
-          "projectId",
-          "projectName",
-          "countryCode",
-          "method",
-          "description",
-          "tenderToAwardDays",
-          "valueUsd",
-          "rebid",
-          "reasons",
-          "reason"
-        ],
-        "title": "Comparable",
         "type": "object"
       },
       "ComparableRef": {
@@ -1908,6 +1884,48 @@
         "title": "Method",
         "type": "object"
       },
+      "Milestone": {
+        "properties": {
+          "name": {
+            "description": "Tender notice, Award, Contract signed or Contract end",
+            "title": "Name",
+            "type": "string"
+          },
+          "slowDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Slow case: the award takes as long as 9 in 10 comparable ones, later stages take their typical time",
+            "title": "Slowdate"
+          },
+          "typicalDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Typical date; null without plannedTenderStart",
+            "title": "Typicaldate"
+          }
+        },
+        "required": [
+          "name",
+          "typicalDate",
+          "slowDate"
+        ],
+        "title": "Milestone",
+        "type": "object"
+      },
       "ModelKey": {
         "description": "An API key for one model role.",
         "properties": {
@@ -2139,7 +2157,7 @@
           "comparables": {
             "description": "Packages like this one, closest first, each with the reasons",
             "items": {
-              "$ref": "#/components/schemas/Comparable"
+              "$ref": "#/components/schemas/procintel__packages__schemas__Comparable"
             },
             "title": "Comparables",
             "type": "array"
@@ -3644,65 +3662,6 @@
         "title": "Source",
         "type": "object"
       },
-      "Stage": {
-        "properties": {
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "median": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Median"
-          },
-          "n": {
-            "title": "N",
-            "type": "integer"
-          },
-          "p90": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P90"
-          },
-          "scope": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scope"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "median",
-          "p90",
-          "n",
-          "scope"
-        ],
-        "title": "Stage",
-        "type": "object"
-      },
       "SummarizeRequest": {
         "description": "A conversation to summarize.",
         "properties": {
@@ -3819,6 +3778,177 @@
           "p90"
         ],
         "title": "TimelineBenchmark",
+        "type": "object"
+      },
+      "TimelinePrediction": {
+        "description": "The predicted timeline. It is a statistic over past packages, not a promise: show the caveats.",
+        "properties": {
+          "award": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Award"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when there are no comparable past packages"
+          },
+          "caveats": {
+            "description": "Plain sentences to show with the answer",
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "comparable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/procintel__timeline__schemas__Comparable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The past packages the prediction is compared with"
+          },
+          "milestones": {
+            "description": "Dates, only when plannedTenderStart is given",
+            "items": {
+              "$ref": "#/components/schemas/Milestone"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "plannedTenderStart": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plannedtenderstart"
+          },
+          "stages": {
+            "description": "The four stages of a procurement with their typical and slow lengths",
+            "items": {
+              "$ref": "#/components/schemas/procintel__timeline__schemas__Stage"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plannedTenderStart",
+          "award",
+          "comparable",
+          "stages",
+          "milestones",
+          "caveats"
+        ],
+        "title": "TimelinePrediction",
+        "type": "object"
+      },
+      "TimelineRequest": {
+        "description": "A package you are planning: what it is and, optionally, when its tender will start.",
+        "properties": {
+          "countryCode": {
+            "description": "Two-letter World Bank country code, e.g. KE",
+            "minLength": 2,
+            "title": "Countrycode",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is bought, in a sentence or two; used to find similar past packages",
+            "title": "Description"
+          },
+          "estimatedValueUsd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estimated contract value in US dollars; sharpens the prediction",
+            "title": "Estimatedvalueusd"
+          },
+          "methodCode": {
+            "description": "Procurement method code, e.g. RFB (see GET /v1/options)",
+            "minLength": 1,
+            "title": "Methodcode",
+            "type": "string"
+          },
+          "plannedTenderStart": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the tender notice is planned (YYYY-MM-DD). With it the answer gives dates; without it only durations",
+            "title": "Plannedtenderstart"
+          },
+          "procGroup": {
+            "description": "GO goods, CW civil works, CS consulting services or NC non-consulting services",
+            "enum": [
+              "GO",
+              "CW",
+              "CS",
+              "NC"
+            ],
+            "title": "Procgroup",
+            "type": "string"
+          },
+          "projectId": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project the package belongs to, if it is a tracked one: its approval date and size sharpen the prediction",
+            "title": "Projectid"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sector as GET /v1/options lists it; sharpens the prediction",
+            "title": "Sector"
+          }
+        },
+        "required": [
+          "countryCode",
+          "procGroup",
+          "methodCode"
+        ],
+        "title": "TimelineRequest",
         "type": "object"
       },
       "UserUpdate": {
@@ -4010,6 +4140,65 @@
         "title": "Country",
         "type": "object"
       },
+      "procintel__api__schemas__Stage": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "p90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "median",
+          "p90",
+          "n",
+          "scope"
+        ],
+        "title": "Stage",
+        "type": "object"
+      },
       "procintel__packages__schemas__Citation": {
         "properties": {
           "countryCode": {
@@ -4075,6 +4264,100 @@
         "title": "Citation",
         "type": "object"
       },
+      "procintel__packages__schemas__Comparable": {
+        "description": "A past or current package that is like this one, and why.",
+        "properties": {
+          "countryCode": {
+            "title": "Countrycode",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "method": {
+            "description": "Procurement method code, e.g. RFB",
+            "title": "Method",
+            "type": "string"
+          },
+          "packageId": {
+            "title": "Packageid",
+            "type": "string"
+          },
+          "projectId": {
+            "title": "Projectid",
+            "type": "string"
+          },
+          "projectName": {
+            "title": "Projectname",
+            "type": "string"
+          },
+          "reason": {
+            "description": "The reasons as one sentence",
+            "title": "Reason",
+            "type": "string"
+          },
+          "reasons": {
+            "description": "Why it is comparable, one short phrase each, e.g. 'same country', 'same method'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "rebid": {
+            "description": "True when there is evidence the package was tendered again",
+            "title": "Rebid",
+            "type": "boolean"
+          },
+          "tenderToAwardDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days from tender notice to award; null when not awarded or not known",
+            "title": "Tendertoawarddays"
+          },
+          "valueUsd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Contract value in US dollars at the award year's rate; null when not given",
+            "title": "Valueusd"
+          }
+        },
+        "required": [
+          "packageId",
+          "projectId",
+          "projectName",
+          "countryCode",
+          "method",
+          "description",
+          "tenderToAwardDays",
+          "valueUsd",
+          "rebid",
+          "reasons",
+          "reason"
+        ],
+        "title": "Comparable",
+        "type": "object"
+      },
       "procintel__projects__schemas__Country": {
         "properties": {
           "code": {
@@ -4114,13 +4397,118 @@
         ],
         "title": "Country",
         "type": "object"
+      },
+      "procintel__timeline__schemas__Comparable": {
+        "properties": {
+          "median": {
+            "title": "Median",
+            "type": "number"
+          },
+          "n": {
+            "description": "How many past packages the figures rest on",
+            "title": "N",
+            "type": "integer"
+          },
+          "p25": {
+            "description": "A quarter of them took no longer than this many days",
+            "title": "P25",
+            "type": "number"
+          },
+          "p75": {
+            "title": "P75",
+            "type": "number"
+          },
+          "p90": {
+            "description": "9 in 10 took no longer than this many days",
+            "title": "P90",
+            "type": "number"
+          },
+          "scope": {
+            "description": "What comparable meant, e.g. Civil Works via RFB",
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "n",
+          "median",
+          "p25",
+          "p75",
+          "p90"
+        ],
+        "title": "Comparable",
+        "type": "object"
+      },
+      "procintel__timeline__schemas__Stage": {
+        "properties": {
+          "key": {
+            "description": "plan, bidding, signing or contract",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "n": {
+            "description": "How many past packages the figures rest on",
+            "title": "N",
+            "type": "integer"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "slowDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The slow case, 9 in 10 (the 90th percentile)",
+            "title": "Slowdays"
+          },
+          "typicalDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Typical length in days (the median of comparable past packages); null when there is no data (the planning stage is not timed)",
+            "title": "Typicaldays"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "typicalDays",
+          "slowDays",
+          "n",
+          "scope"
+        ],
+        "title": "Stage",
+        "type": "object"
       }
     }
   },
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8603,7 +8991,7 @@
     },
     "/v1/monitoring/forecast": {
       "post": {
-        "description": "Forecasts the stages, award date and contract end of a package that is not in the data (a plan).\n\nReturns `stages`, `warnings`, `caveats`, `award` (median and 90th percentile days and dates, chance within 30 or 90 days) and `contractEnd`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `procGroup` is required; dates are `YYYY-MM-DD`; `methodCode`, `contractDurationDays`, `reissued` and `closingDate` refine the estimate.\n\n**Errors:** 400 invalid request, for example when `procGroup` is missing.\n\nFull guide: docs/api/monitoring.md",
+        "description": "Forecasts the stages, award date and contract end of a package you describe that is **under way or already started** (it need not be in the data).\n\n**Not for a package that has not started:** with a `tenderStart` in the future the numbers are meaningless (the elapsed time is negative). For a package still being planned use `POST /v1/timeline-predictions`.\n\nReturns `stages`, `warnings`, `caveats`, `award` (median and 90th percentile days and dates, chance within 30 or 90 days) and `contractEnd`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `procGroup` is required; dates are `YYYY-MM-DD`; `methodCode`, `contractDurationDays`, `reissued` and `closingDate` refine the estimate.\n\n**Errors:** 400 invalid request, for example when `procGroup` is missing.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_post_forecast",
         "requestBody": {
           "content": {
@@ -10269,6 +10657,48 @@
           "shares"
         ]
       }
+    },
+    "/v1/timeline-predictions": {
+      "post": {
+        "description": "Predicts how long a package that is still in **planning** will take, and, with `plannedTenderStart`, the dates.\n\nSend what you know: country, procurement group, method, and optionally the estimated value, sector, a description and the project\n(each sharpens the prediction). The answer has:\n- **`award`**: predicted days from tender notice to award (`typicalDays`, the median) and the slow case (`slowDays`, 9 in 10 comparable\n  packages), the chance it takes more than 180 days, and whether the figure comes from the trained model or from past packages (`basis`);\n- **`comparable`**: the past packages it is compared with (scope, how many, median, quarters and 90th percentile);\n- **`stages`**: the four stages (plan, bidding, signing, contract) with typical and slow lengths;\n- **`milestones`**: tender notice, award, contract signed and contract end, typical and slow, **only when `plannedTenderStart` is given**.\n\nIt is a statistic over past World Bank packages, not a promise: show `caveats`. For a package already in the data use\n`GET /v1/packages/{id}`; `POST /v1/monitoring/forecast` is for packages already under way, not for a start date in the future.\n\n**Who:** planner (the bearer token works). **Errors:** 400 invalid input (for example a missing country, group or method).\n\nFull guide: docs/api/timeline.md",
+        "operationId": "timeline_post_timeline_prediction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimelineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelinePrediction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Predict the timeline of a package being planned",
+        "tags": [
+          "timeline"
+        ]
+      }
     }
   },
   "tags": [
@@ -10283,6 +10713,10 @@
     {
       "description": "One procurement package with its documents and comparable packages, its risks and lessons from past projects, and a check of a plan you provide against a checklist. Guides: docs/api/packages.md, docs/api/plan-check.md",
       "name": "packages"
+    },
+    {
+      "description": "The predicted timeline of a package that is still being planned: durations, and dates from a planned tender start. Guide: docs/api/timeline.md",
+      "name": "timeline"
     },
     {
       "description": "Projects and packages with procurement under way, their status and live forecasts, and how fresh each data source is. Guide: docs/api/monitoring.md",

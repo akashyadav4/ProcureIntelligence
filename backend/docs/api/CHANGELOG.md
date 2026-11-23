@@ -9,6 +9,13 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.1.0 (2026-11-23)
+
+- New: `POST /v1/timeline-predictions`: the predicted timeline of a package that is still being **planned** (no package id yet). Send the country,
+  group and method (and optionally value, sector, description, project and a planned tender date); get the predicted days from tender to award
+  (typical and slow case, chance of more than 180 days), the stage lengths, and, with a planned tender date, the dates of award, contract
+  signing and contract end. See [timeline.md](timeline.md).
+
 ## 1.0.0 (2026-11-23)
 
 The first versioned release. Every endpoint is under `/v1`; the same paths without it still answer, marked deprecated (`Deprecation: true`,

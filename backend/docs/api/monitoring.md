@@ -139,7 +139,12 @@ Package ids contain slashes, so the id is a **query parameter**: `GET /monitorin
 
 <!-- /api:generated -->
 
-For a package that is not in the data (a plan). `procGroup` is required; the dates are `YYYY-MM-DD`. Real call:
+For a package that is not in the data (a plan), **under way or already started**. `procGroup` is required; the dates are `YYYY-MM-DD`.
+
+> **Not for a package that has not started.** With a `tenderStart` in the future the forecast treats the elapsed time as negative and answers meaningless numbers (verified: a start 98 days ahead
+> answered "elapsedDays": -98 and a median of 215 days). For a package still being planned use [`POST /timeline-predictions`](timeline.md).
+
+Real call:
 
 ```
 curl -X POST https://<backend>/v1/monitoring/forecast -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \

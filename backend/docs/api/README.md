@@ -17,7 +17,7 @@ answers look like, and the project endpoints in detail.
 
   These three are on unless `PROCINTEL_DOCS=off`, which the demo settings use and which any backend reachable from the
   internet should keep. **Without running anything:** [`openapi.json`](openapi.json) in this folder is a committed copy
-  (110 paths, all under `/v1`). A test fails when it drifts from the code; regenerate it with
+  (111 paths, all under `/v1`). A test fails when it drifts from the code; regenerate it with
   `PYTHONPATH=src .venv/bin/python -m procintel.api.openapi_export`.
 - **Types for TypeScript:** the spec can generate them with a tool such as `openapi-typescript`, for example
   `npx openapi-typescript backend/docs/api/openapi.json -o src/api-types.ts` (that tool's standard usage; not yet run
@@ -33,7 +33,7 @@ answers look like, and the project endpoints in detail.
 - **Every answer carries `X-API-Version: 1`.** The full release number (`1.0.0`: major.minor.patch) is `info.version` in the API description and is explained, with each change, in [CHANGELOG](CHANGELOG.md).
 - **The same paths without `/v1` still work** (`GET /projects`), because the admin app and earlier scripts use them. They are **deprecated**: each
   answer has `Deprecation: true` and `Link: </v1/projects>; rel="successor-version"`. New code should use `/v1`. FastAPI's own pages (`/docs`,
-  `/redoc`, `/openapi.json`) are not versioned. The API description itself (`openapi.json`, 110 paths) lists only the `/v1` paths, and its `info.version`
+  `/redoc`, `/openapi.json`) are not versioned. The API description itself (`openapi.json`, 111 paths) lists only the `/v1` paths, and its `info.version`
   is the API's own version (`1.0.0`).
 
 ## Calling it from a web app
@@ -77,6 +77,7 @@ fields mean. **Planner** means a signed-in planner, an admin, or the bearer toke
 | [Projects](#projects) (below) | `/projects` | planner | every project, and one project |
 | [packages](packages.md) | `/packages/{id}`, `/packages/{id}/risks-and-lessons` | planner | one package with its documents, comparable packages, risks and lessons |
 | [plan-check](plan-check.md) | `/packages/{id}/plan-check`, `/plan-checks` | planner | review a plan you provide against the checklist: Pass, Flag or Not checkable with evidence |
+| [timeline](timeline.md) | `/timeline-predictions` | planner | the predicted timeline (days, and dates from a planned start) of a package still being planned |
 | [monitoring](monitoring.md) | `/monitoring/*`, `/freshness` | planner (status rules: admin) | projects with active procurement, packages and forecasts, source freshness |
 | [assess](assess.md) | `/assess`, `/assess/goal`, `/options` | planner | assess a planned package, the form options |
 | [ask](ask.md) | `/ask`, `/ask/stream`, `/passages/{id}` | planner | cited answers to questions, streamed or whole |

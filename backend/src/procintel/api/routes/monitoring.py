@@ -137,7 +137,9 @@ def get_package(id: str = Query(
 
 @router.post("/monitoring/forecast",
     summary="Forecast a package you describe",
-    description="""Forecasts the stages, award date and contract end of a package that is not in the data (a plan).
+    description="""Forecasts the stages, award date and contract end of a package you describe that is **under way or already started** (it need not be in the data).
+
+**Not for a package that has not started:** with a `tenderStart` in the future the numbers are meaningless (the elapsed time is negative). For a package still being planned use `POST /v1/timeline-predictions`.
 
 Returns `stages`, `warnings`, `caveats`, `award` (median and 90th percentile days and dates, chance within 30 or 90 days) and `contractEnd`.
 
