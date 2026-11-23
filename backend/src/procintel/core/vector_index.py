@@ -4,6 +4,8 @@ PROCINTEL_VECTOR_URL selects it:
   (unset)                  vectors loaded from the database into memory and scored with numpy (fine for ~20,000)
   http://host:6333         Qdrant: vectors live in collections, only the ranking comes back. Fill or refresh the
                            collections with `python -m procintel.core.vector_index sync` (refresh does it after embedding).
+PROCINTEL_VECTOR_API_KEY (optional) is sent as the `api-key` header on every Qdrant request (Qdrant's documented
+authentication header); unset, no header is sent.
 
 An index is either a numpy matrix (in memory) or a QdrantIndex; ranking() takes either and returns row positions,
 best first, restricted to the rows allowed by a boolean mask.
@@ -37,6 +39,25 @@ def url() -> str:
     return os.environ.get("PROCINTEL_VECTOR_URL", "").strip().rstrip("/")
 
 
+def api_key() -> str:
+    return os.environ.get("PROCINTEL_VECTOR_API_KEY", "").strip()
+
+
+def _scrub(text: str) -> str:
+    k = api_key()
+    return text.replace(k, "***") if k else text
+
+
+def request(method: str, path: str, **kw) -> requests.Response:
+    """The only door to Qdrant: every call adds the api-key header and never lets the key leak into an error."""
+    if api_key():
+        kw["headers"] = {**(kw.get("headers") or {}), "api-key": api_key()}
+    try:
+        return getattr(requests, method.lower())(f"{url()}{path}", **kw)
+    except requests.RequestException as e:
+        raise type(e)(_scrub(str(e))) from None
+
+
 def backend() -> str:
     return "qdrant" if url() else "memory"
 
@@ -56,7 +77,7 @@ class QdrantIndex:
         self._pos = {k: i for i, k in enumerate(keys)}
 
     def count(self) -> int:
-        r = requests.post(f"{url()}/collections/{self.name}/points/count", json={"exact": True}, timeout=30)
+        r = request("POST", f"/collections/{self.name}/points/count", json={"exact": True}, timeout=30)
         return r.json()["result"]["count"] if r.ok else -1
 
     def ranking(self, q: np.ndarray, mask: np.ndarray, limit: int) -> list[int]:
@@ -66,7 +87,7 @@ class QdrantIndex:
             body |= {"limit": limit, "filter": {"must": [{"has_id": [point_id(self.keys[i]) for i in allowed]}]}}
         else:  # over-fetch in proportion to what the mask removes, then filter here
             body["limit"] = min(len(mask), math.ceil(limit * len(mask) / len(allowed) * 2))
-        r = requests.post(f"{url()}/collections/{self.name}/points/query", json=body, timeout=30)
+        r = request("POST", f"/collections/{self.name}/points/query", json=body, timeout=30)
         r.raise_for_status()
         out = []
         for p in r.json()["result"]["points"]:
@@ -105,12 +126,12 @@ def sync(kind: str) -> int:
     finally:
         con.close()
     name = collection(kind)
-    requests.delete(f"{url()}/collections/{name}", timeout=60)
-    requests.put(f"{url()}/collections/{name}", json={"vectors": {"size": embed.dim(), "distance": "Dot"}},
+    request("DELETE", f"/collections/{name}", timeout=60)
+    request("PUT", f"/collections/{name}", json={"vectors": {"size": embed.dim(), "distance": "Dot"}},
                  timeout=60).raise_for_status()  # stored vectors are unit length, so dot product = cosine
     for s in range(0, len(rows), BATCH):
         pts = [{"id": point_id(k), "vector": [float(x) for x in v], "payload": {"key": k}} for k, v in rows[s:s + BATCH]]
-        requests.put(f"{url()}/collections/{name}/points?wait=true", json={"points": pts}, timeout=120).raise_for_status()
+        request("PUT", f"/collections/{name}/points?wait=true", json={"points": pts}, timeout=120).raise_for_status()
     print(f"{name}: {len(rows)} vectors")
     return len(rows)
 

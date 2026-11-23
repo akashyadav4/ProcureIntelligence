@@ -5,6 +5,10 @@ in the data folder or in object storage, chosen by configuration (docs/architect
                          s3://bucket/prefix: S3 or an S3-compatible store (MinIO); credentials the standard AWS way
                          (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, never in our settings), and
     PROCINTEL_S3_ENDPOINT  for MinIO or another S3-compatible service, e.g. http://minio:9000
+                         azure://account/container[/prefix]: Azure Blob Storage. Credentials are never in our settings:
+                         AZURE_STORAGE_CONNECTION_STRING if set (development, Azurite), else azure.identity
+                         DefaultAzureCredential (managed identity on Azure) against https://<account>.blob.core.windows.net,
+    PROCINTEL_AZURE_BLOB_ENDPOINT  overriding that account URL (sovereign clouds, emulators). The container is not created.
 
 Tables and vectors are not here: they live in DuckDB or Postgres and the vector index (procintel.core.db, vector_index).
 """
@@ -84,6 +88,57 @@ class S3Store:
         return out
 
 
+class AzureBlobStore:
+    """Same semantics as S3Store: get is None for a missing key, put overwrites, the prefix is on every key."""
+
+    def __init__(self, account: str, container: str, prefix: str = "", client=None):
+        self.account, self.container, self.prefix = account, container, prefix.strip("/")
+        self.client = client or self._connect(account, container)   # a ContainerClient
+
+    @staticmethod
+    def _connect(account: str, container: str):
+        from azure.storage.blob import BlobServiceClient   # only needed when azure:// is configured
+        conn = os.environ.get("AZURE_STORAGE_CONNECTION_STRING", "")
+        if conn:
+            service = BlobServiceClient.from_connection_string(conn)
+            local = "devstoreaccount1" in conn or "127.0.0.1" in conn or "localhost" in conn
+        else:
+            from azure.identity import DefaultAzureCredential
+            url = os.environ.get("PROCINTEL_AZURE_BLOB_ENDPOINT") or f"https://{account}.blob.core.windows.net"
+            service, local = BlobServiceClient(url, credential=DefaultAzureCredential()), False
+        client = service.get_container_client(container)
+        if not client.exists():
+            if not local:
+                raise RuntimeError(f"Azure blob container {container!r} does not exist in account {account!r}; create it first")
+            client.create_container()   # a local emulator only
+        return client
+
+    def _key(self, key: str) -> str:
+        return f"{self.prefix}/{key}" if self.prefix else key
+
+    def get(self, key: str) -> bytes | None:
+        from azure.core.exceptions import ResourceNotFoundError
+        try:
+            return self.client.download_blob(self._key(key)).readall()
+        except ResourceNotFoundError:
+            return None
+
+    def put(self, key: str, data: bytes) -> None:
+        self.client.upload_blob(self._key(key), data, overwrite=True)
+
+    def delete(self, key: str) -> None:
+        from azure.core.exceptions import ResourceNotFoundError
+        try:
+            self.client.delete_blob(self._key(key))
+        except ResourceNotFoundError:
+            pass   # S3 delete of a missing key is a no-op too
+
+    def list(self, prefix: str) -> list[tuple[str, datetime]]:
+        cut = len(self.prefix) + 1 if self.prefix else 0
+        return [(b.name[cut:], b.last_modified.astimezone(timezone.utc).replace(tzinfo=None))
+                for b in self.client.list_blobs(name_starts_with=self._key(prefix))]
+
+
 _store: Store | None = None
 _url: str | None = None
 
@@ -96,8 +151,14 @@ def store() -> Store:
         if url.startswith("s3://"):
             bucket, _, prefix = url[5:].partition("/")
             _store = S3Store(bucket, prefix)
+        elif url.startswith("azure://"):
+            account, _, rest = url[8:].partition("/")
+            container, _, prefix = rest.partition("/")
+            if not account or not container:
+                raise ValueError(f"PROCINTEL_BLOB_URL azure:// needs an account and a container: azure://account/container[/prefix], not {url!r}")
+            _store = AzureBlobStore(account, container, prefix)
         elif url:
-            raise ValueError(f"PROCINTEL_BLOB_URL must be empty or s3://bucket/prefix, not {url!r}")
+            raise ValueError(f"PROCINTEL_BLOB_URL must be empty, s3://bucket/prefix or azure://account/container[/prefix], not {url!r}")
         else:
             _store = LocalStore()
         _url = url
@@ -105,7 +166,8 @@ def store() -> Store:
 
 
 def backend() -> str:
-    return "s3" if os.environ.get("PROCINTEL_BLOB_URL", "").startswith("s3://") else "local"
+    url = os.environ.get("PROCINTEL_BLOB_URL", "")
+    return "s3" if url.startswith("s3://") else "azure" if url.startswith("azure://") else "local"
 
 
 @contextlib.contextmanager
