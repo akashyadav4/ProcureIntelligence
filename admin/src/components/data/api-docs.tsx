@@ -32,7 +32,7 @@ function loadOnce(): Promise<SwaggerBundle> {
 export function ApiDocs() {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<string>("loading the API description…");
-  const [summary, setSummary] = useState<{ paths: number; groups: [string, number][] } | null>(null);
+  const [summary, setSummary] = useState<{ version: string; paths: number; groups: [string, number][] } | null>(null);
   useEffect(() => {
     let gone = false;
     (async () => {
@@ -44,15 +44,19 @@ export function ApiDocs() {
         const spec = await res.json();
         spec.servers = [{ url: API_BASE, description: "this app's backend proxy" }];
         const paths = Object.keys(spec.paths ?? {});
-        // the backend's routes carry no tags: group them by their first path segment (data, assess, pipeline, ...)
+        // the backend groups its endpoints with tags; an older backend has none, so fall back to the first path segment
+        // after the version prefix (/v1/data/... -> data)
+        const area = (p: string) => p.replace(/^\/v\d+(?=\/)/, "").split("/")[1] || "root";
         for (const p of paths) {
-          const group = p.split("/")[1] || "root";
-          for (const op of Object.values(spec.paths[p]) as { tags?: string[] }[]) if (op && typeof op === "object") op.tags = op.tags?.length ? op.tags : [group];
+          for (const op of Object.values(spec.paths[p]) as { tags?: string[] }[]) if (op && typeof op === "object") op.tags = op.tags?.length ? op.tags : [area(p)];
         }
         const groups = new Map<string, number>();
-        paths.forEach((p) => groups.set(p.split("/")[1] || "/", (groups.get(p.split("/")[1] || "/") ?? 0) + 1));
+        for (const p of paths) {
+          const first = (Object.values(spec.paths[p])[0] as { tags?: string[] } | undefined)?.tags?.[0] ?? area(p);
+          groups.set(first, (groups.get(first) ?? 0) + 1);
+        }
         if (gone) return;
-        setSummary({ paths: paths.length, groups: [...groups.entries()].sort((a, b) => b[1] - a[1]) });
+        setSummary({ version: spec.info?.version ?? "?", paths: paths.length, groups: [...groups.entries()].sort((a, b) => b[1] - a[1]) });
         const bundle = await loadOnce();
         if (gone || !box.current) return;
         bundle({ spec, domNode: box.current, deepLinking: false, docExpansion: "none", defaultModelsExpandDepth: 0, tryItOutEnabled: false });
@@ -68,7 +72,7 @@ export function ApiDocs() {
       <p className="text-xs text-ink-muted">
         Every endpoint of the backend, from its own description (FastAPI). Admins only: with PROCINTEL_DOCS=off the backend
         hides /docs and /openapi.json from the public.
-        {summary && <> {summary.paths} paths: {summary.groups.map(([g, n]) => `${g} ${n}`).join(", ")}.</>}
+        {summary && <> API version {summary.version}, {summary.paths} paths: {summary.groups.map(([g, n]) => `${g} ${n}`).join(", ")}.</>}
       </p>
       {state && <p className="text-sm text-ink-muted">{state}</p>}
       <div ref={box} hidden={!!state} className="swagger-box overflow-x-auto rounded-xl border border-line bg-white p-2 text-black" />
