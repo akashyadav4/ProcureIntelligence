@@ -1,0 +1,69 @@
+import { countryName, formatUsd, procurementMethod, type ComparablePackage } from "./monitoring-data";
+
+function isComparable(record: ComparablePackage) {
+  return record && typeof record.packageId === "string" && typeof record.projectId === "string"
+    && [record.projectName, record.countryCode, record.description, record.method, record.reason]
+      .every((field) => field == null || typeof field === "string")
+    && (record.tenderToAwardDays == null || Number.isSafeInteger(record.tenderToAwardDays))
+    && (record.valueUsd == null || Number.isFinite(record.valueUsd))
+    && (record.rebid == null || typeof record.rebid === "boolean")
+    && Array.isArray(record.reasons) && record.reasons.every((reason) => typeof reason === "string");
+}
+
+function daysLabel(days: number) {
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+export function PackageComparables({ comparables }: { comparables: ComparablePackage[] }) {
+  if (!Array.isArray(comparables) || !comparables.every(isComparable)) {
+    return <p role="alert">The package API returned an unreadable list of comparable packages.</p>;
+  }
+  if (!comparables.length) return <p>No comparable packages reported for this package.</p>;
+
+  const durations = comparables.flatMap(({ tenderToAwardDays }) => tenderToAwardDays == null ? [] : [tenderToAwardDays])
+    .sort((a, b) => a - b);
+  const median = durations.length
+    ? (durations[Math.floor((durations.length - 1) / 2)] + durations[Math.floor(durations.length / 2)]) / 2
+    : null;
+
+  return <div className="package-comparables">
+    <dl className="package-comparable-summary">
+      <div><dt>Matching packages</dt><dd>{comparables.length}</dd></div>
+      <div>
+        <dt>Median tender to award</dt>
+        <dd>
+          {median == null ? "Not reported" : daysLabel(median)}
+          {median != null && <small>Based on {durations.length} of {comparables.length} matches</small>}
+        </dd>
+      </div>
+    </dl>
+
+    <ul className="package-comparable-list">
+      {comparables.map((record) => {
+        const method = procurementMethod(record.method);
+        const reasons = record.reasons.join(" · ") || record.reason;
+        const project = [record.projectName, countryName(record.countryCode)].filter(Boolean).join(" · ");
+        return <li key={record.packageId} className="package-comparable-item">
+          <div className="package-comparable-identity">
+            <h3>{record.description?.trim() || record.packageId}</h3>
+            {project && <p>{project}</p>}
+            <p className="package-comparable-id">{record.packageId}</p>
+          </div>
+          <dl className="package-comparable-values">
+            <div>
+              <dt>Tender to award</dt>
+              <dd>{record.tenderToAwardDays == null ? "Not reported" : daysLabel(record.tenderToAwardDays)}</dd>
+            </div>
+            <div><dt>Reported value</dt><dd>{formatUsd(record.valueUsd)}</dd></div>
+          </dl>
+          <div className="package-comparable-context">
+            <p>{[method, record.method && record.method !== method && record.method,
+              record.rebid == null ? "Re-tender status not reported" : record.rebid ? "Re-tendered" : "No re-tender recorded",
+            ].filter(Boolean).join(" · ")}</p>
+            {reasons && <p><strong>Why it matches</strong> · {reasons}</p>}
+          </div>
+        </li>;
+      })}
+    </ul>
+  </div>;
+}
