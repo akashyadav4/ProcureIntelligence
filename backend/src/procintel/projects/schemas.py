@@ -53,6 +53,8 @@ class DocumentRef(BaseModel):
     type: str | None = Field(description="e.g. Implementation Status and Results Report")
     title: str | None
     date: str | None = Field(description="Publication date (YYYY-MM-DD)")
+    pdfUrl: str | None = Field(description="Link to the report as a PDF on the World Bank documents site; null when we hold none")
+    textUrl: str | None = Field(description="Link to the report as plain text on the World Bank documents site; null when we hold none")
 
 
 class Procurement(BaseModel):
@@ -68,6 +70,7 @@ class ProjectDetail(ProjectFacts):
     implementingAgency: str | None
     procurement: Procurement
     isr: dict[str, Any] | None = Field(description="Newest Implementation Status and Results Report with ratings: date, doc_id, ratings, downgrades; null when none")
-    documents: list[DocumentRef] = Field(description="The project's reports we hold, newest first")
+    documents: list[DocumentRef] = Field(description="The project's reports we hold, newest first, each with its links")
+    projectUrl: str = Field(description="The project's page on the World Bank site; its procurement tab lists the notices")
     packageList: list[dict[str, Any]] | None = Field(
         default=None, description="Only with include=packages: every package, with status, phase, dates and forecast (same shape as /monitoring/projects/{id})")

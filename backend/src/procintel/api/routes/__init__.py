@@ -1,7 +1,7 @@
 """Endpoint groups. A new group is a module with a `router`, listed in ROUTERS with the role it needs (None: open,
 or the module guards its routes itself); roles are checked in the backend for every call (procintel.api.security)."""
 from procintel.api.routes import (ask, assess, assistant, auth, conversations, dashboard, data, debug, evaluation, exports, feedback, figures, health, insights, intake, jobs, media,
-                                  monitoring, pipeline, projects, prompts, settings, shadows, shares, webhooks)
+                                  monitoring, packages, pipeline, projects, prompts, settings, shadows, shares, webhooks)
 
 ROUTERS = [
     (auth.router, None),         # sign-in is open; account management checks the admin role per route
@@ -19,6 +19,7 @@ ROUTERS = [
     (feedback.router, "planner"),  # its review listing needs admin (per route)
     (insights.router, "planner"),  # each planner's own watch-list and alerts
     (monitoring.router, "planner"),  # ongoing work; its status-rule routes need admin (per route)
+    (packages.router, "planner"),    # one package: documents, comparables, risks and lessons
     (projects.router, "planner"),    # every project, and one project (the catalogue; monitoring covers active procurement)
     (settings.router, "admin"),
     (prompts.router, "admin"),

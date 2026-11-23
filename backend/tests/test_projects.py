@@ -34,10 +34,11 @@ def data(tmp_path, monkeypatch):
     con.execute("CREATE TABLE country (country_code VARCHAR, name VARCHAR, region VARCHAR)")
     con.execute("INSERT INTO country VALUES ('KE', 'Republic of Kenya', 'Eastern and Southern Africa'), "
                 "('SB', 'Solomon Islands', 'East Asia and Pacific')")
-    con.execute("CREATE TABLE documents (doc_id VARCHAR, doc_type VARCHAR, title VARCHAR, doc_date TIMESTAMPTZ)")
+    con.execute("CREATE TABLE documents (doc_id VARCHAR, doc_type VARCHAR, title VARCHAR, doc_date TIMESTAMPTZ, pdf_url VARCHAR, txt_url VARCHAR)")
     con.execute("CREATE TABLE document_project (doc_id VARCHAR, project_id VARCHAR)")
-    con.execute("""INSERT INTO documents VALUES ('d1', 'Implementation Status and Results Report', 'ISR 1', '2025-03-01 00:00:00+00'),
-                   ('d2', 'Implementation Completion and Results Report', 'ICR', '2026-09-13 00:00:00+00')""")
+    con.execute("""INSERT INTO documents VALUES
+                   ('d1', 'Implementation Status and Results Report', 'ISR 1', '2025-03-01 00:00:00+00', 'https://docs.example/d1.pdf', NULL),
+                   ('d2', 'Implementation Completion and Results Report', 'ICR', '2026-09-13 00:00:00+00', 'https://docs.example/d2.pdf', 'https://docs.example/d2.txt')""")
     con.execute("INSERT INTO document_project VALUES ('d1', 'P1'), ('d2', 'P1'), ('d2', 'P2')")
     con.close()
     monkeypatch.setattr(catalog, "procurement_by_project", lambda: {"P1": P1_COUNTS})
@@ -103,6 +104,9 @@ def test_one_project_has_its_facts_documents_and_agency(data):
     assert p["implementingAgency"] == "Roads Authority" and p["procurement"] == P1_COUNTS
     assert [(d["docId"], d["date"]) for d in p["documents"]] == [("d2", "2026-09-13"), ("d1", "2025-03-01")]   # newest first
     assert p["isr"] is None
+    assert p["documents"][0]["pdfUrl"] == "https://docs.example/d2.pdf" and p["documents"][0]["textUrl"] == "https://docs.example/d2.txt"
+    assert p["documents"][1]["textUrl"] is None                                       # a document with no text link says null
+    assert p["projectUrl"].endswith("/project-detail/P1")
 
 
 def test_include_packages_adds_them_and_counts_the_warnings(data, monkeypatch):

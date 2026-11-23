@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from procintel.core import db
+from procintel.insights.dashboard import PROJECT_URL
 from procintel.monitoring import isr_ratings, status, views
 
 # One row per project, with the dates as UTC dates. Aliased so a caller can filter and sort on the columns.
@@ -93,6 +94,15 @@ def list_projects(q: str | None = None, country: str | None = None, active: bool
     return {"total": len(items), "limit": limit, "offset": offset, "projects": items[offset:offset + limit]}
 
 
+def project_documents(con, project_id: str) -> list[dict]:
+    """The project's reports we hold, newest first, each with its links (null when we hold none). Also used by the package page."""
+    return [{"docId": d, "type": t, "title": title, "date": when, "pdfUrl": pdf or None, "textUrl": txt or None}
+            for d, t, title, when, pdf, txt in con.execute("""
+        SELECT d.doc_id, d.doc_type, d.title, CAST((d.doc_date AT TIME ZONE 'UTC')::DATE AS VARCHAR), d.pdf_url, d.txt_url
+        FROM documents d JOIN document_project dp USING (doc_id) WHERE dp.project_id = ?
+        ORDER BY d.doc_date DESC NULLS LAST, d.doc_id""", [project_id]).fetchall()]
+
+
 def get_project(project_id: str, include_packages: bool = False, today: date | None = None) -> dict | None:
     """One project, or None when there is no such project. include_packages adds every package with its forecast."""
     today_iso = (today or date.today()).isoformat()
@@ -101,16 +111,13 @@ def get_project(project_id: str, include_packages: bool = False, today: date | N
         rows = _rows(con, "WHERE project_id = ?", [project_id])
         if not rows:
             return None
-        documents = [{"docId": d, "type": t, "title": title, "date": when} for d, t, title, when in con.execute("""
-            SELECT d.doc_id, d.doc_type, d.title, CAST((d.doc_date AT TIME ZONE 'UTC')::DATE AS VARCHAR)
-            FROM documents d JOIN document_project dp USING (doc_id) WHERE dp.project_id = ?
-            ORDER BY d.doc_date DESC NULLS LAST, d.doc_id""", [project_id]).fetchall()]
+        documents = project_documents(con, project_id)
     finally:
         con.close()
     row = rows[0]
     procurement = procurement_by_project().get(project_id, NO_PACKAGES)
     out = _facts(row, procurement, today_iso) | {
-        "implementingAgency": row["implementing_agency"], "procurement": dict(procurement),
+        "implementingAgency": row["implementing_agency"], "procurement": dict(procurement), "projectUrl": PROJECT_URL.format(project_id),
         "isr": isr_ratings.latest([project_id]).get(project_id), "documents": documents,
     }
     if include_packages:
