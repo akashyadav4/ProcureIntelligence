@@ -102,6 +102,8 @@ PYTHONPATH=src .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.
 ```
 
 The backend serves `/options`, `/assess`, `/ask`, `/feedback` and `/config` (`/health` for checks).
+Hosting and configuration (profiles, the config doctor, swapping Databricks): [docs/deployment.md](docs/deployment.md); moving to Azure and how it scales: [docs/azure.md](docs/azure.md).
+
 Every route, its parameters and its answer shape are described in [docs/api/](docs/api/README.md) (the guide for
 frontend developers) and, with the backend running, at `/docs`. It listens on
 127.0.0.1 only, and its CORS rules let browsers call it only from the configured web app origin; `/config` can change model
