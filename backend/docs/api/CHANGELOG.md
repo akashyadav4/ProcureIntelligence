@@ -9,6 +9,14 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.2.0 (2026-11-23)
+
+- New: `GET /v1/metrics` (admin, or a scraper with `PROCINTEL_METRICS_TOKEN`): requests and latency by route, requests in flight, memory and the views
+  cache of the replica that answers; `?format=prometheus` for a scraper. See [health.md](health.md).
+- Faster: the monitoring views and `GET /v1/packages/{id}` keep a finished answer for up to 60 s (`PROCINTEL_VIEWS_CACHE_SECONDS`, 0 = off); a data
+  refresh, a status-rules edit or a new day drops it. No change to any answer.
+- New: bearer tokens issued by Microsoft Entra ID are accepted when `PROCINTEL_OIDC_ISSUER` and `PROCINTEL_OIDC_AUDIENCE` are set.
+
 ## 1.1.0 (2026-11-23)
 
 - New: `POST /v1/timeline-predictions`: the predicted timeline of a package that is still being **planned** (no package id yet). Send the country,

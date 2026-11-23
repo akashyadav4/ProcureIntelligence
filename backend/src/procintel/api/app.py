@@ -11,6 +11,7 @@ calls, so the default only covers local development).
 from __future__ import annotations
 
 import os
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
@@ -18,7 +19,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from procintel.api import background, config, model_keys, model_profiles, security, tags
+from procintel.api import background, config, metrics, model_keys, model_profiles, security, tags
+from procintel.core import shared_state
 from procintel.api.routes import ROUTERS
 from procintel.api.state import state
 from procintel.auth import service
@@ -27,7 +29,7 @@ from procintel.auth import store as auth_store
 CORS_DEFAULT = "http://localhost:3100,http://127.0.0.1:3100"
 QUIET_PATHS = {("GET", "/health"), ("GET", "/jobs"), ("GET", "/auth/me")}  # do not postpone background jobs (paths without the version prefix)
 API_VERSION = "1"                      # the major version: the URL prefix /v1 and the X-API-Version header
-API_RELEASE = "1.1.0"                  # the full version shown in the API description; its first number is API_VERSION. Bump it with docs/api/CHANGELOG.md
+API_RELEASE = "1.2.0"                  # the full version shown in the API description; its first number is API_VERSION. Bump it with docs/api/CHANGELOG.md
 VERSION_PREFIX = f"/v{API_VERSION}"
 NOT_VERSIONED = {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}   # FastAPI's own pages: no version, not deprecated
 POLL_HEADER = "x-procintel-poll"   # "1" on a page's automatic re-check (an open plan page): not a person using the app
@@ -39,6 +41,7 @@ async def lifespan(_: FastAPI):
     for key, err in config.load_saved().items():  # saved settings from the configuration page
         print(f"config: saved value for {key} ignored: {err}")
     model_profiles.migrate()  # once: model profiles from the general ones, a page key moved to its provider
+    shared_state.register_defaults()  # from now on notice settings and model keys another replica saves (core/shared_state.py)
     if service.mode() == "local" and (n := auth_store.drop_retired_roles()):
         print(f"auth: {n} reviewer account(s) are planners now (the reviewer role was dropped)")
     if admin := service.ensure_first_admin():  # no accounts yet: the admin named in the environment
@@ -74,13 +77,21 @@ def create_app() -> FastAPI:
     async def mark_activity(request: Request, call_next):
         """Every user request postpones background jobs; health checks, the jobs list and a page's automatic re-checks
         (GET with the poll header) do not: an open plan page re-checks its link every 15 s and kept jobs waiting."""
+        shared_state.refresh()      # an edit another replica saved (at most every 2 s: core/shared_state.py)
+        started = time.perf_counter()
+        metrics.begin()
+        status = 500
         poll = request.method == "GET" and request.headers.get(POLL_HEADER) == "1"
         path = request.url.path
         versioned = path == VERSION_PREFIX or path.startswith(VERSION_PREFIX + "/")
         bare = path[len(VERSION_PREFIX):] or "/" if versioned else path
         if (request.method, bare) not in QUIET_PATHS and not poll:
             background.touch()
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+            status = response.status_code
+        finally:
+            metrics.end(request.method, metrics.template(request), status, time.perf_counter() - started, record=bare != "/metrics")
         response.headers["X-API-Version"] = API_VERSION
         if not versioned and path not in NOT_VERSIONED and response.status_code != 404:
             # the unversioned path is an alias kept for callers that predate /v1: say so, and where to go

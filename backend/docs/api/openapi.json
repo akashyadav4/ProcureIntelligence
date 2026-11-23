@@ -4508,7 +4508,7 @@
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8986,6 +8986,60 @@
         "summary": "Download a photo or video file",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/v1/metrics": {
+      "get": {
+        "description": "What this server process has done since it started: requests and their latency by route (the route template, never the id), requests in flight,\nmemory, and the hit rate of the short-lived cache the monitoring views use. Each replica answers for itself.\n\n`format=json` (default) returns an object; `format=prometheus` returns the Prometheus text format for a scraper. Latency percentiles are estimates from fixed\nbuckets (the upper bound of the bucket); a streamed answer is timed to its first byte.\n\n**Who:** admin, or a caller sending `Authorization: Bearer <PROCINTEL_METRICS_TOKEN>` (the setting, at least 24 characters, opens only this endpoint).\n**Errors:** 401 not signed in and no valid metrics token; 403 signed in but not an admin.\n\nFull guide: docs/api/health.md",
+        "operationId": "health_get_metrics",
+        "parameters": [
+          {
+            "description": "json, or prometheus for the Prometheus text format",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "description": "json, or prometheus for the Prometheus text format",
+              "enum": [
+                "json",
+                "prometheus"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in and no valid metrics token"
+          },
+          "403": {
+            "description": "Signed in but not an admin"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Show this server's metrics",
+        "tags": [
+          "health"
         ]
       }
     },
