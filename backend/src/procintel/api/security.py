@@ -1,6 +1,7 @@
 """Who is calling: the session cookie names a signed-in user (procintel.auth); require() guards an endpoint by role.
 Code that cannot hold a browser cookie (another team's scripts or dev server) may instead send the fixed shared token
-PROCINTEL_API_TOKEN as "Authorization: Bearer <token>"; it acts as a planner, never as an admin.
+PROCINTEL_API_TOKEN as "Authorization: Bearer <token>"; it acts as a planner, never as an admin. A Microsoft Entra ID access token sent the
+same way (procintel.auth.oidc) is accepted when it is configured, with the role its claims carry.
 
 The user is put on request.state.user for the route (the response log records a pseudonymous id of it).
 """
@@ -11,7 +12,7 @@ import os
 
 from fastapi import HTTPException, Request, Response
 
-from procintel.auth import has_role, service
+from procintel.auth import has_role, oidc, service
 
 COOKIE = "procintel_session"
 API_TOKEN_ENV = "PROCINTEL_API_TOKEN"
@@ -33,8 +34,14 @@ def api_token_user(request: Request) -> dict | None:
     return dict(API_TOKEN_USER) if hmac.compare_digest(supplied.strip().encode(), expected.encode()) else None
 
 
+def oidc_user(request: Request) -> dict | None:
+    """A caller whose bearer value is a valid Entra ID (OpenID Connect) access token with a PRISM role (procintel.auth.oidc)."""
+    scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
+    return oidc.user_from_token(supplied.strip()) if scheme.lower() == "bearer" else None
+
+
 def current_user(request: Request) -> dict | None:
-    return api_token_user(request) or service.user_for(token(request))
+    return api_token_user(request) or oidc_user(request) or service.user_for(token(request))
 
 
 def require(role: str):
