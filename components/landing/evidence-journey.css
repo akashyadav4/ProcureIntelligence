@@ -1,0 +1,63 @@
+@reference "../../app/globals.css";
+
+@layer components {
+  .evidence-journey {
+    @apply pointer-events-none fixed inset-0 z-10 block size-full;
+  }
+
+  [data-evidence-shape]:not([data-evidence-shape="lesson"]):not([data-evidence-tone="report"]) {
+    opacity: var(--evidence-fill, 1);
+  }
+
+  .hero-record-grid {
+    display: grid;
+    align-content: space-evenly;
+    gap: .55rem;
+  }
+
+  .hero-record-grid > span {
+    height: 2px;
+    width: 86%;
+    background: var(--wb-blue);
+  }
+
+  .hero-record-grid > span:nth-child(even) { width: 68%; }
+
+  [data-evidence-shape="lesson"], [data-evidence-tone="report"] {
+    background: color-mix(in srgb, var(--wb-gold) calc(var(--evidence-fill, 1) * 22%), transparent);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .evidence-code {
+    @apply inline-block rounded-xs px-1.5 py-0.5 text-xs font-semibold;
+    color: var(--wb-navy);
+    background: var(--wb-pale-blue);
+  }
+
+  .evidence-code[data-source="report"] {
+    color: var(--wb-report-ink);
+    background: var(--wb-report);
+  }
+
+  .hero-evidence-line span[data-source="report"],
+  .hero-sheet-report .hero-sheet-label sup {
+    color: var(--wb-report-ink);
+    background: var(--wb-report);
+  }
+
+  .feature-lessons .demo-disclosure-body blockquote[data-selected="true"] {
+    color: var(--wb-report-ink);
+    background: var(--wb-report);
+    border-color: var(--wb-gold);
+  }
+
+  .brief-citation.evidence-code[data-source="report"] {
+    color: var(--wb-report-ink);
+    background: var(--wb-report);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .evidence-journey { display: none; }
+  }
+}
