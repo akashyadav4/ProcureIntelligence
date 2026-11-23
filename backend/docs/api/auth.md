@@ -76,6 +76,12 @@ after too many requests from one client (per hour). *(From the code; not called.
 
 ## `POST /auth/logout` — end the session (open)
 
+<!-- api:generated POST /auth/logout -->
+
+_No parameters and no request body._
+
+<!-- /api:generated -->
+
 No body. Ends the session and clears the cookie. Answer `{"ok": true}`.
 
 ## `GET /auth/me` — who am I (open)

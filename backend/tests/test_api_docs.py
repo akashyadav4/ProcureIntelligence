@@ -23,3 +23,15 @@ def test_the_renderer_describes_parameters_and_a_body():
     assert "`limit`" in projects and "query" in projects and "integer" in projects
     ask = docs_export.render_block("POST", "/ask", spec)
     assert "`question`" in ask and "yes" in ask
+
+
+# documented by hand in README.md ("Projects"): the two catalogue routes keep their long written section
+HAND_WRITTEN = {("GET", "/projects"), ("GET", "/projects/{project_id}")}
+
+
+def test_every_endpoint_of_the_api_has_a_documented_page_entry():
+    spec = openapi_export.spec()
+    operations = {(m.upper(), p) for p, v in spec["paths"].items() for m in v}
+    documented = {(m["method"], m["path"]) for page in docs_export.pages() for m in docs_export.MARKER.finditer(page.read_text())}
+    missing = sorted(operations - documented - HAND_WRITTEN)
+    assert not missing, f"no entry in docs/api/*.md for: {missing}; add one with an api:generated marker"

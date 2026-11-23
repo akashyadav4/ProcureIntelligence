@@ -126,6 +126,12 @@ Keys are **write-only**: no call ever returns one.
 
 ### `GET /config/keys` *(called)*
 
+<!-- api:generated GET /config/keys -->
+
+_No parameters and no request body._
+
+<!-- /api:generated -->
+
 ```json
 {"keys": {"llm": {"set": true, "from": "environment"}, "judge": {"set": true, "from": "environment"}, "batch": {"set": false, "from": null}}}
 ```

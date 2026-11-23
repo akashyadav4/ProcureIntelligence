@@ -73,6 +73,18 @@ Read `meta.caveats` on every answer: it is where degraded checking and conflicts
 
 ## `POST /ask/stream` — the same, as it is made
 
+<!-- api:generated POST /ask/stream -->
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `question` | string | yes |  |
+| `countryCode` | string or null | no |  |
+| `procGroup` | one of `GO`, `CW`, `CS`, `NC` or null | no |  |
+
+<!-- /api:generated -->
+
 Same request body as `/ask`. The response is **server-sent events** (`text/event-stream`): lines `data: {json}` separated by
 blank lines. Use it for a chat window that shows progress.
 

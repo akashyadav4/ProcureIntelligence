@@ -55,16 +55,40 @@ it: the browser calls its **own server** at `/api/backend/<path>`, and a small r
 
 ## What is where
 
-| Area | Who may call | What it does |
-|---|---|---|
-| `/projects` | planner | every project, and one project (below) |
-| `/monitoring` | planner | projects with active procurement, their packages and forecasts |
-| `/assess`, `/ask`, `/assistant`, `/conversations` | planner | assess a package, cited answers, the planning chat |
-| `/dashboard`, `/insights` | planner | overview figures, the watch-list and alerts |
-| `/intake`, `/media`, `/export`, `/shares`, `/figures`, `/feedback` | planner | uploads, project photos and videos, Word exports, shared links, figure images, ratings |
-| `/config`, `/prompts`, `/pipeline`, `/data`, `/shadows`, `/evaluation` | admin | settings, prompts, the data pipeline, the data layer, quality |
-| `/debug` | admin | the Debugging tab: one document through the pipeline ([design](../debug-pipeline-design.md)) |
-| `/auth`, `/health`, `/webhooks` | open (the account routes check roles themselves) | sign-in, health, source systems pushing changes |
+One page per area, each with every endpoint: who may call it, its parameters, a real request and answer, the errors and what the
+fields mean. **Planner** means a signed-in planner, an admin, or the bearer token; **admin** needs an admin account.
+
+| Page | Endpoints | Who may call | What it does |
+|---|---|---|---|
+| [auth](auth.md) | `/auth/*` | open; account routes admin | sign-in, the bearer token, accounts |
+| [Projects](#projects) (below) | `/projects` | planner | every project, and one project |
+| [monitoring](monitoring.md) | `/monitoring/*`, `/freshness` | planner (status rules: admin) | projects with active procurement, packages and forecasts, source freshness |
+| [assess](assess.md) | `/assess`, `/assess/goal`, `/options` | planner | assess a planned package, the form options |
+| [ask](ask.md) | `/ask`, `/ask/stream`, `/passages/{id}` | planner | cited answers to questions, streamed or whole |
+| [assistant](assistant.md) | `/assistant/*` | planner | the planning chat |
+| [conversations](conversations.md) | `/conversations/*` | planner | each user's saved chats |
+| [dashboard](dashboard.md) | `/dashboard/*` | planner | overview figures, rankings, heat map, records |
+| [insights](insights.md) | `/insights/*` | planner | watch-list, alerts, recommendations, trend |
+| [intake](intake.md) | `/intake/*` | planner (approve: admin) | uploads |
+| [media](media.md) | `/media/*` | planner | project photos and videos |
+| [exports](exports.md) | `/export/*` | planner | Word files of a plan or an assessment |
+| [shares](shares.md) | `/shares/*` | planner | temporary read-only links |
+| [figures](figures.md) | `/figures/*` | planner | the image of a cited figure |
+| [feedback](feedback.md) | `/feedback`, `/feedback/review` | planner (review: admin) | ratings of answers |
+| [config](config.md) | `/config/*` | admin | settings, keys, profiles, model switch |
+| [prompts](prompts.md) | `/prompts/*` | admin | the model prompts and their versions |
+| [jobs](jobs.md) | `/jobs/*`, `/admin/reload` | admin | background jobs, loading refreshed data |
+| [pipeline](pipeline.md) | `/pipeline/*` | admin | change detection: sources, events, rules |
+| [data](data.md) | `/data/*` | admin | the data layers, model, target architecture, intake switch |
+| [evaluation](evaluation.md) | `/evaluation/*` | admin | quality over time and the labelling queue |
+| [shadows](shadows.md) | `/shadows/*` | admin | candidate data builds, evaluated before use |
+| [debug](debug.md) | `/debug/*` | admin | the Debugging tab: one PDF through the pipeline ([design](../debug-pipeline-design.md)) |
+| [webhooks](webhooks.md) | `/connectors/{name}/webhook` | open, signed | sources pushing changes |
+| [health](health.md) | `/health` | open | is the server up |
+
+Every endpoint appears in exactly one page, and a test (`tests/test_api_docs.py`) fails when one is added to the API without one.
+The parameter and request-body tables in the pages are generated from the API description; run
+`PYTHONPATH=src .venv/bin/python -m procintel.api.docs_export` after changing an endpoint, then add the written part.
 
 `/docs` has the full list with every parameter.
 
