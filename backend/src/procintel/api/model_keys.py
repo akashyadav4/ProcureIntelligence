@@ -13,7 +13,7 @@ import os
 import re
 from pathlib import Path
 
-from procintel.core import paths
+from procintel.core import paths, shared_state
 
 ROLES = {   # the model each key belongs to, and the environment variable procintel.core.llm reads
     "llm": "PROCINTEL_LLM_API_KEY",       # answer model
@@ -40,6 +40,7 @@ def _write(keys: dict[str, str]) -> None:
     tmp.write_text(json.dumps(keys))
     os.chmod(tmp, 0o600)          # owner only, before it holds the real name
     tmp.replace(f)
+    shared_state.applied("model_keys")      # other processes re-read the file (core/shared_state.py); this one applies the key itself
 
 
 def _apply(role: str, value: str | None) -> None:
@@ -59,6 +60,13 @@ def load() -> None:
     for role, value in _read().items():
         if role in ROLES:
             _apply(role, value)
+
+
+def reload() -> None:
+    """Make this process match the keys file as another process left it: page keys applied, a removed page key back to the environment's."""
+    page = _read()
+    for role in ROLES:
+        _apply(role, page.get(role))
 
 
 def status() -> dict[str, dict]:

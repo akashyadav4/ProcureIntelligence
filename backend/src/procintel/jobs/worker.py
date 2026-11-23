@@ -212,14 +212,16 @@ class Worker:
 
 def main() -> None:
     """A worker in its own process (PROCINTEL_JOBS=external in the backend)."""
-    from procintel.api import config
-    from procintel.core import db
+    from procintel.api import config, model_keys
+    from procintel.core import db, shared_state
     global IDLE_SECONDS
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if db.backend() != "postgres":
         raise SystemExit("a separate worker needs PROCINTEL_DB_URL (Postgres): a DuckDB file allows one writing process")
+    model_keys.load()      # API keys saved on the Settings page: a worker calls the models too
     for key, err in config.load_saved().items():  # settings saved on the Settings page (read at start)
         log.warning("config: saved value for %s ignored: %s", key, err)
+    shared_state.register_defaults()   # and notice later edits made through an API replica
     IDLE_SECONDS = int(os.environ.get("PROCINTEL_JOBS_IDLE_SECONDS", IDLE_SECONDS))
     w = Worker(SharedActivity(), {"reload": store.bump_version}, name=worker_id(), shared=True)
     w.start()
@@ -227,6 +229,7 @@ def main() -> None:
     try:
         while w.thread and w.thread.is_alive():
             w.thread.join(1)
+            shared_state.refresh()
     except KeyboardInterrupt:
         w.stop()
 

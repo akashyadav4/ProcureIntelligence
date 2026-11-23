@@ -16,7 +16,7 @@ from datetime import date
 from typing import Any, Callable
 
 from procintel.answering import answer, retrieve
-from procintel.core import embed, llm, paths
+from procintel.core import embed, llm, paths, shared_state
 from procintel.ingestion import chunk
 from procintel.jobs import handlers, retention, worker as jobs_worker
 from procintel.learning import feedback_review
@@ -218,6 +218,7 @@ def update(values: dict[str, Any], save: bool = False) -> dict[str, str]:
         current = {s.key: s.get() for s in _settings() if s.set is not None and s.get() != _DEFAULTS[s.key]}
         SAVED.parent.mkdir(parents=True, exist_ok=True)
         SAVED.write_text(json.dumps(current, indent=1))
+        shared_state.applied("config")      # other processes re-read the file (core/shared_state.py); this one has it already
     return {}
 
 
@@ -230,6 +231,18 @@ def load_saved() -> dict[str, str]:
     for k, v in saved.items():
         e = update({k: v})
         errors |= e
+    return errors
+
+
+def reload_saved() -> dict[str, str]:
+    """Make this process match config.json as another process left it: every saved value applied, and every setting that is no longer
+    saved back to the value this process started with (so removing a saved override in one replica removes it in all). Errors per key;
+    a value that no longer validates is skipped."""
+    saved = json.loads(SAVED.read_text()) if SAVED.exists() else {}
+    errors: dict[str, str] = {}
+    for s in _settings():
+        if s.set is not None and s.key in _DEFAULTS:
+            errors |= update({s.key: saved.get(s.key, _DEFAULTS[s.key])})
     return errors
 
 
