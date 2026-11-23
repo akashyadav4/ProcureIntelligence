@@ -1,0 +1,220 @@
+@reference "../../app/globals.css";
+
+@layer components {
+  .hero { background: linear-gradient(110deg, var(--background) 42%, var(--wb-pale-blue)); overflow: clip; }
+  .hero-inner {
+    @apply grid items-center;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    min-height: calc(100svh - var(--site-nav-height));
+    padding-block: clamp(3rem, 7vw, 7rem);
+  }
+  .hero-world-bank {
+    width: clamp(9rem, 15vw, 12rem);
+    height: auto;
+    margin-block-end: clamp(1rem, 2.2vw, 1.5rem);
+  }
+  .hero h1 {
+    color: var(--wb-navy);
+    font-size: clamp(3.5rem, 6.5vw, 6rem);
+    line-height: 1.01;
+  }
+  .hero-copy p {
+    @apply mt-6 max-w-[42ch] text-muted-foreground;
+    font-size: clamp(1rem, 1.5vw, 1.225rem);
+    line-height: 1.65;
+  }
+  .hero-copy .prism-full-name {
+    @apply mt-3 max-w-[33ch] font-semibold;
+    color: var(--muted-foreground);
+    line-height: 1.35;
+  }
+  .hero-copy .ui-button { @apply mt-7; }
+
+  .hero-evidence {
+    @apply relative m-0 min-w-0;
+    aspect-ratio: 1.32;
+    container-type: inline-size;
+    isolation: isolate;
+  }
+  .hero-evidence::before {
+    content: "";
+    @apply absolute;
+    inset: 13% 2% 11% 8%;
+    background: var(--wb-pale-blue);
+    rotate: 4deg;
+    border-radius: 2px;
+  }
+  .hero-sheet {
+    @apply absolute flex flex-col border;
+    padding: 5cqw;
+    border-color: var(--wb-line);
+    box-shadow: 0 16px 30px -16px #223b5966, 0 2px 4px #223b5910;
+  }
+  .hero-sheet-label {
+    color: var(--wb-navy);
+    font-size: clamp(.625rem, 2.3cqw, .875rem);
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .hero-sheet-label sup {
+    display: inline-block;
+    margin-left: .4em;
+    padding: .32em .42em;
+    background: var(--wb-pale-blue);
+    color: var(--wb-navy);
+  }
+  .hero-sheet-record {
+    inset: 5% 25% 28% 4%;
+    background: var(--wb-pale-blue);
+    rotate: -8deg;
+    --sheet-x: -6%;
+    --sheet-y: -4%;
+  }
+  .hero-sheet-record .hero-sheet-label { max-width: 10em; }
+  .hero-sheet-report {
+    inset: 20% 7% 20% 27%;
+    background: var(--wb-sky);
+    rotate: 9deg;
+    --sheet-x: 7%;
+    --sheet-y: -3%;
+  }
+  .hero-sheet-drawing {
+    inset: 32% 13% 7% 11%;
+    background: var(--card);
+    rotate: -2deg;
+    --sheet-x: 0%;
+    --sheet-y: 11%;
+  }
+  .hero-record-grid, .hero-report-lines, .hero-drawing { @apply mt-3 grow; }
+  .hero-record-grid {
+    background:
+      linear-gradient(90deg, transparent 47%, #9bb4c480 47% 48%, transparent 48%),
+      repeating-linear-gradient(#9bb4c480 0 1px, transparent 1px 1.1rem);
+  }
+  .hero-report-lines {
+    background: repeating-linear-gradient(#a3b4bf90 0 1px, transparent 1px .64rem);
+  }
+  .hero-drawing {
+    @apply relative;
+    --grid-line: #bfd1dd70;
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 3.4cqw 3.4cqw;
+  }
+  .hero-span, .hero-truss, .hero-piers, .hero-dimension, .hero-evidence-line { @apply absolute; }
+  .hero-span {
+    inset: 54% 8% auto;
+    height: 8%;
+    border: 1px solid var(--wb-blue);
+    background: #9cdcf4;
+  }
+  .hero-truss {
+    inset: 29% 8% 46%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-block: 1px solid var(--wb-blue);
+  }
+  .hero-truss-bay { position: relative; }
+  .hero-truss-bay i {
+    position: absolute;
+    inset: 0;
+    background: var(--wb-blue);
+    clip-path: polygon(0 0, 4% 0, 100% 100%, 96% 100%);
+  }
+  .hero-truss-bay i + i {
+    background: var(--wb-blue);
+    clip-path: polygon(0 100%, 4% 100%, 100% 0, 96% 0);
+  }
+  .hero-piers {
+    inset: 62% 24% 13%;
+    border-inline: 3px double #6d8ca2;
+    border-bottom: 1px solid #a9becb;
+  }
+  .hero-dimension {
+    inset: 13% 8% auto;
+    height: 10%;
+    border-inline: 1px solid #819faf;
+    border-top: 1px solid #819faf;
+  }
+  .hero-evidence-line {
+    inset: 57% 8% auto;
+    display: flex;
+    justify-content: space-between;
+    border-top: 2px solid var(--wb-cyan);
+    box-shadow: 0 0 0 3px #69c9dd38;
+    color: var(--wb-navy);
+    transform-origin: left;
+  }
+  .hero-evidence-line span {
+    translate: 0 -.55em;
+    padding: 0 .35em;
+    background: var(--wb-pale-blue);
+    font-size: clamp(.625rem, 2cqw, .75rem);
+    font-weight: 650;
+  }
+
+  @media (max-width: 850px) {
+    .hero-inner { @apply grid-cols-1 content-center; }
+    .hero-evidence { width: min(100%, 34rem); margin-inline: auto; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-evidence {
+      --assembly: 1.85s cubic-bezier(.45, 0, .2, 1) both;
+    }
+    .hero-sheet { animation: hero-align var(--assembly); }
+    .hero-truss { animation: hero-chords var(--assembly); }
+    .hero-truss-bay i { animation: hero-brace-down var(--assembly); }
+    .hero-truss-bay i + i { animation: hero-brace-up var(--assembly); }
+    .hero-span { animation: hero-deck var(--assembly); transform-origin: left; }
+    .hero-piers { animation: hero-supports var(--assembly); transform-origin: top; }
+    .hero-dimension { animation: hero-dimensions var(--assembly); }
+    .hero-evidence-line { animation: hero-trace .55s ease-out 1.62s both; }
+
+    .hero-evidence[data-assembled="false"] * { animation-play-state: paused; }
+
+    @keyframes hero-align {
+      0%, 12% { translate: var(--sheet-x) var(--sheet-y); }
+      70% { translate: 0 0; }
+    }
+    @keyframes hero-chords {
+      0%, 58% { border-color: transparent; }
+      84% { border-color: var(--wb-blue); }
+    }
+    @keyframes hero-brace-down {
+      0%, 13% {
+        translate: -5cqw -6cqw;
+        clip-path: polygon(0 21%, 100% 21%, 100% 26%, 0 26%);
+        background: var(--wb-blue);
+      }
+      41% { clip-path: polygon(0 0, 4% 0, 100% 5%, 96% 5%); }
+      88% { translate: 0 0; }
+    }
+    @keyframes hero-brace-up {
+      0%, 13% {
+        translate: 5cqw 5cqw;
+        clip-path: polygon(0 74%, 100% 74%, 100% 79%, 0 79%);
+        background: var(--wb-gold);
+      }
+      41% { clip-path: polygon(0 95%, 4% 95%, 100% 90%, 96% 90%); }
+      88% { translate: 0 0; }
+    }
+    @keyframes hero-deck {
+      0%, 24% { scale: .34 .22; opacity: .65; }
+      73% { scale: 1 1; opacity: 1; }
+    }
+    @keyframes hero-supports {
+      0%, 46% { scale: 1 .05; opacity: 0; }
+      83% { scale: 1 1; opacity: 1; }
+    }
+    @keyframes hero-dimensions {
+      0%, 70% { clip-path: inset(0 100% 0 0); }
+    }
+    @keyframes hero-trace {
+      from { clip-path: inset(-1em 100% -1em 0); opacity: 0; }
+      to { clip-path: inset(-1em 0 -1em 0); opacity: 1; }
+    }
+  }
+}
