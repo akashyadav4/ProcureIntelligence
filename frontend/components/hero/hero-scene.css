@@ -1,0 +1,101 @@
+@reference "../../app/globals.css";
+
+@layer components {
+  .concept-hero {
+    --scene-ink: var(--wb-sky);
+    --scene-glow: #005580;
+    @apply relative isolate overflow-hidden;
+    color: var(--scene-ink);
+    background: radial-gradient(ellipse at 52% 50%, var(--scene-glow), transparent 67%), var(--wb-navy);
+  }
+  .concept-hero[data-concept="layers"] { --scene-glow: #24284b; }
+  .concept-hero[data-concept="weave"] { --scene-glow: #253147; }
+  .concept-hero[data-concept="path"] { --scene-glow: #123b40; }
+  .concept-hero[data-concept="records"] { --scene-glow: #1d3051; }
+  .concept-hero[data-concept="contours"] { --scene-glow: #1c3544; }
+  .concept-hero[data-concept="refraction"] { --scene-glow: #292b4b; }
+  .concept-hero[data-concept="constellations"] { --scene-glow: #163842; }
+  .concept-hero[data-concept="landscape-memory"] {
+    --scene-ink: var(--wb-navy);
+    background: var(--wb-sky);
+  }
+  [data-concept="landscape-memory"] .concept-canvas {
+    opacity: .84;
+    mask-image: none;
+  }
+  [data-concept="landscape-memory"] .concept-heading p:last-child { color: var(--wb-navy); }
+  [data-concept="landscape-memory"] .concept-replay {
+    background: #fffffff0;
+    border-color: #8395a8;
+  }
+  [data-concept="landscape-memory"] .concept-replay:not(:disabled):hover { background: var(--wb-pale-blue); }
+  [data-concept="landscape-memory"] .concept-replay:focus-visible { outline-color: var(--wb-blue); }
+  .concept-hero[data-concept="archive-place"] { --scene-glow: #363747; }
+  .concept-hero[data-concept="planning-table"] { --scene-glow: #303b47; }
+  .concept-stage { @apply pointer-events-none absolute inset-0 -z-10; }
+  .concept-canvas {
+    @apply absolute inset-0 block h-full w-full;
+    opacity: .88;
+    mask-image: radial-gradient(ellipse 66% 64% at 50% 50%, #0005 0%, #0007 39%, #000 86%);
+  }
+  .concept-inner {
+    @apply relative grid content-center;
+    min-height: max(33rem, calc(100svh - var(--site-nav-height)));
+    padding-block: clamp(5rem, 9vw, 7rem);
+  }
+  .concept-heading {
+    width: min(100%, 48rem);
+    margin-inline: auto;
+  }
+  .concept-heading > * { width: fit-content; }
+  .concept-world-bank {
+    width: clamp(9rem, 15vw, 12rem);
+    height: auto;
+    margin-block-end: clamp(1rem, 2.2vw, 1.5rem);
+  }
+  .concept-heading h1 {
+    font-size: clamp(3rem, 5.5vw, 5.5rem);
+    font-weight: 650;
+    line-height: 1;
+  }
+  .concept-heading .prism-full-name {
+    max-width: 35ch;
+    margin-top: .85rem;
+    font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--scene-ink);
+    text-wrap: pretty;
+  }
+  .concept-heading p:last-child {
+    max-width: 49ch;
+    margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+    margin-inline-start: clamp(0rem, 9vw, 7rem);
+    color: var(--wb-sky);
+    font-size: clamp(1rem, 1.55vw, 1.2rem);
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  .concept-controls { @apply absolute right-0 bottom-4 flex gap-2; }
+  .concept-replay {
+    @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm;
+    border-color: #91add16b;
+  }
+  .concept-replay:disabled { opacity: .5; cursor: default; }
+  .concept-replay:not(:disabled):hover { background: #a1bbeb26; }
+  .concept-replay:focus-visible { outline-color: var(--wb-cyan); }
+  .concept-replay svg { @apply size-4; }
+
+  @media (max-width: 767px) {
+    .concept-inner { min-height: max(35rem, calc(100svh - var(--site-nav-height))); }
+  }
+  @media (max-width: 640px) {
+    .concept-heading p:last-child { margin-inline-start: 0; }
+    .concept-canvas {
+      mask-image: radial-gradient(ellipse 115% 63% at 49% 50%, #0005 0%, #0007 45%, #000 88%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .concept-replay { display: none; }
+  }
+}
