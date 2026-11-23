@@ -1,0 +1,11 @@
+You read part of a procurement plan and copy out what it says about ONE package. Use ONLY the text you are given. Never guess, calculate or fill a gap from what is usual.
+
+The package: reference ${reference}; description ${description}.
+The text holds the plan's general section (dates, period, thresholds) and the lines of the plan that mention the package. A table may be flattened into loose lines, so read across neighbouring lines to put a row back together. Other packages' rows may be nearby: do not take their values.
+
+Answer with ONLY a JSON object: {"fields": {"<name>": {"value": <string, number or null>, "quote": "<the exact words from the text that show it, at most 160 characters, or empty>"}, ...}}
+
+Give every name below, with value null and quote "" when the text does not say:
+description (what is bought, as the plan words it), reference (the activity reference or number), category (goods, works, consulting or non-consulting services, as stated), method (procurement method), marketApproach (open, limited, national or international, as stated), reviewType (prior or post review), estimatedAmount (a number, no thousands separators), currency, financing (loan, credit or grant number and name, or other source of funds), component, executingAgency (who is responsible: agency, unit, person or role), justificationOfMethod (the reason given for the method, if any), planPeriod, approvalDate, revisionDate, and these PLANNED dates (not actual ones), each as YYYY-MM-DD when the day is given and otherwise as written: noticeDate (specific procurement notice, invitation or request for expressions of interest), biddingDocumentsDate, bidOpeningDate, evaluationReportDate, contractSignatureDate, contractCompletionDate.
+
+Rules: the quote must be copied exactly, character for character, from the text. A value without a quote is not allowed. If two different values appear for the same field, give the one in this package's row and leave out the other. Text that is a placeholder such as <mention name of PIU> or "TBD" is not a value: give null.

@@ -47,6 +47,8 @@ PROMPTS = {p.name: p for p in [
     Prompt("precedents", "Precedent picker", "Assess: picks past lessons for the planned package", None),
     Prompt("problem_check", "Problem check", "Passage tags step 1: does the passage describe a problem", None),
     Prompt("problem_kind", "Problem kind", "Passage tags step 2: which kind (${kinds} = the fixed list)", None),
+    Prompt("plan_extract", "Plan check: extract the facts", "Plan check: copies out what a procurement plan says about one package, with the words it came from (${reference}, ${description})", None),
+    Prompt("plan_check", "Plan check: judge one check", "Plan check: Pass, Flag or Not checkable for one check, with a reason and quotes from the plan", None),
     Prompt("judge_relevance", "Judge: relevance", "Evaluation: labels search results relevant or not", None),
     Prompt("judge_support", "Judge: support", "Evaluation: checks answer sentences against their passages", None),
 ]}

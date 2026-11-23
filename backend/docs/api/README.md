@@ -17,7 +17,7 @@ answers look like, and the project endpoints in detail.
 
   These three are on unless `PROCINTEL_DOCS=off`, which the demo settings use and which any backend reachable from the
   internet should keep. **Without running anything:** [`openapi.json`](openapi.json) in this folder is a committed copy
-  (108 paths). A test fails when it drifts from the code; regenerate it with
+  (110 paths). A test fails when it drifts from the code; regenerate it with
   `PYTHONPATH=src .venv/bin/python -m procintel.api.openapi_export`.
 - **Types for TypeScript:** the spec can generate them with a tool such as `openapi-typescript`, for example
   `npx openapi-typescript backend/docs/api/openapi.json -o src/api-types.ts` (that tool's standard usage; not yet run
@@ -63,6 +63,7 @@ fields mean. **Planner** means a signed-in planner, an admin, or the bearer toke
 | [auth](auth.md) | `/auth/*` | open; account routes admin | sign-in, the bearer token, accounts |
 | [Projects](#projects) (below) | `/projects` | planner | every project, and one project |
 | [packages](packages.md) | `/packages/{id}`, `/packages/{id}/risks-and-lessons` | planner | one package with its documents, comparable packages, risks and lessons |
+| [plan-check](plan-check.md) | `/packages/{id}/plan-check`, `/plan-checks` | planner | review a plan you provide against the checklist: Pass, Flag or Not checkable with evidence |
 | [monitoring](monitoring.md) | `/monitoring/*`, `/freshness` | planner (status rules: admin) | projects with active procurement, packages and forecasts, source freshness |
 | [assess](assess.md) | `/assess`, `/assess/goal`, `/options` | planner | assess a planned package, the form options |
 | [ask](ask.md) | `/ask`, `/ask/stream`, `/passages/{id}` | planner | cited answers to questions, streamed or whole |

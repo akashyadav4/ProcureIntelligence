@@ -8,7 +8,7 @@ from __future__ import annotations
 DESCRIPTIONS = [
     {"name": "auth", "description": "Sign in, sign out, who am I, and account management (admin). The shared bearer token acts as a planner. Guide: docs/api/auth.md"},
     {"name": "projects", "description": "Every project, with filters and paging, and one project with its reports and their links. Guide: docs/api/README.md"},
-    {"name": "packages", "description": "One procurement package with its documents and comparable packages, and its risks and lessons from past projects. Guide: docs/api/packages.md"},
+    {"name": "packages", "description": "One procurement package with its documents and comparable packages, its risks and lessons from past projects, and a check of a plan you provide against a checklist. Guides: docs/api/packages.md, docs/api/plan-check.md"},
     {"name": "monitoring", "description": "Projects and packages with procurement under way, their status and live forecasts, and how fresh each data source is. Guide: docs/api/monitoring.md"},
     {"name": "assess", "description": "Assess a package you plan to buy: how long awards like it took, the risks and similar past packages; and the values the form offers. Guide: docs/api/assess.md"},
     {"name": "ask", "description": "Cited answers to free-text questions about procurement, whole or streamed, and the full passage behind a citation. Guide: docs/api/ask.md"},

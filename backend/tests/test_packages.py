@@ -104,7 +104,10 @@ def test_a_package_that_cannot_be_assessed_says_why(data, monkeypatch):
 
 
 def test_the_routes_take_a_package_id_with_a_slash_and_the_planner_role():
-    long_route, short_route = routes.router.routes                                  # the longer path is declared first
+    by_path = {r.path: r for r in routes.router.routes}
+    long_route, short_route = by_path["/packages/{package_id:path}/risks-and-lessons"], by_path["/packages/{package_id:path}"]
+    order = [r.path for r in routes.router.routes if r.methods == {"GET"}]
+    assert order.index(long_route.path) < order.index(short_route.path)                # the longer path is declared first
     assert long_route.path == "/packages/{package_id:path}/risks-and-lessons" and short_route.path == "/packages/{package_id:path}"
     m = long_route.path_regex.match("/packages/P181295/SB-HCC-458890-CS-CDS/risks-and-lessons")
     assert m and m.group("package_id") == "P181295/SB-HCC-458890-CS-CDS"            # the slash stays in the id

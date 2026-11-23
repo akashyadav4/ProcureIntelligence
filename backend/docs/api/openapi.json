@@ -436,6 +436,37 @@
         "title": "Body_media_post_media",
         "type": "object"
       },
+      "Body_packages_post_plan_check": {
+        "properties": {
+          "checks": {
+            "default": "",
+            "description": "Optional: run only these checks, as comma-separated ids from GET /plan-checks",
+            "title": "Checks",
+            "type": "string"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plan: PDF, Word, text, Markdown, HTML or CSV, up to 50 MB",
+            "title": "File"
+          },
+          "text": {
+            "default": "",
+            "description": "The plan's text, instead of a file",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "Body_packages_post_plan_check",
+        "type": "object"
+      },
       "ChatMessage": {
         "description": "One message of the planning conversation.",
         "properties": {
@@ -618,6 +649,133 @@
         "title": "ChatPlan",
         "type": "object"
       },
+      "CheckResult": {
+        "properties": {
+          "evidence": {
+            "description": "What the result rests on. A Pass always has some",
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "reason": {
+            "description": "One or two plain sentences for the specialist",
+            "title": "Reason",
+            "type": "string"
+          },
+          "result": {
+            "description": "Pass: clearly met, with evidence. Flag: present but falls short or looks unrealistic. Not checkable: the plan lacks what is needed to judge",
+            "enum": [
+              "Pass",
+              "Flag",
+              "Not checkable"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "question",
+          "result",
+          "reason",
+          "evidence"
+        ],
+        "title": "CheckResult",
+        "type": "object"
+      },
+      "Checklist": {
+        "properties": {
+          "id": {
+            "description": "The check's id, e.g. scope-clarity; use it in the checks form field to run only some checks",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "description": "Short name shown as the row title, e.g. Scope clarity",
+            "title": "Name",
+            "type": "string"
+          },
+          "question": {
+            "description": "The question the check asks, e.g. Is it clear what the government needs to buy?",
+            "title": "Question",
+            "type": "string"
+          },
+          "uses_history": {
+            "anyOf": [
+              {
+                "enum": [
+                  "schedule",
+                  "method"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What past-package comparison it uses, if any",
+            "title": "Uses History"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "question",
+          "uses_history"
+        ],
+        "title": "Checklist",
+        "type": "object"
+      },
+      "ChecklistResponse": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Checklist"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why plan_checks.json in the data folder was ignored, or null when it is fine or absent",
+            "title": "Overrides"
+          },
+          "version": {
+            "description": "The shipped checklist's version",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "checks",
+          "overrides"
+        ],
+        "title": "ChecklistResponse",
+        "type": "object"
+      },
       "Comparable": {
         "description": "A past or current package that is like this one, and why.",
         "properties": {
@@ -710,6 +868,37 @@
           "reason"
         ],
         "title": "Comparable",
+        "type": "object"
+      },
+      "ComparableRef": {
+        "properties": {
+          "packageId": {
+            "title": "Packageid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it is comparable",
+            "title": "Reason",
+            "type": "string"
+          },
+          "tenderToAwardDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tendertoawarddays"
+          }
+        },
+        "required": [
+          "packageId",
+          "reason",
+          "tenderToAwardDays"
+        ],
+        "title": "ComparableRef",
         "type": "object"
       },
       "CompareRequest": {
@@ -1081,6 +1270,102 @@
         "title": "EvaluationRun",
         "type": "object"
       },
+      "Evidence": {
+        "properties": {
+          "fact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "history evidence: the fact's id, e.g. H1; its text is in history",
+            "title": "Fact"
+          },
+          "kind": {
+            "description": "plan: words from the plan; history: a comparison with past packages",
+            "enum": [
+              "plan",
+              "history"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "plan evidence: the page, when the plan is a multi-page PDF and the words were found on one",
+            "title": "Page"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "plan evidence: the exact words, found in the plan",
+            "title": "Quote"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "history evidence: the fact as stated",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "ExtractedField": {
+        "properties": {
+          "quote": {
+            "description": "The words in the plan it was taken from",
+            "title": "Quote",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the plan says; null when it does not say or the words could not be found in the plan",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "quote"
+        ],
+        "title": "ExtractedField",
+        "type": "object"
+      },
       "FeedbackRequest": {
         "description": "A rating on one answer, so weak answers and bad citations can be found and fixed.",
         "properties": {
@@ -1351,6 +1636,33 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoryFact": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "schedule",
+              "method"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text"
+        ],
+        "title": "HistoryFact",
         "type": "object"
       },
       "IntakeRequest": {
@@ -2125,6 +2437,154 @@
           "messages"
         ],
         "title": "PlanChatRequest",
+        "type": "object"
+      },
+      "PlanCheckResult": {
+        "description": "The review of a plan for one package. It is an aid: the Bank procurement specialist checks the evidence and decides.",
+        "properties": {
+          "caveats": {
+            "description": "Plain sentences to show with the result",
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "comparables": {
+            "description": "Comparable packages (the same as GET /packages/{id}) that the history rests on",
+            "items": {
+              "$ref": "#/components/schemas/ComparableRef"
+            },
+            "title": "Comparables",
+            "type": "array"
+          },
+          "extracted": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExtractedField"
+            },
+            "description": "Every field the plan check looks for, by name (category, method, estimatedAmount, reviewType, the planned dates, ...)",
+            "title": "Extracted",
+            "type": "object"
+          },
+          "history": {
+            "description": "The comparisons with past packages that checks cite",
+            "items": {
+              "$ref": "#/components/schemas/HistoryFact"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "missing": {
+            "description": "Required facts the plan does not state: category, method, estimatedAmount, reviewType, plannedDates",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "packageId": {
+            "title": "Packageid",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanInfo"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PlanCheckSummary"
+          }
+        },
+        "required": [
+          "packageId",
+          "plan",
+          "extracted",
+          "missing",
+          "checks",
+          "summary",
+          "history",
+          "comparables",
+          "caveats"
+        ],
+        "title": "PlanCheckResult",
+        "type": "object"
+      },
+      "PlanCheckSummary": {
+        "properties": {
+          "flag": {
+            "title": "Flag",
+            "type": "integer"
+          },
+          "notCheckable": {
+            "title": "Notcheckable",
+            "type": "integer"
+          },
+          "pass": {
+            "title": "Pass",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pass",
+          "flag",
+          "notCheckable"
+        ],
+        "title": "PlanCheckSummary",
+        "type": "object"
+      },
+      "PlanInfo": {
+        "properties": {
+          "characters": {
+            "title": "Characters",
+            "type": "integer"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "format": {
+            "description": "The file's format, or text for pasted text",
+            "title": "Format",
+            "type": "string"
+          },
+          "locatedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the package was found in the plan: whole plan (small enough to read whole), reference, reference number or description; null when it was not found",
+            "title": "Locatedby"
+          },
+          "rowsFound": {
+            "description": "Stretches of the plan that mention the package",
+            "title": "Rowsfound",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "format",
+          "characters",
+          "locatedBy",
+          "rowsFound"
+        ],
+        "title": "PlanInfo",
         "type": "object"
       },
       "Precedent": {
@@ -8600,6 +9060,72 @@
         ]
       }
     },
+    "/packages/{package_id}/plan-check": {
+      "post": {
+        "description": "Reviews a procurement plan **you provide** for one package against the checklist (`GET /plan-checks`: scope clarity, cost\nestimate, funding, schedule, procurement approach, responsibilities) and returns Pass, Flag or Not checkable for each, with a short\nreason and the evidence.\n\nSend the plan as a multipart form: a `file` (any of the accepted formats) or its text in `text`. A plan is for a whole project and can\nhold hundreds of packages, so the package is found in it by its activity reference (the part of the id after the slash), then the\nnumber inside it, then its description; a small plan is read whole. `locatedBy` says how. `checks` is an optional comma-separated list\nof check ids to run only those.\n\nHow to read the result: **Pass** is clearly met and always has evidence (words found in the plan, or a comparison with past packages);\n**Flag** means the information is there but falls short or looks unrealistic; **Not checkable** means the plan does not contain what is\nneeded. Missing facts are listed in `missing`. Nothing is stored. The result is an aid: the Bank procurement specialist decides.\nThe plan text is sent to the configured language model (Settings, Models).\n\n**Who:** planner (the bearer token works). Takes tens of seconds: the facts are extracted, then each check is judged.\n**Errors:** 400 no plan, unsupported or unreadable file, or an unknown check id; 404 no such package; 413 file too large; 503 no language model.\n\nFull guide: docs/api/plan-check.md",
+        "operationId": "packages_post_plan_check",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_packages_post_plan_check"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanCheckResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "No plan, an unsupported or unreadable file, or an unknown check id"
+          },
+          "404": {
+            "description": "No such package"
+          },
+          "413": {
+            "description": "The file is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "No language model is configured"
+          }
+        },
+        "summary": "Check a procurement plan for a package",
+        "tags": [
+          "packages"
+        ]
+      }
+    },
     "/packages/{package_id}/risks-and-lessons": {
       "get": {
         "description": "The risks for the package, each with the records it rests on, and lessons from past reports, each with the passage it\ncomes from and why it matched.\n\nThe package is assessed as if it were being planned (the same assessment as `POST /assess`), using its country, procurement\ngroup, method, value and description. A risk with no record behind it has `cited: false`: show it as unsupported.\nA language model picks the lessons, so the call takes several seconds.\n\n**Who:** planner (the bearer token works).\n**Errors:** 404 no such package; 409 the package has no country or no procurement method, so it cannot be assessed.\nThe package id contains a slash (`P181295/SB-HCC-458890-CS-CDS`): put it in the path as it is.\n\nFull guide: docs/api/packages.md",
@@ -9085,6 +9611,28 @@
         "summary": "Restore the built-in rules",
         "tags": [
           "pipeline"
+        ]
+      }
+    },
+    "/plan-checks": {
+      "get": {
+        "description": "The checks that `POST /packages/{package_id}/plan-check` runs: an id, a short name and the question each asks.\nUse it to draw the checklist before a plan is checked, and for the ids of the optional `checks` field.\n\nThe checklist is data, not code: `checks.json` ships with the code, and `plan_checks.json` in the data folder changes, switches off or adds\nchecks (the file is read on every call). `overrides` says why that file was ignored, if it was.\n\n**Who:** planner (the bearer token works).\n\nFull guide: docs/api/plan-check.md",
+        "operationId": "packages_get_plan_checks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List the plan-check checklist",
+        "tags": [
+          "packages"
         ]
       }
     },
@@ -9733,7 +10281,7 @@
       "name": "projects"
     },
     {
-      "description": "One procurement package with its documents and comparable packages, and its risks and lessons from past projects. Guide: docs/api/packages.md",
+      "description": "One procurement package with its documents and comparable packages, its risks and lessons from past projects, and a check of a plan you provide against a checklist. Guides: docs/api/packages.md, docs/api/plan-check.md",
       "name": "packages"
     },
     {

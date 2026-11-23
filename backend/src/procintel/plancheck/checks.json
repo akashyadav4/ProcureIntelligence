@@ -1,0 +1,18 @@
+{
+  "version": "2026-11-23",
+  "note": "The default checklist. Override or extend it with plan_checks.json in the data folder: an entry with the same id replaces this one, a new id is added, \"enabled\": false switches one off.",
+  "checks": [
+    {"id": "scope-clarity", "name": "Scope clarity", "question": "Is it clear what the government needs to buy?", "enabled": true, "history": null,
+     "look_for": "A description that says WHAT is bought: the item or works, its size or quantity, where, and what is delivered. A bare label (for example 'Purchase of laptops', 'Rehabilitation of market') or a test name is too vague. Several different things bundled under one line also makes the scope unclear."},
+    {"id": "cost-estimate", "name": "Cost estimate", "question": "Is there a current estimate for the stated scope?", "enabled": true, "history": null,
+     "look_for": "An estimated amount with its currency for this package. Flag a missing, zero or placeholder amount, an estimate that clearly belongs to a different scope than the description, or one that the plan itself marks as old or to be confirmed. Do not judge whether the amount is reasonable, only whether it is there and current."},
+    {"id": "funding", "name": "Funding", "question": "Is the planned purchase covered by available funding?", "enabled": true, "history": null,
+     "look_for": "A named source of funds for this package (loan, credit or grant number, component or category) and, if the plan shows it, that the amount fits within it. A plan that only names a loan number does not show that funds are available: that is Not checkable, not Pass. Flag when the plan shows the amount exceeds the funds or the source is inconsistent."},
+    {"id": "schedule", "name": "Schedule", "question": "Are the necessary steps and realistic dates included?", "enabled": true, "history": "schedule",
+     "look_for": "The steps expected for the method (for example notice, bidding documents, bid opening, evaluation report, contract signature) each with a planned date, in a sensible order. Use the history facts to judge realism: compare the planned time from notice to award with how long comparable packages took. Flag missing steps, dates out of order, or a plan outside the range comparable packages took."},
+    {"id": "procurement-approach", "name": "Procurement approach", "question": "Is the proposed method suitable and explained?", "enabled": true, "history": "method",
+     "look_for": "The procurement method (and market approach and review type, if given) and a stated reason for choosing it. Use the history facts: whether the method is the usual one for this kind of purchase. Flag a method that is unusual for the purchase with no explanation, or no explanation at all where the method is not the common one. A plan that states the method but never explains it is a Flag only if the method is unusual; otherwise say the reason is not written."},
+    {"id": "responsibilities", "name": "Responsibilities", "question": "Is it clear who must do what?", "enabled": true, "history": null,
+     "look_for": "A named executing agency, implementing unit or responsible person or role for this package, and who prepares documents, evaluates and signs. A generic or blank 'Executing Agency' line, or a placeholder such as '<mention name of PIU>', does not make it clear."}
+  ]
+}
