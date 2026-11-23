@@ -17,7 +17,7 @@ answers look like, and the project endpoints in detail.
 
   These three are on unless `PROCINTEL_DOCS=off`, which the demo settings use and which any backend reachable from the
   internet should keep. **Without running anything:** [`openapi.json`](openapi.json) in this folder is a committed copy
-  (106 paths). A test fails when it drifts from the code; regenerate it with
+  (108 paths). A test fails when it drifts from the code; regenerate it with
   `PYTHONPATH=src .venv/bin/python -m procintel.api.openapi_export`.
 - **Types for TypeScript:** the spec can generate them with a tool such as `openapi-typescript`, for example
   `npx openapi-typescript backend/docs/api/openapi.json -o src/api-types.ts` (that tool's standard usage; not yet run
@@ -62,6 +62,7 @@ fields mean. **Planner** means a signed-in planner, an admin, or the bearer toke
 |---|---|---|---|
 | [auth](auth.md) | `/auth/*` | open; account routes admin | sign-in, the bearer token, accounts |
 | [Projects](#projects) (below) | `/projects` | planner | every project, and one project |
+| [packages](packages.md) | `/packages/{id}`, `/packages/{id}/risks-and-lessons` | planner | one package with its documents, comparable packages, risks and lessons |
 | [monitoring](monitoring.md) | `/monitoring/*`, `/freshness` | planner (status rules: admin) | projects with active procurement, packages and forecasts, source freshness |
 | [assess](assess.md) | `/assess`, `/assess/goal`, `/options` | planner | assess a planned package, the form options |
 | [ask](ask.md) | `/ask`, `/ask/stream`, `/passages/{id}` | planner | cited answers to questions, streamed or whole |
@@ -181,18 +182,23 @@ unknown id gives 404. Example, `GET /projects/P181295` (documents shortened):
   "isr": null,
   "documents": [
     {
-      "docId": "media-7c6e58cc1a0c",
-      "type": "Project media",
-      "title": "Video: Works progress clip (synthetic)",
-      "date": "2026-10-31"
+      "docId": "40116252",
+      "type": "Implementation Status and Results Report",
+      "title": "Disclosable Version of the ISR - Community Access and Urban ...",
+      "date": "2026-07-10",
+      "pdfUrl": "https://documents.worldbank.org/curated/en/099070926233049916/pdf/P181295-504813b0-...pdf",
+      "textUrl": "https://documents.worldbank.org/curated/en/099070926233049916/text/P181295-504813b0-...txt"
     },
     {
       "docId": "media-b860d21f8248",
       "type": "Project media",
       "title": "Photo: Earthworks on the access road, chainage 2+400 (synthetic)",
-      "date": "2026-10-24"
+      "date": "2026-10-24",
+      "pdfUrl": null,
+      "textUrl": null
     }
-  ]
+  ],
+  "projectUrl": "https://projects.worldbank.org/en/projects-operations/project-detail/P181295"
 }
 ```
 
@@ -273,5 +279,8 @@ computed for each active package. Excerpt of `GET /projects/P181295?include=pack
 - **`packages` / `procurement.packages`** count a project's procurement packages by status: `active`, `finished`,
   `stale` (open far longer than comparable tenders) and `replaced` (re-issued). The list carries them as `packages`;
   the single project carries them under `procurement`.
+- **`documents`** are the reports we hold, newest first. `pdfUrl` and `textUrl` are links on the World Bank documents site; each is
+  `null` when we hold none (project photos and videos have neither). **`projectUrl`** is the project's page on the World Bank site; its
+  procurement tab lists the notices.
 - **`country`** has the code, the World Bank's name for it (e.g. `"Republic of Kenya"`) and its region; `name` and
   `region` are `null` for a code the data has no country for.

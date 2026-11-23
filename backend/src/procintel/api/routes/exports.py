@@ -25,7 +25,18 @@ def _file(data: bytes, stem: str) -> Response:
     return Response(data, media_type=DOCX, headers={"Content-Disposition": f'attachment; filename="{name}-{date.today()}.docx"'})
 
 
-@router.post("/export/plan")
+@router.post(
+    "/export/plan",
+    summary="Download the plan as a Word file",
+    description="""Build a Word (.docx) file of the plan the page shows. Send `packages` (at most 200), their forecasts and the scheduled plan, with an optional `title`.
+Returns the file as a download named after the title and today's date.
+**Who:** planner.
+**Errors:** 400 the body is not a plan, or has more than 200 packages; 401 not signed in.
+
+Full guide: docs/api/exports.md""",
+    responses={200: {"description": "The Word file", "content": {DOCX: {}}},
+               400: {"description": "Not a plan, or too many packages"}, 401: {"description": "Not signed in"}},
+)
 async def export_plan(request: Request) -> Response:
     body = await request.json()
     if not isinstance(body, dict) or not isinstance(body.get("packages"), list) or len(body["packages"]) > MAX_PACKAGES:
@@ -33,7 +44,18 @@ async def export_plan(request: Request) -> Response:
     return _file(word.plan_docx(body, _who(request)), body.get("title") or "procurement-plan")
 
 
-@router.post("/export/assessment")
+@router.post(
+    "/export/assessment",
+    summary="Download an assessment as a Word file",
+    description="""Build a Word (.docx) file of one package assessment. Send the `request` you assessed and the `response` you got back.
+Returns the file as a download named after the country, group and method.
+**Who:** planner.
+**Errors:** 400 the body has no `response` object; 401 not signed in.
+
+Full guide: docs/api/exports.md""",
+    responses={200: {"description": "The Word file", "content": {DOCX: {}}},
+               400: {"description": "No assessment response in the body"}, 401: {"description": "Not signed in"}},
+)
 async def export_assessment(request: Request) -> Response:
     body = await request.json()
     if not isinstance(body, dict) or not isinstance(body.get("response"), dict):

@@ -22,7 +22,7 @@ available (the upload then ends `needs_review`).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `limit` | query | integer | no, default `50` |  |
+| `limit` | query | integer | no, default `50` | The most uploads to return, 1 to 200 (clamped). |
 
 <!-- /api:generated -->
 
@@ -78,7 +78,7 @@ Answer: the new upload record (status `received`); the rest happens in the backg
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `upload_id` | path | string | yes |  |
+| `upload_id` | path | string | yes | The upload id from the upload record (`upload_id`). |
 
 <!-- /api:generated -->
 
@@ -93,7 +93,7 @@ the difference). Verified for an unknown id.
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `upload_id` | path | string | yes |  |
+| `upload_id` | path | string | yes | The upload id from the upload record (`upload_id`). |
 
 <!-- /api:generated -->
 
@@ -108,7 +108,7 @@ what was deleted). **404** as above. *(From the code; not called.)*
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `upload_id` | path | string | yes |  |
+| `upload_id` | path | string | yes | The id of the upload that awaits approval. |
 
 <!-- /api:generated -->
 

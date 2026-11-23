@@ -30,7 +30,7 @@ forecast and stay out of the statistics. The limits are the status rules (admin,
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `scope` | query | string | no, default `ongoing` |  |
+| `scope` | query | string | no, default `ongoing` | `ongoing` lists every project with active packages; `watched` only the caller's watch-list. |
 
 <!-- /api:generated -->
 
@@ -60,7 +60,7 @@ forecast and stay out of the statistics. The limits are the status rules (admin,
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `scope` | query | string | no, default `ongoing` |  |
+| `scope` | query | string | no, default `ongoing` | `ongoing` maps every project with active packages; `watched` only the caller's watch-list. |
 
 <!-- /api:generated -->
 
@@ -76,7 +76,7 @@ the time of writing).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `project_id` | path | string | yes |  |
+| `project_id` | path | string | yes | The project id, for example `P181295`. |
 
 <!-- /api:generated -->
 
@@ -92,7 +92,7 @@ no procurement is in [`/projects`](README.md#projects) instead).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `id` | query | string | yes |  |
+| `id` | query | string | yes | The package id, for example `P181295/SB-HCC-458890-CS-CDS`. It contains slashes, so URL-encode it. |
 
 <!-- /api:generated -->
 
@@ -129,13 +129,13 @@ Package ids contain slashes, so the id is a **query parameter**: `GET /monitorin
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `procGroup` | string | yes |  |
-| `methodCode` | string or null | no |  |
-| `tenderStart` | string (date) or null | no |  |
-| `awardDate` | string (date) or null | no |  |
-| `contractDurationDays` | integer or null | no |  |
-| `reissued` | boolean | no |  |
-| `closingDate` | string (date) or null | no |  |
+| `procGroup` | string | yes | GO goods, CW civil works, CS consulting services or NC non-consulting services |
+| `methodCode` | string or null | no | Procurement method code, e.g. RFB; leave out to compare against the whole group |
+| `tenderStart` | string (date) or null | no | When the tender opens or opened (YYYY-MM-DD) |
+| `awardDate` | string (date) or null | no | The award date, if already awarded (YYYY-MM-DD) |
+| `contractDurationDays` | integer or null | no | The contract's stated duration in days, if known |
+| `reissued` | boolean | no | true if the package is a re-tender of an earlier one |
+| `closingDate` | string (date) or null | no | The project's closing date (YYYY-MM-DD), if known |
 
 <!-- /api:generated -->
 

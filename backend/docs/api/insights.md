@@ -31,7 +31,7 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `watch` | object | yes |  |
+| `watch` | object | yes | What to watch, by kind: region, country, sector, proc_group, method or project, each a list of values |
 
 <!-- /api:generated -->
 
@@ -49,7 +49,7 @@ for an unknown kind (verified).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `limit` | query | integer | no, default `50` |  |
+| `limit` | query | integer | no, default `50` | The most alerts to return, 1 to 200 (clamped). |
 
 <!-- /api:generated -->
 
@@ -65,7 +65,7 @@ existed to show.)*
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `ids` | array of string or null | no |  |
+| `ids` | array of string or null | no | The alert ids to mark read; leave out or send null to mark them all |
 
 <!-- /api:generated -->
 
@@ -82,15 +82,15 @@ the new `unread` count (verified with an empty list of ids).
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `countryCode` | string | yes |  |
-| `procGroup` | one of `GO`, `CW`, `CS`, `NC` | yes |  |
-| `methodCode` | string | yes |  |
-| `sector` | string or null | no |  |
-| `estimatedValueUsd` | number or null | no |  |
-| `description` | string or null | no |  |
-| `tenderReference` | string or null | no |  |
-| `projectId` | string or null | no |  |
-| `withPrecedents` | boolean | no |  |
+| `countryCode` | string | yes | Country of the project, as its code from GET /options (for example KE). |
+| `procGroup` | one of `GO`, `CW`, `CS`, `NC` | yes | Procurement group: GO goods, CW civil works, CS consulting services, NC non-consulting services. |
+| `methodCode` | string | yes | Procurement method code from GET /options (for example RFB, request for bids). |
+| `sector` | string or null | no | Sector of the project, as listed by GET /options (optional). |
+| `estimatedValueUsd` | number or null | no | Estimated contract value in US dollars (optional; sharpens the forecast). |
+| `description` | string or null | no | Free-text description of what is bought, used to find similar past packages (up to 2000 characters). |
+| `tenderReference` | string or null | no | Bid or contract reference of the tender being planned, so a pilot can compare the forecast with the actual award time. |
+| `projectId` | string or null | no | Id of the tracked project the package belongs to, if any; its approval date and size sharpen the forecast. |
+| `withPrecedents` | boolean | no | True adds past-experience passages (takes a model call, about 15 seconds); false returns the forecast and risks only. |
 
 <!-- /api:generated -->
 
@@ -125,7 +125,7 @@ A real answer, shortened (with `withPrecedents: false`):
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `limit` | query | integer | no, default `50` |  |
+| `limit` | query | integer | no, default `50` | The most items to return, 1 to 200 (clamped). |
 
 <!-- /api:generated -->
 
@@ -143,9 +143,9 @@ A real answer, shortened (with `withPrecedents: false`):
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `procGroup` | query | string | yes |  |
-| `methodCode` | query | string or null | no |  |
-| `countryCode` | query | string or null | no |  |
+| `procGroup` | query | string | yes | Procurement group: `GO` goods, `CW` works, `CS` consulting services or `NC` non-consulting services. |
+| `methodCode` | query | string or null | no | Narrow to one procurement method, for example `RFB`. |
+| `countryCode` | query | string or null | no | Narrow to one country code, for example `KE`. |
 
 <!-- /api:generated -->
 

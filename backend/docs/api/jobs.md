@@ -55,9 +55,9 @@ admin call. (`workerOn` is true when the worker thread is alive or the worker ru
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `kind` | one of `drift_check`, `retrain`, `refresh`, `feedback_review` | yes |  |
-| `reason` | string | no |  |
-| `priority` | one of `high`, `normal`, `background` or null | no |  |
+| `kind` | one of `drift_check`, `retrain`, `refresh`, `feedback_review` | yes | Kind of job to queue: drift_check, retrain, refresh or feedback_review (GET /jobs lists every kind with its default priority). |
+| `reason` | string | no | Why it is queued, shown in the job list (up to 200 characters). |
+| `priority` | one of `high`, `normal`, `background` or null | no | high, normal or background; empty uses the kind's registered priority. |
 
 <!-- /api:generated -->
 
@@ -70,42 +70,42 @@ administrative client address. *(From the code; not called.)*
 
 Each answers the full `GET /jobs` result, or **409** `{"error": "only a waiting or running job can be paused or moved"}`.
 
-- `POST /jobs/{jid}/pause`: hold it until resumed; a running one stops after its current step and keeps its place.
-- `POST /jobs/{jid}/resume`: undo a pause or a delay; it runs as soon as the worker can take it.
-- `POST /jobs/{jid}/later` with `{"when": "30m" | "1h" | "2h" | "4h" | "tonight"}`: start no earlier than that time; "tonight" is 22:00
+- `POST /jobs/{job_id}/pause`: hold it until resumed; a running one stops after its current step and keeps its place.
+- `POST /jobs/{job_id}/resume`: undo a pause or a delay; it runs as soon as the worker can take it.
+- `POST /jobs/{job_id}/later` with `{"when": "30m" | "1h" | "2h" | "4h" | "tonight"}`: start no earlier than that time; "tonight" is 22:00
   local time (or now, if that has passed). A running job stops after its current step and resumes then.
 
-<!-- api:generated POST /jobs/{jid}/pause -->
+<!-- api:generated POST /jobs/{job_id}/pause -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `jid` | path | string | yes |  |
+| `job_id` | path | string | yes | Id of the job, as listed by GET /jobs. |
 
 <!-- /api:generated -->
-<!-- api:generated POST /jobs/{jid}/resume -->
+<!-- api:generated POST /jobs/{job_id}/resume -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `jid` | path | string | yes |  |
+| `job_id` | path | string | yes | Id of the job, as listed by GET /jobs. |
 
 <!-- /api:generated -->
-<!-- api:generated POST /jobs/{jid}/later -->
+<!-- api:generated POST /jobs/{job_id}/later -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `jid` | path | string | yes |  |
+| `job_id` | path | string | yes | Id of the job, as listed by GET /jobs. |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `when` | one of `30m`, `1h`, `2h`, `4h`, `tonight` | yes |  |
+| `when` | one of `30m`, `1h`, `2h`, `4h`, `tonight` | yes | 30m, 1h, 2h or 4h: start no earlier than that; tonight: at 22:00 local time (or now if that has passed). |
 
 <!-- /api:generated -->
 

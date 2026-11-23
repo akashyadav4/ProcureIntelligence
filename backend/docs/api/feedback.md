@@ -14,10 +14,10 @@ Feedback names that id. Sending feedback also queues a background review job tha
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `responseId` | string | yes |  |
-| `rating` | one of `useful`, `not_useful`, `bad_citation` | yes |  |
-| `citationId` | string or null | no |  |
-| `comment` | string or null | no |  |
+| `responseId` | string | yes | The meta.responseId of the answer being rated. |
+| `rating` | one of `useful`, `not_useful`, `bad_citation` | yes | useful: the answer helped; not_useful: it did not; bad_citation: a citation does not support its sentence (then citationId is required). |
+| `citationId` | string or null | no | Id of the citation that is wrong; required when the rating is bad_citation. |
+| `comment` | string or null | no | Optional free-text remark, up to 1000 characters. |
 
 <!-- /api:generated -->
 

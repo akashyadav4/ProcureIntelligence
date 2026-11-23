@@ -44,8 +44,8 @@ One row:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `values` | object | yes |  |
-| `save` | boolean | no |  |
+| `values` | object | yes | Setting key to new value; only editable settings are accepted and each is checked against its type and range. |
+| `save` | boolean | no | True also writes the values to data/config.json so they apply again after a restart; false changes them until restart. |
 
 <!-- /api:generated -->
 
@@ -60,7 +60,7 @@ Answer: `{"settings": [...]}` as above. **400** `{"error": "invalid settings", "
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `values` | object | yes |  |
+| `values` | object | yes | Setting key to the value to try; the current settings stay unchanged. |
 
 <!-- /api:generated -->
 
@@ -92,7 +92,7 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `name` | string | yes |  |
+| `name` | string | yes | Profile name, 1 to 60 characters. |
 
 <!-- /api:generated -->
 <!-- api:generated POST /config/profiles/{name}/apply -->
@@ -101,13 +101,13 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Name of the saved profile to apply. |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `save` | boolean | no |  |
+| `save` | boolean | no | True also writes the profile's values to data/config.json so they survive a restart. |
 
 <!-- /api:generated -->
 <!-- api:generated DELETE /config/profiles/{name} -->
@@ -116,7 +116,7 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Name of the saved profile to delete. |
 
 <!-- /api:generated -->
 
@@ -150,13 +150,13 @@ or this page).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `role` | path | string | yes |  |
+| `role` | path | string | yes | Model role: llm (answers), judge (checks) or batch (background work). |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `value` | string | yes |  |
+| `value` | string | yes | The key itself, 8 to 512 characters; stored write-only and never returned. |
 
 <!-- /api:generated -->
 <!-- api:generated DELETE /config/keys/{role} -->
@@ -165,7 +165,7 @@ or this page).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `role` | path | string | yes |  |
+| `role` | path | string | yes | Model role: llm (answers), judge (checks) or batch (background work). |
 
 <!-- /api:generated -->
 
@@ -187,13 +187,13 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `provider` | path | string | yes |  |
+| `provider` | path | string | yes | Provider name, as listed by GET /config/provider-keys. |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `value` | string | yes |  |
+| `value` | string | yes | The key itself, 8 to 512 characters; stored write-only and never returned. |
 
 <!-- /api:generated -->
 <!-- api:generated DELETE /config/provider-keys/{provider} -->
@@ -202,7 +202,7 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `provider` | path | string | yes |  |
+| `provider` | path | string | yes | Provider name, as listed by GET /config/provider-keys. |
 
 <!-- /api:generated -->
 
@@ -226,7 +226,7 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `name` | string | yes |  |
+| `name` | string | yes | Model profile name, 1 to 60 characters. |
 
 <!-- /api:generated -->
 <!-- api:generated POST /config/model-profiles/{name}/apply -->
@@ -235,7 +235,7 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Name of the saved model profile to switch to. |
 
 <!-- /api:generated -->
 <!-- api:generated DELETE /config/model-profiles/{name} -->
@@ -244,7 +244,7 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Name of the saved model profile to delete. |
 
 <!-- /api:generated -->
 
@@ -256,7 +256,7 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `role` | one of `llm`, `judge`, `batch` | no |  |
+| `role` | one of `llm`, `judge`, `batch` | no | llm tests the answer model, judge the model that checks answers, batch the model for background work. |
 
 <!-- /api:generated -->
 

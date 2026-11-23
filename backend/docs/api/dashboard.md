@@ -51,8 +51,8 @@ A real answer, shortened:
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `measure` | query | string | no, default `delay` |  |
-| `group` | query | string | no, default `country` |  |
+| `measure` | query | string | no, default `delay` | The measure to rank: a `key` from the dashboard's `measures`, for example `delay`. |
+| `group` | query | string | no, default `country` | How to group: `country`, `sector` or `method`; each measure supports only some. |
 
 <!-- /api:generated -->
 
@@ -78,8 +78,8 @@ project measures take `country` or `sector`, country measures only `country`).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `measure` | query | string | no, default `delay` |  |
-| `min_n` | query | integer | no, default `5` |  |
+| `measure` | query | string | no, default `delay` | A package measure: `delay` (award time) or `long_share` (share of long awards). |
+| `min_n` | query | integer | no, default `5` | Hide cells based on fewer packages than this. |
 
 <!-- /api:generated -->
 
@@ -97,10 +97,10 @@ project measures take `country` or `sector`, country measures only `country`).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `group` | query | string | yes |  |
-| `key` | query | string | yes |  |
-| `measure` | query | string | no, default `delay` |  |
-| `method` | query | string or null | no |  |
+| `group` | query | string | yes | The grouping of the ranking row: `country`, `sector` or `method`. |
+| `key` | query | string | yes | The row's `key` from the ranking, for example `MA`. |
+| `measure` | query | string | no, default `delay` | The measure the ranking used, for example `delay`. |
+| `method` | query | string or null | no | Only records of this procurement method, for example `RFB`. |
 
 <!-- /api:generated -->
 
@@ -125,7 +125,7 @@ project measures take `country` or `sector`, country measures only `country`).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `days` | query | integer | no, default `14` |  |
+| `days` | query | integer | no, default `14` | How many days back to look, 1 to 90 (clamped). |
 
 <!-- /api:generated -->
 

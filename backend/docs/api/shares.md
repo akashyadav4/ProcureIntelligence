@@ -31,15 +31,15 @@ curl -X POST https://<backend>/shares -H "Authorization: Bearer $TOKEN" -H 'Cont
 Errors (verified): **400** `{"error": "kind must be one of plan, assessment"}`; **400** `{"error": "send {kind, body}"}` when
 `body` is missing or not an object; **400** `too large to share` over 2 MB.
 
-## `GET /shares/{sid}` — open a link
+## `GET /shares/{share_id}` — open a link
 
-<!-- api:generated GET /shares/{sid} -->
+<!-- api:generated GET /shares/{share_id} -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `sid` | path | string | yes |  |
+| `share_id` | path | string | yes | Share link id: 8 to 40 letters, digits, underscores or dashes |
 
 <!-- /api:generated -->
 
@@ -50,15 +50,15 @@ Errors (verified): **400** `{"error": "kind must be one of plan, assessment"}`; 
 
 **404** `{"error": "this link has expired or does not exist"}` for an unknown, expired, deleted or malformed id.
 
-## `PUT /shares/{sid}` — edit the snapshot behind the same link
+## `PUT /shares/{share_id}` — edit the snapshot behind the same link
 
-<!-- api:generated PUT /shares/{sid} -->
+<!-- api:generated PUT /shares/{share_id} -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `sid` | path | string | yes |  |
+| `share_id` | path | string | yes | Id of the share link to update |
 
 <!-- /api:generated -->
 
@@ -66,15 +66,15 @@ Send `{"body": {...}}`. The answer is the link as `GET` shows it. Observed: **sa
 `expiresAt`**, so an edit renews the link for another full period. **404** `{"error": "no such link of yours"}` for someone
 else's or an unknown link; **400** for a malformed body or over 2 MB.
 
-## `DELETE /shares/{sid}` — end a link now
+## `DELETE /shares/{share_id}` — end a link now
 
-<!-- api:generated DELETE /shares/{sid} -->
+<!-- api:generated DELETE /shares/{share_id} -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `sid` | path | string | yes |  |
+| `share_id` | path | string | yes | Id of the share link to delete |
 
 <!-- /api:generated -->
 

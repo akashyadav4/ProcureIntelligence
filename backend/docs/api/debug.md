@@ -42,8 +42,8 @@ This is what draws the canvas.
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `q` | query | string | no, default `` |  |
-| `limit` | query | integer | no, default `50` |  |
+| `q` | query | string | no, default `` | Words to look for in report titles; empty lists some reports. |
+| `limit` | query | integer | no, default `50` | How many reports to return (1 to 200; others are clamped). |
 
 <!-- /api:generated -->
 
@@ -73,7 +73,7 @@ A multipart form with one part `file`. Uses our own text extraction (the same as
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `doc_id` | string | yes |  |
+| `doc_id` | string | yes | The corpus report id, e.g. 40113045 (see GET /debug/corpus) |
 
 <!-- /api:generated -->
 
@@ -102,7 +102,7 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `run_id` | path | string | yes |  |
+| `run_id` | path | string | yes | Id of the debug run, as returned when it was created. |
 
 <!-- /api:generated -->
 
@@ -128,10 +128,10 @@ One, shortened:
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `run_id` | path | string | yes |  |
-| `stage` | path | string | yes |  |
-| `offset` | query | integer | no, default `0` |  |
-| `limit` | query | integer | no, default `100` |  |
+| `run_id` | path | string | yes | Id of the debug run, as returned when it was created. |
+| `stage` | path | string | yes | Stage id, as listed by GET /debug/stages. |
+| `offset` | query | integer | no, default `0` | How many items to skip (0 or more). |
+| `limit` | query | integer | no, default `100` | How many items to return (1 to 500; others are clamped). |
 
 <!-- /api:generated -->
 
@@ -144,7 +144,7 @@ stage and `no such run` for an unknown run.
 
 - `GET /debug/runs/{run_id}/pages/{page}.png`: page `page` of the PDF as an image, made on first request *(called: 200)*. **404**
   `{"error": "this run has no PDF"}` or a message for a page out of range.
-- `GET /debug/runs/{run_id}/figures/{n}.png`: figure `n` as cut out of the PDF. **404** `{"error": "no such figure"}`.
+- `GET /debug/runs/{run_id}/figures/{figure_number}.png`: figure `n` as cut out of the PDF. **404** `{"error": "no such figure"}`.
 
 <!-- api:generated GET /debug/runs/{run_id}/pages/{page}.png -->
 
@@ -152,18 +152,18 @@ stage and `no such run` for an unknown run.
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `run_id` | path | string | yes |  |
-| `page` | path | integer | yes |  |
+| `run_id` | path | string | yes | Id of the debug run, as returned when it was created. |
+| `page` | path | integer | yes | Page number in the PDF, as the document counts them. |
 
 <!-- /api:generated -->
-<!-- api:generated GET /debug/runs/{run_id}/figures/{n}.png -->
+<!-- api:generated GET /debug/runs/{run_id}/figures/{figure_number}.png -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `run_id` | path | string | yes |  |
-| `n` | path | integer | yes |  |
+| `run_id` | path | string | yes | Id of the debug run, as returned when it was created. |
+| `figure_number` | path | integer | yes | Figure number within the run. |
 
 <!-- /api:generated -->
 
@@ -177,8 +177,8 @@ stage and `no such run` for an unknown run.
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `run_id` | path | string | yes |  |
-| `action` | path | string | yes |  |
+| `run_id` | path | string | yes | Id of the debug run, as returned when it was created. |
+| `action` | path | string | yes | What to do: play, step, pause or reset. |
 
 <!-- /api:generated -->
 
@@ -195,13 +195,13 @@ continues in the background, so poll the run. **400** `{"error": "unknown action
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `run_id` | path | string | yes |  |
+| `run_id` | path | string | yes | Id of the debug run, as returned when it was created. |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `question` | string | yes |  |
+| `question` | string | yes | The question to put to this document |
 
 <!-- /api:generated -->
 
@@ -217,7 +217,7 @@ stages first (not done: ...)"}` or `{"error": "the run is still working; pause o
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `run_id` | path | string | yes |  |
+| `run_id` | path | string | yes | Id of the debug run, as returned when it was created. |
 
 <!-- /api:generated -->
 

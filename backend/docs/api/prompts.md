@@ -42,14 +42,14 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Prompt name, as listed by GET /prompts. |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `text` | string | yes |  |
-| `note` | string | no |  |
+| `text` | string | yes | The prompt text, 1 to 8000 characters. |
+| `note` | string | no | What changed and why, up to 300 characters (optional). |
 
 <!-- /api:generated -->
 
@@ -67,13 +67,13 @@ when the caller is neither a signed-in admin nor an administrative client addres
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Prompt name, as listed by GET /prompts. |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `version` | integer | yes |  |
+| `version` | integer | yes | Version number to activate; 0 is the default text shipped with the code. |
 
 <!-- /api:generated -->
 

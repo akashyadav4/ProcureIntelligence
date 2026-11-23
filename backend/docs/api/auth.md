@@ -36,9 +36,9 @@ curl -H "Authorization: Bearer $TOKEN" "https://<backend>/projects?limit=1"
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `username` | string | yes |  |
-| `password` | string | yes |  |
-| `portal` | one of `planner`, `admin` or null | no |  |
+| `username` | string | yes | Account name. |
+| `password` | string | yes | Account password. |
+| `portal` | one of `planner`, `admin` or null | no | Which sign-in page was used: planner admits planner accounts only, admin admits admins only; empty accepts either. |
 
 <!-- /api:generated -->
 
@@ -65,8 +65,8 @@ without checking anything. *(Checked in the code, `routes/auth.py` and `auth/ser
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `username` | string | yes |  |
-| `password` | string | yes |  |
+| `username` | string | yes | Wanted account name, 1 to 60 characters. |
+| `password` | string | yes | Wanted password; it is checked for strength. |
 
 <!-- /api:generated -->
 
@@ -125,9 +125,9 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `username` | string | yes |  |
-| `password` | string | yes |  |
-| `role` | one of `planner`, `admin` | no |  |
+| `username` | string | yes | Account name, 1 to 60 characters. |
+| `password` | string | yes | Initial password; it is checked for strength. |
+| `role` | one of `planner`, `admin` | no | planner can plan and ask; admin can also change settings, data and users. |
 
 <!-- /api:generated -->
 
@@ -142,15 +142,15 @@ Password rules (`auth/passwords.py`): checked for strength; a weak one answers *
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `username` | path | string | yes |  |
+| `username` | path | string | yes | User name of the account to change |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `role` | one of `planner`, `admin` or null | no |  |
-| `active` | boolean or null | no |  |
-| `password` | string or null | no |  |
+| `role` | one of `planner`, `admin` or null | no | New role: planner or admin. |
+| `active` | boolean or null | no | False blocks the account from signing in; true allows it again. |
+| `password` | string or null | no | New password, checked for strength. |
 
 <!-- /api:generated -->
 
@@ -165,7 +165,7 @@ lower your own role ("you cannot remove your own admin access"); **404** for an 
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `username` | path | string | yes |  |
+| `username` | path | string | yes | User name of the account to remove |
 
 <!-- /api:generated -->
 

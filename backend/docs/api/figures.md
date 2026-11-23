@@ -3,16 +3,16 @@
 The picture of a figure from a report, as cited in an answer. Role: **planner** (the bearer token works). Overview:
 [README](README.md).
 
-## `GET /figures/{doc_id}/{n}` — one figure as a PNG
+## `GET /figures/{doc_id}/{figure_number}` — one figure as a PNG
 
-<!-- api:generated GET /figures/{doc_id}/{n} -->
+<!-- api:generated GET /figures/{doc_id}/{figure_number} -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `doc_id` | path | string | yes |  |
-| `n` | path | integer | yes |  |
+| `doc_id` | path | string | yes | Report id, as in a citation's docId |
+| `figure_number` | path | integer | yes | Figure number within the report, counted from 0 |
 
 <!-- /api:generated -->
 

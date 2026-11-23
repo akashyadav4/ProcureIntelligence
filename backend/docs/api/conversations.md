@@ -18,7 +18,7 @@ An `id` is chosen by the caller: 8 to 64 letters, digits or hyphens (a UUID work
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `kind` | query | string | no, default `plan` |  |
+| `kind` | query | string | no, default `plan` | Kind of conversation: plan or ask |
 
 <!-- /api:generated -->
 
@@ -30,15 +30,15 @@ curl -H "Authorization: Bearer $TOKEN" "https://<backend>/conversations?kind=ask
 `title` is taken from the first question; `messages` is how many there are. **400** `{"error": "unknown kind"}` for a kind
 other than `plan` or `ask`.
 
-## `GET /conversations/{cid}` — open one
+## `GET /conversations/{conversation_id}` — open one
 
-<!-- api:generated GET /conversations/{cid} -->
+<!-- api:generated GET /conversations/{conversation_id} -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `cid` | path | string | yes |  |
+| `conversation_id` | path | string | yes | Conversation id: 8 to 64 letters, digits or dashes |
 
 <!-- /api:generated -->
 
@@ -50,22 +50,22 @@ other than `plan` or `ask`.
 
 **404** `{"error": "unknown conversation"}` when the id is not yours, does not exist, or is malformed.
 
-## `PUT /conversations/{cid}` — save (create or replace)
+## `PUT /conversations/{conversation_id}` — save (create or replace)
 
-<!-- api:generated PUT /conversations/{cid} -->
+<!-- api:generated PUT /conversations/{conversation_id} -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `cid` | path | string | yes |  |
+| `conversation_id` | path | string | yes | Conversation id you choose: 8 to 64 letters, digits or dashes |
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `kind` | string | yes |  |
-| `messages` | array of object | yes |  |
+| `kind` | string | yes | plan (the planning chat) or ask (Ask) |
+| `messages` | array of object | yes | The messages in the order they were sent, stored as given (at most 400, 1.5 MB in all) |
 
 <!-- /api:generated -->
 
@@ -74,15 +74,15 @@ Creates the conversation, or replaces its messages when it exists. Answer `{"id"
 (`nothing to save`), or a conversation over the size limit (`this conversation is too long to save`).
 More than 400 messages is refused by validation (400, `invalid request`).
 
-## `DELETE /conversations/{cid}` — remove
+## `DELETE /conversations/{conversation_id}` — remove
 
-<!-- api:generated DELETE /conversations/{cid} -->
+<!-- api:generated DELETE /conversations/{conversation_id} -->
 
 **Parameters**
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `cid` | path | string | yes |  |
+| `conversation_id` | path | string | yes | Id of the conversation to delete |
 
 <!-- /api:generated -->
 

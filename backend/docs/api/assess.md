@@ -36,15 +36,15 @@ method's `procGroups` says which groups it applies to and `n` how many past pack
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `countryCode` | string | yes |  |
-| `procGroup` | one of `GO`, `CW`, `CS`, `NC` | yes |  |
-| `methodCode` | string | yes |  |
-| `sector` | string or null | no |  |
-| `estimatedValueUsd` | number or null | no |  |
-| `description` | string or null | no |  |
-| `tenderReference` | string or null | no |  |
-| `projectId` | string or null | no |  |
-| `withPrecedents` | boolean | no |  |
+| `countryCode` | string | yes | Country of the project, as its code from GET /options (for example KE). |
+| `procGroup` | one of `GO`, `CW`, `CS`, `NC` | yes | Procurement group: GO goods, CW civil works, CS consulting services, NC non-consulting services. |
+| `methodCode` | string | yes | Procurement method code from GET /options (for example RFB, request for bids). |
+| `sector` | string or null | no | Sector of the project, as listed by GET /options (optional). |
+| `estimatedValueUsd` | number or null | no | Estimated contract value in US dollars (optional; sharpens the forecast). |
+| `description` | string or null | no | Free-text description of what is bought, used to find similar past packages (up to 2000 characters). |
+| `tenderReference` | string or null | no | Bid or contract reference of the tender being planned, so a pilot can compare the forecast with the actual award time. |
+| `projectId` | string or null | no | Id of the tracked project the package belongs to, if any; its approval date and size sharpen the forecast. |
+| `withPrecedents` | boolean | no | True adds past-experience passages (takes a model call, about 15 seconds); false returns the forecast and risks only. |
 
 <!-- /api:generated -->
 
@@ -105,17 +105,17 @@ Errors: **400** `{"error": "invalid request", "detail": [{"loc": ["body", "procG
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `countryCode` | string | yes |  |
-| `procGroup` | one of `GO`, `CW`, `CS`, `NC` | yes |  |
-| `methodCode` | string | yes |  |
-| `sector` | string or null | no |  |
-| `estimatedValueUsd` | number or null | no |  |
-| `description` | string or null | no |  |
-| `tenderReference` | string or null | no |  |
-| `projectId` | string or null | no |  |
-| `withPrecedents` | boolean | no |  |
-| `targetDays` | integer | yes |  |
-| `maxLots` | integer | no |  |
+| `countryCode` | string | yes | Country of the project, as its code from GET /options (for example KE). |
+| `procGroup` | one of `GO`, `CW`, `CS`, `NC` | yes | Procurement group: GO goods, CW civil works, CS consulting services, NC non-consulting services. |
+| `methodCode` | string | yes | Procurement method code from GET /options (for example RFB, request for bids). |
+| `sector` | string or null | no | Sector of the project, as listed by GET /options (optional). |
+| `estimatedValueUsd` | number or null | no | Estimated contract value in US dollars (optional; sharpens the forecast). |
+| `description` | string or null | no | Free-text description of what is bought, used to find similar past packages (up to 2000 characters). |
+| `tenderReference` | string or null | no | Bid or contract reference of the tender being planned, so a pilot can compare the forecast with the actual award time. |
+| `projectId` | string or null | no | Id of the tracked project the package belongs to, if any; its approval date and size sharpen the forecast. |
+| `withPrecedents` | boolean | no | True adds past-experience passages (takes a model call, about 15 seconds); false returns the forecast and risks only. |
+| `targetDays` | integer | yes | Goal: award within this many days of the tender notice (7 to 2000). |
+| `maxLots` | integer | no | How many lots to compare, 1 to 10 (default 4). |
 
 <!-- /api:generated -->
 

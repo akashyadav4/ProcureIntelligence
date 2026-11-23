@@ -1,7 +1,9 @@
 """Change detection (procintel.pipeline): what is tracked, recent events, the rules that fired, and running it now."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Path, Query, Request
 from fastapi.responses import JSONResponse
 
 from procintel.api import access
@@ -13,7 +15,18 @@ from procintel.pipeline import actions, connector_config, connectors, entities, 
 router = APIRouter()
 
 
-@router.get("/pipeline")
+@router.get(
+    "/pipeline",
+    summary="Show change detection in full",
+    description="""**Who:** admin. No input.
+
+Returns what is tracked (counts per entity type), `entityTypes` (how often each is read, watched fields), the active `rules` and whether they are `customised`,
+`eventTypes`, `actions` (with `minHours`, the least time between two runs), and the recent `events` and `firings`.
+
+**Errors:** 403 if the caller is not an admin.
+
+Full guide: docs/api/pipeline.md""",
+)
 def get_pipeline() -> dict:
     out = store.overview()
     out["entityTypes"] = [{"name": e.name, "every": str(e.every), "watched": e.watched}
@@ -25,14 +38,36 @@ def get_pipeline() -> dict:
     return out
 
 
-@router.get("/pipeline/connectors")
+@router.get(
+    "/pipeline/connectors",
+    summary="Show each source's read state",
+    description="""**Who:** admin. No input.
+
+Returns `connectors`: per source its mode, interval, cursor, last success, last error and failures in a row (reads back off after failures), and `backoffCap`.
+
+**Errors:** 403 if the caller is not an admin.
+
+Full guide: docs/api/pipeline.md""",
+)
 def get_connectors() -> dict:
     """Each source: mode, interval, cursor, last success, last error and failures in a row (it backs off)."""
     return {"connectors": connectors.status(), "backoffCap": connectors.words(connectors.BACKOFF_CAP)}
 
 
-@router.put("/pipeline/connectors/{name}")
-def put_connector(name: str, change: dict, request: Request) -> dict:
+@router.put(
+    "/pipeline/connectors/{name}",
+    summary="Change a source's settings",
+    description="""**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).
+
+Send the settings to change in the body: `mode`, `everyHours`, `enabled`. Values equal to the defaults reset them.
+Returns the same as `GET /pipeline/connectors`.
+
+**Errors:** 403 caller not allowed; 400 invalid change.
+
+Full guide: docs/api/pipeline.md""",
+    responses={403: {"description": "Not a signed-in admin or an administrative client address."}, 400: {"description": "The change is not valid."}},
+)
+def put_connector(name: Annotated[str, Path(description="Name of the source, as listed by GET /pipeline/connectors.")], change: dict, request: Request) -> dict:
     """Change a source's mode, interval (everyHours) or on/off; equal to the defaults means reset."""
     if not access.is_admin(request):
         return access.refuse("changing a connector")
@@ -43,13 +78,40 @@ def put_connector(name: str, change: dict, request: Request) -> dict:
     return get_connectors()
 
 
-@router.get("/pipeline/events")
-def get_events(type: str | None = None, limit: int = 20, before: str | None = None) -> dict:
+@router.get(
+    "/pipeline/events",
+    summary="List recent change events",
+    description="""**Who:** admin. Batches of events, newest first, with the rules they fired, the jobs queued and the actions run.
+
+`type` filters by event type; `limit` is clamped to 1 to 100; `before` is a cursor (pass the `at` of the last batch you saw).
+The special type `errors` returns only failed source reads (`failedReads`).
+
+**Errors:** 403 if the caller is not an admin.
+
+Full guide: docs/api/pipeline.md""",
+)
+def get_events(
+    type: Annotated[str | None, Query(description="Event type (for example Notice.added), an entity name (Notice) or errors for failed reads.")] = None,
+    limit: Annotated[int, Query(description="Most batches to return; clamped to 1 to 100.")] = 20,
+    before: Annotated[str | None, Query(description="Cursor: an ISO timestamp; only earlier events are returned.")] = None,
+) -> dict:
     """Batches of events newest first, with the rules they fired, the jobs queued and the actions run."""
     return eventlog.batches(type or None, max(1, min(limit, 100)), before)
 
 
-@router.post("/pipeline/rules/dry-run")
+@router.post(
+    "/pipeline/rules/dry-run",
+    summary="Try rules without saving them",
+    description="""**Who:** admin. Nothing is saved.
+
+Send `rules` (at most 200). Replays the last days' events through them and through the active rules.
+Returns `days`, `candidate` and `current`, each with batches, events, rules fired and actions.
+
+**Errors:** 400 invalid rules (`detail` says what is wrong per rule).
+
+Full guide: docs/api/pipeline.md""",
+    responses={400: {"description": "Invalid rules; detail says what is wrong per rule."}},
+)
 def post_dry_run(req: RuleSet) -> dict:
     """What the given rules would have done on the last days' events; nothing is saved."""
     candidate = [rules.from_dict(r) for r in req.rules]
@@ -61,7 +123,19 @@ def post_dry_run(req: RuleSet) -> dict:
             "current": rules.dry_run(rules.active(), batches, actions.ORDER)}
 
 
-@router.put("/pipeline/rules")
+@router.put(
+    "/pipeline/rules",
+    summary="Save detection rules",
+    description="""**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).
+
+Replaces the active rules with `rules`, checked first.
+Returns the full detection overview, as `GET /pipeline`.
+
+**Errors:** 403 caller not allowed; 400 invalid rules.
+
+Full guide: docs/api/pipeline.md""",
+    responses={403: {"description": "Not a signed-in admin or an administrative client address."}, 400: {"description": "Invalid rules; detail says what is wrong per rule."}},
+)
 def put_rules(req: RuleSet, request: Request) -> dict:
     if not access.is_admin(request):
         return access.refuse("changing pipeline rules")
@@ -71,7 +145,19 @@ def put_rules(req: RuleSet, request: Request) -> dict:
     return get_pipeline()
 
 
-@router.post("/pipeline/rules/reset")
+@router.post(
+    "/pipeline/rules/reset",
+    summary="Restore the built-in rules",
+    description="""**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).
+
+No input. Discards custom rules.
+Returns the full detection overview, as `GET /pipeline`, with `customised: false`.
+
+**Errors:** 403 caller not allowed.
+
+Full guide: docs/api/pipeline.md""",
+    responses={403: {"description": "Not a signed-in admin or an administrative client address."}},
+)
 def reset_rules(request: Request) -> dict:
     if not access.is_admin(request):
         return access.refuse("resetting pipeline rules")
@@ -79,8 +165,23 @@ def reset_rules(request: Request) -> dict:
     return get_pipeline()
 
 
-@router.post("/pipeline/detect")
-def post_detect(request: Request, types: str | None = None) -> dict:
+@router.post(
+    "/pipeline/detect",
+    summary="Run change detection now",
+    description="""**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).
+
+Queues a detection run regardless of the intervals: every entity type, or only those in `types`.
+Returns `queued` (job id) and `note`; `queued` is null if a run is already waiting or running.
+
+**Errors:** 403 caller not allowed; 409 data intake is switched off; 400 unknown entity type.
+
+Full guide: docs/api/pipeline.md""",
+    responses={403: {"description": "Not a signed-in admin or an administrative client address."}, 409: {"description": "Data intake is switched off."}, 400: {"description": "Unknown entity type in types."}},
+)
+def post_detect(
+    request: Request,
+    types: Annotated[str | None, Query(description="Comma-separated entity types, for example Document,Notice. Empty means all.")] = None,
+) -> dict:
     """Queue a detection run now, regardless of the intervals: every entity type, or ?types=Document,Notice."""
     if not access.is_admin(request):
         return access.refuse("starting change detection")

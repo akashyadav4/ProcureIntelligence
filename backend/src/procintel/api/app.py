@@ -18,7 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from procintel.api import background, config, model_keys, model_profiles, security
+from procintel.api import background, config, model_keys, model_profiles, security, tags
 from procintel.api.routes import ROUTERS
 from procintel.api.state import state
 from procintel.auth import service
@@ -45,6 +45,12 @@ async def lifespan(_: FastAPI):
     background.stop()
 
 
+def operation_id(route) -> str:
+    """A readable name for an operation (it shows in Swagger and becomes the method name in a generated client), unique across the API:
+    the group and the handler, e.g. conversations_get_conversation."""
+    return f"{route.tags[0]}_{route.name}" if route.tags else route.name
+
+
 def create_app() -> FastAPI:
     # PROCINTEL_DOCS=off hides /docs and /openapi.json (the route list), for a backend reachable from the internet
     docs = os.environ.get("PROCINTEL_DOCS", "on").strip().lower() != "off"
@@ -52,6 +58,7 @@ def create_app() -> FastAPI:
         title="PRISM backend API", version="0.1.0", lifespan=lifespan,
         description="The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin "
                     "pipeline. Guide: docs/api/README.md.",
+        openapi_tags=tags.DESCRIPTIONS, generate_unique_id_function=operation_id,
         docs_url="/docs" if docs else None, redoc_url="/redoc" if docs else None,
         openapi_url="/openapi.json" if docs else None)
     origins = [o.strip() for o in os.environ.get("PROCINTEL_CORS_ORIGINS", CORS_DEFAULT).split(",") if o.strip()]
@@ -74,7 +81,7 @@ def create_app() -> FastAPI:
         return JSONResponse({"error": "invalid request", "detail": errors}, status_code=400)
 
     for router, role in ROUTERS:
-        api.include_router(router, dependencies=[Depends(security.require(role))] if role else [])
+        api.include_router(router, tags=tags.for_router(router), dependencies=[Depends(security.require(role))] if role else [])
     return api
 
 

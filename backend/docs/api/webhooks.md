@@ -12,7 +12,7 @@ source system, not a signed-in user, so the request is checked by a **signature*
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | The entity type to push, for example `Notice` (see the connector list). |
 
 <!-- /api:generated -->
 

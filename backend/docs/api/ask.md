@@ -17,9 +17,9 @@ instead and `meta.caveats` says so ("Decision model unavailable; ...", from the 
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `question` | string | yes |  |
-| `countryCode` | string or null | no |  |
-| `procGroup` | one of `GO`, `CW`, `CS`, `NC` or null | no |  |
+| `question` | string | yes | The question in plain words, 1 to 1000 characters. |
+| `countryCode` | string or null | no | Only use reports about this country (code from GET /options); empty means all countries. |
+| `procGroup` | one of `GO`, `CW`, `CS`, `NC` or null | no | Only use reports about this procurement group (GO, CW, CS or NC); empty means all. |
 
 <!-- /api:generated -->
 
@@ -62,7 +62,8 @@ The answer, shortened (a real call; text and lists trimmed):
   first). Show a sentence with its citations as footnotes.
 - **`citations`** are the passages used: report, section, a short `quote`, and the link to the report. The full passage
   is at `GET /passages/{id}`.
-- **`unsupported: true`** means no passage supported an answer. `answer` is then empty and `fallback` carries a general
+- **`unsupported: true`** is the **"evidence is insufficient" signal**: no passage supported an answer, so nothing is cited and nothing is
+  claimed from the reports. Show it as "not enough evidence", never as an answer. `answer` is then empty and `fallback` carries a general
   answer written without evidence (`fallback.answer`, with no citations); show it as such.
 - **`meta.caveats`** are plain sentences a reader should see (which model wrote and which checked, conflicts between
   reports, ratings that disagree). **`provenance`** says which model and which kinds of basis the answer rests on.
@@ -79,9 +80,9 @@ Read `meta.caveats` on every answer: it is where degraded checking and conflicts
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `question` | string | yes |  |
-| `countryCode` | string or null | no |  |
-| `procGroup` | one of `GO`, `CW`, `CS`, `NC` or null | no |  |
+| `question` | string | yes | The question in plain words, 1 to 1000 characters. |
+| `countryCode` | string or null | no | Only use reports about this country (code from GET /options); empty means all countries. |
+| `procGroup` | one of `GO`, `CW`, `CS`, `NC` or null | no | Only use reports about this procurement group (GO, CW, CS or NC); empty means all. |
 
 <!-- /api:generated -->
 
@@ -115,7 +116,7 @@ and `X-Accel-Buffering: no`). Verified through the Cloudflare tunnel: events arr
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `chunk_id` | path | string | yes |  |
+| `chunk_id` | path | string | yes | Passage id, as given in a citation, for example 40110921:72 |
 
 <!-- /api:generated -->
 

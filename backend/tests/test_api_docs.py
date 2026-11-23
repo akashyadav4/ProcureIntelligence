@@ -35,3 +35,31 @@ def test_every_endpoint_of_the_api_has_a_documented_page_entry():
     documented = {(m["method"], m["path"]) for page in docs_export.pages() for m in docs_export.MARKER.finditer(page.read_text())}
     missing = sorted(operations - documented - HAND_WRITTEN)
     assert not missing, f"no entry in docs/api/*.md for: {missing}; add one with an api:generated marker"
+
+
+def test_every_endpoint_explains_itself_in_the_api_description():
+    """What Swagger shows: a plain summary, a description, a documented parameter, and a group that is described."""
+    from procintel.api import tags
+    spec = openapi_export.spec()
+    problems = []
+    for path, methods in spec["paths"].items():
+        for method, op in methods.items():
+            where = f"{method.upper()} {path}"
+            words = op.get("summary", "").split()
+            if len(words) < 2 and not path.endswith("/health") or len(words) > 8:
+                problems.append(f"{where}: the summary should be 2 to 8 words")
+            if len(words) >= 2 and all(w[:1].isupper() for w in words):
+                problems.append(f"{where}: the summary '{op['summary']}' looks auto-generated (every word capitalised)")
+            if len(op.get("description", "")) < 60:
+                problems.append(f"{where}: no description")
+            problems += [f"{where}: parameter {p['name']} has no description" for p in op.get("parameters", []) if not p.get("description")]
+            if not set(op.get("tags", [])) & set(tags.NAMES):
+                problems.append(f"{where}: not in a described group (api/tags.py)")
+    assert not problems, "\n".join(problems[:30])
+
+
+def test_request_fields_have_descriptions():
+    schemas = openapi_export.spec()["components"]["schemas"]
+    undescribed = [f"{name}.{field}" for name, s in schemas.items() if name.endswith(("Request", "Update", "Save", "Activate", "Label", "Question"))
+                   for field, d in s.get("properties", {}).items() if not d.get("description") and "$ref" not in d]
+    assert not undescribed, undescribed[:30]

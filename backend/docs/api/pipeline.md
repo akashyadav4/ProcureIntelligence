@@ -80,7 +80,7 @@ shows the webhook path and whether its secret is set (never the secret).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Name of the source, as listed by GET /pipeline/connectors. |
 
 **Request body** (`application/json`): see the example below
 
@@ -99,9 +99,9 @@ caller is a signed-in admin or an administrative client address. *(From the code
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `type` | query | string or null | no |  |
-| `limit` | query | integer | no, default `20` |  |
-| `before` | query | string or null | no |  |
+| `type` | query | string or null | no | Event type (for example Notice.added), an entity name (Notice) or errors for failed reads. |
+| `limit` | query | integer | no, default `20` | Most batches to return; clamped to 1 to 100. |
+| `before` | query | string or null | no | Cursor: an ISO timestamp; only earlier events are returned. |
 
 <!-- /api:generated -->
 
@@ -132,7 +132,7 @@ stops working shows up here before anywhere else. On this server the Databricks-
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `rules` | array of object | yes |  |
+| `rules` | array of object | yes | The rules, at most 200, each {id, on, fields, do, enabled}: on = events that trigger it, do = actions it runs; validated by the pipeline. |
 
 <!-- /api:generated -->
 
@@ -154,7 +154,7 @@ and through the active ones, and reports what each would have done. Nothing is s
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `rules` | array of object | yes |  |
+| `rules` | array of object | yes | The rules, at most 200, each {id, on, fields, do, enabled}: on = events that trigger it, do = actions it runs; validated by the pipeline. |
 
 <!-- /api:generated -->
 
@@ -179,7 +179,7 @@ No body. Answer: the `GET /pipeline` result with `customised: false`. **403** as
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `types` | query | string or null | no |  |
+| `types` | query | string or null | no | Comma-separated entity types, for example Document,Notice. Empty means all. |
 
 <!-- /api:generated -->
 

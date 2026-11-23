@@ -29,7 +29,18 @@ def project_facts(project_id: str | None) -> dict | None:
     return {"board_approval": str(r[0]), "commitment_usd": r[1]} if r and r[0] is not None else None
 
 
-@router.get("/options", response_model=Options)
+@router.get(
+    "/options",
+    response_model=Options,
+    summary="List the values the forms offer",
+    description="""List the choices the assessment and planning forms offer: countries, procurement groups, methods and sectors.
+Use these codes in `/assess` and `/assess/goal`.
+**Who:** planner.
+**Errors:** 401 not signed in.
+
+Full guide: docs/api/assess.md""",
+    responses={401: {"description": "Not signed in"}},
+)
 def get_options() -> dict:
     return state().options
 
@@ -50,7 +61,20 @@ def assessment(body: dict) -> dict:
     return out
 
 
-@router.post("/assess", response_model=AssessResponse)
+@router.post(
+    "/assess",
+    response_model=AssessResponse,
+    summary="Assess one planned package",
+    description="""Assess a planned procurement package: forecast timeline, risks, governance and country indicators, procurement stages, similar past packages.
+`countryCode`, `procGroup` and `methodCode` are required; `estimatedValueUsd`, `sector`, `description`, `tenderReference` and `projectId` sharpen the answer.
+`withPrecedents` (default true) adds past-experience passages, which takes about 15 seconds; set false for a fast answer.
+**Who:** planner.
+**Errors:** 400 invalid request; 401 not signed in.
+
+Full guide: docs/api/assess.md""",
+    responses={400: {"description": "Invalid request, for example a missing required field"},
+               401: {"description": "Not signed in"}},
+)
 def post_assess(req: AssessRequest, request: Request) -> dict:
     started = time.monotonic()
     body = req.model_dump()
@@ -60,7 +84,17 @@ def post_assess(req: AssessRequest, request: Request) -> dict:
     return out
 
 
-@router.post("/assess/goal")
+@router.post(
+    "/assess/goal",
+    summary="Find set-ups that met a target time",
+    description="""Given a package and a target award time in days (`targetDays`), list the set-ups (such as method and lot count, up to `maxLots`) that met that target most often in past procurements.
+Returns the matching set-ups.
+**Who:** planner.
+**Errors:** 400 invalid request; 401 not signed in.
+
+Full guide: docs/api/assess.md""",
+    responses={400: {"description": "Invalid request"}, 401: {"description": "Not signed in"}},
+)
 def post_goal(req: GoalRequest) -> dict:
     """Set-ups that met a target award time most often in the past (procintel.prediction.goal)."""
     s = state()

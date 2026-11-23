@@ -23,7 +23,21 @@ FULL_REPLY = ("This conversation has reached the model's length limit. Summarize
               "or start a new one; your plan stays.")
 
 
-@router.post("/assistant/plan")
+@router.post(
+    "/assistant/plan",
+    summary="Chat to build or change a plan",
+    description="""One turn of the planning chat: send the conversation so far, the current plan and any results, and get a reply with a checked edit of the plan.
+Returns `reply`, `intent`, the updated `plan`, `changes`, `assumptions`, `notes`, `needs`, and `context` (how full the conversation is).
+Chat answers also carry an Ask-style `answer`. The server keeps nothing between calls: send the full history each time.
+**Who:** planner.
+**Errors:** 502 the language model did not answer (retry); 503 no language model is configured; 401 not signed in.
+A conversation that is too long returns a normal reply asking to summarize it first.
+
+Full guide: docs/api/assistant.md""",
+    responses={401: {"description": "Not signed in"},
+               502: {"description": "The language model did not answer; the caller may retry"},
+               503: {"description": "No language model is configured"}},
+)
 def post_plan_chat(req: PlanChatRequest, request: Request) -> dict:
     s = state()
     options = s.options
@@ -82,7 +96,19 @@ def post_plan_chat(req: PlanChatRequest, request: Request) -> dict:
     return {**r, "reply": reply, "context": context.usage(system + fixed, history + [{"role": "assistant", "content": reply}])}
 
 
-@router.post("/assistant/summarize")
+@router.post(
+    "/assistant/summarize",
+    summary="Summarize a long conversation",
+    description="""Compact a planning conversation into a short summary, which the page then sends in place of the earlier messages.
+Returns `{"summary": "..."}`.
+**Who:** planner.
+**Errors:** 401 not signed in; 502 the model did not answer or returned no summary; 503 no language model is configured.
+
+Full guide: docs/api/assistant.md""",
+    responses={401: {"description": "Not signed in"},
+               502: {"description": "The language model did not answer or returned no summary"},
+               503: {"description": "No language model is configured"}},
+)
 def post_summarize(req: SummarizeRequest) -> dict:
     """The conversation compacted into a short summary, which the page then sends in place of the earlier messages."""
     if not llm.available():

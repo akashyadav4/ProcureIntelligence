@@ -34,8 +34,8 @@ _No parameters and no request body._
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
-| `action` | path | one of `build`, `evaluate`, `promote`, `discard` | yes |  |
+| `name` | path | string | yes | Shadow build name, as listed by GET /shadows. |
+| `action` | path | one of `build`, `evaluate`, `promote`, `discard` | yes | What to do: build, evaluate, promote or discard. |
 
 <!-- /api:generated -->
 

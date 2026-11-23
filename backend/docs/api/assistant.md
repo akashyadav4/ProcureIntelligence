@@ -15,9 +15,9 @@ carries the plan after the change. Keep the plan you get back and send it with t
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `messages` | array of object (ChatMessage) | yes |  |
-| `plan` | object (ChatPlan) | no |  |
-| `results` | string | no |  |
+| `messages` | array of object (ChatMessage) | yes | The conversation so far, ending with the planner's latest message (1 to 60 messages). |
+| `plan` | object (ChatPlan) | no | The plan as returned by the previous call; send it back unchanged with the next message. |
+| `results` | string | no | The forecast or assessment the page shows, as text, so the assistant can talk about it (up to 12000 characters). |
 
 <!-- /api:generated -->
 
@@ -79,7 +79,7 @@ A turn takes a few seconds to about 15; set a client timeout of at least 60 s.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `messages` | array of object (ChatMessage) | yes |  |
+| `messages` | array of object (ChatMessage) | yes | The conversation to summarize (1 to 60 messages). |
 
 <!-- /api:generated -->
 

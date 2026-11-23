@@ -49,7 +49,7 @@ are left out above. `refresh` is the last data refresh and its steps.
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `name` | path | string | yes |  |
+| `name` | path | string | yes | Data source to check, for example parquet. |
 
 <!-- /api:generated -->
 
@@ -66,8 +66,8 @@ Databricks source contacts it.)*
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `source` | string | yes |  |
-| `apply` | boolean | no |  |
+| `source` | string | yes | The data source to sync from, e.g. parquet (see GET /data/overview for the configured ones) |
+| `apply` | boolean | no | false: a dry run that only reports; true: apply the changes |
 
 <!-- /api:generated -->
 
@@ -83,7 +83,7 @@ above. *(From the code; not called.)*
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `limit` | query | integer | no, default `20` |  |
+| `limit` | query | integer | no, default `20` | How many runs to return, newest first (1 to 100; others are clamped). |
 
 <!-- /api:generated -->
 
@@ -118,8 +118,8 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `on` | boolean | yes |  |
-| `reason` | string or null | no |  |
+| `on` | boolean | yes | false switches all data intake off; true switches it back on |
+| `reason` | string or null | no | Why, shown to everyone who hits the switch |
 
 <!-- /api:generated -->
 
@@ -186,9 +186,9 @@ the file's content, for the edit below. The call also checks that every document
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `version` | string | yes |  |
-| `nodes` | array of object | yes |  |
-| `edges` | array of object | yes |  |
+| `version` | string | yes | The version you read with GET /data/target; the save is refused if the file changed since |
+| `nodes` | array of object | yes | Every part of the architecture, as GET /data/target returns them |
+| `edges` | array of object | yes | Every arrow between parts, as GET /data/target returns them |
 
 <!-- /api:generated -->
 

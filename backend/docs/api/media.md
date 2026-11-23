@@ -19,7 +19,7 @@ citable evidence. Role: **planner** (the bearer token works). Overview: [README]
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `projectIds` | query | string | yes |  |
+| `projectIds` | query | string | yes | One project id or several separated by commas, for example `P181295,P143689` (at most 20 are used). |
 
 <!-- /api:generated -->
 
@@ -48,7 +48,7 @@ answer, shortened:
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `media_id` | path | string | yes |  |
+| `media_id` | path | string | yes | The media id: 12 hexadecimal characters, from the media list. |
 
 <!-- /api:generated -->
 
@@ -66,10 +66,10 @@ Returns the image or video itself with its `Content-Type`, `Accept-Ranges: bytes
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `file` | string | yes |  |
-| `projectId` | string | yes |  |
-| `packageRef` | string | no |  |
-| `caption` | string | no |  |
-| `takenOn` | string | no |  |
+| `projectId` | string | yes | The project to attach it to, for example `P181295`. |
+| `packageRef` | string | no | Optional: a package id in that project. |
+| `caption` | string | no | Optional: what the picture or video shows; a caption makes it citable evidence. |
+| `takenOn` | string | no | Optional: the date it was taken, `YYYY-MM-DD`. |
 
 <!-- /api:generated -->
 
@@ -93,7 +93,7 @@ from the code, not called, because uploads are off.)*
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `media_id` | path | string | yes |  |
+| `media_id` | path | string | yes | The media id: 12 hexadecimal characters, from the media list. |
 
 <!-- /api:generated -->
 

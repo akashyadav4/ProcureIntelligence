@@ -34,7 +34,7 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `answers` | boolean | no |  |
+| `answers` | boolean | no | false: measure search quality only (about a minute); true: answers too (about 10 minutes, and model calls) |
 
 <!-- /api:generated -->
 
@@ -83,9 +83,9 @@ evaluation set.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `qid` | string | yes |  |
-| `chunkId` | string | yes |  |
-| `relevant` | boolean | yes |  |
+| `qid` | string | yes | The evaluation question id, e.g. q15 |
+| `chunkId` | string | yes | The passage id, e.g. 40112523:53 |
+| `relevant` | boolean | yes | true if the passage helps answer the question, false if it does not |
 
 <!-- /api:generated -->
 
@@ -100,8 +100,8 @@ unknown question or passage. *(From the code; not called.)*
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `key` | string | yes |  |
-| `supported` | boolean | yes |  |
+| `key` | string | yes | The sentence key from the labelling queue: question id, then the sentence |
+| `supported` | boolean | yes | true if the cited passages support the sentence, false if they do not |
 
 <!-- /api:generated -->
 
@@ -116,9 +116,9 @@ unknown question or passage. *(From the code; not called.)*
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `question` | string | yes |  |
-| `answerable` | boolean | yes |  |
-| `note` | string or null | no |  |
+| `question` | string | yes | The question to add to the evaluation set |
+| `answerable` | boolean | yes | true if the reports should be able to answer it, false for a question that should be refused |
+| `note` | string or null | no | Optional remark for the reviewers |
 
 <!-- /api:generated -->
 
