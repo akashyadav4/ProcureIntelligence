@@ -111,8 +111,11 @@ A real answer, shortened (with `withPrecedents: false`):
 ```
 
 `kind` is `method` (an alternative method, from statistics) or `mitigation` (what to do about a risk, with `citations` like
-`/ask`'s). Each is logged, so a decision to **accept or dismiss** one can be sent back with [`/feedback`](feedback.md) and
-shows in the history below. Show `meta.caveats` with them.
+`/ask`'s). Each is logged as a response with a `meta.responseId`. To record that the planner **accepted or dismissed** one, send a
+[`/feedback`](feedback.md) call for that `responseId` whose `comment` is exactly `accepted recommendation <id>` or
+`dismissed recommendation <id>` (for example `accepted recommendation method:RFQ`); the history below reads those comments
+(`insights/history.py`). Which `rating` value the planner app sends with it is not in this repo, so not verified here. Show
+`meta.caveats` with the recommendations.
 
 ### `GET /insights/recommendations/history` — what the planner decided
 
