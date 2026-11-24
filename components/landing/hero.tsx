@@ -1,31 +1,15 @@
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { PrismIntro } from "@/components/hero/prism-intro";
+import { HeroScene } from "@/components/hero/hero-scene";
 import { Button } from "@/components/ui/button";
-import { HeroEvidence } from "./hero-evidence";
-import "./hero.css";
 
+// The landing page's top section: the "Refraction" design chosen from /hero.
 export function Hero() {
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <div className="wrap hero-inner">
-        <div className="hero-copy">
-          <Image
-            className="hero-world-bank"
-            src="/prism/world-bank-ddg.svg"
-            alt="World Bank Group — Development Data Group"
-            width={1715}
-            height={370}
-            unoptimized
-          />
-          <PrismIntro titleId="hero-title" />
-          <Button asChild>
-            <Link href="/workspace">Open workspace <ArrowRight aria-hidden="true" /></Link>
-          </Button>
-        </div>
-        <HeroEvidence />
-      </div>
-    </section>
+    <HeroScene concept="refraction" controls={false} loop>
+      <Button asChild className="concept-action">
+        <Link href="/workspace">Open workspace <ArrowRight aria-hidden="true" /></Link>
+      </Button>
+    </HeroScene>
   );
 }

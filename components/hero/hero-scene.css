@@ -23,7 +23,7 @@
     opacity: .84;
     mask-image: none;
   }
-  [data-concept="landscape-memory"] .concept-heading p:last-child { color: var(--wb-navy); }
+  [data-concept="landscape-memory"] .concept-heading p:last-of-type { color: var(--wb-navy); }
   [data-concept="landscape-memory"] .concept-replay {
     background: #fffffff0;
     border-color: #8395a8;
@@ -67,7 +67,7 @@
     color: var(--scene-ink);
     text-wrap: pretty;
   }
-  .concept-heading p:last-child {
+  .concept-heading p:last-of-type {
     max-width: 49ch;
     margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
     margin-inline-start: clamp(0rem, 9vw, 7rem);
@@ -75,6 +75,10 @@
     font-size: clamp(1rem, 1.55vw, 1.2rem);
     line-height: 1.7;
     text-wrap: pretty;
+  }
+  .concept-heading .concept-action {
+    margin-block-start: clamp(1.5rem, 3vw, 2rem);
+    margin-inline-start: clamp(0rem, 9vw, 7rem);
   }
   .concept-controls { @apply absolute right-0 bottom-4 flex gap-2; }
   .concept-replay {
@@ -90,7 +94,7 @@
     .concept-inner { min-height: max(35rem, calc(100svh - var(--site-nav-height))); }
   }
   @media (max-width: 640px) {
-    .concept-heading p:last-child { margin-inline-start: 0; }
+    .concept-heading p:last-of-type, .concept-heading .concept-action { margin-inline-start: 0; }
     .concept-canvas {
       mask-image: radial-gradient(ellipse 115% 63% at 49% 50%, #0005 0%, #0007 45%, #000 88%);
     }
