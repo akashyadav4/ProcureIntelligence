@@ -1,14 +1,6 @@
 @reference "../../app/globals.css";
 
 @layer components {
-  .evidence-journey {
-    @apply pointer-events-none fixed inset-0 z-10 block size-full;
-  }
-
-  [data-evidence-shape]:not([data-evidence-shape="lesson"]):not([data-evidence-tone="report"]) {
-    opacity: var(--evidence-fill, 1);
-  }
-
   .hero-record-grid {
     display: grid;
     align-content: space-evenly;
@@ -55,9 +47,5 @@
   .brief-citation.evidence-code[data-source="report"] {
     color: var(--wb-report-ink);
     background: var(--wb-report);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .evidence-journey { display: none; }
   }
 }

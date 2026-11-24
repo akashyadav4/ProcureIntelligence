@@ -17,7 +17,7 @@ export default async function HeroPage({ params }: PageProps<"/hero/[[...variant
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader heroPicker />
       <main id="main">
         <HeroScene key={concept} concept={concept as Concept} />
       </main>
