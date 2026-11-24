@@ -1,11 +1,6 @@
 @reference "../../app/globals.css";
 
 @layer components {
-  .workflow-walkthrough {
-    @apply grid justify-items-center gap-3 border-b border-border bg-muted px-5 py-12 text-center sm:py-16;
-  }
-  .workflow-walkthrough p { @apply max-w-[44ch] text-sm leading-relaxed text-muted-foreground; }
-
   .feature-story {
     @apply grid content-center border-b border-border;
     min-height: 100svh;
@@ -46,6 +41,45 @@
   }
   .feature-brief .feature-copy p { @apply mt-2 max-w-[68ch] text-sm sm:text-base; }
 
+  /* A dotted line in the Refraction hero's colours above every section heading. */
+  .feature-copy h2::before {
+    content: "";
+    display: block;
+    width: 5.5rem;
+    height: 6px;
+    margin-block-end: clamp(.85rem, 2vw, 1.25rem);
+    background: linear-gradient(90deg, #7b89ff, #82adf4, #4fb8d8, #86d4da, #e2c395);
+    mask: radial-gradient(circle, #000 1.6px, transparent 1.9px) 0 50% / 7px 6px repeat-x;
+  }
+
+  /* Dark sections that continue the Refraction hero: the shared colours are redefined here only, so text, cards,
+     charts and links inside switch together while the rest of the site keeps its light colours. */
+  .feature-timeline, .feature-brief {
+    color-scheme: dark;
+    --background: #0a1f3d;
+    --foreground: #f3faff;
+    --card: #0f2a4d;
+    --muted: #13345d;
+    --muted-foreground: #b9cbe3;
+    --accent: #1d4374;
+    --accent-foreground: #e5f5fb;
+    --border: #ffffff26;
+    --wb-line: #ffffff2e;
+    --primary: #62b5ee;
+    --primary-foreground: #04142a;
+    --secondary: #e5f5fb;
+    --warning-foreground: #f4d35e;
+    --ring: #7cc8f5;
+    color: var(--foreground);
+    background: radial-gradient(ellipse 60% 70% at 72% 42%, #292b4b, transparent 70%), var(--wb-navy);
+  }
+  .feature-timeline .feature-copy h2, .feature-brief .feature-copy h2, .feature-brief .demo-brief h3 { color: #fff; }
+  .feature-brief [data-evidence-tone="report"] { color: #fbe7b0; background: #fdb71429; }
+  .feature-timeline .chart-bar-0 { background: #a8a0ff; }
+  .feature-timeline .chart-bar-1 { background: #82adf4; }
+  .feature-timeline .chart-bar-2 { background: #86d4da; }
+  .feature-timeline .chart-bar-3 { background: #e2c395; }
+
   .comparison-visual, .lesson-visual { @apply rounded-lg border border-border bg-card; }
   .comparison-heading { @apply flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3 text-sm sm:px-5; }
   .comparison-heading span { @apply text-xs text-muted-foreground; }
@@ -53,7 +87,7 @@
   .lesson-visual .demo-disclosure:last-child { @apply border-b-0; }
   .comparison-visual summary, .lesson-visual summary { @apply ps-4 sm:ps-5; }
   .comparison-track { @apply col-span-2 mt-2 block h-1.5 rounded-full bg-accent; }
-  .comparison-track > span { @apply block h-full origin-left rounded-full; background: var(--wb-blue); }
+  .comparison-track > span { @apply block h-full origin-left rounded-full; background: linear-gradient(90deg, #6f7fe8, var(--wb-cyan)); }
   .lesson-visual .demo-disclosure-body { @apply px-4 sm:px-5; }
   .lesson-visual .demo-disclosure-body blockquote { @apply p-4 text-base leading-relaxed; }
   .timeline-spread { @apply mt-8 grid items-start gap-7 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-10; }
