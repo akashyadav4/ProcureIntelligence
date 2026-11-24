@@ -3,23 +3,26 @@
 @layer components {
   .wrap { width: min(var(--page-width), 100% - 2 * var(--gutter)); margin-inline: auto; }
   .skip-link { @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-30 focus:bg-card focus:p-3; }
-  body { --site-nav-height: 2.75rem; }
+  body { --site-nav-height: 4.25rem; }
   .site-header {
     --nav-ink: #fff;
-    --nav-edge: #ffffff40;
-    --nav-highlight: #ffffff24;
+    --nav-edge: #ffffff1f;
+    --nav-highlight: #ffffff1a;
     @apply sticky top-0 z-30;
-    background: var(--wb-navy);
+    background: #0c1d3b;
     box-shadow: inset 0 -1px var(--nav-edge);
     color: var(--nav-ink);
+    font-family: "Inter Variable", var(--font-prism);
   }
   .footer-inner { @apply flex items-center gap-4 text-sm text-muted-foreground; }
   .brand { @apply inline-flex shrink-0 items-center gap-2 text-2xl font-bold tracking-tight; }
   .brand svg { @apply size-7; }
-  .site-nav { @apply grid min-h-11 grid-cols-[auto_1fr_auto] items-center gap-x-4; }
-  .site-nav-features { @apply flex min-w-0 justify-center gap-x-1; }
-  .site-nav a { @apply inline-flex min-h-11 items-center whitespace-nowrap px-2.5 text-sm font-medium; }
-  .site-nav .site-nav-home { @apply justify-self-start px-0 font-semibold; color: var(--nav-ink); }
+  .site-nav { @apply grid grid-cols-[auto_1fr_auto] items-center gap-x-4; min-height: var(--site-nav-height); }
+  .site-nav-features { @apply flex min-w-0 justify-end gap-x-2; }
+  .site-nav a { @apply inline-flex min-h-11 items-center whitespace-nowrap px-2.5 text-base font-medium; color: #e3eaf5; }
+  .site-nav .site-nav-home { @apply justify-self-start gap-2.5 px-0 text-xl font-extrabold tracking-tight; color: var(--nav-ink); }
+  .site-nav-home svg { width: 2.15rem; height: auto; }
+  .site-nav-wbg { font-weight: 400; color: #c9d6ea; }
   .site-nav a:hover { text-decoration: underline; text-underline-offset: .24em; }
   .site-nav-features a:hover,
   body:has(#example:target) .site-nav-features a[href="/#example"],
@@ -122,8 +125,9 @@
   .footer-inner { @apply mt-8 min-h-26 flex-wrap border-t border-border py-4; }
   .footer-inner .brand { @apply text-foreground; }
   @media (max-width: 767px) {
-    body { --site-nav-height: 5.5rem; }
-    .site-nav { @apply grid-cols-[auto_minmax(0,1fr)] gap-x-4; }
+    body { --site-nav-height: 6.25rem; }
+    .site-nav { @apply grid-cols-[auto_minmax(0,1fr)] gap-x-4; min-height: 0; }
+    .site-nav .site-nav-home { @apply min-h-14 text-lg; }
     .site-nav-features {
       @apply col-span-full row-start-2 flex justify-between gap-x-0;
       box-shadow: inset 0 1px var(--nav-edge);

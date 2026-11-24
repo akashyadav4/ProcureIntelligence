@@ -2,13 +2,16 @@
 
 import { Pause, Play, RotateCcw } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { concepts, type Concept } from "./concepts";
 import { PrismIntro } from "./prism-intro";
 import { drawScene } from "./scene";
 import "./hero-scene.css";
 
-export function HeroScene({ concept }: { concept: Concept }) {
+/** One animated hero design. `children` (such as a call-to-action button) appear under the introduction;
+ * `controls={false}` hides the replay button; `loop` plays the animation forwards and backwards without stopping. */
+export function HeroScene({ concept, controls = true, loop = false, children }:
+  { concept: Concept; controls?: boolean; loop?: boolean; children?: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [replay, setReplay] = useState(0);
   const [playback, setPlayback] = useState<"playing" | "paused" | "finished">("playing");
@@ -27,6 +30,8 @@ export function HeroScene({ concept }: { concept: Concept }) {
     let lastFrame: number | undefined;
     let paused = false;
     let progress = 0;
+    let direction = 1;   // loop: 1 plays forwards, -1 plays backwards
+    let holdUntil = 0;   // loop: pause at each end until this time
 
     let scaleX = 1;
     let scaleY = 1;
@@ -50,6 +55,7 @@ export function HeroScene({ concept }: { concept: Concept }) {
     }
 
     function tick(now: number) {
+      if (loop) return loopTick(now);
       progress = Math.min(progress + (now - (lastFrame ?? now)) / duration, 1);
       lastFrame = now;
       paint();
@@ -57,10 +63,27 @@ export function HeroScene({ concept }: { concept: Concept }) {
       else if (landscape) setPlayback("finished");
     }
 
+    // Plays the same animation forwards, pauses 2 seconds, plays it backwards, pauses, and so on, so it never stops.
+    function loopTick(now: number) {
+      const elapsed = Math.min(now - (lastFrame ?? now), 100);  // capped: no jump after the tab was in the background
+      lastFrame = now;
+      if (now >= holdUntil) {
+        progress = Math.min(Math.max(progress + direction * elapsed / duration, 0), 1);
+        paint();
+        if (progress === 1 || progress === 0) {
+          direction = progress === 1 ? -1 : 1;
+          holdUntil = now + 2000;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    }
+
     function play() {
       cancelAnimationFrame(frame);
       paused = false;
       lastFrame = undefined;
+      direction = 1;
+      holdUntil = 0;
       progress = motion.matches ? 1 : 0;
       paint();
       if (!motion.matches) frame = requestAnimationFrame(tick);
@@ -93,7 +116,7 @@ export function HeroScene({ concept }: { concept: Concept }) {
       resize.disconnect();
       motion.removeEventListener("change", updateMotionPreference);
     };
-  }, [concept, duration, landscape, replay]);
+  }, [concept, duration, landscape, loop, replay]);
 
   return (
     <section className="concept-hero" data-concept={concept} aria-labelledby="concept-title">
@@ -111,8 +134,9 @@ export function HeroScene({ concept }: { concept: Concept }) {
             unoptimized
           />
           <PrismIntro titleId="concept-title" />
+          {children}
         </div>
-        <div className="concept-controls">
+        {controls && <div className="concept-controls">
           {landscape && (
             <button className="concept-replay" type="button" disabled={playback === "finished"}
               onClick={() => togglePlayback.current?.()}>
@@ -126,7 +150,7 @@ export function HeroScene({ concept }: { concept: Concept }) {
           }}>
             <RotateCcw aria-hidden="true" /> Replay animation
           </button>
-        </div>
+        </div>}
       </div>
     </section>
   );
