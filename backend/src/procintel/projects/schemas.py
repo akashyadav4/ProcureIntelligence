@@ -57,6 +57,26 @@ class DocumentRef(BaseModel):
     textUrl: str | None = Field(description="Link to the report as plain text on the World Bank documents site; null when we hold none")
 
 
+class PublishedDocument(DocumentRef):
+    """A document in the project's full World Bank list."""
+    pageUrl: str | None = Field(description="The document's page on the World Bank documents site; null for a document only we hold")
+    held: bool = Field(description="True when we also hold this document (our search and answers can use it); false when it is only listed")
+
+
+class ProjectDocuments(BaseModel):
+    """Every document the World Bank has published for one project."""
+    projectId: str
+    total: int = Field(description="Documents matching the filter, before paging")
+    limit: int
+    offset: int
+    heldCount: int = Field(description="How many of the matching documents we hold")
+    byType: dict[str, int] = Field(description="Count of all the project's documents by type (ignores the type filter), most common first")
+    complete: bool = Field(description="True when the list is the World Bank's; false when it could not be reached and only the documents we hold are listed")
+    source: str
+    fetchedAt: str = Field(description="When this list was read from the World Bank (UTC); it is kept for up to an hour")
+    documents: list[PublishedDocument] = Field(description="Newest first")
+
+
 class Procurement(BaseModel):
     packages: PackageCounts
     bidding: int = Field(description="Packages currently open for bids")

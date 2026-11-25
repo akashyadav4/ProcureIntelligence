@@ -9,6 +9,13 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.3.0 (2026-11-25)
+
+- New: `GET /v1/projects/{id}/documents`: every document the World Bank has published for the project (procurement plans, appraisal document, agreements,
+  environmental and social plans, audits, reports ...), with type, date, PDF and text links, and whether we hold it. Read from the World Bank's public
+  documents API when asked and kept for up to an hour; falls back to the documents we hold (`complete: false`). `GET /v1/projects/{id}` is unchanged.
+  See [README.md](README.md#projects).
+
 ## 1.2.0 (2026-11-23)
 
 - New: `GET /v1/metrics` (admin, or a scraper with `PROCINTEL_METRICS_TOKEN`): requests and latency by route, requests in flight, memory and the views

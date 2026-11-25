@@ -16,9 +16,12 @@ os.environ["PROCINTEL_KEYS_DIR"] = tempfile.mkdtemp(prefix="procintel-test-keys-
 def fresh_views_cache():
     """The monitoring views keep finished answers briefly (procintel.monitoring.cache): none may carry over from one test to the next."""
     from procintel.monitoring import cache
+    from procintel.projects import published
     cache.clear()
+    published.clear()
     yield
     cache.clear()
+    published.clear()
 
 
 @pytest.fixture(autouse=True)

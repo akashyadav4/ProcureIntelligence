@@ -74,7 +74,7 @@ fields mean. **Planner** means a signed-in planner, an admin, or the bearer toke
 | Page | Endpoints | Who may call | What it does |
 |---|---|---|---|
 | [auth](auth.md) | `/auth/*` | open; account routes admin | sign-in, the bearer token, accounts |
-| [Projects](#projects) (below) | `/projects` | planner | every project, and one project |
+| [Projects](#projects) (below) | `/projects` | planner | every project, one project, and all the documents the World Bank lists for it |
 | [packages](packages.md) | `/packages/{id}`, `/packages/{id}/risks-and-lessons` | planner | one package with its documents, comparable packages, risks and lessons |
 | [plan-check](plan-check.md) | `/packages/{id}/plan-check`, `/plan-checks` | planner | review a plan you provide against the checklist: Pass, Flag or Not checkable with evidence |
 | [timeline](timeline.md) | `/timeline-predictions` | planner | the predicted timeline (days, and dates from a planned start) of a package still being planned |
@@ -282,6 +282,67 @@ computed for each active package. Excerpt of `GET /projects/P181295?include=pack
   ]
 }
 ```
+
+### `GET /projects/{project_id}/documents`
+
+**Every document the World Bank has published for the project**, not only the reports we hold: procurement plans, the appraisal document,
+agreements, environmental and social plans, disbursement letters, audits, status and completion reports. Each has its type, date, title, a PDF link,
+a plain-text link and a link to its page on the World Bank site. `held` says whether we also hold the document (our search and answers can use it).
+
+The list is read from the World Bank's public documents API when you ask and kept for up to an hour (`fetchedAt`); nothing is downloaded or stored.
+If the World Bank cannot be reached you still get an answer: the documents we hold, with `complete: false`. Newest first.
+
+<!-- api:generated GET /projects/{project_id}/documents -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | World Bank project id, e.g. P176429 |
+| `type` | query | string or null | no | Only documents of this type, e.g. Procurement Plan (any case; the names are the keys of byType) |
+| `limit` | query | integer | no, default `100` | Page size |
+| `offset` | query | integer | no, default `0` | How many documents to skip |
+
+<!-- /api:generated -->
+
+Example, `GET /projects/P176429/documents?limit=2` (read from the live World Bank API on 2026-11-25; the long title and the list are shortened):
+
+```json
+{
+  "projectId": "P176429",
+  "total": 40,
+  "limit": 2,
+  "offset": 0,
+  "heldCount": 1,
+  "byType": {
+    "Procurement Plan": 11,
+    "Disbursement Letter": 4,
+    "Environmental and Social Review Summary": 4,
+    "Implementation Status and Results Report": 4,
+    "\u2026": "\u2026 12 more types"
+  },
+  "complete": true,
+  "source": "World Bank documents API",
+  "fetchedAt": "2026-11-25T04:27:22+00:00",
+  "documents": [
+    {
+      "docId": "40139387",
+      "type": "Project Agreement",
+      "title": "Official Documents- Project Agreement with Chattogram Water Supply and Sewerage Authority (CWASA) \u2026",
+      "date": "2026-11-04",
+      "pdfUrl": "https://documents.worldbank.org/curated/en/099111626091061851/pdf/P176429-395d1cd8-dbaa-423d-b9d2-a413f398fea8.pdf",
+      "textUrl": "https://documents.worldbank.org/curated/en/099111626091061851/text/P176429-395d1cd8-dbaa-423d-b9d2-a413f398fea8.txt",
+      "pageUrl": "http://documents.worldbank.org/curated/en/099111626091061851",
+      "held": false
+    },
+    "\u2026"
+  ]
+}
+```
+
+Use `type=Procurement Plan` (any case; the names are the keys of `byType`) to list one kind. `byType` always counts the whole project. An unknown
+project id gives 404. Verified against the live World Bank API for P176429 (40 documents, 11 procurement plans, we hold 1), against an unknown id (404) and
+with the World Bank unreachable (the held documents, `complete: false`).
 
 ### What the fields mean
 

@@ -2,6 +2,7 @@
 
     GET /projects                    a page of projects, with filters
     GET /projects/{project_id}       one project (?include=packages adds every package with its forecast)
+    GET /projects/{project_id}/documents   every document the World Bank has published for the project
 
 These are read-only and recomputed from the current data on each call. The Monitoring routes (/monitoring/...) stay
 as they are: they cover the projects with active procurement and their package forecasts.
@@ -13,8 +14,8 @@ from typing import Literal
 from fastapi import APIRouter, Path, Query
 from fastapi.responses import JSONResponse
 
-from procintel.projects import catalog
-from procintel.projects.schemas import ProjectDetail, ProjectList
+from procintel.projects import catalog, published
+from procintel.projects.schemas import ProjectDetail, ProjectDocuments, ProjectList
 
 router = APIRouter(tags=["projects"])
 
@@ -61,3 +62,28 @@ def get_project(
     no procurement packages answers too, with zero counts."""
     project = catalog.get_project(project_id, include_packages="packages" in include)
     return project if project else JSONResponse({"error": "no such project"}, status_code=404)
+
+
+@router.get("/projects/{project_id}/documents", response_model=ProjectDocuments, summary="List all documents of a project",
+            description="""Every document the World Bank has published for the project: procurement plans, the appraisal document, agreements, environmental and
+social plans, status and completion reports, audits and more. Each has its type, date, title, a PDF link, a plain-text link and a link to its page on the World Bank site;
+`held` says whether we also hold it. `GET /projects/{id}` lists only the reports we hold.
+
+The list is read from the World Bank's public documents API when asked and kept for up to an hour; nothing is downloaded or stored. If the World Bank
+cannot be reached, the documents we hold are returned with `complete: false`.
+
+Filter with `type` (exactly as in `byType`, any case) and page with `limit` and `offset`. Newest first.
+
+**Who:** planner (the bearer token works). **Errors:** 404 no such project.
+
+Full guide: docs/api/README.md#projects""",
+            responses={404: {"description": "No such project"}})
+def get_project_documents(
+    project_id: str = Path(description="World Bank project id, e.g. P176429"),
+    type: str | None = Query(None, description="Only documents of this type, e.g. Procurement Plan (any case; the names are the keys of byType)"),
+    limit: int = Query(100, ge=1, le=500, description="Page size"),
+    offset: int = Query(0, ge=0, description="How many documents to skip"),
+):
+    """All the project's documents from the World Bank, with which ones we hold."""
+    result = published.project_documents(project_id, type, limit, offset)
+    return result if result else JSONResponse({"error": "no such project"}, status_code=404)

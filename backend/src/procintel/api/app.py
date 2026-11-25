@@ -29,7 +29,7 @@ from procintel.auth import store as auth_store
 CORS_DEFAULT = "http://localhost:3100,http://127.0.0.1:3100"
 QUIET_PATHS = {("GET", "/health"), ("GET", "/jobs"), ("GET", "/auth/me")}  # do not postpone background jobs (paths without the version prefix)
 API_VERSION = "1"                      # the major version: the URL prefix /v1 and the X-API-Version header
-API_RELEASE = "1.2.0"                  # the full version shown in the API description; its first number is API_VERSION. Bump it with docs/api/CHANGELOG.md
+API_RELEASE = "1.3.0"                  # the full version shown in the API description; its first number is API_VERSION. Bump it with docs/api/CHANGELOG.md
 VERSION_PREFIX = f"/v{API_VERSION}"
 NOT_VERSIONED = {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}   # FastAPI's own pages: no version, not deprecated
 POLL_HEADER = "x-procintel-poll"   # "1" on a page's automatic re-check (an open plan page): not a person using the app

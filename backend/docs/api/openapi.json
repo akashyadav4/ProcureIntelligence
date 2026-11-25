@@ -2973,6 +2973,77 @@
         "title": "ProjectDetail",
         "type": "object"
       },
+      "ProjectDocuments": {
+        "description": "Every document the World Bank has published for one project.",
+        "properties": {
+          "byType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Count of all the project's documents by type (ignores the type filter), most common first",
+            "title": "Bytype",
+            "type": "object"
+          },
+          "complete": {
+            "description": "True when the list is the World Bank's; false when it could not be reached and only the documents we hold are listed",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "documents": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/PublishedDocument"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "fetchedAt": {
+            "description": "When this list was read from the World Bank (UTC); it is kept for up to an hour",
+            "title": "Fetchedat",
+            "type": "string"
+          },
+          "heldCount": {
+            "description": "How many of the matching documents we hold",
+            "title": "Heldcount",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "projectId": {
+            "title": "Projectid",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "total": {
+            "description": "Documents matching the filter, before paging",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "projectId",
+          "total",
+          "limit",
+          "offset",
+          "heldCount",
+          "byType",
+          "complete",
+          "source",
+          "fetchedAt",
+          "documents"
+        ],
+        "title": "ProjectDocuments",
+        "type": "object"
+      },
       "ProjectList": {
         "properties": {
           "limit": {
@@ -3229,6 +3300,103 @@
           "value"
         ],
         "title": "ProviderKey",
+        "type": "object"
+      },
+      "PublishedDocument": {
+        "description": "A document in the project's full World Bank list.",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publication date (YYYY-MM-DD)",
+            "title": "Date"
+          },
+          "docId": {
+            "title": "Docid",
+            "type": "string"
+          },
+          "held": {
+            "description": "True when we also hold this document (our search and answers can use it); false when it is only listed",
+            "title": "Held",
+            "type": "boolean"
+          },
+          "pageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The document's page on the World Bank documents site; null for a document only we hold",
+            "title": "Pageurl"
+          },
+          "pdfUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link to the report as a PDF on the World Bank documents site; null when we hold none",
+            "title": "Pdfurl"
+          },
+          "textUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link to the report as plain text on the World Bank documents site; null when we hold none",
+            "title": "Texturl"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "e.g. Implementation Status and Results Report",
+            "title": "Type"
+          }
+        },
+        "required": [
+          "docId",
+          "type",
+          "title",
+          "date",
+          "pdfUrl",
+          "textUrl",
+          "pageUrl",
+          "held"
+        ],
+        "title": "PublishedDocument",
         "type": "object"
       },
       "Question": {
@@ -4508,7 +4676,7 @@
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -10272,6 +10440,99 @@
           }
         },
         "summary": "Get one project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/v1/projects/{project_id}/documents": {
+      "get": {
+        "description": "Every document the World Bank has published for the project: procurement plans, the appraisal document, agreements, environmental and\nsocial plans, status and completion reports, audits and more. Each has its type, date, title, a PDF link, a plain-text link and a link to its page on the World Bank site;\n`held` says whether we also hold it. `GET /projects/{id}` lists only the reports we hold.\n\nThe list is read from the World Bank's public documents API when asked and kept for up to an hour; nothing is downloaded or stored. If the World Bank\ncannot be reached, the documents we hold are returned with `complete: false`.\n\nFilter with `type` (exactly as in `byType`, any case) and page with `limit` and `offset`. Newest first.\n\n**Who:** planner (the bearer token works). **Errors:** 404 no such project.\n\nFull guide: docs/api/README.md#projects",
+        "operationId": "projects_get_project_documents",
+        "parameters": [
+          {
+            "description": "World Bank project id, e.g. P176429",
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "description": "World Bank project id, e.g. P176429",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only documents of this type, e.g. Procurement Plan (any case; the names are the keys of byType)",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents of this type, e.g. Procurement Plan (any case; the names are the keys of byType)",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Page size",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "How many documents to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "How many documents to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDocuments"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such project"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List all documents of a project",
         "tags": [
           "projects"
         ]
