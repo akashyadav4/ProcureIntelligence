@@ -74,11 +74,10 @@
   .prism-landing .ui-button { @apply rounded-full px-5; }
   .prism-landing .ui-button[data-variant="default"] { background: var(--landing-blue); }
   .prism-landing .ui-button[data-variant="default"]:hover { background: var(--landing-ink); }
-  .landing-section { padding-block: clamp(3.5rem, 5.55vw, 5rem); }
-  .landing-section h2 { font-size: clamp(2.25rem, 4.2vw, 3.625rem); line-height: 1.03; }
   .section-copy { @apply mt-3 max-w-[65ch] text-lg leading-relaxed text-muted-foreground; }
-  .country-filter { @apply max-w-full cursor-pointer rounded-sm bg-muted p-2 text-sm; }
+  .country-filter { @apply min-h-11 max-w-full cursor-pointer rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground; }
   .demo-summary { @apply mb-5 flex flex-wrap items-center justify-between gap-4; }
+  .demo-summary .citation { @apply min-h-11; }
   .demo-metrics { @apply flex flex-wrap items-center gap-x-12 gap-y-4; }
   .demo-metrics > div { @apply flex flex-col-reverse; }
   .demo-metrics dt { @apply text-xs text-muted-foreground; }
@@ -121,7 +120,7 @@
   .benchmark-note { @apply mt-4 flex items-start gap-2 border-t border-border pt-3 text-sm text-muted-foreground; }
   .benchmark-note svg { @apply mt-0.5 size-4; }
   .benchmark-note[data-weak="true"] { color: var(--warning-foreground); }
-  .timeline-phases { @apply min-w-0 border-t border-border pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0; }
+  .timeline-phases { @apply min-w-0; }
   .phase-heading { @apply mb-3; }
   .chart-track {
     @apply relative h-5;
@@ -143,10 +142,10 @@
   .chart-axis > :nth-child(3) { left: calc(200% / 3); }
   .demo-range { @apply mt-4 grid gap-2 text-sm; max-width: 24rem; }
   .demo-range > span { @apply flex justify-between gap-2; }
-  .demo-range input { @apply h-6 w-full cursor-ew-resize accent-primary; }
+  .demo-range input { @apply h-11 w-full cursor-ew-resize accent-primary; }
   .demo-records { @apply min-w-0 border-t border-border; }
   .demo-disclosure { @apply border-b border-border; }
-  .demo-disclosure summary { @apply grid min-h-14 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3 pl-3 pr-8 text-sm; }
+  .demo-disclosure summary { @apply grid min-h-16 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3 pl-3 pr-8 text-sm; }
   .demo-disclosure summary::marker { content: ""; }
   .demo-disclosure summary::-webkit-details-marker { display: none; }
   .demo-disclosure summary > span:nth-child(2) { @apply text-right text-xs text-muted-foreground; }

@@ -9,20 +9,6 @@
     opacity: var(--evidence-fill, 1);
   }
 
-  .hero-record-grid {
-    display: grid;
-    align-content: space-evenly;
-    gap: .55rem;
-  }
-
-  .hero-record-grid > span {
-    height: 2px;
-    width: 86%;
-    background: var(--wb-blue);
-  }
-
-  .hero-record-grid > span:nth-child(even) { width: 68%; }
-
   [data-evidence-shape="lesson"], [data-evidence-tone="report"] {
     background: color-mix(in srgb, var(--wb-gold) calc(var(--evidence-fill, 1) * 22%), transparent);
     box-decoration-break: clone;
@@ -36,12 +22,6 @@
   }
 
   .evidence-code[data-source="report"] {
-    color: var(--wb-report-ink);
-    background: var(--wb-report);
-  }
-
-  .hero-evidence-line span[data-source="report"],
-  .hero-sheet-report .hero-sheet-label sup {
     color: var(--wb-report-ink);
     background: var(--wb-report);
   }
