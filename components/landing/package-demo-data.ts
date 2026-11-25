@@ -1,3 +1,20 @@
+export const maxDuration = 15;
+
+export const samples = {
+  all: {
+    count: 24,
+    start: 7,
+    end: 11,
+    median: "9 months",
+  },
+  country: {
+    count: 8,
+    start: 8,
+    end: 13,
+    median: "Not shown",
+  },
+};
+
 export const records = [
   { id: "D1a", name: "Existing river bridge", sameCountry: true, budget: "US$7.4 million", duration: 8, scope: "Build a two-lane bridge and connect it to the town streets.", context: "The existing crossing used a similar span and bidding method. The design team checked both banks before tender." },
   { id: "D1b", name: "Regional highway", sameCountry: true, budget: "US$8.7 million", duration: 13, scope: "Upgrade the highway and build junctions for local roads.", context: "The project shows what it takes to connect a new approach road to a highway in service." },
