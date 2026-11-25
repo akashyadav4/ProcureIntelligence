@@ -2,26 +2,28 @@
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Layers3 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiResponse, PackageMonitoringTimeline, SourceValue } from "./monitoring-detail";
 import { PackageRisksAndLessons } from "./package-risks-and-lessons";
 import { PackageComparables } from "./package-comparables";
 import { formatDate, lifecycle, packageStage, stageLabel, type PackageRecord } from "./monitoring-data";
+import { packageTabs, packageTabLabels, type PackageTab } from "./companion-navigation";
 
-const views = [
-  { id: "overview", label: "Overview", icon: ClipboardList },
-  { id: "timeline", label: "Timeline", icon: CalendarDays },
-  { id: "comparables", label: "Comparable packages", icon: Layers3 },
-  { id: "lessons", label: "Risks and lessons", icon: BookOpen },
-];
+const tabIcons = {
+  overview: ClipboardList,
+  timeline: CalendarDays,
+  comparables: Layers3,
+  lessons: BookOpen,
+};
 
-export function PackageDetail({ details, isSample, monitoring }: {
+export function PackageDetail({ details, isSample, monitoring, view, onViewChange }: {
   details: { name: string; category: string; method: string; tenderDate: string };
   isSample: boolean;
   monitoring?: PackageRecord;
+  view: PackageTab;
+  onViewChange: (view: PackageTab) => void;
 }) {
-  const [view, setView] = useState("overview");
   const timelineTab = useRef<HTMLButtonElement>(null);
   const date = details.tenderDate ? <time dateTime={details.tenderDate}>{formatDate(details.tenderDate)}</time> : "Not scheduled";
   const stage = monitoring ? packageStage(monitoring) : undefined;
@@ -39,9 +41,15 @@ export function PackageDetail({ details, isSample, monitoring }: {
           <p>{[details.category, monitoring && stageLabel(monitoring), isSample && "Sample package"].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
-      <Tabs.Root value={view} onValueChange={setView} className="package-detail-main">
+      <Tabs.Root value={view} onValueChange={(value) => {
+        const tab = packageTabs.find((tab) => tab === value);
+        if (tab) onViewChange(tab);
+      }} className="package-detail-main">
         <Tabs.List aria-label="Package views" className="package-detail-tabs">
-          {views.map(({ id, label, icon: Icon }) => <Tabs.Trigger key={id} value={id} ref={id === "timeline" ? timelineTab : undefined}><Icon size={16} aria-hidden="true" />{label}</Tabs.Trigger>)}
+          {packageTabs.map((tab) => {
+            const Icon = tabIcons[tab];
+            return <Tabs.Trigger key={tab} value={tab} ref={tab === "timeline" ? timelineTab : undefined}><Icon size={16} aria-hidden="true" />{packageTabLabels[tab]}</Tabs.Trigger>;
+          })}
         </Tabs.List>
         <Tabs.Content value="overview" className="package-view">
           <h2>Package details</h2>
@@ -68,7 +76,7 @@ export function PackageDetail({ details, isSample, monitoring }: {
               <h3>{gaps.length ? "Details to complete" : "Review the schedule"}</h3>
               {gaps.length ? <><ul>{gaps.map((gap) => <li key={String(gap)}>{gap}</li>)}</ul><p>Edit these details in the project’s procurement plan.</p></> : <p>Check the remaining milestones before you confirm the plan.</p>}
             </>}
-            <Button type="button" variant="outline" onClick={() => { setView("timeline"); timelineTab.current?.focus(); }}>View timeline <ArrowRight aria-hidden="true" /></Button>
+            <Button type="button" variant="outline" onClick={() => { onViewChange("timeline"); timelineTab.current?.focus(); }}>View timeline <ArrowRight aria-hidden="true" /></Button>
           </section>
           {monitoring && <>
             <section className="package-monitoring-section">

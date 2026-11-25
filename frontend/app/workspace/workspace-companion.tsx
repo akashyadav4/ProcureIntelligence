@@ -4,24 +4,44 @@ import { GripHorizontal, Maximize2, Minus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PrismCompanion } from "./prism-companion";
 import { askQuestion } from "./ask-stream";
+import { getPixiePreferences, type PixiePreferences } from "./workspace-chats";
+import type { PixieSpeech } from "./pixie-voice";
+import type { HistoryItem } from "./workspace-navigation";
+import { isNavigationRequest, readNavigationCommand, type NavigationIntent, type NavigationResult } from "./companion-navigation";
 import { TenderConversation, type PendingTenderTurn, type TenderContext, type TenderTurn } from "./tender-conversation";
 
-export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packageId, inline = false }: {
-  draft?: TenderContext & { conversation?: TenderTurn[] };
+export function WorkspaceCompanion({
+  draft, history, saveTurn, projectId, packageId, hasProject = false, hasPackage = false, findNavigation, navigate, inline = false,
+  speech, preferences, chats = [], activeChatId, initiallyOpen = false, onMinimize, onSelectChat, onNewChat,
+}: {
+  draft?: TenderContext;
   history?: TenderTurn[];
-  saveTurn?: (turn: TenderTurn) => void;
+  saveTurn?: (turn: TenderTurn, destination?: string) => void;
   inline?: boolean;
   projectId?: string;
   packageId?: string;
+  hasProject?: boolean;
+  hasPackage?: boolean;
+  findNavigation?: (intent: NavigationIntent, signal: AbortSignal) => Promise<NavigationResult>;
+  navigate?: (href: string) => void;
+  speech?: PixieSpeech;
+  preferences: PixiePreferences;
+  chats?: HistoryItem[];
+  activeChatId?: string;
+  initiallyOpen?: boolean;
+  onMinimize?: () => void;
+  onSelectChat?: (id: string) => void;
+  onNewChat?: () => void;
 }) {
-  const [chatMode, setChatMode] = useState<"minimized" | "compact" | "fullscreen">("minimized");
-  const [selectedTurn, setSelectedTurn] = useState<number>();
+  const [chatMode, setChatMode] = useState<"minimized" | "compact" | "fullscreen">(initiallyOpen ? "compact" : "minimized");
   const [sessionTurns, setSessionTurns] = useState<TenderTurn[]>([]);
   const [pending, setPending] = useState<PendingTenderTurn>();
   const [notice, setNotice] = useState("");
   const [unread, setUnread] = useState(0);
   const request = useRef<AbortController | null>(null);
-  const turns = [...(draft?.conversation ?? history ?? []), ...sessionTurns];
+  const previousNavigation = useRef<string | undefined>(undefined);
+  const turns = [...(history ?? []), ...sessionTurns];
+  const playback = preferences.voiceReplies ? speech : undefined;
   const answering = !!pending && !pending.error;
   const chatOpen = chatMode !== "minimized";
   const [chatPosition, setChatPosition] = useState<{ x: number; y: number }>();
@@ -53,15 +73,17 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
     parkPixieAtChat();
     planner.current?.close();
     setChatMode("minimized");
+    onMinimize?.();
     chatToggle.current?.focus();
   }
 
-  async function send(question: string) {
+  async function send(question: string, spoken = false) {
     if (request.current) return;
+    speech?.stop();
     const controller = new AbortController();
     request.current = controller;
-    setSelectedTurn(undefined);
-    setPending({ question, answer: "", status: "Searching the reports…" });
+    const sourceUrl = window.location.href;
+    setPending({ question, answer: "", status: "Reading your request…" });
 
     const context = [
       projectId && `World Bank project ${projectId}`,
@@ -72,7 +94,37 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
     ].filter(Boolean).join("; ");
 
     try {
-      const result = await askQuestion(context ? `${question}\n\nContext: ${context}.` : question, controller.signal, (event) => {
+      let navigation: NavigationResult | undefined;
+      if (findNavigation) {
+        const command = readNavigationCommand(question);
+        if (command) navigation = await findNavigation(command, controller.signal);
+        const reportQuestion = /^(?:why|how long|what could|explain|summarize|draft|build|check)\b/i.test(question);
+        if (!navigation?.href && (!command || command.packageQuery || command.projectQuery) && !reportQuestion) {
+          try {
+            const response = await fetch("/api/pixie/navigation", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ question, previous: previousNavigation.current, hasProject, hasPackage }),
+              signal: controller.signal,
+            });
+            const result: { intent?: NavigationIntent; message?: string } = await response.json();
+            if (!response.ok) throw new Error(result.message);
+            if (result.intent) navigation = await findNavigation(result.intent, controller.signal);
+            else if (!navigation && isNavigationRequest(question)) {
+              navigation = { message: "Which workspace view should I open? You can name a project, package, or tab." };
+            }
+          } catch (error) {
+            if (controller.signal.aborted || (!navigation && isNavigationRequest(question))) throw error;
+          }
+        }
+      }
+      previousNavigation.current = navigation && !navigation.href ? previousNavigation.current ?? question : undefined;
+
+      if (!navigation) setPending((turn) => turn && { ...turn, status: "Searching the reports…" });
+      const recent = turns.slice(-2).map((turn) => `User: ${turn.question.slice(0, 250)}\nPixie: ${turn.answer.slice(0, 450)}`).join("\n");
+      const reportQuestion = [question, context && `Context: ${context}.`, recent && `Previous turns:\n${recent}`].filter(Boolean).join("\n\n");
+      const result = navigation ? { answer: navigation.message, sources: [] } :
+        await askQuestion(reportQuestion, controller.signal, (event) => {
         setPending((turn) => {
           if (!turn) return turn;
           return event.type === "stage"
@@ -82,10 +134,11 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
       });
       if (controller.signal.aborted) return;
 
+      const shouldNavigate = navigation?.href && window.location.href === sourceUrl;
       const turn = { question, ...result };
       if (saveTurn && !notice) {
         try {
-          saveTurn(turn);
+          saveTurn(turn, shouldNavigate ? navigation?.href : undefined);
         } catch {
           setSessionTurns((current) => [...current, turn]);
           setNotice("The answer stays in this tab because PRISM could not save it.");
@@ -95,6 +148,12 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
       }
 
       setPending(undefined);
+      if (spoken && getPixiePreferences().voiceReplies && (!navigation?.href || shouldNavigate)) speech?.play(turn.answer);
+      if (shouldNavigate && navigation?.href && navigate) {
+        minimizeChat();
+        navigate(navigation.href);
+        return;
+      }
       if (!inline && !planner.current?.open) setUnread((count) => count + 1);
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -102,6 +161,7 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
           ? error.message
           : "Could not load the answer. Try again.";
         setPending((turn) => turn && { ...turn, error: message });
+        if (spoken && getPixiePreferences().voiceReplies) speech?.play(message);
         if (!inline && !planner.current?.open) setUnread((count) => count + 1);
       }
     } finally {
@@ -111,9 +171,10 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
 
   return (
     <div className={inline ? "workspace-companion workspace-companion-inline" : "workspace-companion"} ref={inlineChat}>
-      <PrismCompanion buttonRef={chatToggle} positionRef={parkPixie} turns={turns} answering={answering} unread={unread} onOpenChat={(mode, turnIndex) => {
+      {!preferences.miniHidden && <PrismCompanion buttonRef={chatToggle} positionRef={parkPixie} answering={answering} unread={unread}
+        preferences={preferences} speech={playback} chats={chats} activeChatId={activeChatId} onSelectChat={onSelectChat} onNewChat={onNewChat}
+        onOpenChat={(mode) => {
         setUnread(0);
-        setSelectedTurn(turnIndex);
         if (inline) {
           inlineChat.current?.querySelector("textarea")?.focus();
           return;
@@ -122,9 +183,9 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
         if (avatar) setChatPosition({ x: avatar.left, y: avatar.top });
         setChatMode(mode);
       }}
-        onSend={(question) => void send(question)} />
-      {inline ? <TenderConversation inline planning={!!draft} turns={turns} pending={pending} notice={notice}
-        selectedTurn={selectedTurn} onSend={(question) => void send(question)} visible />
+        onSend={(question, spoken) => void send(question, spoken)} />}
+      {inline ? <TenderConversation inline speech={playback} planning={!!draft} turns={turns} pending={pending} notice={notice}
+        onSend={(question) => void send(question)} visible />
         : <dialog ref={planner} className="package-planner" id="package-planner" aria-labelledby="tender-chat-title"
         data-mode={chatMode}
         style={chatPosition ? { "--chat-x": `${chatPosition.x}px`, "--chat-y": `${chatPosition.y}px` } as CSSProperties : undefined}
@@ -153,8 +214,8 @@ export function WorkspaceCompanion({ draft, history, saveTurn, projectId, packag
           {chatMode === "compact" && <button type="button" aria-label="Expand chat to full screen" title="Expand chat to full screen" onClick={() => { parkPixieAtChat(); setChatMode("fullscreen"); }}><Maximize2 size={17} aria-hidden="true" /></button>}
           <button ref={closeChat} type="button" aria-label="Minimize chat panel" title="Minimize chat panel" onClick={minimizeChat}><Minus size={19} aria-hidden="true" /></button>
         </div>
-        <TenderConversation planning={!!draft} turns={turns} pending={pending} notice={notice}
-          selectedTurn={selectedTurn} onSend={(question) => void send(question)} visible={chatOpen} />
+        <TenderConversation speech={playback} planning={!!draft} turns={turns} pending={pending} notice={notice}
+          onSend={(question) => void send(question)} visible={chatOpen} />
       </dialog>}
     </div>
   );

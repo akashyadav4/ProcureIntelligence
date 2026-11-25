@@ -1,6 +1,6 @@
-import { Folder, House, MessageSquare, MessagesSquare, SquarePen } from "lucide-react";
+import { Folder, House, Sparkles, MessageSquare, MessagesSquare, SquarePen } from "lucide-react";
 import Link from "next/link";
-import { PrismMark } from "@/components/prism-mark";
+import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 
 export type WorkspaceArea = "home" | "projects" | "chats";
@@ -15,17 +15,27 @@ const destinations = [
   { id: "chats", label: "Chats", href: chatUrl(), icon: MessagesSquare },
 ];
 
-export function WorkspaceRail({ area }: { area: WorkspaceArea }) {
-  return <nav className="workspace-rail" aria-label="Workspace sections">
+export function WorkspaceLinks({ area, sidebarToggle, onShowPixie }: {
+  area: WorkspaceArea;
+  sidebarToggle?: { expanded: boolean; controls: string; trigger: Ref<HTMLButtonElement>; onClick: () => void };
+  onShowPixie?: () => void;
+}) {
+  return <nav className="workspace-links" aria-label="Workspace sections">
     {destinations.map(({ id, label, href, icon: Icon }) => (
-      <Link key={id} href={href} aria-current={id === area ? "page" : undefined}>
-        <Icon size={21} aria-hidden="true" /><span>{label}</span>
-      </Link>
+      id === area && sidebarToggle
+        ? <button key={id} type="button" ref={sidebarToggle.trigger} aria-label={label} title={label} aria-current="page"
+            aria-expanded={sidebarToggle.expanded} aria-controls={sidebarToggle.controls} onClick={sidebarToggle.onClick}>
+            <Icon size={21} aria-hidden="true" />
+          </button>
+        : <Link key={id} href={href} aria-label={label} title={label} aria-current={id === area ? "page" : undefined}>
+            <Icon size={21} aria-hidden="true" />
+          </Link>
     ))}
+    {onShowPixie && <button type="button" data-show-pixie aria-label="Show Pixie" title="Show Pixie" onClick={onShowPixie}><Sparkles size={21} aria-hidden="true" /></button>}
   </nav>;
 }
 
-type HistoryItem = { id: string; title: string };
+export type HistoryItem = { id: string; title: string };
 
 export function ChatHistory({ chats, packageChats, activeId, onNew }: {
   chats: HistoryItem[];
@@ -41,12 +51,9 @@ export function ChatHistory({ chats, packageChats, activeId, onNew }: {
     </li>)}</ul>;
   }
 
-  return <nav className="workspace-nav workspace-chat-nav" aria-label="Chat history">
-    <Link className="workspace-brand" href={chatUrl()} aria-label="PRISM Chats">
-      <span className="workspace-brand-mark"><PrismMark /></span><span>PRISM</span>
-    </Link>
+  return <>
     <Button className="workspace-new" type="button" onClick={onNew}><SquarePen size={16} aria-hidden="true" /> New chat</Button>
-    <div className="workspace-nav-projects">
+    <nav className="workspace-nav-projects workspace-chat-history" aria-label="Chat history">
       {(chats.length > 0 || packageChats.length === 0) && <div className="workspace-nav-group">
         <h2>Chat history</h2>
         {chats.length ? list(chats) : <p>No chats yet.</p>}
@@ -55,6 +62,6 @@ export function ChatHistory({ chats, packageChats, activeId, onNew }: {
         <h2>Package chats</h2>
         {list(packageChats)}
       </div>}
-    </div>
-  </nav>;
+    </nav>
+  </>;
 }
