@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import date
+from datetime import date, timedelta
 
 from dateutil import parser as dateparser
 
@@ -50,6 +50,11 @@ def _day(v) -> date | None:
             return dateparser.parse(str(v), dayfirst=True).date()
         except (ValueError, OverflowError):
             return None
+
+
+def _signed(zero: date | None, d: date | None) -> int | None:
+    """Days from `zero` to `d`; negative before it."""
+    return (d - zero).days if zero and d else None
 
 
 def _gap(a: date | None, b: date | None) -> int | None:
@@ -184,8 +189,22 @@ def package_timeline(package_id: str, state, *, planned: bool = True, plan=lates
         s2c_note = "Predicted days are the contract's stated duration when known, else the typical duration of comparable contracts."
     rows.append(_row("signing_to_completion", "completed" if ended else ("in_progress" if a_sign or award else "pending"), planned=_gap(pd("signing"), pd("completion")),
                      actual=_gap(a_sign, a_end) if ended else None, predicted=pred(dur), start=a_sign or award, end=a_end or end or pd("completion"), note=s2c_note))
-    milestones = [{"key": k, "label": plan_table.LABELS[k], "plannedDate": v["planned"].isoformat() if v["planned"] else None,
-                   "actualDate": v["actual"].isoformat() if v["actual"] else None} for k, v in ms.items()]
+    # predicted dates of the milestones that are not done yet: the award forecast, then the typical signing time, then the contract's duration
+    award_d = award or f_award
+    sign_d = a_sign or (award_d + timedelta(days=int(a2s_typ + 0.5)) if award_d and a2s_typ is not None else None)
+    done_d = sign_d + timedelta(days=int(dur + 0.5)) if sign_d and dur is not None else None
+    guess = {"evaluation": award_d, "signing": sign_d, "completion": done_d}
+    zero_planned, zero_actual = pd("notice"), a_tender
+    zero_pred = a_tender or pd("notice")
+    milestones = []
+    for k in plan_table.LABELS:
+        planned_d, actual_d = pd(k), (a_tender if k == "notice" else None) or ad(k) or (award if k == "evaluation" else None) or (a_sign if k == "signing" else None)
+        predicted_d = None if ended or parked or actual_d else guess.get(k)
+        if not (planned_d or actual_d or predicted_d):
+            continue
+        milestones.append({"key": k, "label": plan_table.LABELS[k], "plannedDate": planned_d.isoformat() if planned_d else None,
+                           "actualDate": actual_d.isoformat() if actual_d else None, "predictedDate": predicted_d.isoformat() if predicted_d else None,
+                           "plannedDays": _signed(zero_planned, planned_d), "actualDays": _signed(zero_actual, actual_d), "predictedDays": _signed(zero_pred, predicted_d)})
     if plan_note:
         caveats.append(plan_note)
     if parked and not ended:

@@ -265,8 +265,13 @@ The stages of one package, each with **planned days** (what the procurement plan
 - **`status`** of a stage is `completed`, `in_progress` or `pending`. A completed stage has `actualDays`; the others have `predictedDays`.
 - **When the contract has ended** (`contractEnded`: its end date has passed, or the plan shows an actual completion date) there are **no predictions**, only planned
   and actual days. A package that is `stale` or `replaced` has none either: no forecast is made for it (`caveats` says so).
-- **`milestones`** lists everything the plan's row dates for this package, each with `plannedDate` and `actualDate`: draft documents (or terms of reference), notice,
-  documents issued, opening, evaluation report and recommendation for award, signed contract, contract completion. Use it to draw the plan's own stages.
+- **`milestones`** lists the package's milestones: draft documents (or terms of reference), notice, documents issued, opening, evaluation report and
+  recommendation for award, signed contract, contract completion. Each has `plannedDate`, `actualDate` and `predictedDate`, and the same three as
+  **absolute days from the tender notice** (`plannedDays`, `actualDays`, `predictedDays`; the notice is day 0, a milestone before it is negative).
+  `predictedDays` is the day the milestone is predicted to fall on, not a duration. It exists only for a milestone that is not done: evaluation (the
+  award forecast stands for it), signing (award plus the typical signing time) and completion (signing plus the contract's duration). The other milestones
+  have no forecast model, so their `predictedDays` is null, and so is every milestone of a finished, stale or replaced package. The day 0 for planned days
+  is the planned notice, for actual days the actual notice, for predicted days the actual notice (else the planned one).
 - **Where the dates come from:** the table of the project's latest public procurement plan, read by column position, so a blank cell stays blank (about 3 s for
   a plan, then kept for an hour). If the table cannot be read, a model reads the planned notice, signing and completion dates from the plan's text and there are no
   actual dates from the plan (`plan.locatedBy` says which). `planned=false` skips the plan: planned days are null, the call is fast.
@@ -352,43 +357,61 @@ A real answer for a works package of project P176429 (the plan table was read; t
       "key": "draft_documents",
       "label": "Draft bidding documents or terms of reference",
       "plannedDate": "2025-10-01",
-      "actualDate": "2026-06-30"
+      "actualDate": "2026-06-30",
+      "predictedDate": null,
+      "plannedDays": -10,
+      "actualDays": -111,
+      "predictedDays": null
     },
     {
       "key": "notice",
       "label": "Tender notice or invitation",
       "plannedDate": "2025-10-11",
-      "actualDate": "2026-09-17"
-    },
-    {
-      "key": "documents_issued",
-      "label": "Bidding documents or request for proposals issued",
-      "plannedDate": null,
-      "actualDate": null
+      "actualDate": "2026-10-19",
+      "predictedDate": null,
+      "plannedDays": 0,
+      "actualDays": 0,
+      "predictedDays": null
     },
     {
       "key": "opening",
       "label": "Bid or proposal opening",
       "plannedDate": "2025-10-12",
-      "actualDate": null
+      "actualDate": null,
+      "predictedDate": null,
+      "plannedDays": 1,
+      "actualDays": null,
+      "predictedDays": null
     },
     {
       "key": "evaluation",
       "label": "Evaluation report and recommendation for award",
       "plannedDate": "2026-02-23",
-      "actualDate": null
+      "actualDate": null,
+      "predictedDate": "2027-02-23",
+      "plannedDays": 135,
+      "actualDays": null,
+      "predictedDays": 127
     },
     {
       "key": "signing",
       "label": "Contract signed",
       "plannedDate": "2026-04-06",
-      "actualDate": null
+      "actualDate": null,
+      "predictedDate": "2027-03-02",
+      "plannedDays": 177,
+      "actualDays": null,
+      "predictedDays": 134
     },
     {
       "key": "completion",
       "label": "Contract completion",
       "plannedDate": "2029-10-02",
-      "actualDate": null
+      "actualDate": null,
+      "predictedDate": "2027-08-29",
+      "plannedDays": 1452,
+      "actualDays": null,
+      "predictedDays": 314
     }
   ],
   "caveats": []

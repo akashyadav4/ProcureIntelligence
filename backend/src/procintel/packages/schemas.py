@@ -171,11 +171,15 @@ class PlanRef(BaseModel):
 
 
 class PlanMilestone(BaseModel):
-    """A milestone of the package's row in the procurement plan, with its planned and actual date as the plan shows them."""
+    """A milestone of the package, with its planned, actual and predicted date, and each as a number of days from the tender notice."""
     key: str = Field(description="draft_documents, notice, documents_issued, opening, evaluation (report and recommendation for award), signing or completion")
     label: str
-    plannedDate: str | None
-    actualDate: str | None = Field(description="The date the plan records as done; null when the plan shows none")
+    plannedDate: str | None = Field(description="The plan's planned date")
+    actualDate: str | None = Field(description="The date it was done: the plan's Actual date, else from the notices and contracts (the award stands for the evaluation milestone); null when not done or not known")
+    predictedDate: str | None = Field(description="Predicted date, only for a milestone that is not done: evaluation (the award forecast), signing and completion. Null for the others, for a package whose contract has ended, and for a stale or replaced package")
+    plannedDays: int | None = Field(description="Days from the planned tender notice to the planned date; negative before it. The tender notice is day 0")
+    actualDays: int | None = Field(description="Days from the actual tender notice to the actual date")
+    predictedDays: int | None = Field(description="Days from the tender notice (actual, else planned) to the predicted date: the absolute day the milestone is predicted to fall on")
 
 
 class PackageStageTimeline(BaseModel):
@@ -186,7 +190,7 @@ class PackageStageTimeline(BaseModel):
     contractEnded: bool = Field(description="True when the contract's end date has passed: then there are no predictions, only planned and actual days")
     plan: PlanRef | None = Field(description="The procurement plan the planned days come from; null when none was read")
     stages: list[StageTiming]
-    milestones: list[PlanMilestone] = Field(description="Every milestone the plan dates for this package, planned and actual; empty when no plan row was read")
+    milestones: list[PlanMilestone] = Field(description="The package's milestones with planned, actual and predicted dates and days from the tender notice; only milestones with at least one of them")
     caveats: list[str]
 
 

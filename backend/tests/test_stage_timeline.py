@@ -148,3 +148,23 @@ def test_a_stale_package_gets_no_predictions(monkeypatch):
     monkeypatch.setitem(BASE, "forecast", None)
     out = run()
     assert all(r["predictedDays"] is None for r in out["stages"]) and out["contractEnded"] is False and "stale" in out["caveats"][0]
+
+
+def test_every_milestone_has_planned_actual_and_predicted_days_from_the_tender_notice(monkeypatch):
+    monkeypatch.setitem(BASE, "forecast", {"award": {"date": "2026-07-09"}, "contractEnd": "2027-07-09"})
+    out = run()
+    m = {x["key"]: x for x in out["milestones"]}
+    assert (m["notice"]["plannedDays"], m["notice"]["actualDays"], m["notice"]["predictedDate"]) == (0, 0, None)           # the notice is day 0 and is done
+    assert (m["draft_documents"]["plannedDays"], m["draft_documents"]["actualDays"]) == (-59, -49)                          # before the notice: negative
+    assert (m["evaluation"]["plannedDays"], m["evaluation"]["predictedDate"], m["evaluation"]["predictedDays"]) == (61, "2026-07-09", 121)   # the award forecast
+    assert (m["signing"]["predictedDate"], m["signing"]["predictedDays"]) == ("2026-08-08", 151)                           # + the typical 30 days to sign
+    assert (m["completion"]["predictedDate"], m["completion"]["predictedDays"]) == ("2027-08-08", 516)                      # + the typical 365-day contract
+    assert m["signing"]["plannedDays"] == 184
+
+
+def test_milestones_that_are_done_or_a_finished_contract_have_no_predicted_days(monkeypatch):
+    monkeypatch.setitem(BASE, "awardDate", "2026-06-10")
+    monkeypatch.setitem(BASE, "contractEnd", "2026-11-01")
+    monkeypatch.setattr(st, "_facts", lambda pid: {"signing": date(2026, 7, 10), "durationDays": 200})
+    m = {x["key"]: x for x in run()["milestones"]}
+    assert m["evaluation"]["actualDays"] == 92 and m["signing"]["actualDays"] == 122 and all(x["predictedDays"] is None for x in m.values())

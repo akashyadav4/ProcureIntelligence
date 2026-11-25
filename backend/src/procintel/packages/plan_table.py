@@ -55,7 +55,7 @@ def _date(s) -> date | None:
 
 def _ref(cell) -> str:
     """The activity reference of a row's first cell: the text before ' / <description>'."""
-    return _flat(re.split(r"\s/\s|\n/", cell or "", 1)[0]).upper()
+    return _flat(re.split(r"\s/\s|\n/", cell or "", maxsplit=1)[0]).upper()
 
 
 def read_rows(pdf_bytes: bytes) -> list[dict]:

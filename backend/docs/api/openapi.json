@@ -2661,7 +2661,7 @@
             "type": "boolean"
           },
           "milestones": {
-            "description": "Every milestone the plan dates for this package, planned and actual; empty when no plan row was read",
+            "description": "The package's milestones with planned, actual and predicted dates and days from the tender notice; only milestones with at least one of them",
             "items": {
               "$ref": "#/components/schemas/PlanMilestone"
             },
@@ -2894,7 +2894,7 @@
         "type": "object"
       },
       "PlanMilestone": {
-        "description": "A milestone of the package's row in the procurement plan, with its planned and actual date as the plan shows them.",
+        "description": "A milestone of the package, with its planned, actual and predicted date, and each as a number of days from the tender notice.",
         "properties": {
           "actualDate": {
             "anyOf": [
@@ -2905,8 +2905,20 @@
                 "type": "null"
               }
             ],
-            "description": "The date the plan records as done; null when the plan shows none",
+            "description": "The date it was done: the plan's Actual date, else from the notices and contracts (the award stands for the evaluation milestone); null when not done or not known",
             "title": "Actualdate"
+          },
+          "actualDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days from the actual tender notice to the actual date",
+            "title": "Actualdays"
           },
           "key": {
             "description": "draft_documents, notice, documents_issued, opening, evaluation (report and recommendation for award), signing or completion",
@@ -2926,14 +2938,55 @@
                 "type": "null"
               }
             ],
+            "description": "The plan's planned date",
             "title": "Planneddate"
+          },
+          "plannedDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days from the planned tender notice to the planned date; negative before it. The tender notice is day 0",
+            "title": "Planneddays"
+          },
+          "predictedDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Predicted date, only for a milestone that is not done: evaluation (the award forecast), signing and completion. Null for the others, for a package whose contract has ended, and for a stale or replaced package",
+            "title": "Predicteddate"
+          },
+          "predictedDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days from the tender notice (actual, else planned) to the predicted date: the absolute day the milestone is predicted to fall on",
+            "title": "Predicteddays"
           }
         },
         "required": [
           "key",
           "label",
           "plannedDate",
-          "actualDate"
+          "actualDate",
+          "predictedDate",
+          "plannedDays",
+          "actualDays",
+          "predictedDays"
         ],
         "title": "PlanMilestone",
         "type": "object"
@@ -5181,7 +5234,7 @@
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.5.0"
+    "version": "1.6.0"
   },
   "openapi": "3.1.0",
   "paths": {

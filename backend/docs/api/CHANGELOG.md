@@ -9,6 +9,13 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.6.0 (2026-11-25)
+
+- Changed (additive): each milestone in `GET /v1/packages/{id}/timeline` (and `/v1/projects/{id}/package-timelines`) now has `plannedDays`, `actualDays` and
+  `predictedDays`, counted from the tender notice (day 0), plus `predictedDate`. Predicted for the milestones that are not done and have a forecast: evaluation
+  (the award forecast), signing and completion; none for a package whose contract has ended. Milestones are also listed when the plan has no row for the package.
+  See [packages.md](packages.md).
+
 ## 1.5.0 (2026-11-25)
 
 - New: `GET /v1/packages/{id}/timeline`: the stages of a package (draft documents to tender notice, tender to award, award to signing, tender to signing,
