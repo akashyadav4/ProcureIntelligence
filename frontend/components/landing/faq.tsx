@@ -10,7 +10,7 @@ const questions = [
 
 export function Faq() {
   return (
-    <section className="landing-section faq" aria-labelledby="faq-title">
+    <section className="landing-section faq" id="faq" aria-labelledby="faq-title">
       <div className="wrap faq-grid">
         <h2 id="faq-title">Frequently asked questions</h2>
         <Accordion type="single" collapsible>

@@ -7,15 +7,15 @@ import "./motion.css";
 
 export default function Home() {
   return (
-    <>
+    <div className="prism-landing">
       <SiteHeader />
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <Hero />
         <Workflow />
         <EvidenceJourney />
         <Faq />
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }
