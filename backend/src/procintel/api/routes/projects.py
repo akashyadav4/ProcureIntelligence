@@ -14,6 +14,12 @@ from typing import Literal
 from fastapi import APIRouter, Path, Query
 from fastapi.responses import JSONResponse
 
+from concurrent.futures import ThreadPoolExecutor
+
+from procintel.api.state import state
+from procintel.monitoring import views
+from procintel.packages import stage_timeline
+from procintel.packages.schemas import ProjectStageTimelines
 from procintel.projects import catalog, published
 from procintel.projects.schemas import ProjectDetail, ProjectDocuments, ProjectList
 
@@ -87,3 +93,25 @@ def get_project_documents(
     """All the project's documents from the World Bank, with which ones we hold."""
     result = published.project_documents(project_id, type, limit, offset)
     return result if result else JSONResponse({"error": "no such project"}, status_code=404)
+
+
+@router.get("/projects/{project_id}/package-timelines", response_model=ProjectStageTimelines, summary="List stage timelines of a project's packages",
+            description="""`GET /packages/{id}/timeline` for every package of the project that has procurement: the stages with planned, actual and predicted days.
+
+The project's latest public procurement plan is read once; each package's row in it is read by a language model, so a project with many packages takes
+tens of seconds (`planned=false` is fast). Packages are listed as monitoring lists them: active first, finished last.
+
+**Who:** planner (the bearer token works). **Errors:** 404 the project has no procurement packages (or no such project).
+
+Full guide: docs/api/packages.md""",
+            responses={404: {"description": "No such project or no packages"}})
+def get_project_package_timelines(project_id: str = Path(description="World Bank project id, e.g. P176429"),
+                                  planned: bool = Query(True, description="Read the procurement plan for the planned days (slower); false leaves them null")) -> dict:
+    """The stage timeline of each package of the project."""
+    full = views.project(project_id)
+    if not full or not full.get("packageList"):
+        return JSONResponse({"error": "no such project or it has no procurement packages"}, status_code=404)
+    ids, s = [p["packageId"] for p in full["packageList"]], state()
+    with ThreadPoolExecutor(3) as pool:
+        packages = [t for t in pool.map(lambda i: stage_timeline.package_timeline(i, s, planned=planned), ids) if t]
+    return {"projectId": project_id, "count": len(packages), "packages": packages}

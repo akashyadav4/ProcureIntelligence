@@ -237,3 +237,180 @@ A real answer for a works package of project P176429, shortened to the one findi
 Status codes: **200** with empty lists when a check finds nothing (from the tests; the two packages called live had entries in the lists). **404** `{"error": "no such package"}`. **422** `{"error": "..."}` when the project has no public procurement
 plan PRISM can read, or the latest plan has no row for the package (from the code, not called). **503** when no language model is configured (from the code, not
 called). The package id contains a slash: put it in the path as it is, spaces as `%20`.
+
+## `GET /packages/{package_id}/timeline` — stages with planned, actual and predicted days
+
+<!-- api:generated GET /packages/{package_id}/timeline -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `planned` | query | boolean | no, default `True` | Read the procurement plan for the planned days (slower); false leaves them null |
+
+<!-- /api:generated -->
+
+The stages of one package, each with **planned days** (what the procurement plan allows), **actual days** (when the stage is over) and **predicted days**
+(when it is not). Every package of a project at once: [`GET /projects/{id}/package-timelines`](#get-projectsproject_idpackage-timelines--the-same-for-every-package-of-a-project).
+
+| Stage (`key`) | From to | Planned days | Actual days | Predicted days |
+|---|---|---|---|---|
+| `preparation_to_tender` | draft documents (or terms of reference) to the tender notice | the plan | the plan's Actual dates | none |
+| `tender_to_award` | tender notice to award | the plan, up to the evaluation report and recommendation for award (the plan has no award date) | the notices | the package forecast (`/packages/{id}` → `forecast`) |
+| `award_to_signing` | award to contract signing | the plan: evaluation report to signing | the contracts, matched by reference | typical for comparable packages |
+| `tender_to_signing` | tender notice to contract signing | the plan, as one span | notices and contracts, else the plan | the two above added |
+| `signing_to_completion` | contract signing to contract completion | the plan | the plan's actual completion date, when it shows one | the contract's stated duration, else typical for comparable contracts |
+
+- **`status`** of a stage is `completed`, `in_progress` or `pending`. A completed stage has `actualDays`; the others have `predictedDays`.
+- **When the contract has ended** (`contractEnded`: its end date has passed, or the plan shows an actual completion date) there are **no predictions**, only planned
+  and actual days. A package that is `stale` or `replaced` has none either: no forecast is made for it (`caveats` says so).
+- **`milestones`** lists everything the plan's row dates for this package, each with `plannedDate` and `actualDate`: draft documents (or terms of reference), notice,
+  documents issued, opening, evaluation report and recommendation for award, signed contract, contract completion. Use it to draw the plan's own stages.
+- **Where the dates come from:** the table of the project's latest public procurement plan, read by column position, so a blank cell stays blank (about 3 s for
+  a plan, then kept for an hour). If the table cannot be read, a model reads the planned notice, signing and completion dates from the plan's text and there are no
+  actual dates from the plan (`plan.locatedBy` says which). `planned=false` skips the plan: planned days are null, the call is fast.
+- **Null days** always come with a reason in `note` or `caveats`: the plan has no award date; a finished contract whose plan row has no actual completion date shows
+  planned days only; no plan or no row for the package.
+- Two limits to know: the plan's Actual columns are filled by the project team, so an Actual may be missing or late; and predictions of a few days for
+  `award_to_signing` come from how quickly comparable contracts were signed in our data.
+
+A real answer for a works package of project P176429 (the plan table was read; the stages ahead show planned against predicted days):
+
+```json
+{
+  "packageId": "P176429/CWSIP/W1- LOT 1 AND LOT 2",
+  "projectId": "P176429",
+  "asOf": "2026-11-25",
+  "status": "active",
+  "contractEnded": false,
+  "plan": {
+    "docId": "40128614",
+    "date": "2026-09-22",
+    "url": "https://documents.worldbank.org/curated/en/09909222603001540...",
+    "locatedBy": "plan table"
+  },
+  "stages": [
+    {
+      "key": "preparation_to_tender",
+      "label": "Draft documents to tender notice",
+      "status": "completed",
+      "plannedDays": 10,
+      "actualDays": 111,
+      "predictedDays": null,
+      "start": "2026-06-30",
+      "end": "2026-10-19",
+      "note": null
+    },
+    {
+      "key": "tender_to_award",
+      "label": "Tender notice to award",
+      "status": "in_progress",
+      "plannedDays": 135,
+      "actualDays": null,
+      "predictedDays": 127,
+      "start": "2026-10-19",
+      "end": "2027-02-23",
+      "note": "The plan dates the stage up to the evaluation report and recommendation for award; it has no award date."
+    },
+    {
+      "key": "award_to_signing",
+      "label": "Award to contract signing",
+      "status": "pending",
+      "plannedDays": 42,
+      "actualDays": null,
+      "predictedDays": 7,
+      "start": null,
+      "end": null,
+      "note": null
+    },
+    {
+      "key": "tender_to_signing",
+      "label": "Tender notice to contract signing",
+      "status": "in_progress",
+      "plannedDays": 177,
+      "actualDays": null,
+      "predictedDays": 134,
+      "start": "2026-10-19",
+      "end": "2026-04-06",
+      "note": null
+    },
+    {
+      "key": "signing_to_completion",
+      "label": "Contract signing to completion",
+      "status": "pending",
+      "plannedDays": 1275,
+      "actualDays": null,
+      "predictedDays": 180,
+      "start": null,
+      "end": "2029-10-02",
+      "note": "Predicted days are the contract's stated duration when known, else the typical duration of comparable contracts."
+    }
+  ],
+  "milestones": [
+    {
+      "key": "draft_documents",
+      "label": "Draft bidding documents or terms of reference",
+      "plannedDate": "2025-10-01",
+      "actualDate": "2026-06-30"
+    },
+    {
+      "key": "notice",
+      "label": "Tender notice or invitation",
+      "plannedDate": "2025-10-11",
+      "actualDate": "2026-09-17"
+    },
+    {
+      "key": "documents_issued",
+      "label": "Bidding documents or request for proposals issued",
+      "plannedDate": null,
+      "actualDate": null
+    },
+    {
+      "key": "opening",
+      "label": "Bid or proposal opening",
+      "plannedDate": "2025-10-12",
+      "actualDate": null
+    },
+    {
+      "key": "evaluation",
+      "label": "Evaluation report and recommendation for award",
+      "plannedDate": "2026-02-23",
+      "actualDate": null
+    },
+    {
+      "key": "signing",
+      "label": "Contract signed",
+      "plannedDate": "2026-04-06",
+      "actualDate": null
+    },
+    {
+      "key": "completion",
+      "label": "Contract completion",
+      "plannedDate": "2029-10-02",
+      "actualDate": null
+    }
+  ],
+  "caveats": []
+}
+```
+
+Errors: **404** `{"error": "no such package"}` (verified). A missing plan, a plan without a row for the package or no language model does not fail the call: the planned days
+are null and `caveats` says why.
+
+## `GET /projects/{project_id}/package-timelines` — the same for every package of a project
+
+<!-- api:generated GET /projects/{project_id}/package-timelines -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | World Bank project id, e.g. P176429 |
+| `planned` | query | boolean | no, default `True` | Read the procurement plan for the planned days (slower); false leaves them null |
+
+<!-- /api:generated -->
+
+The `GET /packages/{id}/timeline` answer for each package of the project that has procurement, active first and finished last: `{"projectId", "count", "packages": [...]}`.
+The plan is read once for the project. For project P176429 (13 packages: 7 active, 5 stale, 1 finished) it answered in about 1.5 s once the plan was read.
+Errors: **404** `{"error": "no such project or it has no procurement packages"}` (from the code, not called).

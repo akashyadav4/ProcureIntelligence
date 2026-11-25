@@ -9,6 +9,14 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.5.0 (2026-11-25)
+
+- New: `GET /v1/packages/{id}/timeline`: the stages of a package (draft documents to tender notice, tender to award, award to signing, tender to signing,
+  signing to completion), each with planned days, actual days (stages that are over) and predicted days (stages that are not), and every milestone of
+  the package's row in the public procurement plan with its planned and actual date. A package whose contract has ended gets no predictions.
+- New: `GET /v1/projects/{id}/package-timelines`: the same for every package of a project.
+  See [packages.md](packages.md).
+
 ## 1.4.0 (2026-11-25)
 
 - New: `GET /v1/packages/{id}/actions`: what to do about one package before its procurement plan is finalized. Reads the package's row in the project's

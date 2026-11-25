@@ -4,6 +4,7 @@
     POST /packages/{package_id}/plan-check     review a plan you provide for the package against the checklist
     GET /plan-checks                           the checklist
     GET /packages/{package_id}/risks-and-lessons    its risks and lessons, each citing the record or passage it rests on
+    GET /packages/{package_id}/timeline        the stages with planned, actual and predicted days
     GET /packages/{package_id}/actions         what to do before the plan is finalized: blank plan fields, lessons that apply, and actions
 
 A package id contains a slash (P181295/SB-HCC-458890-CS-CDS), so it is a path parameter that takes the rest of the path; the
@@ -17,11 +18,11 @@ from fastapi.responses import JSONResponse
 
 from procintel.api.routes.assess import assessment
 from procintel.api.state import state
-from procintel.packages import actions, catalog, lessons
+from procintel.packages import actions, catalog, lessons, stage_timeline
 from procintel.packages.plan_source import PlanUnavailable
 from procintel.plancheck import config as plan_config, reader as plan_reader, run as plan_run
 from procintel.plancheck.schemas import ChecklistResponse, PlanCheckResult
-from procintel.packages.schemas import PackageActions, PackageDetail, RisksLessons
+from procintel.packages.schemas import PackageActions, PackageDetail, PackageStageTimeline, RisksLessons
 
 router = APIRouter(tags=["packages"])
 NO_SUCH = JSONResponse({"error": "no such package"}, status_code=404)
@@ -48,6 +49,30 @@ def get_risks_lessons(package_id: str = Path(description="The package id, as the
         out = lessons.risks_and_lessons(package_id, assessment)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=409)
+    return out if out else JSONResponse({"error": "no such package"}, status_code=404)
+
+
+@router.get("/packages/{package_id:path}/timeline", response_model=PackageStageTimeline, summary="Get stage timeline of a package",
+            description="""The stages of one package, each with **planned days**, **actual days** and **predicted days**, and the plan's own milestones.
+
+Stages: `preparation_to_tender` (draft documents to the tender notice), `tender_to_award`, `award_to_signing`, `tender_to_signing` (the plan dates these two
+as one span) and `signing_to_completion`. A stage that is over (`completed`) shows `actualDays` against `plannedDays`; one under way or ahead shows
+`predictedDays` against `plannedDays`. When the contract has ended (`contractEnded`) there are no predictions at all, only planned and actual days.
+
+Planned and actual dates come from the table of the project's **latest public procurement plan**: every milestone (draft documents, notice, documents issued,
+opening, evaluation report and recommendation for award, signed contract, contract completion) has a Planned and an Actual column, listed in `milestones`.
+If the plan's table cannot be read, a language model reads the planned notice, signing and completion dates from its text (about 10 to 30 s) and there are no
+actual dates from the plan. Pass `planned=false` to skip the plan. Days that cannot be known are null with the reason in `note`: the plan has no award date,
+and a package the plan does not show as completed has no actual completion date.
+
+**Who:** planner (the bearer token works). **Errors:** 404 no such package. A missing plan or model does not fail the call: planned days are null and `caveats` says why.
+
+Full guide: docs/api/packages.md""",
+            responses={404: {"description": "No such package"}})
+def get_package_timeline(package_id: str = Path(description="The package id, as the monitoring and project calls show it; it contains a slash"),
+                         planned: bool = Query(True, description="Read the procurement plan for the planned days (slower); false leaves them null")) -> dict:
+    """The package's stages with planned, actual and predicted days."""
+    out = stage_timeline.package_timeline(package_id, state(), planned=planned)
     return out if out else JSONResponse({"error": "no such package"}, status_code=404)
 
 

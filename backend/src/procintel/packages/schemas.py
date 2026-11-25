@@ -148,3 +148,49 @@ class PackageActions(BaseModel):
     findings: list[ActionFinding]
     actions: list[PackageAction] = Field(description="One per finding whose result is `applies`")
     sources: list[ActionSource]
+
+
+class StageTiming(BaseModel):
+    """One stage of a package with its planned, actual and predicted days. Days that cannot be known are null, with the reason in `note`."""
+    key: str = Field(description="preparation_to_tender, tender_to_award, award_to_signing, tender_to_signing or signing_to_completion. tender_to_signing spans the two stages in the middle: the plan dates it as one")
+    label: str
+    status: str = Field(description="completed, in_progress or pending")
+    plannedDays: int | None = Field(description="Days the procurement plan allows, from its planned dates; null when the plan has no dates for it or could not be read")
+    actualDays: int | None = Field(description="Days it took; only for a stage that is over, and only when the data holds both dates")
+    predictedDays: int | None = Field(description="Predicted total days for a stage that is not over; null for a stage that is over and for every stage of a package whose contract has ended")
+    start: str | None = Field(description="Date the stage started or is planned to start")
+    end: str | None = Field(description="Date the stage ended, or the planned or forecast end")
+    note: str | None
+
+
+class PlanRef(BaseModel):
+    docId: str
+    date: str | None
+    url: str
+    locatedBy: str | None = Field(description="How the package's row was found in the plan: reference, reference number, description or whole plan")
+
+
+class PlanMilestone(BaseModel):
+    """A milestone of the package's row in the procurement plan, with its planned and actual date as the plan shows them."""
+    key: str = Field(description="draft_documents, notice, documents_issued, opening, evaluation (report and recommendation for award), signing or completion")
+    label: str
+    plannedDate: str | None
+    actualDate: str | None = Field(description="The date the plan records as done; null when the plan shows none")
+
+
+class PackageStageTimeline(BaseModel):
+    packageId: str
+    projectId: str
+    asOf: str
+    status: str = Field(description="The package's monitoring status: active, finished, replaced or stale")
+    contractEnded: bool = Field(description="True when the contract's end date has passed: then there are no predictions, only planned and actual days")
+    plan: PlanRef | None = Field(description="The procurement plan the planned days come from; null when none was read")
+    stages: list[StageTiming]
+    milestones: list[PlanMilestone] = Field(description="Every milestone the plan dates for this package, planned and actual; empty when no plan row was read")
+    caveats: list[str]
+
+
+class ProjectStageTimelines(BaseModel):
+    projectId: str
+    count: int
+    packages: list[PackageStageTimeline]
