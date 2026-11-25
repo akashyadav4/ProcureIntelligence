@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api/client";
 import type { Role } from "@/lib/api/types";
-import { ChartNoAxesGantt, ChevronDown, LogOut, Moon, Sun } from "lucide-react";
+import { ChartNoAxesGantt, ChevronDown, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { useAuth } from "./auth";
 
 // Planner pages are for planners; an admin sees only the admin pages.
@@ -27,6 +27,7 @@ export function HeaderBar() {
   const { user, refresh } = useAuth();
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);   // the page menu below the md breakpoint (a hamburger)
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -61,7 +62,7 @@ export function HeaderBar() {
       </Link>
       {user ? (
         <>
-          <nav className="tabs-scroll order-last -mx-4 flex h-11 w-full items-stretch gap-6 overflow-x-auto border-t border-line px-4 text-sm md:order-none md:mx-0 md:h-full md:w-auto md:border-0 md:px-0">
+          <nav className="hidden h-full items-stretch gap-6 text-sm md:flex">
             {NAV.filter((n) => n.roles.includes(user.role)).map((n) => (
               <Link key={n.href} href={n.href} aria-current={on(path, n.href) ? "page" : undefined}
                 className={`flex items-center border-b-2 whitespace-nowrap transition-colors ${on(path, n.href) ? "border-brand-2 font-semibold text-brand-strong" : "border-transparent text-ink-muted hover:text-foreground"}`}>
@@ -69,7 +70,13 @@ export function HeaderBar() {
               </Link>
             ))}
           </nav>
-          <div ref={menu} className="relative shrink-0 justify-self-end">
+          <div className="flex shrink-0 items-center gap-1 justify-self-end">
+          <button type="button" onClick={() => setNavOpen((o) => !o)} aria-expanded={navOpen} aria-controls="mobile-nav"
+            aria-label={navOpen ? "Close the page menu" : "Open the page menu"}
+            className="grid size-10 place-items-center rounded-md transition-colors hover:bg-subtle md:hidden">
+            {navOpen ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
+          </button>
+          <div ref={menu} className="relative shrink-0">
             <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
               className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle">
               <span className="grid size-7 place-items-center rounded-full bg-brand text-[11px] font-semibold uppercase text-on-brand" aria-hidden>
@@ -95,6 +102,17 @@ export function HeaderBar() {
               </div>
             )}
           </div>
+          </div>
+          {navOpen && (
+            <nav id="mobile-nav" aria-label="Pages" className="-mx-4 flex w-full flex-col border-t border-line px-2 py-2 text-base md:hidden">
+              {NAV.filter((n) => n.roles.includes(user.role)).map((n) => (
+                <Link key={n.href} href={n.href} onClick={() => setNavOpen(false)} aria-current={on(path, n.href) ? "page" : undefined}
+                  className={`flex min-h-11 items-center rounded-md px-3 transition-colors ${on(path, n.href) ? "bg-subtle font-semibold text-brand-strong" : "text-foreground hover:bg-subtle"}`}>
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+          )}
         </>
       ) : null}
     </div>
