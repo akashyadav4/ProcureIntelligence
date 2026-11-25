@@ -1,5 +1,3 @@
-import { WorkspaceCompanion } from "./workspace-companion";
-
 export function WorkspaceLoading() {
   return (<>
     <div className="workspace-loading-shell" role="status" aria-label="Loading workspace">
@@ -10,6 +8,5 @@ export function WorkspaceLoading() {
         <div className="workspace-loading-cards"><div /><div /><div /></div>
       </div>
     </div>
-    <WorkspaceCompanion />
   </>);
 }

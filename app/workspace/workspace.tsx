@@ -1,10 +1,10 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, Layers3, Package as PackageIcon, PanelLeft, Pencil, Plus, Search, Star, Users, X } from "lucide-react";
+import { Archive, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, House, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
 import { ProjectCatalog } from "./project-catalog";
@@ -18,8 +18,10 @@ import { ProjectCard } from "./project-card";
 import { ProjectDocuments } from "./project-documents";
 import { WorkspaceLoading } from "./workspace-loading";
 import { WorkspaceCompanion } from "./workspace-companion";
-import { saveChatTurn, useWorkspaceChats } from "./workspace-chats";
-import { ChatHistory, chatUrl, WorkspaceRail, type WorkspaceArea } from "./workspace-navigation";
+import { packageTabs, packageTabUrl, projectUrl, resolveNavigation, type NavigationIntent, type PackageTab } from "./companion-navigation";
+import { saveChatTurn, updatePixiePreferences, usePixiePreferences, useWorkspaceChats, type PixiePreferences } from "./workspace-chats";
+import { usePixieSpeech, type PixieSpeech } from "./pixie-voice";
+import { ChatHistory, chatUrl, WorkspaceLinks, type WorkspaceArea } from "./workspace-navigation";
 import { WorkspaceSearch } from "./workspace-search";
 import { PackageDetail } from "./package-detail";
 import type { TenderTurn } from "./tender-conversation";
@@ -36,10 +38,6 @@ const samplePackages: Package[] = [
   { id: "supervision", name: "Construction supervision", category: "Consulting services", method: "Quality and cost-based selection", tenderDate: "" },
   { id: "equipment", name: "Road safety equipment", category: "Goods", method: "", tenderDate: "2027-03-09" },
 ];
-
-function projectUrl(id: string) {
-  return `/workspace?project=${encodeURIComponent(id)}`;
-}
 
 function missingDetails(item: Package) {
   return [!item.method && "method", !item.tenderDate && "tender date"].filter(Boolean).join(" and ");
@@ -122,38 +120,28 @@ function ProjectNavigation({ projects, project, section, view }: {
   const recent = active.filter((item) => item.id !== project?.id).slice(0, 5);
 
   return (
-    <nav className="workspace-nav" aria-label="Workspace">
-      <Link className="workspace-brand" href="/workspace" aria-label="PRISM workspace">
-        <span className="workspace-brand-mark"><PrismMark /></span><span>PRISM</span>
-      </Link>
-      <div className="workspace-primary-nav">
-        <Link className="workspace-home" href="/workspace" aria-current={!project && view === "all" ? "page" : undefined}>
-          <Layers3 size={18} aria-hidden="true" /> Projects <span>{active.length}</span>
-        </Link>
-      </div>
-      <div className="workspace-nav-projects">
-        {project && <section className="workspace-nav-group workspace-active-project">
-          <h2>Active project</h2>
-          <p className="workspace-active-project-name"><FolderOpen size={16} aria-hidden="true" />{project.name}</p>
-          <ul>
-            <li><Link href={projectUrl(project.id)} aria-current={section === "package" ? "location" : section === "packages" ? "page" : undefined}>
-              <ClipboardList size={16} aria-hidden="true" /> Packages
-            </Link></li>
-            <li><Link href={projectUrl(project.id) + "&tab=documents"} aria-current={section === "documents" ? "page" : undefined}>
-              <FileText size={16} aria-hidden="true" /> Documents
-            </Link></li>
-          </ul>
-        </section>}
-        {recent.length > 0 && <details className="workspace-nav-group" open>
-          <summary>Recent projects <ChevronRight size={13} aria-hidden="true" /></summary>
-          <ul>{recent.map((item) => (
-            <li key={item.id}><Link href={projectUrl(item.id)}>
-              <Folder size={16} aria-hidden="true" /><span>{item.name}</span>
-            </Link></li>
-          ))}</ul>
-        </details>}
-        {!active.length && !project && <p>Your projects will appear here.</p>}
-      </div>
+    <nav className="workspace-nav-projects" aria-label="Project navigation">
+      {project && <section className="workspace-nav-group workspace-active-project">
+        <h2>Active project</h2>
+        <p className="workspace-active-project-name"><FolderOpen size={16} aria-hidden="true" />{project.name}</p>
+        <ul>
+          <li><Link href={projectUrl(project.id)} aria-current={section === "package" ? "location" : section === "packages" ? "page" : undefined}>
+            <ClipboardList size={16} aria-hidden="true" /> Packages
+          </Link></li>
+          <li><Link href={projectUrl(project.id) + "&tab=documents"} aria-current={section === "documents" ? "page" : undefined}>
+            <FileText size={16} aria-hidden="true" /> Documents
+          </Link></li>
+        </ul>
+      </section>}
+      {recent.length > 0 && <details className="workspace-nav-group" open>
+        <summary>Recent projects <ChevronRight size={13} aria-hidden="true" /></summary>
+        <ul>{recent.map((item) => (
+          <li key={item.id}><Link href={projectUrl(item.id)}>
+            <Folder size={16} aria-hidden="true" /><span>{item.name}</span>
+          </Link></li>
+        ))}</ul>
+      </details>}
+      {!active.length && !project && <p>Your projects will appear here.</p>}
       <div className="workspace-nav-footer">
         <Link href="/workspace?view=archived" aria-current={!project && view === "archived" ? "page" : undefined}><Archive size={17} aria-hidden="true" /> Archived</Link>
         <Link href="/">About PRISM <ArrowRight size={15} aria-hidden="true" /></Link>
@@ -163,20 +151,51 @@ function ProjectNavigation({ projects, project, section, view }: {
   );
 }
 
-function WorkspaceScreen({ projects, projectId }: { projects: Project[]; projectId: string | null }) {
+function focusWorkspace() {
+  window.scrollTo(0, 0);
+  document.getElementById("workspace-main")?.focus({ preventScroll: true });
+}
+
+const compactWorkspaceQuery = "(max-width: 56rem)";
+
+function subscribeToWorkspaceWidth(listener: () => void) {
+  const query = window.matchMedia(compactWorkspaceQuery);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
+
+function isCompactWorkspace() {
+  return window.matchMedia(compactWorkspaceQuery).matches;
+}
+
+type WorkspaceSidebar = Exclude<WorkspaceArea, "home">;
+
+function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, speech, collapsedSidebars, toggleSidebar }: {
+  projects: Project[];
+  projectId: string | null;
+  navigate: (href: string) => void;
+  chatId: string;
+  preferences: PixiePreferences;
+  speech?: PixieSpeech;
+  collapsedSidebars: Record<WorkspaceSidebar, boolean>;
+  toggleSidebar: (area: WorkspaceSidebar) => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [form, setForm] = useState<"new" | Package | null>(null);
   const [error, setError] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
-  const [projectSearch, setProjectSearch] = useState("");
+  const compact = useSyncExternalStore(subscribeToWorkspaceWidth, isCompactWorkspace, () => false);
+  const railTrigger = useRef<HTMLButtonElement>(null);
   const [sort, setSort] = useState("recent");
   const [notice, setNotice] = useState("");
   const [needsDetails, setNeedsDetails] = useState(false);
   const [stageFilter, setStageFilter] = useState("all");
   const project = projects.find(({ id }) => id === projectId);
   const packageId = searchParams.get("package");
-  const section = packageId ? "package" : searchParams.get("tab") === "documents" ? "documents" : "packages";
+  const tab = searchParams.get("tab");
+  const packageTab = packageTabs.find((view) => view === tab) ?? "overview";
+  const section = packageId ? "package" : tab === "documents" ? "documents" : "packages";
   const savedProjectInfo = project?.catalog?.projectId === project?.reference ? project?.catalog : undefined;
   const linkedReference = project?.monitoring ? project.reference : null;
   const monitoredProject = useMonitoring<ProjectRecord>(linkedReference ? "/projects/" + encodeURIComponent(linkedReference) + "?include=packages" : null);
@@ -193,20 +212,23 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
   const activePackage = project?.packages.find(({ id }) => id === packageId);
   const view = searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
   const area: WorkspaceArea = !projectId && !searchParams.has("edit") && (view === "home" || view === "chats") ? view : "projects";
+  const sidebarCollapsed = area !== "home" && collapsedSidebars[area];
+  const drawerOpen = compact && mobileNav;
+  const areaLabel = area === "home" ? "Home" : area === "chats" ? "Chat" : "Workspace";
   const savedChats = useWorkspaceChats();
-  const [newChatId] = useState(() => crypto.randomUUID());
-  const requestedChatId = searchParams.get("chat");
-  const chatId = requestedChatId || newChatId;
-  const packageChats = area === "chats" ? projects.flatMap((entry) => entry.packages.flatMap((draft) =>
+  const [openedChatId, setOpenedChatId] = useState<string>();
+  const packageChats = projects.flatMap((entry) => entry.packages.flatMap((draft) =>
     draft.conversation?.length ? [{ id: `draft:${entry.id}/${draft.id}`, title: draft.name, project: entry, draft }] : []
-  )) : [];
+  ));
   const selectedDraftChat = packageChats.find((chat) => chat.id === chatId);
-  const pixieChatId = monitoredPackageId ? "package:" + monitoredPackageId : project ? "project:" + project.id : "workspace";
-  const savedChat = savedChats.find((chat) => chat.id === (area === "chats" ? chatId : pixieChatId));
-  const chatProject = area === "chats" ? selectedDraftChat?.project : project;
-  const chatProjectId = chatProject?.reference && /^P\d{6}$/.test(chatProject.reference) ? chatProject.reference : savedChat?.projectId;
-  const chatPackageId = area === "chats" ? savedChat?.packageId : monitoredPackageId ?? undefined;
-  const chatDraft = area === "chats" ? selectedDraftChat?.draft : activePackage;
+  const savedChat = savedChats.find((chat) => chat.id === chatId);
+  const chatProject = project ?? selectedDraftChat?.project ?? projects.find((item) =>
+    item.id === (savedChat?.workspaceProjectId ?? (chatId.startsWith("project:") ? chatId.slice(8) : undefined))
+    || (!!savedChat?.projectId && item.reference === savedChat.projectId));
+  const chatProjectId = chatProject?.reference && /^P\d{6}$/.test(chatProject.reference) ? chatProject.reference : undefined;
+  const chatPackageId = project ? monitoredPackageId ?? undefined : savedChat?.packageId;
+  const chatDraft = project ? activePackage : selectedDraftChat?.draft
+    ?? chatProject?.packages.find(({ id }) => id === savedChat?.workspacePackageId);
   const [projectMode, setProjectMode] = useState<"catalog" | "draft" | null>(null);
   const addTrigger = useRef<HTMLButtonElement | null>(null);
   const editProject = projects.find((item) => item.id === searchParams.get("edit"));
@@ -226,8 +248,7 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
   const activeProjects = projects.filter((item) => !item.archived);
   const visibleProjects = projects.filter((item) =>
     (view === "archived" ? item.archived : !item.archived) &&
-    (view !== "pinned" || item.pinned) &&
-    `${item.name} ${item.reference} ${item.country ?? ""}`.toLowerCase().includes(projectSearch.trim().toLowerCase()));
+    (view !== "pinned" || item.pinned));
   const showCatalog = projectMode === "catalog" || (
     area === "projects" && !projectId && !editProject && visibleProjects.some((item) => item.monitoring)
   );
@@ -258,7 +279,6 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
   function finishAddingProject(name: string) {
     setProjectMode(null);
     setNotice(`${name} added to the workspace.`);
-    setProjectSearch("");
     if (view !== "all") router.replace("/workspace");
   }
 
@@ -335,16 +355,24 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
     setForm(null);
   }
 
-  function saveWorkspaceTurn(turn: TenderTurn) {
-    if (!chatDraft) {
-      const id = area === "chats" ? chatId : pixieChatId;
-      saveChatTurn({ id, projectId: chatProjectId, packageId: chatPackageId }, turn);
-      if (area === "chats" && !requestedChatId) window.history.replaceState(null, "", chatUrl(id));
+  function saveWorkspaceTurn(turn: TenderTurn, destination?: string) {
+    if (!selectedDraftChat) {
+      const params = new URLSearchParams(destination?.split("?")[1]);
+      const targetProject = projects.find(({ id }) => id === params.get("project"));
+      const targetPackage = params.get("package") ?? undefined;
+      const reference = targetProject ? targetProject.reference : chatProjectId;
+      saveChatTurn({
+        id: chatId,
+        projectId: reference && /^P\d{6}$/.test(reference) ? reference : undefined,
+        packageId: targetProject ? (targetPackage?.startsWith(reference + "/") ? targetPackage : undefined) : chatPackageId,
+        workspaceProjectId: targetProject?.id ?? chatProject?.id,
+        workspacePackageId: targetProject ? targetPackage : chatDraft?.id,
+      }, turn);
       return;
     }
     save((current) => {
-      const entry = current.find(({ id }) => id === chatProject?.id);
-      const item = entry?.packages.find(({ id }) => id === chatDraft.id);
+      const entry = current.find(({ id }) => id === selectedDraftChat.project.id);
+      const item = entry?.packages.find(({ id }) => id === selectedDraftChat.draft.id);
       if (!entry || !item) throw new Error("This package is no longer available.");
       const updated = { ...item, conversation: [...(item.conversation ?? []), turn] };
       const packages = entry.packages.map((record) => record.id === item.id ? updated : record);
@@ -366,15 +394,64 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
     }
   }
 
-  const navigation = area === "chats"
-    ? <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={() => {
-        setMobileNav(false);
-        router.push(chatUrl(crypto.randomUUID()), { scroll: false });
-      }} />
-    : area === "projects" ? <ProjectNavigation projects={projects} project={project} section={section} view={view} /> : null;
-  const companion = <WorkspaceCompanion key={area === "chats" ? chatId : packageId ?? pixieChatId}
-    inline={area === "chats"} draft={chatDraft} history={savedChat?.turns} saveTurn={saveWorkspaceTurn}
-    projectId={chatProjectId} packageId={chatPackageId} />;
+  function changePackageTab(nextTab: PackageTab) {
+    const currentUrl = window.location.pathname + window.location.search;
+    const href = packageTabUrl(currentUrl, nextTab);
+    if (href !== currentUrl) window.history.pushState(null, "", href);
+  }
+
+  function findNavigation(intent: NavigationIntent, signal: AbortSignal) {
+    const current = chatProject ?? projects.find((item) => item.reference === chatProjectId);
+    return resolveNavigation(intent, {
+      projects,
+      currentProjectId: current?.id,
+      currentPackageId: chatDraft?.id ?? chatPackageId,
+      loadPackages: async ({ id, packages: drafts }) => {
+        const entry = projects.find((item) => item.id === id);
+        if (!entry?.monitoring) return drafts;
+        if (entry.id === project?.id && projectRecord) return allPackages;
+
+        try {
+          const response = await fetch("/api/monitoring/projects/" + encodeURIComponent(entry.reference) + "?include=packages", {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+          });
+          const record = response.ok ? await response.json() : undefined;
+          if (isProjectRecord(record, entry.reference)) return [...drafts, ...record.packageList.map(monitoringPackageDetails)];
+        } catch (error) {
+          if (signal.aborted) throw error;
+        }
+        throw new Error(`Could not load packages for ${entry.name}. Try again or give the project ID.`);
+      },
+    });
+  }
+
+  function selectChat(id: string) {
+    updatePixiePreferences({ chatId: id });
+    if (area === "chats") {
+      setMobileNav(false);
+      window.history.pushState(null, "", chatUrl(id));
+    } else {
+      setOpenedChatId(id);
+    }
+  }
+
+  function startChat() {
+    selectChat(crypto.randomUUID());
+  }
+
+  const chatTitle = selectedDraftChat?.title ?? savedChat?.title;
+  const navigation = area !== "home" && <div className="workspace-nav">
+    <p className="workspace-sidebar-title">{areaLabel}</p>
+    {area === "chats" && <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} />}
+    {area === "projects" && <ProjectNavigation projects={projects} project={project} section={section} view={view} />}
+  </div>;
+  const companion = <WorkspaceCompanion key={chatId}
+    inline={area === "chats"} draft={chatDraft} history={selectedDraftChat?.draft.conversation ?? savedChat?.turns} saveTurn={saveWorkspaceTurn}
+    projectId={chatProjectId} packageId={chatPackageId} hasProject={!!chatProject}
+    hasPackage={!!(chatDraft || chatPackageId)} findNavigation={findNavigation} navigate={navigate}
+    speech={speech} preferences={preferences} chats={[...savedChats, ...packageChats]} activeChatId={chatId}
+    initiallyOpen={openedChatId === chatId} onMinimize={() => setOpenedChatId(undefined)}
+    onSelectChat={selectChat} onNewChat={startChat} />;
 
   const projectDetailsForm = (
     <WorkspaceForm key={editProject?.id ?? "new-project"} title="Project details"
@@ -386,44 +463,67 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
   );
 
   return (
-    <div className="workspace-shell" data-area={area}>
-      <WorkspaceRail area={area} />
-      {navigation && <aside className="workspace-sidebar">{navigation}</aside>}
-      <main id="workspace-main" className="workspace-main">
+    <div className="workspace-shell" data-area={area} data-sidebar-collapsed={sidebarCollapsed}>
+      <WorkspaceLinks area={area} sidebarToggle={area === "home" ? undefined : {
+        expanded: compact ? drawerOpen : !sidebarCollapsed,
+        controls: compact ? "workspace-mobile-sidebar" : "workspace-sidebar",
+        trigger: railTrigger,
+        onClick: () => {
+          if (compact) setMobileNav((open) => !open);
+          else toggleSidebar(area);
+        },
+      }} onShowPixie={preferences.miniHidden ? () => {
+        updatePixiePreferences({ miniHidden: false });
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".prism-companion")?.focus());
+      } : undefined} />
+      {navigation && <aside id="workspace-sidebar" aria-label={areaLabel} className="workspace-sidebar" hidden={sidebarCollapsed}>{navigation}</aside>}
+      <main id="workspace-main" className="workspace-main" tabIndex={-1}>
         <header className="workspace-topbar">
           <div className="workspace-width workspace-topbar-inner">
-          {navigation && <Dialog.Root open={mobileNav} onOpenChange={setMobileNav}>
-            <Dialog.Trigger className="workspace-mobile-toggle" aria-label={area === "chats" ? "Open chat history" : "Open project navigation"}><PanelLeft size={20} /></Dialog.Trigger>
+          {navigation && <Dialog.Root open={drawerOpen} onOpenChange={setMobileNav}>
+            <Dialog.Trigger className="workspace-mobile-toggle" aria-controls={drawerOpen ? "workspace-mobile-sidebar" : undefined}
+              aria-label={area === "chats" ? "Open chat history" : "Open project navigation"}><PanelLeft size={20} aria-hidden="true" /></Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Overlay className="ui-dialog-overlay" />
-              <Dialog.Content className="workspace-drawer" onClick={(event) => {
+              <Dialog.Overlay className="ui-dialog-overlay workspace-drawer-overlay" />
+              <Dialog.Content id="workspace-mobile-sidebar" className="workspace-drawer" onCloseAutoFocus={(event) => {
+                if (railTrigger.current) {
+                  event.preventDefault();
+                  railTrigger.current.focus();
+                }
+              }} onClick={(event) => {
                 if (event.target instanceof Element && event.target.closest("a")) setMobileNav(false);
               }}>
                 <Dialog.Title className="sr-only">{area === "chats" ? "Chat history" : "Project navigation"}</Dialog.Title>
-                <Dialog.Description className="sr-only">{area === "chats" ? "Start a chat or open a saved conversation." : "Find, open, or add a project."}</Dialog.Description>
+                <Dialog.Description className="sr-only">{area === "chats" ? "Start a chat or open a saved conversation." : "Open a project, its packages, or its documents."}</Dialog.Description>
                 <Dialog.Close className="workspace-drawer-close" aria-label="Close navigation"><X size={20} /></Dialog.Close>
                 {navigation}
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>}
+          {area === "home" && <span className="workspace-area-label"><House size={16} aria-hidden="true" /> {areaLabel}</span>}
+          {area === "chats" && <span className="workspace-area-label"><MessagesSquare size={16} aria-hidden="true" /> {areaLabel}</span>}
           {area === "projects" && <>
-            <Link href="/workspace"><Layers3 size={16} aria-hidden="true" /> Workspace</Link>
+            <Link href="/workspace"><Layers3 size={16} aria-hidden="true" /> {areaLabel}</Link>
             {project && <>
               <ChevronRight size={14} aria-hidden="true" />
               {packageId ? <Link className="workspace-project-crumb" href={projectUrl(project.id)}>{project.name}</Link> : <span>{project.name}</span>}
             </>}
             {project && packageId && <><ChevronRight size={14} aria-hidden="true" /><span>Package</span></>}
-            <WorkspaceSearch projects={searchProjects} />
           </>}
-          {area === "chats" && <h1 className="workspace-chat-title">{selectedDraftChat?.title ?? savedChat?.title ?? "Chats"}</h1>}
-          {area === "home" && <span>PRISM</span>}
+          <WorkspaceSearch projects={searchProjects} />
           </div>
         </header>
         {area === "home" && <div className="workspace-width workspace-content workspace-home-content">
           <h1>Home</h1>
           <p>Work in progress.</p>
         </div>}
-        {area === "chats" && <div className="workspace-width workspace-chat-content">{companion}</div>}
+        {area === "chats" && <div className="workspace-width workspace-chat-content">
+          <div className="workspace-chat-heading">
+            <h1 className={chatTitle ? "workspace-chat-title" : "sr-only"}>{chatTitle ?? "New chat"}</h1>
+            <button type="button" className="workspace-chat-new" aria-label="New chat" title="New chat" onClick={startChat}><Plus size={21} aria-hidden="true" /></button>
+          </div>
+          {companion}
+        </div>}
         {area === "projects" && <div className="workspace-width workspace-content">
           {!activePackage && !monitoredPackageId && <div className="workspace-intro">
             <div className="workspace-heading">
@@ -469,17 +569,12 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
           {notice && <p className="workspace-notice" role="status">{notice}</p>}
           {!projectId && !editProject && (
             <>
-              {(activeProjects.length > 0 || view === "archived") && <div className="project-gallery-controls">
-                <label className="project-gallery-search"><Search size={16} aria-hidden="true" />
-                  <input type="search" value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)}
-                    aria-label="Filter projects" placeholder="Filter projects…" />
-                </label>
-                <span className="project-result-count">{visibleProjects.length} {visibleProjects.length === 1 ? "project" : "projects"}</span>
+              {visibleProjects.length > 1 && <div className="project-gallery-controls">
                 <label className="project-sort"><span>Sort by</span><select aria-label="Sort projects" value={sort} onChange={(event) => setSort(event.target.value)}>
                   <option value="recent">Recently updated</option><option value="name">Name</option>
                 </select></label>
               </div>}
-              {activeProjects.length > 0 || view === "archived" || projectSearch ? (
+              {activeProjects.length > 0 || view === "archived" ? (
                 <section aria-label="Projects">
                   {visibleProjects.length > 0 ? <ul className="project-gallery">
                     {visibleProjects.map((item) => <li key={item.id}>
@@ -490,9 +585,8 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
                     </li>)}
                   </ul> : <div className="project-gallery-empty">
                     <FolderOpen size={26} aria-hidden="true" />
-                    <h2>{view === "archived" ? "No archived projects" : "No matching projects"}</h2>
-                    <p>{view === "archived" ? "Archived projects stay here until you restore them." : "Try another name or project ID."}</p>
-                    {projectSearch && <Button variant="outline" type="button" onClick={() => setProjectSearch("")}>Clear search</Button>}
+                    <h2>{view === "archived" ? "No archived projects" : "No pinned projects"}</h2>
+                    <p>{view === "archived" ? "Archived projects stay here until you restore them." : "Pin a project to see it here."}</p>
                   </div>}
                 </section>
               ) : (
@@ -521,10 +615,10 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
             </>
           )}
           {activePackage && <PackageDetail key={activePackage.id} details={activePackage}
-            isSample={!!project?.sample} />}
+            isSample={!!project?.sample} view={packageTab} onViewChange={changePackageTab} />}
           {monitoredPackageId && (packageRecord
             ? <PackageDetail key={packageRecord.packageId} details={monitoringPackageDetails(packageRecord)}
-                isSample={false} monitoring={packageRecord} />
+                isSample={false} monitoring={packageRecord} view={packageTab} onViewChange={changePackageTab} />
             : <MonitoringState resource="package" retry={monitoredPackage.retry}
                 error={monitoredPackage.error ?? (monitoredPackage.data ? "The monitoring API returned an unreadable package." : undefined)} />
           )}
@@ -658,8 +752,36 @@ function WorkspaceScreen({ projects, projectId }: { projects: Project[]; project
 }
 
 export function Workspace() {
-  const projectId = useSearchParams().get("project");
+  const params = useSearchParams();
+  const projectId = params.get("project");
+  const href = params.size ? `/workspace?${params}` : "/workspace";
+  const nextFocus = useRef<string | null>(null);
+  const [collapsedSidebars, setCollapsedSidebars] = useState({ projects: false, chats: false });
   const raw = useSyncExternalStore(subscribe, readStorage, () => undefined);
+  const preferences = usePixiePreferences();
+  const speech = usePixieSpeech();
+  const requestedChat = !projectId && params.get("view") === "chats" ? params.get("chat") : null;
+  const chatId = requestedChat || preferences.chatId;
+
+  useEffect(() => {
+    if (requestedChat) updatePixiePreferences({ chatId: requestedChat });
+  }, [requestedChat]);
+
+  useEffect(() => {
+    if (nextFocus.current !== href) return;
+    nextFocus.current = null;
+    focusWorkspace();
+  }, [href]);
+
+  function navigate(destination: string) {
+    if (destination === href) {
+      focusWorkspace();
+      return;
+    }
+    nextFocus.current = destination;
+    window.history.pushState(null, "", destination);
+  }
+
   if (raw === undefined) return <WorkspaceLoading />;
 
   let projects: Project[];
@@ -670,9 +792,14 @@ export function Workspace() {
     return <main id="workspace-main" className="workspace-width workspace-loading">
       <h1>Workspace unavailable</h1>
       <p>Check your browser storage settings and reload this page.</p>
-      <WorkspaceCompanion />
+      {preferences.miniHidden
+        ? <Button type="button" onClick={() => updatePixiePreferences({ miniHidden: false })}>Show Pixie</Button>
+        : <WorkspaceCompanion preferences={preferences} speech={speech} />}
     </main>;
   }
 
-  return <WorkspaceScreen key={projectId ?? "projects"} projects={projects} projectId={projectId} />;
+  return <WorkspaceScreen key={projectId ?? "projects"} projects={projects} projectId={projectId} navigate={navigate} chatId={chatId} preferences={preferences} speech={speech}
+    collapsedSidebars={collapsedSidebars} toggleSidebar={(area) => {
+      setCollapsedSidebars((current) => ({ ...current, [area]: !current[area] }));
+    }} />;
 }

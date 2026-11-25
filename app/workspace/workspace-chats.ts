@@ -1,10 +1,57 @@
 import { useSyncExternalStore } from "react";
 import type { TenderTurn } from "./tender-conversation";
 
-export type ChatIdentity = { id: string; projectId?: string; packageId?: string };
+export type ChatIdentity = { id: string; projectId?: string; packageId?: string; workspaceProjectId?: string; workspacePackageId?: string };
 export type SavedChat = ChatIdentity & { title: string; turns: TenderTurn[] };
 
 const storageKey = "prism-chats-v1";
+const preferencesKey = "prism-pixie-v1";
+
+export type PixiePreferences = { chatId: string; voiceReplies: boolean; miniHidden: boolean };
+const defaults: PixiePreferences = { chatId: "workspace", voiceReplies: true, miniHidden: false };
+let sessionPreferences: string | undefined;
+
+function readPreferenceSnapshot() {
+  try {
+    return sessionPreferences ?? window.localStorage.getItem(preferencesKey) ?? "{}";
+  } catch {
+    return sessionPreferences ?? "{}";
+  }
+}
+
+function readPreferences(raw: string): PixiePreferences {
+  try {
+    const saved = JSON.parse(raw);
+    return {
+      chatId: typeof saved.chatId === "string" && saved.chatId ? saved.chatId : defaults.chatId,
+      voiceReplies: typeof saved.voiceReplies === "boolean" ? saved.voiceReplies : defaults.voiceReplies,
+      miniHidden: typeof saved.miniHidden === "boolean" ? saved.miniHidden : defaults.miniHidden,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function getPixiePreferences() {
+  return readPreferences(readPreferenceSnapshot());
+}
+
+export function usePixiePreferences() {
+  return readPreferences(useSyncExternalStore(subscribe, readPreferenceSnapshot, () => "{}"));
+}
+
+export function updatePixiePreferences(changes: Partial<PixiePreferences>) {
+  const current = readPreferenceSnapshot();
+  const next = JSON.stringify({ ...readPreferences(current), ...changes });
+  if (next === current) return;
+  try {
+    window.localStorage.setItem(preferencesKey, next);
+    sessionPreferences = undefined;
+  } catch {
+    sessionPreferences = next;
+  }
+  window.dispatchEvent(new Event(storageKey));
+}
 
 function readSnapshot() {
   try {
@@ -16,7 +63,7 @@ function readSnapshot() {
 
 function subscribe(listener: () => void) {
   function onStorage(event: StorageEvent) {
-    if (event.key === storageKey || event.key === null) listener();
+    if (event.key === storageKey || event.key === preferencesKey || event.key === null) listener();
   }
   window.addEventListener("storage", onStorage);
   window.addEventListener(storageKey, listener);

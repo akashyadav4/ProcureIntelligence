@@ -12,3 +12,7 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm run build` to check the app.
+
+Pixie can open pages and procurement tabs for projects in your workspace. Try “Show me risks and lessons for Road rehabilitation works” after you add the sample project. Common commands work locally. Set `GEMINI_API_KEY` in `.env.local` for flexible phrasing.
+
+Select **Voice input** on Pixie to speak a command. Use **Settings** on Pixie to control spoken replies. The bell lists saved chats. Pixie keeps the current chat until you select another chat or start a new one.
