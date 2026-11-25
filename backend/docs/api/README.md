@@ -163,8 +163,8 @@ A page of projects, newest board approval first.
 
 ### `GET /projects/{project_id}`
 
-One project: the same facts, a procurement summary, the newest status-report rating (`isr`, null when none) and the
-reports we hold, newest first. It answers for **every** project, including one with no packages (zero counts); only an
+One project: the same facts, a procurement summary, the newest status-report rating (`isr`, null when none) and **every
+document the World Bank has published for it** (`documents`, newest first; no second call is needed). It answers for **every** project, including one with no packages (zero counts); only an
 unknown id gives 404. Example, `GET /projects/P181295` (documents shortened):
 
 ```json
@@ -195,25 +195,50 @@ unknown id gives 404. Example, `GET /projects/P181295` (documents shortened):
     "bidding": 4
   },
   "isr": null,
+  "documents": [ ... ],      (every published document: see the example after this one)
+  "documentCount": 14,
+  "documentsComplete": true,,
+  "projectUrl": "https://projects.worldbank.org/en/projects-operations/project-detail/P181295"
+}
+```
+
+The `documents` of `GET /projects/P176429` (read from the live World Bank API on 2026-11-25; 2 of the 40 documents, long titles and links shortened):
+
+```json
+{
+  "projectId": "P176429",
   "documents": [
     {
-      "docId": "40116252",
-      "type": "Implementation Status and Results Report",
-      "title": "Disclosable Version of the ISR - Community Access and Urban ...",
-      "date": "2026-07-10",
-      "pdfUrl": "https://documents.worldbank.org/curated/en/099070926233049916/pdf/P181295-504813b0-...pdf",
-      "textUrl": "https://documents.worldbank.org/curated/en/099070926233049916/text/P181295-504813b0-...txt"
+      "docId": "40128614",
+      "type": "Procurement Plan",
+      "title": "Bangladesh - SOUTH ASIA- P176429- Chattogram Water Supply Improvement ...",
+      "date": "2026-09-22",
+      "pdfUrl": "https://documents.worldbank.org/curated/en/099092226030015404/pdf/P176429-b...",
+      "textUrl": "https://documents.worldbank.org/curated/en/099092226030015404/text/P176429-...",
+      "pageUrl": "http://documents.worldbank.org/curated/en/099092226030015404",
+      "held": false
     },
     {
-      "docId": "media-b860d21f8248",
-      "type": "Project media",
-      "title": "Photo: Earthworks on the access road, chainage 2+400 (synthetic)",
-      "date": "2026-10-24",
-      "pdfUrl": null,
-      "textUrl": null
-    }
+      "docId": "34431501",
+      "type": "Project Appraisal Document",
+      "title": "Bangladesh - Chattogram Water Supply Improvement Project...",
+      "date": "2024-11-25",
+      "pdfUrl": "https://documents.worldbank.org/curated/en/099120224134023035/pdf/BOSIB-b07...",
+      "textUrl": "https://documents.worldbank.org/curated/en/099120224134023035/text/BOSIB-b0...",
+      "pageUrl": "http://documents.worldbank.org/curated/en/099120224134023035",
+      "held": false
+    },
+    "..."
   ],
-  "projectUrl": "https://projects.worldbank.org/en/projects-operations/project-detail/P181295"
+  "documentCount": 40,
+  "documentsByType": {
+    "Procurement Plan": 11,
+    "Disbursement Letter": 4,
+    "Environmental and Social Review Summary": 4,
+    "Implementation Status and Results Report": 4,
+    "...": "..."
+  },
+  "documentsComplete": true
 }
 ```
 
@@ -355,8 +380,9 @@ with the World Bank unreachable (the held documents, `complete: false`).
 - **`packages` / `procurement.packages`** count a project's procurement packages by status: `active`, `finished`,
   `stale` (open far longer than comparable tenders) and `replaced` (re-issued). The list carries them as `packages`;
   the single project carries them under `procurement`.
-- **`documents`** are the reports we hold, newest first. `pdfUrl` and `textUrl` are links on the World Bank documents site; each is
-  `null` when we hold none (project photos and videos have neither). **`projectUrl`** is the project's page on the World Bank site; its
+- **`documents`** are every document the World Bank has published for the project, newest first, with the ones we hold marked `held: true` (and our own project
+  photos and videos). `pdfUrl`, `textUrl` and `pageUrl` are links on the World Bank documents site; each is `null` when there is none. `documentsComplete` is false when the
+  World Bank could not be reached and only the documents we hold are listed; `documentCount` and `documentsByType` summarise the list. **`projectUrl`** is the project's page on the World Bank site; its
   procurement tab lists the notices.
 - **`country`** has the code, the World Bank's name for it (e.g. `"Republic of Kenya"`) and its region; `name` and
   `region` are `null` for a code the data has no country for.

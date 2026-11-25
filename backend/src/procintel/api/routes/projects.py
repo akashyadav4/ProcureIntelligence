@@ -51,8 +51,11 @@ def get_projects(
 
 @router.get("/projects/{project_id}", response_model=ProjectDetail, response_model_exclude_unset=True,
             summary="Get one project",
-            description="""One project: its facts, procurement summary, latest status-report rating, and its reports with PDF and text links
-(`documents`), plus `projectUrl`, the project's page on the World Bank site. With `include=packages` it adds every package with its
+            description="""One project: its facts, procurement summary, latest status-report rating, and **every document the World Bank has published for it**
+(`documents`: procurement plans, appraisal document, agreements, environmental and social plans, audits, reports ...), each with its type, date, PDF and text links,
+the link to its page and `held` (whether we also hold it), plus `projectUrl`, the project's page on the World Bank site. The documents are read from the World
+Bank's public documents API and kept for up to an hour; if it cannot be reached, `documents` has only the ones we hold and `documentsComplete` is false
+(`documentCount` and `documentsByType` say how many and of which kind; `GET /projects/{id}/documents` adds a type filter and paging). With `include=packages` it adds every package with its
 forecast (slower: a forecast is computed for each active package).
 
 **Who:** planner (the bearer token works). **Errors:** 404 no such project.
@@ -67,7 +70,16 @@ def get_project(
     """The project's facts, its procurement summary, its latest status-report rating and its reports. A project with
     no procurement packages answers too, with zero counts."""
     project = catalog.get_project(project_id, include_packages="packages" in include)
-    return project if project else JSONResponse({"error": "no such project"}, status_code=404)
+    if not project:
+        return JSONResponse({"error": "no such project"}, status_code=404)
+    docs = published.project_documents(project_id, None, published.MAX_DOCUMENTS, 0)
+    if docs:
+        project["documents"] = docs["documents"]
+        project["documentCount"], project["documentsByType"], project["documentsComplete"] = docs["total"], docs["byType"], docs["complete"]
+    else:                                                    # cannot happen for a project we just found; keep the held reports
+        project["documents"] = [d | {"pageUrl": None, "held": True} for d in project["documents"]]
+        project["documentCount"], project["documentsByType"], project["documentsComplete"] = len(project["documents"]), {}, False
+    return project
 
 
 @router.get("/projects/{project_id}/documents", response_model=ProjectDocuments, summary="List all documents of a project",

@@ -9,6 +9,13 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.7.0 (2026-11-25)
+
+- Changed (additive): `GET /v1/projects/{id}` now returns **every document the World Bank has published for the project** in `documents` (it used to list
+  only the reports we hold), each with `type`, `date`, `pdfUrl`, `textUrl`, `pageUrl` and `held`; new `documentCount`, `documentsByType` and `documentsComplete`
+  (false when the World Bank could not be reached and only held documents are listed). No second call is needed; `GET /v1/projects/{id}/documents` stays for its
+  type filter and paging. The existing document fields keep their names.
+
 ## 1.6.0 (2026-11-25)
 
 - Changed (additive): each milestone in `GET /v1/packages/{id}/timeline` (and `/v1/projects/{id}/package-timelines`) now has `plannedDays`, `actualDays` and

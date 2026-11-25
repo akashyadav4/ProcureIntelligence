@@ -90,7 +90,11 @@ class ProjectDetail(ProjectFacts):
     implementingAgency: str | None
     procurement: Procurement
     isr: dict[str, Any] | None = Field(description="Newest Implementation Status and Results Report with ratings: date, doc_id, ratings, downgrades; null when none")
-    documents: list[DocumentRef] = Field(description="The project's reports we hold, newest first, each with its links")
+    documents: list[PublishedDocument] = Field(description="Every document the World Bank has published for the project, newest first, each with its links and `held` (whether we also hold it). "
+                                                           "Read from the World Bank when asked and kept for up to an hour; if it cannot be reached, only the documents we hold, with documentsComplete false")
+    documentCount: int | None = Field(default=None, description="How many documents are in `documents`")
+    documentsByType: dict[str, int] | None = Field(default=None, description="Count of `documents` by type, most common first")
+    documentsComplete: bool | None = Field(default=None, description="True when `documents` is the World Bank's full list; false when it could not be reached and only the documents we hold are listed")
     projectUrl: str = Field(description="The project's page on the World Bank site; its procurement tab lists the notices")
     packageList: list[dict[str, Any]] | None = Field(
         default=None, description="Only with include=packages: every package, with status, phase, dates and forecast (same shape as /monitoring/projects/{id})")

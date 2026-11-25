@@ -118,7 +118,8 @@ def test_include_packages_adds_them_and_counts_the_warnings(data, monkeypatch):
     assert p2["packageList"] == [] and p2["procurement"]["packagesWithWarnings"] == 0
 
 
-def test_the_route_answers_404_for_an_unknown_project_and_the_planner_role_is_needed(data):
+def test_the_route_answers_404_for_an_unknown_project_and_the_planner_role_is_needed(data, monkeypatch):
+    monkeypatch.setattr(routes.published, "project_documents", lambda *a, **k: None)
     assert routes.get_project("NOPE", []).status_code == 404
     assert routes.get_project("P1", [])["projectId"] == "P1"
     assert (routes.router, "planner") in ROUTERS
@@ -132,3 +133,19 @@ def test_the_api_documentation_describes_the_project_endpoints():
     assert {"projectId", "country", "approvedOn", "closingDate", "openToday", "procurement", "documents"} <= set(detail)
     assert "packages" not in detail                                                  # the counts are under procurement
     assert detail["closingDate"]["description"]
+
+
+def test_the_project_answer_carries_every_published_document_so_no_second_call_is_needed(data, monkeypatch):
+    listed = [{"docId": "w1", "type": "Procurement Plan", "title": "Plan", "date": "2026-09-22", "pdfUrl": "https://wb/p.pdf", "textUrl": None, "pageUrl": "https://wb/p", "held": False},
+              {"docId": "d2", "type": "Implementation Completion and Results Report", "title": "ICR", "date": "2026-09-13", "pdfUrl": "https://docs.example/d2.pdf",
+               "textUrl": "https://docs.example/d2.txt", "pageUrl": "https://wb/d2", "held": True}]
+    asked = {}
+    monkeypatch.setattr(routes.published, "project_documents", lambda pid, t, limit, offset: asked.update(args=(pid, t, limit, offset)) or {
+        "total": 2, "byType": {"Procurement Plan": 1, "Implementation Completion and Results Report": 1}, "complete": True, "documents": listed})
+    out = routes.get_project("P1", [])
+    assert [d["docId"] for d in out["documents"]] == ["w1", "d2"] and out["documentCount"] == 2 and out["documentsComplete"] is True
+    assert out["documentsByType"]["Procurement Plan"] == 1 and asked["args"] == ("P1", None, routes.published.MAX_DOCUMENTS, 0)
+    assert out["procurement"] and out["projectId"] == "P1"                      # the rest of the project is unchanged
+    from procintel.api.app import create_app
+    detail = create_app().openapi()["components"]["schemas"]["ProjectDetail"]["properties"]
+    assert {"documents", "documentCount", "documentsByType", "documentsComplete"} <= set(detail)

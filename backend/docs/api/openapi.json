@@ -3262,13 +3262,52 @@
               }
             ]
           },
+          "documentCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many documents are in `documents`",
+            "title": "Documentcount"
+          },
           "documents": {
-            "description": "The project's reports we hold, newest first, each with its links",
+            "description": "Every document the World Bank has published for the project, newest first, each with its links and `held` (whether we also hold it). Read from the World Bank when asked and kept for up to an hour; if it cannot be reached, only the documents we hold, with documentsComplete false",
             "items": {
-              "$ref": "#/components/schemas/DocumentRef"
+              "$ref": "#/components/schemas/PublishedDocument"
             },
             "title": "Documents",
             "type": "array"
+          },
+          "documentsByType": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Count of `documents` by type, most common first",
+            "title": "Documentsbytype"
+          },
+          "documentsComplete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when `documents` is the World Bank's full list; false when it could not be reached and only the documents we hold are listed",
+            "title": "Documentscomplete"
           },
           "implementingAgency": {
             "anyOf": [
@@ -5234,7 +5273,7 @@
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -11045,7 +11084,7 @@
     },
     "/v1/projects/{project_id}": {
       "get": {
-        "description": "One project: its facts, procurement summary, latest status-report rating, and its reports with PDF and text links\n(`documents`), plus `projectUrl`, the project's page on the World Bank site. With `include=packages` it adds every package with its\nforecast (slower: a forecast is computed for each active package).\n\n**Who:** planner (the bearer token works). **Errors:** 404 no such project.\n\nFull guide: docs/api/README.md#projects",
+        "description": "One project: its facts, procurement summary, latest status-report rating, and **every document the World Bank has published for it**\n(`documents`: procurement plans, appraisal document, agreements, environmental and social plans, audits, reports ...), each with its type, date, PDF and text links,\nthe link to its page and `held` (whether we also hold it), plus `projectUrl`, the project's page on the World Bank site. The documents are read from the World\nBank's public documents API and kept for up to an hour; if it cannot be reached, `documents` has only the ones we hold and `documentsComplete` is false\n(`documentCount` and `documentsByType` say how many and of which kind; `GET /projects/{id}/documents` adds a type filter and paging). With `include=packages` it adds every package with its\nforecast (slower: a forecast is computed for each active package).\n\n**Who:** planner (the bearer token works). **Errors:** 404 no such project.\n\nFull guide: docs/api/README.md#projects",
         "operationId": "projects_get_project",
         "parameters": [
           {
