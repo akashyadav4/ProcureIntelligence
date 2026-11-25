@@ -28,19 +28,91 @@ import type { TenderTurn } from "./tender-conversation";
 
 type Package = { id: string; name: string; category: string; method: string; tenderDate: string; conversation?: TenderTurn[] };
 type PackageListItem = Package & { monitoring?: PackageSummary };
-export type Project = { id: string; name: string; reference: string; country?: string; archived?: boolean; pinned?: boolean; sample?: boolean; monitoring?: true; catalog?: CatalogProject; packages: Package[] };
+export type Project = { id: string; name: string; reference: string; country?: string; archived?: boolean; pinned?: boolean; sample?: boolean; sampleVersion?: number; monitoring?: true; catalog?: CatalogProject; packages: Package[] };
 
 // shortcut: This preview stores drafts in one browser. Use account-scoped storage before accepting Bank data.
 const storageKey = "prism-workspace-v1";
 
-const samplePackages: Package[] = [
-  { id: "roads", name: "Road rehabilitation works", category: "Works", method: "Request for bids", tenderDate: "2027-02-18" },
-  { id: "supervision", name: "Construction supervision", category: "Consulting services", method: "Quality and cost-based selection", tenderDate: "" },
-  { id: "equipment", name: "Road safety equipment", category: "Goods", method: "", tenderDate: "2027-03-09" },
+const sampleAttentionPackages: Package[] = [
+  { id: "drainage-culverts", name: "Drainage and culvert improvements", category: "Works", method: "Request for bids", tenderDate: "" },
+  { id: "materials-testing", name: "Materials testing services", category: "Consulting services", method: "", tenderDate: "2027-03-23" },
 ];
+
+const sampleProject = {
+  name: "Rural roads improvement",
+  reference: "",
+  country: "Bangladesh",
+  sample: true,
+  sampleVersion: 2,
+  packages: [
+    { id: "roads", name: "Road rehabilitation works", category: "Works", method: "Request for bids", tenderDate: "2027-02-18" },
+    { id: "supervision", name: "Construction supervision", category: "Consulting services", method: "Quality and cost-based selection", tenderDate: "2027-02-04" },
+    { id: "equipment", name: "Road safety equipment", category: "Goods", method: "Request for quotations", tenderDate: "2027-03-09" },
+    ...sampleAttentionPackages,
+  ],
+} satisfies Omit<Project, "id">;
 
 function missingDetails(item: Package) {
   return [!item.method && "method", !item.tenderDate && "tender date"].filter(Boolean).join(" and ");
+}
+
+function WorkspaceHome({ projects, openSample, error }: {
+  projects: (Omit<Project, "id"> & { id?: string })[];
+  openSample: (packageId: string, tab: PackageTab) => void;
+  error: string;
+}) {
+  const rows = projects.flatMap((project) => project.packages.map((item) => ({
+    project, item, missing: missingDetails(item),
+  })));
+  const sections = [
+    {
+      title: "Needs attention", id: "home-attention", tab: "overview",
+      rows: rows.filter(({ missing }) => missing), empty: "No packages need attention.",
+    },
+    {
+      title: "In progress", id: "home-progress", tab: "timeline",
+      rows: rows.filter(({ missing }) => !missing), empty: "No packages in progress.",
+    },
+  ] as const;
+
+  return (
+    <div className="workspace-width workspace-content workspace-home-content">
+      <h1 className="sr-only">Home</h1>
+      {error && <p role="alert" className="workspace-error">{error}</p>}
+      <div className="workspace-home-sections">
+        {sections.map(({ title, id, tab, rows, empty }) => (
+          <section key={id} className="workspace-home-section" aria-labelledby={id} data-view={tab}>
+            <h2 id={id}>{title}</h2>
+            {rows.length ? <ul className="workspace-home-list">
+              {rows.map(({ project, item, missing }) => {
+                const row = <>
+                  <span className="workspace-home-icon">
+                    {missing ? <CircleAlert size={19} aria-hidden="true" /> : <CalendarDays size={19} aria-hidden="true" />}
+                  </span>
+                  <span className="workspace-home-package">
+                    <strong>{item.name}</strong>
+                    <span>{[project.name, item.category].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="workspace-home-status">
+                    {missing ? `Missing ${missing}`
+                      : <>Planned tender · <time dateTime={item.tenderDate}>{formatDate(item.tenderDate)}</time></>}
+                  </span>
+                  <ChevronRight size={16} className="workspace-home-arrow" aria-hidden="true" />
+                </>;
+                return (
+                  <li key={`${project.id}/${item.id}`}>
+                    {project.id
+                      ? <Link className="workspace-home-row" href={packageTabUrl(`${projectUrl(project.id)}&package=${encodeURIComponent(item.id)}`, tab)}>{row}</Link>
+                      : <button type="button" className="workspace-home-row" onClick={() => openSample(item.id, tab)}>{row}</button>}
+                  </li>
+                );
+              })}
+            </ul> : <p className="workspace-home-empty">{empty}</p>}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function readStorage() {
@@ -62,7 +134,24 @@ function subscribe(listener: () => void) {
 
 function readProjects(raw: string | null): Project[] {
   if (raw === null) throw new Error("Workspace storage is unavailable.");
-  return JSON.parse(raw);
+  const projects: Project[] = JSON.parse(raw);
+  if (!Array.isArray(projects)) throw new Error("Invalid workspace data.");
+  return projects.map((project) => {
+    const version = project.sampleVersion ?? 0;
+    if (!project.sample || version >= sampleProject.sampleVersion) return project;
+    const packages = version < 1 ? project.packages.map((item) => {
+      const defaults = sampleProject.packages.find(({ id }) => id === item.id);
+      if (!defaults) return item;
+      return { ...item, method: item.method || defaults.method, tenderDate: item.tenderDate || defaults.tenderDate };
+    }) : project.packages;
+    const addedPackages = sampleAttentionPackages.filter((item) => !packages.some(({ id }) => id === item.id));
+    return {
+      ...project,
+      country: version < 1 ? project.country || sampleProject.country : project.country,
+      sampleVersion: sampleProject.sampleVersion,
+      packages: [...packages, ...addedPackages],
+    };
+  });
 }
 
 function field(data: FormData, name: string) {
@@ -246,6 +335,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
     ? projects.map((item) => item.id === project.id ? { ...item, packages: allPackages } : item)
     : projects;
   const activeProjects = projects.filter((item) => !item.archived);
+  const homePreview = area === "home" && !activeProjects.some((item) => item.packages.length || item.sample);
   const visibleProjects = projects.filter((item) =>
     (view === "archived" ? item.archived : !item.archived) &&
     (view !== "pinned" || item.pinned));
@@ -299,15 +389,22 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
     finishAddingProject(name);
   }
 
-  function openSample() {
+  function openSample(packageId?: string, tab: PackageTab = "overview") {
     const existing = readProjects(readStorage()).find((item) => item.sample && !item.archived);
-    if (existing) {
-      router.push(projectUrl(existing.id));
-      return;
+    const id = existing?.id ?? crypto.randomUUID();
+    if (!existing) save((current) => [{ ...sampleProject, id }, ...current]);
+    const href = projectUrl(id);
+    if (packageId) navigate(packageTabUrl(`${href}&package=${encodeURIComponent(packageId)}`, tab));
+    else router.push(href);
+  }
+
+  function openSampleFromHome(id?: string, tab?: PackageTab) {
+    try {
+      openSample(id, tab);
+      setError("");
+    } catch {
+      setError("Could not open the package or project. Check your browser storage.");
     }
-    const id = crypto.randomUUID();
-    save((current) => [{ id, name: "Rural roads improvement", reference: "", country: "", sample: true, packages: samplePackages }, ...current]);
-    router.push(projectUrl(id));
   }
 
   function togglePin() {
@@ -510,13 +607,11 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
             </>}
             {project && packageId && <><ChevronRight size={14} aria-hidden="true" /><span>Package</span></>}
           </>}
-          <WorkspaceSearch projects={searchProjects} />
+          <WorkspaceSearch projects={searchProjects} preview={homePreview ? { project: sampleProject, open: openSampleFromHome } : undefined} />
           </div>
         </header>
-        {area === "home" && <div className="workspace-width workspace-content workspace-home-content">
-          <h1>Home</h1>
-          <p>Work in progress.</p>
-        </div>}
+        {area === "home" && <WorkspaceHome projects={homePreview ? [sampleProject] : activeProjects}
+          error={error} openSample={openSampleFromHome} />}
         {area === "chats" && <div className="workspace-width workspace-chat-content">
           <div className="workspace-chat-heading">
             <h1 className={chatTitle ? "workspace-chat-title" : "sr-only"}>{chatTitle ?? "New chat"}</h1>
@@ -787,7 +882,6 @@ export function Workspace() {
   let projects: Project[];
   try {
     projects = readProjects(raw);
-    if (!Array.isArray(projects)) throw new Error("Invalid workspace data.");
   } catch {
     return <main id="workspace-main" className="workspace-width workspace-loading">
       <h1>Workspace unavailable</h1>
