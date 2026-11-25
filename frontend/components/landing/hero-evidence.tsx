@@ -1,57 +1,33 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, FileText } from "lucide-react";
+import Image from "next/image";
+import { maxDuration, samples } from "./package-demo-data";
 
 export function HeroEvidence() {
-  const figure = useRef<HTMLElement>(null);
-  const [assembled, setAssembled] = useState(false);
-
-  useEffect(() => {
-    const element = figure.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      setAssembled(true);
-      observer.disconnect();
-    }, { threshold: .3 });
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const { count, start, end } = samples.all;
 
   return (
-    <figure
-      ref={figure}
-      className="hero-evidence"
-      data-assembled={assembled}
-      role="img"
-      aria-label="Lines from a procurement record and project report form the deck, truss, and supports of a bridge drawing."
-    >
-      <div className="hero-sheet hero-sheet-record" aria-hidden="true">
-        <span className="hero-sheet-label">Procurement record <sup>D1</sup></span>
-        <div className="hero-record-grid">
-          {Array.from({ length: 4 }, (_, index) => <span key={index} data-evidence-shape="record" />)}
+    <div className="hero-evidence">
+      <Image
+        src="/prism/riverbend-bridge.webp"
+        alt=""
+        fill
+        preload
+        sizes="(max-width: 820px) 90vw, (max-width: 1360px) 48vw, 640px"
+      />
+      <a className="hero-preview" href="#procurement-timeline">
+        <div className="hero-preview-heading">
+          <span className="hero-preview-icon"><FileText aria-hidden="true" /></span>
+          <div><span>Sample package</span><strong>Riverbend crossing</strong></div>
+          <ArrowUpRight aria-hidden="true" />
         </div>
-      </div>
-      <div className="hero-sheet hero-sheet-report" aria-hidden="true">
-        <span className="hero-sheet-label">Project report <sup>L1</sup></span>
-        <div className="hero-report-lines" />
-      </div>
-      <div className="hero-sheet hero-sheet-drawing" aria-hidden="true">
-        <span className="hero-sheet-label">Engineering drawing</span>
-        <div className="hero-drawing">
-          <div className="hero-span" />
-          <div className="hero-truss">
-          {Array.from({ length: 5 }, (_, index) => (
-            <div key={index} className="hero-truss-bay"><i /><i /></div>
-          ))}
+        <dl className="hero-preview-data">
+          <div><dt>Historical range</dt><dd>{start}–{end} months</dd></div>
+          <div><dt>Comparable packages</dt><dd>{count}</dd></div>
+        </dl>
+        <div className="hero-preview-track" aria-hidden="true">
+          <span data-evidence-shape="record" style={{ left: `${start / maxDuration * 100}%`, width: `${(end - start) / maxDuration * 100}%` }} />
         </div>
-          <div className="hero-piers" />
-          <div className="hero-dimension" />
-          <div className="hero-evidence-line"><span>D1</span><span data-source="report">L1</span></div>
-        </div>
-      </div>
-    </figure>
+      </a>
+    </div>
   );
 }
