@@ -19,7 +19,7 @@ _No parameters and no request body._
 <!-- /api:generated -->
 
 *(called; the two plan-check prompts were added afterwards and are read from the code)* 16 prompts: `answer`, `chat_summary`, `chat_converse`, `chat_agent`, `clarify`, `answer_related`, `generalize`,
-`evidence_gate`, `rephrase`, `precedents`, `problem_check`, `problem_kind`, `judge_relevance`, `judge_support`, and the two for [plan check](plan-check.md): `plan_extract` (copies out the facts with their words) and `plan_check` (judges one check). One, shortened:
+`evidence_gate`, `rephrase`, `precedents`, `problem_check`, `problem_kind`, `judge_relevance`, `judge_support`, the two for [plan check](plan-check.md): `plan_extract` (copies out the facts with their words) and `plan_check` (judges one check), and `package_actions` (judges one past lesson against a package's plan row, for [`GET /packages/{id}/actions`](packages.md)). One, shortened:
 
 ```json
 {"prompts": [

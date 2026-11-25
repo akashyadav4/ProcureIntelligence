@@ -4,6 +4,7 @@
     POST /packages/{package_id}/plan-check     review a plan you provide for the package against the checklist
     GET /plan-checks                           the checklist
     GET /packages/{package_id}/risks-and-lessons    its risks and lessons, each citing the record or passage it rests on
+    GET /packages/{package_id}/actions         what to do before the plan is finalized: blank plan fields, lessons that apply, and actions
 
 A package id contains a slash (P181295/SB-HCC-458890-CS-CDS), so it is a path parameter that takes the rest of the path; the
 longer route is declared first so that "/risks-and-lessons" is not taken as part of the id.
@@ -16,10 +17,11 @@ from fastapi.responses import JSONResponse
 
 from procintel.api.routes.assess import assessment
 from procintel.api.state import state
-from procintel.packages import catalog, lessons
+from procintel.packages import actions, catalog, lessons
+from procintel.packages.plan_source import PlanUnavailable
 from procintel.plancheck import config as plan_config, reader as plan_reader, run as plan_run
 from procintel.plancheck.schemas import ChecklistResponse, PlanCheckResult
-from procintel.packages.schemas import PackageDetail, RisksLessons
+from procintel.packages.schemas import PackageActions, PackageDetail, RisksLessons
 
 router = APIRouter(tags=["packages"])
 NO_SUCH = JSONResponse({"error": "no such package"}, status_code=404)
@@ -46,6 +48,37 @@ def get_risks_lessons(package_id: str = Path(description="The package id, as the
         out = lessons.risks_and_lessons(package_id, assessment)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=409)
+    return out if out else JSONResponse({"error": "no such package"}, status_code=404)
+
+
+@router.get("/packages/{package_id:path}/actions", response_model=PackageActions, summary="Get actions before a plan is finalized",
+            description="""Helps a procurement specialist review one package before the procurement plan is finalized.
+
+1. The package's row is read in the project's **latest public procurement plan** (from the World Bank's documents list). Its core fields are
+   copied out with the words they came from; applicable fields with no value are `missing_fields`, fields PRISM could not check are
+   `unavailable_fields`.
+2. Lessons from past reports that match the package (as in `/risks-and-lessons`) are each checked against the plan row: `applies`,
+   `does_not_apply` or `insufficient_evidence`. `applies` always has words from the plan behind it.
+3. Each finding that applies gets an action. Every finding and field points at `sources`: the plan passage and the past report passage.
+
+A language model reads the plan and judges the lessons, so the call takes tens of seconds. The result is an aid: the specialist decides.
+Lists are empty (with 200) when a check finds nothing.
+
+**Who:** planner (the bearer token works).
+**Errors:** 404 no such package; 422 the project has no public procurement plan PRISM can read, or the plan has no row for this package;
+503 no language model. The package id contains a slash (`P181295/SB-HCC-458890-CS-CDS`): put it in the path as it is.
+
+Full guide: docs/api/packages.md""",
+            responses={404: {"description": "No such package"}, 422: {"description": "No readable public procurement plan, or no row for the package in it"},
+                       503: {"description": "No language model is configured"}})
+def get_package_actions(package_id: str = Path(description="The package id, as the monitoring and project calls show it; it contains a slash")) -> dict:
+    """Missing plan fields, lessons that apply to the package and the actions to take, each with its sources. Takes tens of seconds."""
+    try:
+        out = actions.package_actions(package_id, state())
+    except actions.NoModel as e:
+        return JSONResponse({"error": str(e)}, status_code=503)
+    except PlanUnavailable as e:
+        return JSONResponse({"error": str(e)}, status_code=422)
     return out if out else JSONResponse({"error": "no such package"}, status_code=404)
 
 

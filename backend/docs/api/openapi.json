@@ -1,6 +1,107 @@
 {
   "components": {
     "schemas": {
+      "ActionFinding": {
+        "description": "A lesson from a past report, whether the same condition is in this package, and the evidence for both.",
+        "properties": {
+          "applicability": {
+            "description": "applies, does_not_apply or insufficient_evidence. 'applies' always has a quote from the plan behind it",
+            "title": "Applicability",
+            "type": "string"
+          },
+          "id": {
+            "description": "F1, F2, ...; an action points at it",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson": {
+            "description": "The passage from the past report, as written",
+            "title": "Lesson",
+            "type": "string"
+          },
+          "package_source_ids": {
+            "description": "Ids in `sources` of the plan row and the plan passages that support the result",
+            "items": {
+              "type": "string"
+            },
+            "title": "Package Source Ids",
+            "type": "array"
+          },
+          "past_source_ids": {
+            "description": "Ids in `sources` of the past report passage",
+            "items": {
+              "type": "string"
+            },
+            "title": "Past Source Ids",
+            "type": "array"
+          },
+          "reason": {
+            "description": "What the plan or the package facts show about the same condition",
+            "title": "Reason",
+            "type": "string"
+          },
+          "risk": {
+            "description": "The risk the past report shows",
+            "title": "Risk",
+            "type": "string"
+          },
+          "similarity": {
+            "description": "Why the past package or project is like this one",
+            "title": "Similarity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "risk",
+          "lesson",
+          "similarity",
+          "applicability",
+          "reason",
+          "past_source_ids",
+          "package_source_ids"
+        ],
+        "title": "ActionFinding",
+        "type": "object"
+      },
+      "ActionSource": {
+        "properties": {
+          "evidence": {
+            "description": "The passage or field that supports the result",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "description": "Where in the document",
+            "title": "Location",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A public link; a plan passage on a PDF page links to that page when it is known",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "location",
+          "evidence"
+        ],
+        "title": "ActionSource",
+        "type": "object"
+      },
       "AnswerSentence": {
         "properties": {
           "citations": {
@@ -1414,6 +1515,35 @@
         "title": "FeedbackResponse",
         "type": "object"
       },
+      "FieldIssue": {
+        "description": "A core field of the package row in the procurement plan that is blank, or that could not be checked.",
+        "properties": {
+          "field": {
+            "description": "One of activity_reference, description, category, procurement_method, review_type, estimated_amount, planned_notice_or_invitation_date, planned_signing_date",
+            "title": "Field",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source_ids": {
+            "description": "Ids in `sources` that show where the row is",
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "field",
+          "reason",
+          "source_ids"
+        ],
+        "title": "FieldIssue",
+        "type": "object"
+      },
       "FlagEvidenceItem": {
         "properties": {
           "detail": {
@@ -2083,6 +2213,92 @@
           "methods"
         ],
         "title": "Options",
+        "type": "object"
+      },
+      "PackageAction": {
+        "properties": {
+          "finding_id": {
+            "description": "The finding (with result `applies`) this action answers",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "instruction": {
+            "description": "What to do, specific to this package",
+            "title": "Instruction",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "title",
+          "instruction"
+        ],
+        "title": "PackageAction",
+        "type": "object"
+      },
+      "PackageActions": {
+        "properties": {
+          "actions": {
+            "description": "One per finding whose result is `applies`",
+            "items": {
+              "$ref": "#/components/schemas/PackageAction"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/ActionFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "missing_fields": {
+            "description": "Applicable fields with a blank value in the plan row",
+            "items": {
+              "$ref": "#/components/schemas/FieldIssue"
+            },
+            "title": "Missing Fields",
+            "type": "array"
+          },
+          "package_id": {
+            "title": "Package Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ActionSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "unavailable_fields": {
+            "description": "Applicable fields PRISM could not check, each with the reason",
+            "items": {
+              "$ref": "#/components/schemas/FieldIssue"
+            },
+            "title": "Unavailable Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "package_id",
+          "project_id",
+          "missing_fields",
+          "unavailable_fields",
+          "findings",
+          "actions",
+          "sources"
+        ],
+        "title": "PackageActions",
         "type": "object"
       },
       "PackageCounts": {
@@ -4676,7 +4892,7 @@
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9665,6 +9881,50 @@
           }
         },
         "summary": "Get one package",
+        "tags": [
+          "packages"
+        ]
+      }
+    },
+    "/v1/packages/{package_id}/actions": {
+      "get": {
+        "description": "Helps a procurement specialist review one package before the procurement plan is finalized.\n\n1. The package's row is read in the project's **latest public procurement plan** (from the World Bank's documents list). Its core fields are\n   copied out with the words they came from; applicable fields with no value are `missing_fields`, fields PRISM could not check are\n   `unavailable_fields`.\n2. Lessons from past reports that match the package (as in `/risks-and-lessons`) are each checked against the plan row: `applies`,\n   `does_not_apply` or `insufficient_evidence`. `applies` always has words from the plan behind it.\n3. Each finding that applies gets an action. Every finding and field points at `sources`: the plan passage and the past report passage.\n\nA language model reads the plan and judges the lessons, so the call takes tens of seconds. The result is an aid: the specialist decides.\nLists are empty (with 200) when a check finds nothing.\n\n**Who:** planner (the bearer token works).\n**Errors:** 404 no such package; 422 the project has no public procurement plan PRISM can read, or the plan has no row for this package;\n503 no language model. The package id contains a slash (`P181295/SB-HCC-458890-CS-CDS`): put it in the path as it is.\n\nFull guide: docs/api/packages.md",
+        "operationId": "packages_get_package_actions",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageActions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such package"
+          },
+          "422": {
+            "description": "No readable public procurement plan, or no row for the package in it"
+          },
+          "503": {
+            "description": "No language model is configured"
+          }
+        },
+        "summary": "Get actions before a plan is finalized",
         "tags": [
           "packages"
         ]

@@ -9,6 +9,14 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.4.0 (2026-11-25)
+
+- New: `GET /v1/packages/{id}/actions`: what to do about one package before its procurement plan is finalized. Reads the package's row in the project's
+  latest public procurement plan, lists blank and unreadable core fields, checks lessons from past reports against the plan row (`applies`,
+  `does_not_apply`, `insufficient_evidence`; `applies` always has words from the plan behind it), and gives an action for each lesson that applies, with
+  sources. Takes tens of seconds (a language model reads the plan). 422 when the project has no readable public plan or the plan has no row for the package.
+  See [packages.md](packages.md).
+
 ## 1.3.0 (2026-11-25)
 
 - New: `GET /v1/projects/{id}/documents`: every document the World Bank has published for the project (procurement plans, appraisal document, agreements,

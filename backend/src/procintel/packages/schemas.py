@@ -106,3 +106,45 @@ class RisksLessons(BaseModel):
     risks: list[Risk]
     lessons: list[Lesson]
     caveats: list[str] = Field(description="Plain sentences to show with the answer")
+
+
+class FieldIssue(BaseModel):
+    """A core field of the package row in the procurement plan that is blank, or that could not be checked."""
+    field: str = Field(description="One of activity_reference, description, category, procurement_method, review_type, estimated_amount, planned_notice_or_invitation_date, planned_signing_date")
+    reason: str
+    source_ids: list[str] = Field(description="Ids in `sources` that show where the row is")
+
+
+class ActionFinding(BaseModel):
+    """A lesson from a past report, whether the same condition is in this package, and the evidence for both."""
+    id: str = Field(description="F1, F2, ...; an action points at it")
+    risk: str = Field(description="The risk the past report shows")
+    lesson: str = Field(description="The passage from the past report, as written")
+    similarity: str = Field(description="Why the past package or project is like this one")
+    applicability: str = Field(description="applies, does_not_apply or insufficient_evidence. 'applies' always has a quote from the plan behind it")
+    reason: str = Field(description="What the plan or the package facts show about the same condition")
+    past_source_ids: list[str] = Field(description="Ids in `sources` of the past report passage")
+    package_source_ids: list[str] = Field(description="Ids in `sources` of the plan row and the plan passages that support the result")
+
+
+class PackageAction(BaseModel):
+    finding_id: str = Field(description="The finding (with result `applies`) this action answers")
+    title: str
+    instruction: str = Field(description="What to do, specific to this package")
+
+
+class ActionSource(BaseModel):
+    id: str
+    url: str | None = Field(description="A public link; a plan passage on a PDF page links to that page when it is known")
+    location: str = Field(description="Where in the document")
+    evidence: str = Field(description="The passage or field that supports the result")
+
+
+class PackageActions(BaseModel):
+    package_id: str
+    project_id: str
+    missing_fields: list[FieldIssue] = Field(description="Applicable fields with a blank value in the plan row")
+    unavailable_fields: list[FieldIssue] = Field(description="Applicable fields PRISM could not check, each with the reason")
+    findings: list[ActionFinding]
+    actions: list[PackageAction] = Field(description="One per finding whose result is `applies`")
+    sources: list[ActionSource]
