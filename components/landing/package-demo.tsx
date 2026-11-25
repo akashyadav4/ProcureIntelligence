@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { Info, Link2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { lessons, records } from "./package-demo-data";
+import { lessons, maxDuration, records, samples } from "./package-demo-data";
 import { PlanningBrief } from "./planning-brief";
 
 const stages = [
@@ -14,22 +14,7 @@ const stages = [
 ];
 
 const months = [0, 5, 10, 15];
-const maxDuration = months[months.length - 1];
 const formatMonth = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
-const samples = {
-  all: {
-    count: 24,
-    start: 7,
-    end: 11,
-    median: "9 months",
-  },
-  country: {
-    count: 8,
-    start: 8,
-    end: 13,
-    median: "Not shown",
-  },
-};
 
 export function PackageDemo() {
   const [stage, setStage] = useState(0);
@@ -58,7 +43,7 @@ export function PackageDemo() {
       <section className="feature-story feature-comparables" id="example" aria-labelledby="comparables-title">
         <div className="wrap feature-spread">
           <header className="feature-copy">
-            <h2 id="comparables-title">Find projects worth comparing</h2>
+            <h2 id="comparables-title">Compare past contracts</h2>
             <p>PRISM finds past procurements with a similar scope and method. The records show which projects offer a useful comparison and where the differences matter.</p>
             <label className="sample-filter">
               <span>Compare with</span>
@@ -105,11 +90,11 @@ export function PackageDemo() {
       <section className="feature-story feature-timeline" id="procurement-timeline" aria-labelledby="timeline-title">
         <div className="wrap">
           <header className="feature-copy">
-            <h2 id="timeline-title">How long could procurement take?</h2>
+            <h2 id="timeline-title">Test the procurement timeline</h2>
             <p>PRISM compares the proposed schedule with the range seen on similar procurements. A wider range or fewer records shows where the estimate needs a closer look.</p>
           </header>
           <div className="timeline-spread">
-            <div>
+            <div className="timeline-benchmark">
               <div className="demo-summary">
                 <dl className="demo-metrics" aria-live="polite">
                   <div><dt>Comparable packages</dt><dd key={count}>{count}</dd></div>
@@ -193,7 +178,7 @@ export function PackageDemo() {
       <section className="feature-story feature-lessons" id="project-lessons" aria-labelledby="lessons-title">
         <div className="wrap feature-spread">
           <header className="feature-copy">
-            <h2 id="lessons-title">Put past lessons to work</h2>
+            <h2 id="lessons-title">Review lessons from past projects</h2>
             <p>PRISM finds relevant lessons in project reports and links to the exact passage. Check what happened and decide which lessons belong in the next plan.</p>
             <p className="feature-meta" role="status"><strong>{briefLessons.length}</strong> {briefLessons.length === 1 ? "lesson selected" : "lessons selected"}</p>
           </header>
@@ -228,19 +213,21 @@ export function PackageDemo() {
       <section className="feature-story feature-brief" id="planning-brief" aria-labelledby="planning-brief-title">
         <div className="wrap">
           <header className="feature-copy">
-            <h2 id="planning-brief-title">A brief you can check</h2>
+            <h2 id="planning-brief-title">Build a brief you can check</h2>
             <p>PRISM brings the schedule, records, and lessons into a planning brief. Each citation opens the evidence a specialist can check before making a decision.</p>
           </header>
-          <PlanningBrief
-            plan={plan}
-            start={start}
-            end={end}
-            count={count}
-            planSummary={planSummary}
-            weakEvidence={weakEvidence}
-            selectedRecords={selectedRecords}
-            selectedLessons={selectedLessons}
-          />
+          <div className="feature-brief-preview">
+            <PlanningBrief
+              plan={plan}
+              start={start}
+              end={end}
+              count={count}
+              planSummary={planSummary}
+              weakEvidence={weakEvidence}
+              selectedRecords={selectedRecords}
+              selectedLessons={selectedLessons}
+            />
+          </div>
         </div>
       </section>
     </div>

@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PackageDemo } from "./package-demo";
@@ -8,14 +8,17 @@ export function Workflow() {
   return (
     <>
       <PackageDemo />
-      <div className="workflow-walkthrough">
-        <Button asChild>
-          <Link href="/hero/landscape-memory" aria-describedby="walkthrough-description">
-            Understand PRISM <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
-        <p id="walkthrough-description">See how records from past projects inform plans for a new bridge.</p>
-      </div>
+      <section className="workflow-walkthrough" aria-labelledby="walkthrough-title">
+        <div className="wrap walkthrough-inner">
+          <div>
+            <h2 id="walkthrough-title">From past projects to a new bridge</h2>
+            <p>Follow the evidence from project records to the plan for Riverbend crossing.</p>
+          </div>
+          <Button asChild>
+            <Link href="/hero/landscape-memory">View the walkthrough <ArrowUpRight aria-hidden="true" /></Link>
+          </Button>
+        </div>
+      </section>
     </>
   );
 }

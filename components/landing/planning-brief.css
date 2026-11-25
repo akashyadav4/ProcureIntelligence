@@ -3,9 +3,9 @@
 @layer components {
   .brief-toolbar { @apply flex items-center justify-end text-sm text-muted-foreground; }
   .brief-replay { @apply min-h-11; }
-  .brief-layout { @apply grid min-h-0 items-start gap-5 overflow-y-auto; }
+  .brief-layout { @apply grid min-h-0 items-start gap-5; }
   .brief-layout[data-source-open="true"] { @apply lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]; }
-  .demo-brief { @apply min-w-0 border border-border bg-card px-4 sm:px-8; border-top: 2px solid var(--wb-cyan); }
+  .demo-brief { @apply min-w-0 border border-border bg-card px-4 sm:px-8; border-radius: var(--landing-radius); box-shadow: var(--landing-panel-shadow); }
   .demo-brief > header, .demo-brief > div { @apply grid gap-1 border-b border-border py-4; }
   .demo-brief > :last-child { @apply border-b-0; }
   .demo-brief > header { @apply flex items-start gap-3 py-5 sm:py-7; }
@@ -16,7 +16,7 @@
   .demo-brief p, .demo-brief li { @apply text-sm leading-relaxed text-muted-foreground; }
   .demo-brief p { overflow-wrap: anywhere; white-space: pre-wrap; }
   .demo-brief ul { @apply list-disc pl-4; }
-  .brief-citation { @apply min-h-8 justify-self-start rounded-sm px-1 text-xs font-semibold hover:bg-accent; }
+  .brief-citation { @apply min-h-11 justify-self-start rounded-sm px-1 text-xs font-semibold hover:bg-accent; }
   .brief-citation[aria-expanded="true"] { @apply bg-accent underline underline-offset-2; }
   .brief-range {
     @apply relative mt-3 h-6 rounded-sm bg-muted;
@@ -29,7 +29,7 @@
   .brief-axis > span:nth-child(3) { left: calc(200% / 3); }
   .brief-range-fill { @apply absolute inset-y-1 rounded-sm bg-primary; left: var(--brief-start); width: var(--brief-width); }
   .brief-plan-marker { @apply absolute inset-y-0 w-0.5 bg-secondary; left: var(--brief-plan); }
-  .brief-source { @apply grid min-w-0 gap-3 rounded-lg border border-border bg-background p-4 text-sm leading-relaxed sm:p-5; }
+  .brief-source { @apply grid min-w-0 gap-3 rounded-xl border border-border bg-background p-4 text-sm leading-relaxed sm:p-5; }
   .brief-source header { @apply flex items-start justify-between gap-3; }
   .brief-source h3 { @apply self-center text-base; }
   .brief-source-close { @apply grid size-11 shrink-0 cursor-pointer place-items-center rounded-sm hover:bg-accent; }
