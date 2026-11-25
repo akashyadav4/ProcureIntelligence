@@ -47,7 +47,7 @@ export function QualitySummary({ data }: { data: EvaluationResponse }) {
   return (
     <dl className="divide-y divide-line border-y border-line">
       {rows.map((r) => (
-        <div key={r.label} className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[minmax(0,16rem)_7rem_minmax(0,1fr)] sm:items-baseline">
+        <div key={r.label} className="grid grid-cols-1 gap-x-8 gap-y-1 py-5 sm:grid-cols-[minmax(0,16rem)_7rem_minmax(0,1fr)] sm:items-baseline">
           <dt className="font-semibold">{r.label}</dt>
           <dd className="font-mono text-2xl text-brand-strong">{r.value}</dd>
           <dd className="text-sm text-ink-muted">

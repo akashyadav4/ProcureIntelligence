@@ -17,7 +17,7 @@ const AREAS = [
  * the bottom, for the occasional planner page. */
 export default function Welcome() {
   return (
-    <div className="mx-auto grid max-w-5xl gap-10 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+    <div className="mx-auto grid grid-cols-1 max-w-5xl gap-10 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
       <section className="min-w-0 space-y-6">
         <div className="space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-2">Procurement Intelligence · administration</p>
@@ -29,7 +29,7 @@ export default function Welcome() {
             answers hold up.
           </p>
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {AREAS.map(({ icon: Icon, name, what }) => (
             <li key={name} className="flex gap-3 rounded-lg border border-line bg-surface p-4">
               <Icon size={18} className="mt-0.5 shrink-0 text-brand-2" aria-hidden />

@@ -30,7 +30,7 @@ export function StatusRulesView() {
         {c.status.finished} finished, {c.status.replaced} replaced, {c.status.stale} stale{data.customised ? " (edited rules)" : " (default rules)"}.
         Checked in order: replaced, contract ended, project ended, contract running, too old without an award, else in bidding.
       </p>
-      <div className="grid gap-3 rounded-xl border border-line bg-surface p-4 text-xs sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-4 text-xs sm:grid-cols-2">
         <label className="space-y-1"><span className="block font-medium">Stale after (share of comparable tenders)</span>
           <input type="number" step={0.01} min={0.5} max={0.99} className={field} value={draft.stale_quantile}
             onChange={(e) => setDraft({ ...draft, stale_quantile: Number(e.target.value) })} />

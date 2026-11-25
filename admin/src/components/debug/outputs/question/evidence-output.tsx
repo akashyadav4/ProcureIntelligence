@@ -18,7 +18,7 @@ export function EvidenceOutput({ run, stage }: OutputProps) {
   const rejected = passages.filter((p) => !p.kept);
   return (
     <div className="grid gap-5">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section>
           <h3 className="mb-1 text-sm font-semibold text-risk-low">Kept as evidence ({kept.length})</h3>
           <div className="grid gap-2">{kept.length ? kept.map((p) => <PassageCard key={p.seq} p={p} tone="kept" />)

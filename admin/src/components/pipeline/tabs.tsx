@@ -18,10 +18,10 @@ export function PipelineTabs() {
   const { user } = useAuth();
   if (user?.role !== "admin") return null;
   return (
-    <nav className="flex gap-1 border-b border-line text-sm">
+    <nav className="flex gap-1 overflow-x-auto tabs-scroll border-b border-line text-sm">
       {TABS.map((t) => (
         <Link key={t.href} href={t.href}
-          className={`-mb-px border-b-2 px-3 py-2 ${path === t.href ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground"}`}>
+          className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 ${path === t.href ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground"}`}>
           {t.label}
         </Link>
       ))}

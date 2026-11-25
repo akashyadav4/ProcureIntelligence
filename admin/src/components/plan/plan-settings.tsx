@@ -15,7 +15,7 @@ export function PlanSettings({ s }: { s: PlanState }) {
     return [...by.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [s.opts]);
   return (
-    <div className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3">
       <label className="text-xs sm:col-span-3">Country
         <select className={field} value={s.countryCode} onChange={(e) => { s.setCountryCode(e.target.value); s.setForecasts({}); }} disabled={!s.opts}>
           {regions.map(([region, cs]) => (

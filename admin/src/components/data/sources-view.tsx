@@ -24,7 +24,7 @@ export function SourcesView({ data, refresh }: { data: DataOverview; refresh: ()
   const source = data.sources.find((s) => s.name === focus) ?? data.sources[0];
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {data.sources.map((s) => (
           <SourceCard key={s.name} s={s} syncs={data.syncs} now={Date.parse(data.generatedAt)} picked={s.name === source.name} onPick={() => setFocus(s.name)} refresh={refresh} />
         ))}
@@ -75,7 +75,7 @@ function SourceCard({ s, syncs, now, picked, onPick, refresh }: { s: DataSourceI
       </CardHeader>
       <CardContent className="space-y-3 px-4 text-xs">
         <dl className="space-y-1">
-          {settings.map(([k, v]) => <div key={k} className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-ink-muted">{k}</dt><dd className="min-w-0 break-all">{v}</dd></div>)}
+          {settings.map(([k, v]) => <div key={k} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">{k}</dt><dd className="min-w-0 break-all">{v}</dd></div>)}
         </dl>
         <div className="flex flex-wrap gap-2">
           <Button size="xs" variant="outline" disabled={busy || !s.configured}

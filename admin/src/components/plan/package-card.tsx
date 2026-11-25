@@ -34,7 +34,7 @@ export function PackageCard({ pkg, others, opts, countryCode, forecast, status, 
         <input className={`${field} font-medium`} placeholder="Package name, e.g. Rural roads, lot 1" value={pkg.name} onChange={(e) => onChange({ ...pkg, name: e.target.value })} />
         <button type="button" className="shrink-0 text-xs text-ink-muted underline" onClick={onRemove}>Remove</button>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="text-xs">What is bought
           <select className={field} value={pkg.procGroup} onChange={(e) => setGroup(e.target.value as ProcGroup)} disabled={!opts}>
             {opts?.procGroups.map((g) => <option key={g.code} value={g.code}>{g.label}</option>)}

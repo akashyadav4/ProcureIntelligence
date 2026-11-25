@@ -12,7 +12,7 @@ export function PromptOutput({ run, stage }: OutputProps) {
   const it = items?.[0];
   if (!it) return <p className="text-sm text-ink-muted">Loading…</p>;
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <section className="min-w-0">
         <h3 className="mb-1 text-sm font-semibold">System prompt</h3>
         <pre className="max-h-[36rem] overflow-auto rounded border border-line bg-subtle p-3 text-xs whitespace-pre-wrap">{it.system}</pre>

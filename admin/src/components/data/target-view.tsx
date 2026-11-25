@@ -222,7 +222,7 @@ export function TargetView() {
           until you press Save.
         </p>
       )}
-      <div className={cn("grid gap-3 lg:grid-cols-[1fr_340px]", full && "min-h-0 flex-1")}>
+      <div className={cn("grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]", full && "min-h-0 flex-1")}>
         <div className={cn("min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "h-full" : "h-[760px]")}>
           <ReactFlow key={full ? "full" : "inline"} nodes={view.nodes} edges={edges} onNodesChange={view.onNodesChange}
             nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.04 }} colorMode={theme} nodesConnectable={editing} nodesDraggable
@@ -296,9 +296,9 @@ function PartDetail({ n, data }: { n: TargetNode; data: TargetArchitecture }) {
   return (
     <div className="space-y-3">
       <dl className="space-y-1">
-        <div className="grid grid-cols-[5.5rem_1fr] gap-2"><dt className="text-ink-muted">Status</dt>
+        <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">Status</dt>
           <dd className={s.text}>{s.label}{n.paused ? " · paused (intake is off)" : ""}</dd></div>
-        <div className="grid grid-cols-[5.5rem_1fr] gap-2"><dt className="text-ink-muted">Layer</dt><dd>{layer}</dd></div>
+        <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">Layer</dt><dd>{layer}</dd></div>
       </dl>
       {n.detail && <p>{n.detail}</p>}
       {n.today && <div><p className="font-semibold text-risk-low">Today</p><p>{n.today}</p></div>}

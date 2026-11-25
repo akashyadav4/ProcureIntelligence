@@ -25,7 +25,7 @@ export function PlanResults({ packages, plan, forecasts, projectStart, deadline,
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Tile label="Typical: all awarded by" value={plan.end50 ? date(plan.end50) : "–"} />
         <Tile label="Slow case: all awarded by" value={plan.end90 ? date(plan.end90) : "–"} note="latest slow date of any package" />
         <Tile label="Likely bottleneck" value={plan.bottleneck ? name(plan.bottleneck) : "–"} note="the package awarded last" />

@@ -54,14 +54,14 @@ export function HeaderBar() {
     await refresh();
   }
   return (
-    <div className="mx-auto grid h-14 max-w-[1400px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-4 lg:px-8">
-      <Link href="/" className="flex items-center gap-2.5 justify-self-start">
+    <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-x-4 px-4 md:grid md:h-14 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-6 lg:px-8">
+      <Link href="/" className="flex h-12 min-w-0 items-center gap-2.5 justify-self-start md:h-auto">
         <ChartNoAxesGantt size={20} strokeWidth={1.75} className="text-brand" aria-hidden />
-        <span className="text-[15px] font-semibold text-brand-strong">Procurement Intelligence</span>
+        <span className="truncate text-[15px] font-semibold text-brand-strong">Procurement Intelligence</span>
       </Link>
       {user ? (
         <>
-          <nav className="flex h-full items-stretch gap-6 overflow-x-auto text-sm">
+          <nav className="tabs-scroll order-last -mx-4 flex h-11 w-full items-stretch gap-6 overflow-x-auto border-t border-line px-4 text-sm md:order-none md:mx-0 md:h-full md:w-auto md:border-0 md:px-0">
             {NAV.filter((n) => n.roles.includes(user.role)).map((n) => (
               <Link key={n.href} href={n.href} aria-current={on(path, n.href) ? "page" : undefined}
                 className={`flex items-center border-b-2 whitespace-nowrap transition-colors ${on(path, n.href) ? "border-brand-2 font-semibold text-brand-strong" : "border-transparent text-ink-muted hover:text-foreground"}`}>
@@ -69,7 +69,7 @@ export function HeaderBar() {
               </Link>
             ))}
           </nav>
-          <div ref={menu} className="relative justify-self-end">
+          <div ref={menu} className="relative shrink-0 justify-self-end">
             <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
               className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle">
               <span className="grid size-7 place-items-center rounded-full bg-brand text-[11px] font-semibold uppercase text-on-brand" aria-hidden>

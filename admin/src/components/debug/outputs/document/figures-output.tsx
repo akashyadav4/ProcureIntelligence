@@ -12,7 +12,7 @@ export function FiguresOutput({ run, stage }: OutputProps) {
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   if (items.length === 0) return <p className="text-sm text-ink-muted">No figures were found in this PDF.</p>;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((f) => (
         <figure key={f.n} className="rounded-lg border border-line p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- an image the backend cut from this run's PDF */}

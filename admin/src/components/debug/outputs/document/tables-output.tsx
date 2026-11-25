@@ -19,7 +19,7 @@ export function TablesOutput({ run, stage }: OutputProps) {
   const onPage = items.filter((x) => x.page === t.page && x.bbox);
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[14rem_1fr]">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <ul className="max-h-[40rem] overflow-y-auto text-sm" aria-label="Tables">
         {items.map((x) => (
           <li key={x.n}>
@@ -33,7 +33,7 @@ export function TablesOutput({ run, stage }: OutputProps) {
           </li>
         ))}
       </ul>
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <section>
           <h3 className="mb-1 text-sm font-semibold">Page {t.page}: where it was found</h3>
           <PageImage runId={run.run_id} page={t.page} size={run.page_sizes?.[t.page - 1]}

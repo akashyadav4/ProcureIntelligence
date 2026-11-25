@@ -29,7 +29,7 @@ export function CoverageView({ data }: { data: DataOverview }) {
           <CardTitle className="text-sm">Known gaps ({cov.gaps.length})</CardTitle>
           <CardDescription className="text-xs">Measured {ago(cov.builtAt)}. Every number is computed from the data; answers should state these gaps.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3 px-4 md:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-3 px-4 md:grid-cols-2">
           {cov.gaps.map((g) => (
             <div key={g.gap} className="rounded-lg border border-line p-3 text-xs">
               <p className="font-semibold">{g.gap}</p>

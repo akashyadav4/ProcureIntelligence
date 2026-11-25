@@ -107,9 +107,9 @@ export function ConfigView() {
   }
 
   return (
-    <div className="grid gap-10 md:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-10 md:grid-cols-[200px_minmax(0,1fr)]">
       <nav className="md:sticky md:top-24 md:self-start" aria-label="Settings sections">
-        <ul className="flex gap-1 overflow-x-auto md:flex-col">
+        <ul className="tabs-scroll flex gap-1 overflow-x-auto md:flex-col">
           {sections.map((x) => (
             <li key={x.id}>
               <button type="button" onClick={() => setSection(x.id)} aria-current={current === x.id ? "page" : undefined}
@@ -141,10 +141,10 @@ export function ConfigView() {
             <div key={group} className="space-y-6">
               <h2 className="text-xl font-semibold">{group}</h2>
               {tabbed && (
-                <div role="tablist" aria-label={group} className="flex gap-1 border-b border-line">
+                <div role="tablist" aria-label={group} className="flex gap-1 overflow-x-auto tabs-scroll border-b border-line">
                   {([["jobs", "Recent jobs"], ["settings", `Settings (${items.length})`]] as const).map(([id, text]) => (
                     <button key={id} type="button" role="tab" aria-selected={bgTab === id} onClick={() => setBgTab(id)}
-                      className={`-mb-px border-b-2 px-3 py-2 text-sm ${bgTab === id ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground"}`}>
+                      className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${bgTab === id ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground"}`}>
                       {text}{id === "settings" && pending.length > 0 ? " · unsaved" : ""}
                     </button>
                   ))}

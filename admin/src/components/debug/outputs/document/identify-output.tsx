@@ -12,7 +12,7 @@ export function IdentifyOutput({ run, stage }: OutputProps) {
   if (!it) return <p className="text-sm text-ink-muted">Loading…</p>;
   const scores = Object.entries(it.scores ?? {}).sort((a, b) => b[1] - a[1]);
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section>
         <h3 className="mb-1 text-sm font-semibold">What the classifier read</h3>
         <pre className="max-h-80 overflow-auto rounded border border-line bg-subtle p-3 text-xs whitespace-pre-wrap">{it.opening}</pre>

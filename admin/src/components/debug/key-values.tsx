@@ -4,7 +4,7 @@ export function KeyValues({ values, empty = "Nothing recorded." }: { values?: Re
   const entries = Object.entries(values ?? {});
   if (entries.length === 0) return <p className="text-sm text-ink-muted">{empty}</p>;
   return (
-    <dl className="grid grid-cols-[minmax(8rem,14rem)_1fr] gap-x-4 gap-y-1.5 text-sm">
+    <dl className="grid grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
       {entries.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-ink-muted">{k}</dt>

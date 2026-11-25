@@ -21,12 +21,12 @@ export function RetrievalOutput({ run, stage }: OutputProps) {
       {items.map((it, i) => it.query === null ? (
         <section key="merged">
           <h3 className="mb-1 text-sm font-semibold">Candidates from all queries ({it.merged.length}), handed to the evidence check</h3>
-          <div className="grid gap-2 md:grid-cols-2">{it.merged.map((p) => <PassageCard key={p.seq} p={p} />)}</div>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{it.merged.map((p) => <PassageCard key={p.seq} p={p} />)}</div>
         </section>
       ) : (
         <section key={i} className="rounded-lg border border-line p-3">
           <h3 className="mb-2 text-sm font-semibold">{i === 0 ? "The question" : `Reworded query ${i}`}: <span className="font-normal">{it.query}</span></h3>
-          <div className="grid gap-3 lg:grid-cols-[12rem_12rem_1fr]">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[12rem_12rem_minmax(0,1fr)]">
             <Ranking title="Keyword (BM25)" seqs={it.bm25} text={text} />
             <Ranking title="Meaning (vectors)" seqs={it.vector} text={text} />
             <div>

@@ -24,10 +24,10 @@ export function StagePanel({ run, stage }: { run: DebugRun; stage: DebugStage })
         <h2 className="text-lg font-semibold">{stage.number}. {stage.name}</h2>
         <p className="text-sm text-ink-muted">{stage.does}</p>
       </header>
-      <nav className="flex gap-1 border-b border-line px-2 text-sm" role="tablist">
+      <nav className="flex gap-1 overflow-x-auto tabs-scroll border-b border-line px-2 text-sm" role="tablist">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={cn("-mb-px border-b-2 px-3 py-2", tab === t ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground")}>
+            className={cn("-mb-px whitespace-nowrap border-b-2 px-3 py-2", tab === t ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground")}>
             {t}
           </button>
         ))}

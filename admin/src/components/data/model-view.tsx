@@ -130,7 +130,7 @@ export function ModelView() {
         )}
         <span className="ml-auto">contract {model.version} · measured on {model.source}</span>
       </div>
-      <div className={cn("grid gap-3 lg:grid-cols-[1fr_320px]", full && "min-h-0 flex-1")}>
+      <div className={cn("grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_320px]", full && "min-h-0 flex-1")}>
         <div className={cn("min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "h-full" : "h-[720px]")}>
           <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange}
             nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.06 }} colorMode={theme} nodesConnectable={false} nodesDraggable
@@ -170,12 +170,12 @@ function TableDetail({ t, model }: { t: ModelTable; model: DataModel }) {
     <div className="space-y-3">
       <p>{t.description}</p>
       <dl className="space-y-1">
-        <div className="grid grid-cols-[6rem_1fr] gap-2"><dt className="text-ink-muted">Kind</dt>
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">Kind</dt>
           <dd><span className={k.text}>{k.label}</span>: {model.kinds[t.kind] ?? ""}</dd></div>
-        <div className="grid grid-cols-[6rem_1fr] gap-2"><dt className="text-ink-muted">Becomes</dt><dd>{t.target || "not mapped"}</dd></div>
-        <div className="grid grid-cols-[6rem_1fr] gap-2"><dt className="text-ink-muted">Built by</dt><dd className="font-mono break-all">{t.builtBy}</dd></div>
-        <div className="grid grid-cols-[6rem_1fr] gap-2"><dt className="text-ink-muted">Rows</dt><dd>{t.present ? (t.rows ?? 0).toLocaleString() : "table missing"}</dd></div>
-        <div className="grid grid-cols-[6rem_1fr] gap-2"><dt className="text-ink-muted">Key</dt><dd className="font-mono">{t.key.join(", ")}</dd></div>
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">Becomes</dt><dd>{t.target || "not mapped"}</dd></div>
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">Built by</dt><dd className="font-mono break-all">{t.builtBy}</dd></div>
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">Rows</dt><dd>{t.present ? (t.rows ?? 0).toLocaleString() : "table missing"}</dd></div>
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">Key</dt><dd className="font-mono">{t.key.join(", ")}</dd></div>
       </dl>
       {out.length > 0 && <RefList title="Points to" refs={out} side="to" />}
       {into.length > 0 && <RefList title="Pointed at by" refs={into} side="from" />}

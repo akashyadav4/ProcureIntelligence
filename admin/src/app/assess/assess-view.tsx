@@ -96,9 +96,9 @@ export function AssessView() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(380px,460px)_1fr] print:block">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(380px,460px)_minmax(0,1fr)] print:block">
       <div className="self-start lg:sticky lg:top-0 print:hidden">
-      <form onSubmit={submit} className="grid gap-3 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2">
         <h2 className="font-semibold sm:col-span-2">Describe the package</h2>
         <Label text="Country" wide>
           <select className={field} value={form.countryCode} onChange={(e) => setForm({ ...form, countryCode: e.target.value })} disabled={!opts}>
@@ -252,7 +252,7 @@ export function AssessResults({ r, accepted = [], onRemove }: { r: AssessRespons
           <p className="mt-3 text-xs text-ink-muted">Kept with this assessment: in its Word file and behind its link.</p>
         </Card>
       )}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card title="Expected timeline">
           {r.timeline ? <TimelineBar t={r.timeline} /> : <p className="text-sm text-ink-muted">Not enough comparable packages.</p>}
         </Card>

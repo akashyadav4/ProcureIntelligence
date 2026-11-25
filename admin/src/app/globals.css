@@ -143,3 +143,7 @@ h3 {
   outline: 2px solid var(--brand-2);
   outline-offset: 2px;
 }
+
+/* Tab strips that scroll sideways on a phone: no visible scrollbar, the strip still scrolls by touch. */
+.tabs-scroll { scrollbar-width: none; }
+.tabs-scroll::-webkit-scrollbar { display: none; }

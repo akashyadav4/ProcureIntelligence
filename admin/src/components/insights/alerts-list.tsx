@@ -8,7 +8,7 @@ const KIND: Record<Alert["kind"], string> = { new_notices: "new notices", reissu
 export function AlertsList({ alerts, onRead, compact = false }: { alerts: Alert[]; onRead?: (id: string) => void; compact?: boolean }) {
   if (alerts.length === 0) return <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">No alerts yet. They appear after the next change detection that touches what you follow.</p>;
   return (
-    <ul className={compact ? "space-y-2" : "grid gap-2.5 lg:grid-cols-2"}>
+    <ul className={compact ? "space-y-2" : "grid grid-cols-1 gap-2.5 lg:grid-cols-2"}>
       {alerts.map((a) => (
         <li key={a.id} className={`rounded-xl border bg-subtle p-3.5 text-sm ${a.read ? "border-line" : "border-brand/60"}`}>
           <div className="flex flex-wrap items-baseline gap-x-2">

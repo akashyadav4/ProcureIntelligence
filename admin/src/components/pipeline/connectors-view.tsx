@@ -35,7 +35,7 @@ export function ConnectorsView() {
         <button className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={() => readNow()}>Read every source now</button>
         {note && <span className="text-xs text-ink-muted">{note}</span>}
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {data.connectors.map((c) => <ConnectorCard key={c.name} c={c} onRead={() => readNow(c.name)} onSaved={setData} />)}
       </div>
       <p className="text-xs text-ink-muted">
@@ -58,7 +58,7 @@ function ConnectorCard({ c, onRead, onSaved }: { c: Connector; onRead: () => voi
         </span>
       </header>
       <p className="mb-2 text-xs text-ink-muted">{c.source}</p>
-      <dl className="grid grid-cols-[7rem_1fr] gap-x-2 gap-y-1 text-xs">
+      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs [&_dd]:break-words">
         <dt className="text-ink-muted">Interval</dt><dd>every {c.every}</dd>
         <dt className="text-ink-muted">Cursor</dt><dd>{c.cursor}</dd>
         <dt className="text-ink-muted">Last success</dt>

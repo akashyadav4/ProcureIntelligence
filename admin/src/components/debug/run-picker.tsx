@@ -40,7 +40,7 @@ export function RunPicker({ current, onOpen }: { current: string | null; onOpen:
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       <section className="rounded-lg border border-line p-4">
         <h2 className="text-sm font-semibold">Upload a PDF</h2>
         <p className="mt-1 text-xs text-ink-muted">Goes the way an upload goes: our own text extraction.</p>

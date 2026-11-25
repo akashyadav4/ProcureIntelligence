@@ -35,7 +35,7 @@ export function TaggingOutput({ run, stage }: OutputProps) {
             <span className="min-w-0 flex-1 truncate text-ink-muted">{t.text}</span>
           </button>
           {open === t.seq && (
-            <div className="grid gap-3 border-t border-line p-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 border-t border-line p-3 lg:grid-cols-2">
               <section>
                 <h4 className="mb-1 text-xs font-semibold">Step 1: the decision model&apos;s probabilities</h4>
                 <ul className="grid gap-1 text-xs">

@@ -20,7 +20,7 @@ export function InsightsPanel({ procGroup, methodCode, countryCode, assessed, on
 
   const card = "rounded-lg border border-line bg-surface p-4";
   return (
-    <aside className={`text-sm ${wide ? "grid items-start gap-4 xl:grid-cols-2" : "space-y-4"}`}>
+    <aside className={`text-sm ${wide ? "grid grid-cols-1 items-start gap-4 xl:grid-cols-2" : "space-y-4"}`}>
       {procGroup && trend && (
         <div className={card}>
           <h3 className="mb-1 text-sm font-semibold">Award time by tender year</h3>

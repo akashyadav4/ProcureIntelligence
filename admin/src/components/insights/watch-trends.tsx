@@ -25,7 +25,7 @@ export function WatchTrends({ version }: { version: number }) {
   if (trends === null) return <p className="text-xs text-ink-muted">Loading…</p>;
   if (!trends.length) return <p className="text-xs text-ink-muted">Add a procurement group to your watch-list to see its award-time trend.</p>;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {trends.map((t) => (
         <div key={t.key} className="rounded-lg border border-line bg-surface p-3">
           <p className="text-xs font-medium">{t.label}{t.trend.scope?.country ? ` · ${t.trend.scope.label}` : " · all countries"}</p>

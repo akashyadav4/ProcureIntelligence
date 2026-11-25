@@ -20,7 +20,7 @@ export function RecentChangesCard() {
       {data.items.length === 0 ? (
         <p className="text-sm text-ink-muted">No new or changed source records since {day(data.since)}.</p>
       ) : (
-        <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {data.items.map((i) => (
             <li key={i.type} className="flex items-baseline gap-2">
               <span className="w-14 shrink-0 text-right font-semibold tabular-nums">{i.count.toLocaleString()}</span>

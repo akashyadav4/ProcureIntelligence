@@ -19,6 +19,7 @@ export function PastRecommendations() {
   return (
     <div className="space-y-4">
       {kinds.length > 0 && (
+        <div className="overflow-x-auto">
         <table className="text-sm">
           <thead className="text-left text-xs text-ink-muted">
             <tr><th className="pr-6 font-normal">Kind (everyone)</th><th className="pr-6 font-normal">Shown</th><th className="pr-6 font-normal">Accepted</th><th className="font-normal">Dismissed</th></tr>
@@ -29,6 +30,7 @@ export function PastRecommendations() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {data.items.length === 0 ? (
         <p className="text-sm text-ink-muted">You have not asked for recommendations yet; they are on the Assess page.</p>

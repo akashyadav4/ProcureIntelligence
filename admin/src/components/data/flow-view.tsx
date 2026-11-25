@@ -97,7 +97,7 @@ export function FlowView({ data }: { data: DataOverview }) {
         )}
         <span className="ml-auto">Source in use: <b className="text-foreground">{data.selectedSource}</b> · contract {data.contract.version}</span>
       </div>
-      <div className={cn("grid gap-3 lg:grid-cols-[1fr_300px]", full && "min-h-0 flex-1")}>
+      <div className={cn("grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_300px]", full && "min-h-0 flex-1")}>
         <div className={cn("min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "h-full" : "h-[680px]")}>
           <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange} nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.08 }}
             colorMode={theme} nodesConnectable={false} nodesDraggable
@@ -133,7 +133,7 @@ export function FlowView({ data }: { data: DataOverview }) {
 }
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
-  return <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-ink-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>;
+  return <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2"><dt className="text-ink-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>;
 }
 
 function NodeDetail({ node, data }: { node: FlowNode; data: DataOverview }) {
