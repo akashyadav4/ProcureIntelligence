@@ -5,6 +5,15 @@ import Link from "next/link";
 import { formatDate, formatUsd, type CatalogProject } from "./monitoring-data";
 import type { Project } from "./workspace";
 
+const sampleProjectDetails = {
+  projectId: "RRIP-01",
+  country: { name: "Bangladesh", region: "South Asia" },
+  commitmentUsd: 48_000_000,
+  approvedOn: "2025-11-18",
+  closingDate: "2030-06-30",
+  lendingInstrument: "Investment Project Financing",
+};
+
 export function ProjectCard({ project, catalogProject, onPin, onArchive, onRename }: {
   project: Project;
   catalogProject?: CatalogProject;
@@ -13,7 +22,12 @@ export function ProjectCard({ project, catalogProject, onPin, onArchive, onRenam
   onRename: () => void;
 }) {
   const menuId = `project-menu-${project.id}`;
-  const details = catalogProject ?? (project.catalog?.projectId === project.reference ? project.catalog : undefined);
+  const linkedDetails = catalogProject ?? (project.catalog?.projectId === project.reference ? project.catalog : undefined);
+  const details = linkedDetails ?? (project.sample ? {
+    ...sampleProjectDetails,
+    projectId: project.reference || sampleProjectDetails.projectId,
+    packages: { active: project.packages.length, finished: 0, stale: 0, replaced: 0 },
+  } : undefined);
   const needsDetails = project.packages.filter((item) => !item.method || !item.tenderDate).length;
   const conversations = project.packages.filter((item) => item.conversation?.length).length;
 
@@ -48,7 +62,10 @@ export function ProjectCard({ project, catalogProject, onPin, onArchive, onRenam
         <div className="project-card-identity">
           <h2>{project.name}</h2>
           <p className="project-card-location">{details
-            ? <><strong>{project.country || details.country.name}</strong><span>{details.country.region}</span></>
+            ? <>
+                <strong>{project.country || details.country.name}</strong>
+                {(!project.sample || !project.country || project.country === details.country.name) && <span>{details.country.region}</span>}
+              </>
             : [project.country, project.reference].filter(Boolean).join(" · ") || "Project workspace"}
           </p>
         </div>
@@ -68,7 +85,7 @@ export function ProjectCard({ project, catalogProject, onPin, onArchive, onRenam
             <div><dt>Lending instrument</dt><dd>{details.lendingInstrument || "Not reported"}</dd></div>
           </dl>
         </div>}
-        {(!details || project.packages.length > 0) && <div className="project-card-package-preview">
+        {(!details || (linkedDetails && project.packages.length > 0)) && <div className="project-card-package-preview">
           {project.packages.length ? project.packages.slice(0, 2).map((item) => (
             <div key={item.id}><ClipboardList size={14} aria-hidden="true" /><span>{item.name}</span>
               <span className={item.method && item.tenderDate ? "package-dot" : "package-dot package-dot-incomplete"}
