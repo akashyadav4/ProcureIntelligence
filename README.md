@@ -16,3 +16,12 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm
 Pixie can open pages and procurement tabs for projects in your workspace. Try “Show me risks and lessons for Road rehabilitation works” after you add the sample project. Common commands work locally. Set `GEMINI_API_KEY` in `.env.local` for flexible phrasing.
 
 Select **Voice input** on Pixie to speak a command. Use **Settings** on Pixie to control spoken replies. The bell lists saved chats. Pixie keeps the current chat until you select another chat or start a new one.
+
+For the local demo, start Pocket TTS in a second terminal. It downloads its model on the first run.
+
+```sh
+uvx pocket-tts serve --host 127.0.0.1 --default-voice alba
+```
+
+Pixie uses Pocket TTS for **Read aloud** and spoken replies. If the local service is unavailable, Pixie uses the browser voice.
+[Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [Pocket TTS setup](https://github.com/kyutai-labs/pocket-tts#the-serve-command)
