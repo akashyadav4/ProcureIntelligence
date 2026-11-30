@@ -1,10 +1,10 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, House, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Star, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, House, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
 import { ProjectCatalog } from "./project-catalog";
@@ -24,14 +24,19 @@ import { usePixieSpeech, type PixieSpeech } from "./pixie-voice";
 import { ChatHistory, chatUrl, WorkspaceLinks, type WorkspaceArea } from "./workspace-navigation";
 import { WorkspaceSearch } from "./workspace-search";
 import { PackageDetail } from "./package-detail";
-import { type PackageActions, type PackageComparablesData, type PackageTimeline } from "./package-review-data";
+import { draftMissingFields, packageNextStepCounts, readPackageActions, type PackageActions, type PackageComparablesData, type PackageReviewSummary, type PackageTimeline } from "./package-review-data";
+import { AttentionRows, FullAttentionList } from "./home-attention-list";
+import { attentionUrl, rankAttentionPackages, readAttentionFilters } from "./home-attention-data";
 import type { ProjectTimelines } from "./package-timeline-data";
 import type { PackageEvidence } from "./package-risks-and-lessons";
 import type { TenderTurn } from "./tender-conversation";
 
 type Package = { id: string; name: string; category: string; method: string; tenderDate: string; conversation?: TenderTurn[] };
 type PackageListItem = Package & { monitoring?: PackageSummary };
-export type Project = { id: string; name: string; reference: string; country?: string; archived?: boolean; pinned?: boolean; sample?: boolean; sampleVersion?: number; monitoring?: true; catalog?: CatalogProject; packages: Package[] };
+type FollowedPackage = Pick<Package, "id" | "name" | "category"> & {
+  review?: PackageReviewSummary & { query: string };
+};
+export type Project = { id: string; name: string; reference: string; country?: string; archived?: boolean; pinned?: boolean; sample?: boolean; sampleVersion?: number; monitoring?: true; catalog?: CatalogProject; packages: Package[]; followedPackages?: FollowedPackage[] };
 
 // shortcut: This preview stores drafts in one browser. Use account-scoped storage before accepting Bank data.
 const storageKey = "prism-workspace-v1";
@@ -73,65 +78,161 @@ function packageActionsQuery(project: Project, packageId: string) {
     : null;
 }
 
+function usePackageReview(query: string | null, followedProjectId: string | undefined, packageId: string | null, onError: (message: string) => void) {
+  const request = useMonitoring<PackageActions>(query ? "/actions?" + query : null, 95_000);
+  const data = request.data;
+  useEffect(() => {
+    if (!followedProjectId || !packageId || !query || !data) return;
+    const checked = readPackageActions(packageId, data);
+    if (!checked) return;
+    const review = { query, ...checked.summary };
+
+    try {
+      save((current) => {
+        const project = current.find(({ id }) => id === followedProjectId);
+        const followed = project?.followedPackages;
+        const item = followed?.find(({ id }) => id === packageId);
+        if (!project || !followed || !item || packageActionsQuery(project, packageId) !== query
+          || JSON.stringify(item.review) === JSON.stringify(review)) return current;
+        const updated = followed.map((entry) => entry.id === packageId ? { ...entry, review } : entry);
+        return current.map((entry) => entry.id === project.id ? { ...entry, followedPackages: updated } : entry);
+      });
+    } catch {
+      onError("Could not save the Next Steps counts. Check your browser storage.");
+    }
+  }, [query, followedProjectId, packageId, data, onError]);
+
+  return request;
+}
+
+function homePackageUrl(projectId: string, packageId: string, tab: PackageTab) {
+  return packageTabUrl(`${projectUrl(projectId)}&package=${encodeURIComponent(packageId)}`, tab);
+}
+
+function PendingPackageReview({ projectId, packageId, query, reviewKey, onFailure }: {
+  projectId: string;
+  packageId: string;
+  query: string;
+  reviewKey: string;
+  onFailure: (key: string) => void;
+}) {
+  const fail = useCallback(() => onFailure(reviewKey), [onFailure, reviewKey]);
+  const { error, data } = usePackageReview(query, projectId, packageId, fail);
+
+  useEffect(() => {
+    if (error || (data && !readPackageActions(packageId, data))) fail();
+  }, [data, error, fail, packageId]);
+
+  return null;
+}
+
 function projectTimelinesPath(reference: string) {
   return "/projects/" + encodeURIComponent(reference) + "/package-timelines?planned=true";
 }
 
-function WorkspaceHome({ projects, openSample, error }: {
-  projects: (Omit<Project, "id"> & { id?: string })[];
+function useTrackedPackages(projects: Project[]) {
+  const [failedReviews, setFailedReviews] = useState<Set<string>>(() => new Set());
+  const markReviewFailed = useCallback((key: string) => {
+    setFailedReviews((current) => current.has(key) ? current : new Set(current).add(key));
+  }, []);
+  const followed = projects.flatMap((project) => (project.followedPackages ?? []).map((entry) => {
+    const draft = project.packages.find(({ id }) => id === entry.id);
+    const query = packageActionsQuery(project, entry.id);
+    const review = entry.review?.query === query ? entry.review : undefined;
+    const counts = packageNextStepCounts(draft ? draftMissingFields(draft) : [], review);
+    return { project, item: draft ?? entry, query, review, actionCount: review?.actionCount ?? 0, ...counts };
+  }));
+  const unchecked = followed.flatMap(({ project, item, query, review }) => query && !review
+    ? [{ project, item, query, key: JSON.stringify([project.id, item.id, query]) }] : []);
+  const pending = unchecked.filter(({ key }) => !failedReviews.has(key));
+  const failedCount = unchecked.length - pending.length;
+  const loaders = <>
+    {pending.slice(0, 6).map(({ project, item, query, key }) => <PendingPackageReview key={key}
+      projectId={project.id} packageId={item.id} query={query} reviewKey={key} onFailure={markReviewFailed} />)}
+  </>;
+  return { followed, uncheckedCount: unchecked.length, pendingCount: pending.length, failedCount, loaders, retry: () => setFailedReviews(new Set()) };
+}
+
+function WorkspaceHome({ projects, preview, openSample, error, showAllAttention, today, tracked }: {
+  projects: Project[];
+  preview: boolean;
   openSample: (packageId: string, tab: PackageTab) => void;
   error: string;
+  showAllAttention: boolean;
+  today: Date;
+  tracked: ReturnType<typeof useTrackedPackages>;
 }) {
-  const rows = projects.flatMap((project) => project.packages.map((item) => ({
-    project, item, missing: missingDetails(item),
-  })));
-  const sections = [
-    {
-      title: "Needs attention", id: "home-attention", tab: "overview",
-      rows: rows.filter(({ missing }) => missing), empty: "No packages need attention.",
-    },
-    {
-      title: "In progress", id: "home-progress", tab: "timeline",
-      rows: rows.filter(({ missing }) => !missing), empty: "No packages in progress.",
-    },
-  ] as const;
+  const firstDate = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const { followed, uncheckedCount, pendingCount, failedCount, retry } = tracked;
+  const attention = rankAttentionPackages(followed);
+  const attentionChecks = uncheckedCount > 0 && <div className="workspace-home-check workspace-attention-checks">
+    <p role="status">
+      {pendingCount > 0 && `Checking Next Steps for ${pendingCount} ${pendingCount === 1 ? "package" : "packages"}…`}
+      {pendingCount > 0 && failedCount > 0 && " "}
+      {failedCount > 0 && `Could not check ${failedCount} ${failedCount === 1 ? "package" : "packages"}.`}
+    </p>
+    {failedCount > 0 && <Button variant="outline" type="button" onClick={retry}>Retry checks</Button>}
+  </div>;
+  const attentionPackageUrl = (projectId: string, packageId: string) => homePackageUrl(projectId, packageId, "next-steps");
+
+  const dateProjects: (Pick<Project, "name" | "packages"> & { id?: string })[] = preview ? [sampleProject] : projects;
+  const hour = today.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const reviewKeys = new Set(attention.map(({ project, item }) => `${project.id}/${item.id}`));
+  const dateRows = dateProjects.flatMap((project) => project.packages.map((item) => {
+    const key = `${project.id}/${item.id}`;
+    return { project, item, date: item.tenderDate, label: "Tender notice", needsReview: reviewKeys.has(key) };
+  })).filter(({ date }) => Date.parse(date) >= firstDate)
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div className="workspace-width workspace-content workspace-home-content">
-      <h1 className="sr-only">Home</h1>
       {error && <p role="alert" className="workspace-error">{error}</p>}
-      <div className="workspace-home-sections">
-        {sections.map(({ title, id, tab, rows, empty }) => (
-          <section key={id} className="workspace-home-section" aria-labelledby={id} data-view={tab}>
-            <h2 id={id}>{title}</h2>
-            {rows.length ? <ul className="workspace-home-list">
-              {rows.map(({ project, item, missing }) => {
-                const row = <>
-                  <span className="workspace-home-icon">
-                    {missing ? <CircleAlert size={19} aria-hidden="true" /> : <CalendarDays size={19} aria-hidden="true" />}
-                  </span>
-                  <span className="workspace-home-package">
-                    <strong>{item.name}</strong>
-                    <span>{[project.name, item.category].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <span className="workspace-home-status">
-                    {missing ? `Missing ${missing}`
-                      : <>Planned tender · <time dateTime={item.tenderDate}>{formatDate(item.tenderDate)}</time></>}
-                  </span>
-                  <ChevronRight size={16} className="workspace-home-arrow" aria-hidden="true" />
-                </>;
-                return (
-                  <li key={`${project.id}/${item.id}`}>
-                    {project.id
-                      ? <Link className="workspace-home-row" href={packageTabUrl(`${projectUrl(project.id)}&package=${encodeURIComponent(item.id)}`, tab)}>{row}</Link>
-                      : <button type="button" className="workspace-home-row" onClick={() => openSample(item.id, tab)}>{row}</button>}
-                  </li>
-                );
-              })}
-            </ul> : <p className="workspace-home-empty">{empty}</p>}
+      {showAllAttention ? <FullAttentionList rows={attention}
+        projects={[...new Map(followed.map(({ project }) => [project.id, project])).values()]
+          .sort((a, b) => a.name.localeCompare(b.name))}
+        packageUrl={attentionPackageUrl} checks={attentionChecks} pending={uncheckedCount > 0} /> : <>
+        <h1 className="workspace-home-greeting">{greeting}.</h1>
+        <div className="workspace-home-sections">
+          <section className="workspace-home-section" aria-labelledby="home-attention" data-view="next-steps">
+            <h2 id="home-attention">Packages that need your attention</h2>
+            {attention.length > 0 ? <>
+              <AttentionRows rows={attention.slice(0, 3)} packageUrl={attentionPackageUrl} />
+              {attention.length > 3 && <Link className="workspace-attention-link" href={`${attentionUrl()}#attention-list`}>
+                View all {attention.length} packages <ArrowRight size={16} aria-hidden="true" />
+              </Link>}
+            </> : uncheckedCount === 0 && <div className="workspace-home-empty workspace-home-attention-empty">
+              <p>{followed.length > 0 && "No tracked packages need attention. "}Open a package and select <strong>+</strong> to track it.</p>
+              <Button asChild variant="outline"><Link href="/workspace">Browse packages <ArrowRight aria-hidden="true" /></Link></Button>
+            </div>}
+            {attentionChecks}
           </section>
-        ))}
-      </div>
+          <section className="workspace-home-section" aria-labelledby="home-dates" data-view="timeline">
+            <h2 id="home-dates">Important dates</h2>
+            <div id="home-date-results">
+              {dateRows.length ? <ul className="workspace-home-list">
+                {dateRows.map(({ project, item, date, label, needsReview }) => {
+                  const row = <>
+                    <time className="workspace-home-date" dateTime={date}>{formatDate(date)}</time>
+                    <span className="workspace-home-package">
+                      <strong>{item.name}</strong>
+                      <span>{label} · {project.name}{needsReview && " · Open Next Steps"}</span>
+                    </span>
+                    <ChevronRight size={16} className="workspace-home-arrow" aria-hidden="true" />
+                  </>;
+                  return (
+                    <li key={`${project.id}/${item.id}`}>
+                      {project.id
+                        ? <Link className="workspace-home-row" href={homePackageUrl(project.id, item.id, needsReview ? "next-steps" : "timeline")}>{row}</Link>
+                        : <button type="button" className="workspace-home-row" onClick={() => openSample(item.id, "timeline")}>{row}</button>}
+                    </li>
+                  );
+                })}
+              </ul> : <p className="workspace-home-empty">No upcoming dates on record.</p>}
+            </div>
+          </section>
+        </div>
+      </>}
     </div>
   );
 }
@@ -173,6 +274,18 @@ function readProjects(raw: string | null): Project[] {
       packages: [...packages, ...addedPackages],
     };
   });
+}
+
+function save(update: (current: Project[]) => Project[]) {
+  const current = readProjects(readStorage());
+  const updated = update(current);
+  if (updated === current) return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch {
+    throw new Error("Could not save to this browser. Check your browser storage and try again.");
+  }
+  window.dispatchEvent(new Event(storageKey));
 }
 
 function field(data: FormData, name: string) {
@@ -324,12 +437,15 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   const sampleQuery = sampleRoadsQuery(project, activePackage);
   const sampleRoads = !!sampleQuery;
   const evidenceQuery = project && packageId ? packageActionsQuery(project, packageId) : null;
+  const packageDetails = activePackage ?? (packageRecord && monitoringPackageDetails(packageRecord));
+  const followedPackage = project?.followedPackages?.find(({ id }) => id === packageId);
   const packageEvidence = useMonitoring<PackageEvidence>(evidenceQuery ? "/risks-and-lessons?" + evidenceQuery : null);
   const packageTimeline = useMonitoring<PackageTimeline>(sampleQuery ? "/timeline?" + sampleQuery : null);
-  const packageActions = useMonitoring<PackageActions>(evidenceQuery ? "/actions?" + evidenceQuery : null, 95_000);
+  const packageActions = usePackageReview(evidenceQuery, followedPackage ? project?.id : undefined, packageId, setError);
   const packageComparables = useMonitoring<PackageComparablesData>(sampleRoads ? "/comparables?id=roads" : null);
   const view = searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
   const area: WorkspaceArea = !projectId && !searchParams.has("edit") && (view === "home" || view === "chats") ? view : "projects";
+  const showAllAttention = searchParams.get("attention") === "all";
   const sidebarCollapsed = area !== "home" && collapsedSidebars[area];
   const drawerOpen = compact && mobileNav;
   const areaLabel = area === "home" ? "Home" : area === "chats" ? "Chat" : "Workspace";
@@ -368,6 +484,8 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   const visibleProjects = projects.filter((item) =>
     (view === "archived" ? item.archived : !item.archived) &&
     (view !== "pinned" || item.pinned));
+  const today = new Date();
+  const tracked = useTrackedPackages(area === "home" ? activeProjects : []);
   const showCatalog = projectMode === "catalog" || (
     area === "projects" && !projectId && !editProject && visibleProjects.some((item) => item.monitoring)
   );
@@ -379,16 +497,6 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   if (sort === "name") visibleProjects.sort((a, b) => a.name.localeCompare(b.name));
   const latest = activeProjects[0];
   const nextTender = project?.packages.map((item) => item.tenderDate).filter(Boolean).sort()[0];
-
-  function save(update: (current: Project[]) => Project[]) {
-    const updated = update(readProjects(readStorage()));
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(updated));
-    } catch {
-      throw new Error("Could not save to this browser. Check your browser storage and try again.");
-    }
-    window.dispatchEvent(new Event(storageKey));
-  }
 
   function openProjectCatalog(trigger: HTMLButtonElement) {
     addTrigger.current = trigger;
@@ -439,6 +547,27 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   function togglePin() {
     if (!project) return;
     save((current) => current.map((item) => item.id === project.id ? { ...item, pinned: !item.pinned } : item));
+  }
+
+  function toggleFollowedPackage() {
+    if (!project || !packageDetails) return;
+    const { id, name, category } = packageDetails;
+    const checked = evidenceQuery ? readPackageActions(id, packageActions.data) : undefined;
+    const review = evidenceQuery && checked ? { query: evidenceQuery, ...checked.summary } : undefined;
+    try {
+      save((current) => {
+        const entry = current.find((item) => item.id === project.id);
+        if (!entry) throw new Error("This project is no longer available.");
+        const followed = entry.followedPackages ?? [];
+        const updated = followed.some((item) => item.id === id)
+          ? followed.filter((item) => item.id !== id)
+          : [...followed, { id, name, category, review }];
+        return current.map((item) => item.id === entry.id ? { ...entry, followedPackages: updated } : item);
+      });
+      setError("");
+    } catch {
+      setError("Could not update the tracked package. Check your browser storage.");
+    }
   }
 
   function refreshNextSteps() {
@@ -659,8 +788,9 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
           <WorkspaceSearch projects={searchProjects} preview={homePreview ? { project: sampleProject, open: openSampleFromHome } : undefined} />
           </div>
         </header>
-        {area === "home" && <WorkspaceHome projects={homePreview ? [sampleProject] : activeProjects}
-          error={error} openSample={openSampleFromHome} />}
+        {tracked.loaders}
+        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} preview={homePreview}
+          error={error} showAllAttention={showAllAttention} openSample={openSampleFromHome} />}
         {area === "chats" && <div className="workspace-width workspace-chat-content">
           <div className="workspace-chat-heading">
             <h1 className={chatTitle ? "workspace-chat-title" : "sr-only"}>{chatTitle ?? "New chat"}</h1>
@@ -758,16 +888,20 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
               }}>Explore a sample project <ArrowRight size={15} /></button>}
             </>
           )}
+          {packageId && showAllAttention && <Link className="workspace-attention-link workspace-attention-return"
+            href={`${attentionUrl(readAttentionFilters(searchParams))}#attention-list`}>
+            <ArrowLeft size={16} aria-hidden="true" /> Back to packages that need attention
+          </Link>}
           {activePackage && <PackageDetail key={activePackage.id} details={activePackage}
             isSample={!!project?.sample} view={packageTab} onViewChange={changePackageTab}
             timelineRequest={sampleRoads ? packageTimeline : undefined} actionsRequest={sampleRoads ? packageActions : undefined}
             comparablesRequest={sampleRoads ? packageComparables : undefined} evidenceRequest={sampleRoads ? packageEvidence : undefined}
-            onRefresh={refreshNextSteps}
+            followed={!!followedPackage} onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps}
             onEdit={() => setForm(activePackage)} editor={editing?.id === activePackage.id ? packageEditor : undefined} />}
           {monitoredPackageId && (packageRecord
             ? <PackageDetail key={packageRecord.packageId} details={monitoringPackageDetails(packageRecord)}
-                isSample={false} monitoring={packageRecord}
-                onRefresh={refreshNextSteps} projectTimelineRequest={projectTimelines} documents={documents} actionsRequest={packageActions} evidenceRequest={packageEvidence} view={packageTab} onViewChange={changePackageTab} />
+                isSample={false} monitoring={packageRecord} followed={!!followedPackage}
+                onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps} projectTimelineRequest={projectTimelines} documents={documents} actionsRequest={packageActions} evidenceRequest={packageEvidence} view={packageTab} onViewChange={changePackageTab} />
             : <MonitoringState resource="package" retry={monitoredPackage.retry}
                 error={monitoredPackage.error ?? (monitoredPackage.data ? "The monitoring API returned an unreadable package." : undefined)} />
           )}

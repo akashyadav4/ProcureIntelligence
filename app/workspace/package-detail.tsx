@@ -1,7 +1,7 @@
 "use client";
 
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowRight, BookOpen, CalendarDays, ClipboardList, FileText, Layers3, ListChecks, RefreshCw } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { MonitoringState, PackageMonitoringTimeline, SourceValue } from "./monitoring-detail";
@@ -45,12 +45,14 @@ function OverviewRow({ label, link, onOpen, children }: {
   </div>;
 }
 
-export function PackageDetail({ details, isSample, monitoring, view, onViewChange, onEdit, editor, timelineRequest, actionsRequest, comparablesRequest, evidenceRequest, projectTimelineRequest, documents, onRefresh }: {
+export function PackageDetail({ details, isSample, monitoring, view, onViewChange, onEdit, editor, timelineRequest, actionsRequest, comparablesRequest, evidenceRequest, projectTimelineRequest, documents, followed, onToggleFollow, onRefresh }: {
   details: { id: string; name: string; category: string; method: string; tenderDate: string };
   isSample: boolean;
   monitoring?: PackageRecord;
   view: PackageTab;
   onViewChange: (view: PackageTab) => void;
+  followed: boolean;
+  onToggleFollow: () => void;
   onRefresh: () => void;
   onEdit?: () => void;
   editor?: ReactNode;
@@ -115,6 +117,10 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
               onRefresh();
             }}>
             <RefreshCw aria-hidden="true" />
+          </Button>
+          <Button type="button" variant="outline" aria-label="Track package for attention" aria-pressed={followed}
+            title={followed ? "Stop tracking package for attention" : "Track package for attention"} onClick={onToggleFollow}>
+            {followed ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
           </Button>
         </div>
         {refreshRequested && <p className="package-refresh-status" role="status">{refreshMessage}</p>}
