@@ -235,10 +235,7 @@
 .tender-chat { min-width: 0; }
 .tender-chat-header { display: flex; align-items: center; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--desk-border); }
 .tender-pixie-avatar { display: grid; place-items: center; flex-shrink: 0; width: 2.375rem; height: 2.25rem; }
-.tender-pixie-avatar .pixie-avatar { zoom: .46; }
 .tender-chat-header p, .tender-welcome p { color: var(--desk-muted); font-size: .8125rem; }
-.tender-avatar { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 9px; background: var(--desk-blue-soft); }
-.tender-avatar svg { width: 1.375rem; height: 1.375rem; }
 .tender-chat-body { min-height: 16rem; max-height: 50svh; overflow: auto; padding: 1.25rem 1rem; }
 .tender-welcome { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem .5rem; text-align: center; }
 .tender-welcome svg { color: var(--desk-blue); }
@@ -739,27 +736,23 @@
 }
 .prism-companion { position: relative; top: calc(-1 * var(--avatar-lift)); isolation: isolate; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 16px; touch-action: none; user-select: none; cursor: grab; }
 .prism-companion:active { cursor: grabbing; }
-.pixie-avatar { align-self: start; position: relative; width: 5.125rem; height: 4.625rem; filter: drop-shadow(0 6px 7px #13456840); pointer-events: none; }
+.pixie-avatar { display: block; flex-shrink: 0; width: 2.25rem; height: auto; pointer-events: none; }
+.prism-companion .pixie-avatar {
+  align-self: start;
+  width: 4.5rem;
+  margin-top: .25rem;
+  filter: drop-shadow(0 4px 4px #162c4933);
+}
 .pixie-grip { position: absolute; inset: auto 0 .1875rem; width: 1.75rem; height: .3125rem; margin-inline: auto; border-radius: 999px; background: #526579; box-shadow: 0 1px 3px #10264033; }
 .prism-companion:is(:hover, :focus-visible) .pixie-grip { background: #234664; }
-.pixie-prism-side, .pixie-prism-face { position: absolute; inset: 0; }
-.pixie-prism-side {
-  background: linear-gradient(155deg, #e4faff 8%, #65bddb 32%, #276895 63%, #34a9b2 75%, #aad4a3 81%, #d5b788 85%, #27527c 94%);
-  clip-path: polygon(43% 13%, 60% 6%, 66% 10%, 95% 77%, 91% 86%, 77% 94%);
-  clip-path: shape(from 43% 13%, line to 60% 6%, curve to 66% 10% with 64% 4%, line to 95% 77%, curve to 91% 86% with 98% 83%, line to 77% 94%, close);
-}
-.pixie-prism-face {
-  background: linear-gradient(166deg, transparent 52%, #c2f7ff2e 54%, transparent 57%), linear-gradient(142deg, #d6f9ff 13%, #7ccce8 35%, #3889b8 58%, #123b68 95%);
-  clip-path: polygon(39% 17%, 43% 11%, 48% 17%, 81% 86%, 77% 94%, 12% 94%, 7% 86%);
-  clip-path: shape(from 39% 17%, curve to 48% 17% with 43% 6%, line to 81% 86%, curve to 77% 94% with 85% 94%, line to 12% 94%, curve to 7% 86% with 3% 94%, close);
-}
-.pixie-eyes { position: absolute; top: 69%; left: 44%; transform: translate(-50%, -50%); display: flex; gap: .5625rem; padding: .3125rem .4375rem; border-radius: 999px; background: #11365b; }
-.pixie-eyes i { width: .3125rem; height: .4375rem; border-radius: 999px; background: #d0fff5; box-shadow: 0 0 5px #a3fff074; }
 @media (prefers-reduced-motion: no-preference) {
-  .pixie-avatar { animation: pixie-arrive 700ms ease-out both; }
-  .prism-companion-anchor:is(:hover, :focus-within):not(:has(.prism-companion:active)) .pixie-avatar { animation: pixie-greet 900ms ease-in-out both; }
-  @keyframes pixie-arrive { from { transform: translateY(7px) scale(.9); } 60% { transform: translateY(-4px); } to { transform: none; } }
-  @keyframes pixie-greet { 0%, 100% { transform: none; } 45% { transform: translateY(-5px); } }
+  .prism-companion .pixie-avatar { transition: rotate 180ms ease-out; }
+  .prism-companion[data-listening="true"] .pixie-avatar { rotate: -7deg; }
+  .prism-companion[data-reply-ready="true"] .pixie-avatar { animation: pixie-reply 460ms ease-in-out; }
+  @keyframes pixie-reply {
+    0%, 100% { translate: 0; }
+    45% { translate: 0 -5px; }
+  }
 }
 .workspace-companion:has(.package-planner[open]) .prism-companion-dock { visibility: hidden; }
 .pixie-actions { position: absolute; z-index: 1; display: flex; align-items: center; gap: .25rem; top: 100%; left: 50%; transform: translateX(-50%); padding: .25rem; border: 1px solid var(--pixie-border); border-radius: 999px; background: var(--pixie-surface); color: var(--pixie-ink); box-shadow: 0 8px 18px -8px #0d2a43a0; visibility: hidden; }

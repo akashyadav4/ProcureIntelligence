@@ -91,7 +91,7 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
             <div className="tender-turn" key={index}>
               <p className="tender-question"><strong className="sr-only">You: </strong>{turn.question}</p>
               <div className="tender-answer">
-                <span className="tender-avatar"><PrismMark /></span>
+                <PixieAvatar />
                 <div className="tender-answer-body">
                   {turn.sources === undefined && <small>Sample response</small>}
                   <p>{turn.answer}</p>
@@ -117,7 +117,7 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
           {pending && <div className="tender-turn">
             <p className="tender-question"><strong className="sr-only">You: </strong>{pending.question}</p>
             <div className="tender-answer">
-              <span className="tender-avatar"><PrismMark /></span>
+              <PixieAvatar />
               <div className="tender-answer-body">
                 {pending.answer && <p>{pending.answer}</p>}
                 {pending.error ? <>
