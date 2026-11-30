@@ -1,44 +1,48 @@
 "use client";
 
-import { Archive, ArrowRight, ClipboardList, Folder, MoreHorizontal, Pencil, Star, Undo2 } from "lucide-react";
+import { Archive, ArrowRight, CalendarDays, MoreHorizontal, Pencil, Star, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { formatDate, formatUsd, type CatalogProject } from "./monitoring-data";
+import { formatDate, type CatalogProject } from "./monitoring-data";
+import { projectClosesSoon, type ProjectCardWork } from "./project-card-data";
 import type { Project } from "./workspace";
 
-const sampleProjectDetails = {
-  projectId: "RRIP-01",
-  country: { name: "Bangladesh", region: "South Asia" },
-  commitmentUsd: 48_000_000,
-  approvedOn: "2025-11-18",
-  closingDate: "2030-06-30",
-  lendingInstrument: "Investment Project Financing",
-};
+const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export function ProjectCard({ project, catalogProject, onPin, onArchive, onRename }: {
+export function ProjectCard({ project, catalogProject, today, work, onPin, onArchive, onRename }: {
   project: Project;
   catalogProject?: CatalogProject;
+  today: string;
+  work: ProjectCardWork;
   onPin: () => void;
   onArchive: () => void;
   onRename: () => void;
 }) {
   const menuId = `project-menu-${project.id}`;
-  const linkedDetails = catalogProject ?? (project.catalog?.projectId === project.reference ? project.catalog : undefined);
-  const details = linkedDetails ?? (project.sample ? {
-    ...sampleProjectDetails,
-    projectId: project.reference || sampleProjectDetails.projectId,
-    packages: { active: project.packages.length, finished: 0, stale: 0, replaced: 0 },
-  } : undefined);
-  const needsDetails = project.packages.filter((item) => !item.method || !item.tenderDate).length;
-  const conversations = project.packages.filter((item) => item.conversation?.length).length;
+  const titleId = `project-card-title-${project.id}`;
+  const statusId = `project-card-status-${project.id}`;
+  const dateId = `project-card-date-${project.id}`;
+  const details = catalogProject ?? (project.catalog?.projectId === project.reference ? project.catalog : undefined);
+  const location = [project.country || details?.country.name, details?.projectId || project.reference].filter(Boolean).join(" · ");
+  const active = details?.packages.active;
+  const packageCount = active === undefined ? project.packages.length : active;
+  const packageLabel = active === undefined ? (project.monitoring ? "draft package" : "package") : "active package";
+  const closingDate = details?.closingDate?.slice(0, 10);
+  const next = work.next && Number.isFinite(Date.parse(work.next.date)) ? work.next : undefined;
+  const showClosing = closingDate && closingDate >= today && Number.isFinite(Date.parse(closingDate))
+    && (!next || (projectClosesSoon(closingDate, today) && closingDate <= next.date));
+  const date = showClosing ? closingDate : next?.date;
+  const dateLabel = showClosing ? "Project closing"
+    : next?.label === "Contract signed" ? "Contract signing" : next?.label;
+  const attention = work.attention > 0;
+  const status = attention
+    ? `${work.unchecked ? "At least " : ""}${work.attention} ${work.attention === 1 ? "package needs" : "packages need"} attention`
+    : active !== undefined || !project.monitoring || packageCount > 0
+      ? `${packageCount} ${packageLabel}${packageCount === 1 ? "" : "s"}`
+      : undefined;
 
   return (
-    <article className="project-card" data-catalog={!!details}>
-      <div className="project-card-top">
-        <span className="project-card-symbol"><Folder size={20} aria-hidden="true" />
-          {details && <span>{details.projectId}</span>}
-        </span>
-        {project.sample && <span className="project-sample-tag">Sample</span>}
-        {project.pinned && <Star className="project-pin" size={14} fill="currentColor" aria-label="Pinned" />}
+    <article className="project-card">
+      <div className="project-card-menu">
         <button type="button" className="project-menu-trigger" popoverTarget={menuId} aria-label={`Actions for ${project.name}`}>
           <MoreHorizontal size={19} aria-hidden="true" />
         </button>
@@ -58,47 +62,37 @@ export function ProjectCard({ project, catalogProject, onPin, onArchive, onRenam
           </button>
         </div>
       </div>
-      <Link href={`/workspace?project=${encodeURIComponent(project.id)}`} className="project-card-open">
-        <div className="project-card-identity">
-          <h2>{project.name}</h2>
-          <p className="project-card-location">{details
-            ? <>
-                <strong>{project.country || details.country.name}</strong>
-                {(!project.sample || !project.country || project.country === details.country.name) && <span>{details.country.region}</span>}
-              </>
-            : [project.country, project.reference].filter(Boolean).join(" · ") || "Project workspace"}
-          </p>
+      <Link href={`/workspace?project=${encodeURIComponent(project.id)}`} className="project-card-open"
+        aria-labelledby={titleId} aria-describedby={status ? `${statusId} ${dateId}` : dateId}>
+        <div className="project-card-header">
+          <h2 id={titleId}>{project.name}</h2>
+          {(location || project.pinned || project.sample) && <p className="project-card-location">
+            {location && <span>{location}</span>}
+            {project.sample && <span className="project-sample-tag">Sample</span>}
+            {project.pinned && <Star className="project-pin" size={14} fill="currentColor" aria-label="Pinned" />}
+          </p>}
+          {status && <p id={statusId} className="project-card-status" data-attention={attention}>
+            {status}
+          </p>}
         </div>
-        {details && <div className="project-card-facts">
-          <dl className="project-card-metrics">
-            <div><dt>Active packages</dt><dd>{details.packages.active}</dd></div>
-            <div><dt>Commitment</dt><dd>{formatUsd(details.commitmentUsd)}</dd></div>
-          </dl>
-          <p className="project-card-package-counts">
-            <span>{details.packages.finished} finished</span>
-            <span>{details.packages.stale} stale</span>
-            <span>{details.packages.replaced} replaced</span>
-          </p>
-          <dl className="project-card-dates">
-            <div><dt>Approved</dt><dd>{formatDate(details.approvedOn)}</dd></div>
-            <div><dt>Closing date</dt><dd>{formatDate(details.closingDate)}</dd></div>
-            <div><dt>Lending instrument</dt><dd>{details.lendingInstrument || "Not reported"}</dd></div>
-          </dl>
-        </div>}
-        {(!details || (linkedDetails && project.packages.length > 0)) && <div className="project-card-package-preview">
-          {project.packages.length ? project.packages.slice(0, 2).map((item) => (
-            <div key={item.id}><ClipboardList size={14} aria-hidden="true" /><span>{item.name}</span>
-              <span className={item.method && item.tenderDate ? "package-dot" : "package-dot package-dot-incomplete"}
-                aria-label={item.method && item.tenderDate ? "Details complete" : "Needs details"} />
-            </div>
-          )) : <p>{project.monitoring ? "View live procurement packages." : "Add your first package to start planning."}</p>}
-        </div>}
         <div className="project-card-bottom">
-          <span>{project.monitoring ? "Linked project" : `${project.packages.length} ${project.packages.length === 1 ? "package" : "packages"}`}</span>
-          <span className={needsDetails ? "project-card-attention" : "project-card-activity"}>
-            {needsDetails ? `${needsDetails} to complete` : conversations ? `${conversations} with conversations` : "Open project"}
-            <ArrowRight size={14} aria-hidden="true" />
-          </span>
+          <div className="project-card-schedule" id={dateId}>
+            {date ? <>
+              <time className="project-card-date" dateTime={date}>
+                <span className="sr-only">{formatDate(date)}</span>
+                <span aria-hidden="true">{shortDate.format(Date.parse(date))}</span>
+                <small aria-hidden="true">{date.slice(0, 4)}</small>
+              </time>
+              <div className="project-card-date-detail">
+                {!showClosing && <span>Next planned milestone</span>}
+                <strong>{dateLabel}</strong>
+              </div>
+            </> : <>
+              <CalendarDays className="project-card-date-empty" size={20} aria-hidden="true" />
+              <span>No upcoming date on record</span>
+            </>}
+          </div>
+          <ArrowRight className="project-card-arrow" size={17} aria-hidden="true" />
         </div>
       </Link>
     </article>

@@ -10,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { ProjectCatalog } from "./project-catalog";
 import { ApiResponse, MonitoringState, SourceValue } from "./monitoring-detail";
 import {
-  countryName, formatDate, isCatalogProject, isProjectDocument, isProjectRecord, lifecycle, monitoringPackageDetails, packageStage,
+  countryName, formatDate, formatUsd, isCatalogProject, isProjectDocument, isProjectRecord, lifecycle, monitoringPackageDetails, packageStage,
   type CatalogProject, type PackageRecord, type PackageSummary, type ProjectCatalogData, type ProjectRecord,
 } from "./monitoring-data";
 import { useMonitoring } from "./use-monitoring";
 import { ProjectCard } from "./project-card";
+import { summarizeProjectWork } from "./project-card-data";
 import { ProjectDocuments } from "./project-documents";
 import { WorkspaceLoading } from "./workspace-loading";
 import { WorkspaceCompanion } from "./workspace-companion";
@@ -481,7 +482,9 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   const documentList = projectRecord?.documents;
   const documents = Array.isArray(documentList) && documentList.every(isProjectDocument) ? documentList : undefined;
   const projectLoadError = monitoredProject.error ?? (monitoredProject.data && !projectRecord ? "The project API returned an unreadable project." : undefined);
+  const projectInfo = projectRecord ?? savedProjectInfo;
   const projectClosingDate = projectRecord?.closingDate ?? savedProjectInfo?.closingDate;
+  const projectPackageCounts = projectRecord?.procurement.packages ?? savedProjectInfo?.packages;
   const monitoredPackageId = linkedReference && packageId?.startsWith(linkedReference + "/") ? packageId : null;
   const monitoredPackage = useMonitoring<PackageRecord>(monitoredPackageId ? "/package-detail?" + new URLSearchParams({ id: monitoredPackageId }) : null);
   const packageRecord = monitoredPackage.data?.packageId === monitoredPackageId && monitoredPackage.data?.projectId === linkedReference &&
@@ -539,9 +542,11 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
     (view !== "pinned" || item.pinned));
   const today = new Date();
   const dateKey = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())).toISOString().slice(0, 10);
-  const tracked = useTrackedPackages(area === "home" ? activeProjects : [], dateKey);
+  const showProjectGallery = area === "projects" && !projectId && !editProject;
+  const tracked = useTrackedPackages(area === "home" ? activeProjects
+    : showProjectGallery && view !== "archived" ? visibleProjects : [], dateKey);
   const showCatalog = projectMode === "catalog" || (
-    area === "projects" && !projectId && !editProject && visibleProjects.some((item) => item.monitoring)
+    showProjectGallery && visibleProjects.some((item) => item.monitoring)
   );
   const catalog = useMonitoring<ProjectCatalogData>(showCatalog ? "/projects" : null);
   const projectList = catalog.data?.projects;
@@ -911,6 +916,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
                   {visibleProjects.length > 0 ? <ul className="project-gallery">
                     {visibleProjects.map((item) => <li key={item.id}>
                       <ProjectCard project={item} catalogProject={item.monitoring ? catalogById.get(item.reference) : undefined}
+                        today={dateKey} work={summarizeProjectWork(tracked.followed.filter(({ project }) => project.id === item.id), dateKey)}
                         onPin={() => updateProject(item, "pin")}
                         onArchive={() => updateProject(item, "archive")}
                         onRename={() => router.push(`/workspace?edit=${encodeURIComponent(item.id)}`)} />
@@ -1063,10 +1069,18 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
               ) : !form && (!linkedReference || projectRecord) && <EmptyState title="No packages yet" icon={<ClipboardList size={25} aria-hidden="true" />}>
                 {projectRecord ? "The project API returned no packages." : "Add a package to record its procurement method and planned tender date."}
               </EmptyState>}
+              {projectInfo && <details className="monitoring-response">
+                <summary>Project details</summary>
+                <dl className="workspace-project-facts">
+                  <div><dt>Commitment</dt><dd>{formatUsd(projectInfo.commitmentUsd)}</dd></div>
+                  <div><dt>Approved</dt><dd>{formatDate(projectInfo.approvedOn)}</dd></div>
+                  <div><dt>Lending instrument</dt><dd>{projectInfo.lendingInstrument || "Not reported"}</dd></div>
+                  {projectPackageCounts && <div><dt>Package status</dt><dd>
+                    {projectPackageCounts.active} active · {projectPackageCounts.finished} finished · {projectPackageCounts.stale} stale · {projectPackageCounts.replaced} replaced
+                  </dd></div>}
+                </dl>
+              </details>}
               {projectRecord && <>
-                <p className="workspace-note">
-                  {projectRecord.procurement.packages.finished} finished · {projectRecord.procurement.packages.replaced} replaced · {projectRecord.procurement.packages.stale} stale
-                </p>
                 {projectRecord.isr != null && <details className="monitoring-response">
                   <summary>Implementation status report</summary><SourceValue value={projectRecord.isr} />
                 </details>}
