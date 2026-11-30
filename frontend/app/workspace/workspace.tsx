@@ -4,7 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, House, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
 import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
 import { ProjectCatalog } from "./project-catalog";
@@ -27,13 +27,16 @@ import { PackageDetail } from "./package-detail";
 import { draftMissingFields, packageNextStepCounts, readPackageActions, type PackageActions, type PackageComparablesData, type PackageReviewSummary, type PackageTimeline } from "./package-review-data";
 import { AttentionRows, FullAttentionList } from "./home-attention-list";
 import { attentionUrl, rankAttentionPackages, readAttentionFilters } from "./home-attention-data";
-import type { ProjectTimelines } from "./package-timeline-data";
+import { projectTimelinesSchema, type ProjectTimelines } from "./package-timeline-data";
+import { HomeTenderOutlook } from "./home-tender-outlook";
+import { milestoneWeeks, nextPlannedMilestone, trackedPlan, type TrackedPlan, type TrackedSchedule } from "./home-tender-data";
 import type { PackageEvidence } from "./package-risks-and-lessons";
 import type { TenderTurn } from "./tender-conversation";
 
 type Package = { id: string; name: string; category: string; method: string; tenderDate: string; conversation?: TenderTurn[] };
 type PackageListItem = Package & { monitoring?: PackageSummary };
 type FollowedPackage = Pick<Package, "id" | "name" | "category"> & {
+  plan?: TrackedPlan;
   review?: PackageReviewSummary & { query: string };
 };
 export type Project = { id: string; name: string; reference: string; country?: string; archived?: boolean; pinned?: boolean; sample?: boolean; sampleVersion?: number; monitoring?: true; catalog?: CatalogProject; packages: Package[]; followedPackages?: FollowedPackage[] };
@@ -126,11 +129,31 @@ function PendingPackageReview({ projectId, packageId, query, reviewKey, onFailur
   return null;
 }
 
+type ProjectTrackedPlans = Map<string, Map<string, TrackedPlan> | null>;
+
 function projectTimelinesPath(reference: string) {
   return "/projects/" + encodeURIComponent(reference) + "/package-timelines?planned=true";
 }
 
-function useTrackedPackages(projects: Project[]) {
+function LoadTrackedPlans({ reference, setPlans }: {
+  reference: string;
+  setPlans: Dispatch<SetStateAction<ProjectTrackedPlans>>;
+}) {
+  const { data, error } = useMonitoring<ProjectTimelines>(projectTimelinesPath(reference), 95_000);
+  useEffect(() => {
+    if (!data && !error) return;
+    const { data: record } = projectTimelinesSchema.safeParse(data);
+    const plans = record?.projectId === reference
+      ? new Map(record.packages.filter(({ projectId }) => projectId === reference)
+        .map((timeline) => [timeline.packageId, trackedPlan(timeline)]))
+      : null;
+    setPlans((current) => new Map(current).set(reference, plans));
+  }, [data, error, reference, setPlans]);
+  return null;
+}
+
+function useTrackedPackages(projects: Project[], dateKey: string) {
+  const [projectPlans, setProjectPlans] = useState<ProjectTrackedPlans>(() => new Map());
   const [failedReviews, setFailedReviews] = useState<Set<string>>(() => new Set());
   const markReviewFailed = useCallback((key: string) => {
     setFailedReviews((current) => current.has(key) ? current : new Set(current).add(key));
@@ -140,7 +163,14 @@ function useTrackedPackages(projects: Project[]) {
     const query = packageActionsQuery(project, entry.id);
     const review = entry.review?.query === query ? entry.review : undefined;
     const counts = packageNextStepCounts(draft ? draftMissingFields(draft) : [], review);
-    return { project, item: draft ?? entry, query, review, actionCount: review?.actionCount ?? 0, ...counts };
+    const linked = !draft && project.monitoring && entry.id.startsWith(project.reference + "/");
+    const plan = entry.plan ?? projectPlans.get(project.reference)?.get(entry.id);
+    const needsPlan = linked && !entry.plan;
+    const schedule: TrackedSchedule | undefined = draft
+      ? draft.tenderDate ? { kind: "planned", date: draft.tenderDate, label: "Tender notice" } : { kind: "missing" }
+      : plan ? nextPlannedMilestone(plan, dateKey)
+        : needsPlan && !projectPlans.has(project.reference) ? undefined : { kind: "unavailable" };
+    return { project, item: draft ?? entry, linked, needsPlan, schedule, query, review, actionCount: review?.actionCount ?? 0, ...counts };
   }));
   const unchecked = followed.flatMap(({ project, item, query, review }) => query && !review
     ? [{ project, item, query, key: JSON.stringify([project.id, item.id, query]) }] : []);
@@ -149,6 +179,8 @@ function useTrackedPackages(projects: Project[]) {
   const loaders = <>
     {pending.slice(0, 6).map(({ project, item, query, key }) => <PendingPackageReview key={key}
       projectId={project.id} packageId={item.id} query={query} reviewKey={key} onFailure={markReviewFailed} />)}
+    {[...new Set(followed.filter(({ needsPlan }) => needsPlan).map(({ project }) => project.reference))]
+      .map((reference) => <LoadTrackedPlans key={reference} reference={reference} setPlans={setProjectPlans} />)}
   </>;
   return { followed, uncheckedCount: unchecked.length, pendingCount: pending.length, failedCount, loaders, retry: () => setFailedReviews(new Set()) };
 }
@@ -162,6 +194,7 @@ function WorkspaceHome({ projects, preview, openSample, error, showAllAttention,
   today: Date;
   tracked: ReturnType<typeof useTrackedPackages>;
 }) {
+  const [selectedWeek, setSelectedWeek] = useState<number>();
   const firstDate = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   const { followed, uncheckedCount, pendingCount, failedCount, retry } = tracked;
   const attention = rankAttentionPackages(followed);
@@ -178,12 +211,24 @@ function WorkspaceHome({ projects, preview, openSample, error, showAllAttention,
   const dateProjects: (Pick<Project, "name" | "packages"> & { id?: string })[] = preview ? [sampleProject] : projects;
   const hour = today.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const trackedKeys = new Set(followed.map(({ project, item }) => `${project.id}/${item.id}`));
   const reviewKeys = new Set(attention.map(({ project, item }) => `${project.id}/${item.id}`));
-  const dateRows = dateProjects.flatMap((project) => project.packages.map((item) => {
+  const draftDates = dateProjects.flatMap((project) => project.packages.map((item) => {
     const key = `${project.id}/${item.id}`;
-    return { project, item, date: item.tenderDate, label: "Tender notice", needsReview: reviewKeys.has(key) };
-  })).filter(({ date }) => Date.parse(date) >= firstDate)
+    return { project, item, date: item.tenderDate, label: "Tender notice", tracked: trackedKeys.has(key), needsReview: reviewKeys.has(key) };
+  }));
+  const linkedDates = followed.flatMap(({ project, item, linked, schedule, attentionCount, verifyCount }) =>
+    linked && schedule?.kind === "planned"
+      ? [{ project, item, date: schedule.date, label: schedule.label, tracked: true, needsReview: !!(attentionCount || verifyCount) }]
+      : []);
+  const upcoming = [...draftDates, ...linkedDates]
+    .filter(({ date }) => Date.parse(date) >= firstDate)
     .sort((a, b) => a.date.localeCompare(b.date));
+  const weeks = milestoneWeeks(upcoming, firstDate);
+  const activeWeek = followed.length ? weeks.find(({ start }) => start === selectedWeek) : undefined;
+  const dateRows = activeWeek?.rows ?? upcoming;
+  const missingPlanDates = followed.filter(({ schedule }) => schedule?.kind === "missing")
+    .map(({ project, item }) => ({ name: item.name, projectName: project.name, href: homePackageUrl(project.id, item.id, "next-steps") }));
 
   return (
     <div className="workspace-width workspace-content workspace-home-content">
@@ -194,6 +239,10 @@ function WorkspaceHome({ projects, preview, openSample, error, showAllAttention,
         packageUrl={attentionPackageUrl} checks={attentionChecks} pending={uncheckedCount > 0} /> : <>
         <h1 className="workspace-home-greeting">{greeting}.</h1>
         <div className="workspace-home-sections">
+          <HomeTenderOutlook weeks={weeks} trackedCount={followed.length}
+            missing={missingPlanDates} pending={followed.some(({ schedule }) => !schedule)}
+            unavailable={followed.filter(({ schedule }) => schedule?.kind === "unavailable").length}
+            selectedWeek={activeWeek?.start} onSelect={(start) => setSelectedWeek((current) => current === start ? undefined : start)} />
           <section className="workspace-home-section" aria-labelledby="home-attention" data-view="next-steps">
             <h2 id="home-attention">Packages that need your attention</h2>
             {attention.length > 0 ? <>
@@ -208,8 +257,12 @@ function WorkspaceHome({ projects, preview, openSample, error, showAllAttention,
             {attentionChecks}
           </section>
           <section className="workspace-home-section" aria-labelledby="home-dates" data-view="timeline">
-            <h2 id="home-dates">Important dates</h2>
+            <div className="workspace-tender-dates-heading">
+              <h2 id="home-dates">Important dates</h2>
+              {activeWeek && <button type="button" onClick={() => setSelectedWeek(undefined)}>Show all dates</button>}
+            </div>
             <div id="home-date-results">
+              {activeWeek && <p className="workspace-tender-filter" role="status">Tracked milestones · {activeWeek.label}</p>}
               {dateRows.length ? <ul className="workspace-home-list">
                 {dateRows.map(({ project, item, date, label, needsReview }) => {
                   const row = <>
@@ -228,7 +281,7 @@ function WorkspaceHome({ projects, preview, openSample, error, showAllAttention,
                     </li>
                   );
                 })}
-              </ul> : <p className="workspace-home-empty">No upcoming dates on record.</p>}
+              </ul> : <p className="workspace-home-empty">{activeWeek ? "No tracked milestones planned for these dates." : "No upcoming dates on record."}</p>}
             </div>
           </section>
         </div>
@@ -485,7 +538,8 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
     (view === "archived" ? item.archived : !item.archived) &&
     (view !== "pinned" || item.pinned));
   const today = new Date();
-  const tracked = useTrackedPackages(area === "home" ? activeProjects : []);
+  const dateKey = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())).toISOString().slice(0, 10);
+  const tracked = useTrackedPackages(area === "home" ? activeProjects : [], dateKey);
   const showCatalog = projectMode === "catalog" || (
     area === "projects" && !projectId && !editProject && visibleProjects.some((item) => item.monitoring)
   );
@@ -554,6 +608,10 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
     const { id, name, category } = packageDetails;
     const checked = evidenceQuery ? readPackageActions(id, packageActions.data) : undefined;
     const review = evidenceQuery && checked ? { query: evidenceQuery, ...checked.summary } : undefined;
+    const plans = monitoredPackageId ? projectTimelinesSchema.safeParse(projectTimelines.data).data : undefined;
+    const timeline = plans?.projectId === project.reference
+      ? plans.packages.find(({ packageId, projectId }) => packageId === id && projectId === project.reference) : undefined;
+    const plan = timeline ? trackedPlan(timeline) : undefined;
     try {
       save((current) => {
         const entry = current.find((item) => item.id === project.id);
@@ -561,7 +619,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
         const followed = entry.followedPackages ?? [];
         const updated = followed.some((item) => item.id === id)
           ? followed.filter((item) => item.id !== id)
-          : [...followed, { id, name, category, review }];
+          : [...followed, { id, name, category, review, plan }];
         return current.map((item) => item.id === entry.id ? { ...entry, followedPackages: updated } : item);
       });
       setError("");

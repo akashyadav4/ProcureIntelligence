@@ -1064,8 +1064,55 @@
 .workspace-attention-pages { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .875rem; }
 .workspace-attention-checks { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; }
 
+.workspace-tender-outlook { --tender-planned: #73958d; --tender-review: #ad6755; }
+.workspace-tender-key, .workspace-tender-dates-heading {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .375rem 1.25rem;
+}
+.workspace-tender-key, .workspace-tender-notes, .workspace-tender-filter { color: var(--desk-muted); font-size: .8125rem; }
+.workspace-tender-key ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.workspace-tender-key li { display: inline-flex; align-items: center; gap: .375rem; }
+.workspace-tender-key li span { width: .625rem; height: .625rem; border-radius: 2px; background: var(--tender-planned); }
+.workspace-tender-key li:last-child span { background: var(--tender-review); }
+.workspace-tender-weeks {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem;
+  margin-top: .75rem; padding-bottom: .5rem; border-bottom: 1px solid var(--desk-border);
+}
+.workspace-tender-weeks button {
+  display: grid; grid-template-rows: auto 5.5rem auto 1fr; align-items: start; justify-items: center; gap: .25rem;
+  width: 100%; height: 100%; padding: .375rem .25rem; border-radius: var(--radius); cursor: pointer;
+  font-size: .8125rem; line-height: 1.35; font-variant-numeric: tabular-nums;
+}
+.workspace-tender-weeks button:hover, .workspace-tender-weeks button[aria-pressed="true"] { background: var(--desk-shell); }
+.workspace-tender-weeks button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--desk-blue); }
+.workspace-tender-weeks button:focus-visible, .workspace-tender-dates-heading button:focus-visible {
+  outline: 2px solid var(--desk-blue); outline-offset: 2px;
+}
+.workspace-tender-count { font-size: 1.0625rem; font-weight: 680; }
+.workspace-tender-plot {
+  display: flex; align-items: end; justify-content: center;
+  align-self: stretch; width: 100%; border-bottom: 1px solid var(--desk-border);
+}
+.workspace-tender-bar {
+  display: flex; flex-direction: column; justify-content: end; width: min(52%, 4.5rem);
+  border-radius: 4px 4px 0 0; overflow: hidden; background: var(--tender-planned);
+}
+.workspace-tender-bar > span { background: var(--tender-review); }
+.workspace-tender-week { font-weight: 650; }
+.workspace-tender-open { color: var(--desk-muted); font-size: .75rem; }
+.workspace-tender-notes { display: grid; gap: .5rem; }
+.workspace-tender-weeks + .workspace-tender-notes { margin-top: .75rem; }
+.workspace-tender-notes summary { width: fit-content; color: var(--desk-blue-strong); cursor: pointer; font-weight: 650; }
+.workspace-tender-notes details ul { margin-top: .375rem; padding-inline-start: 1rem; display: grid; gap: .375rem; }
+.workspace-tender-notes a, .workspace-tender-dates-heading button {
+  color: var(--desk-blue-strong); text-decoration: underline; text-underline-offset: .2em;
+}
+.workspace-tender-dates-heading button { min-height: 2.75rem; font-size: .8125rem; cursor: pointer; }
+.workspace-tender-filter { margin-bottom: .625rem; }
+
 @media (max-width: 40rem) {
   .workspace-home-greeting { font-size: 1.625rem; }
+  .workspace-tender-weeks button { grid-template-rows: auto 4rem auto 1fr; font-size: .75rem; }
+  .workspace-tender-open { font-size: .6875rem; }
   .workspace-home-row { padding-inline: .5rem; column-gap: .625rem; }
   .workspace-home-section[data-view="timeline"] .workspace-home-row {
     grid-template-columns: minmax(0, 1fr) auto;
