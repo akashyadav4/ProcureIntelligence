@@ -10,18 +10,28 @@ function isComparable(record: ComparablePackage) {
     && Array.isArray(record.reasons) && record.reasons.every((reason) => typeof reason === "string");
 }
 
+function usableDuration(value: number | null): value is number {
+  return value != null && value >= 0;
+}
+
+export function summarizeComparables(comparables: ComparablePackage[] | undefined) {
+  if (!Array.isArray(comparables) || !comparables.every(isComparable)) return undefined;
+  return {
+    total: comparables.length,
+    durations: comparables.map(({ tenderToAwardDays }) => tenderToAwardDays).filter(usableDuration),
+  };
+}
+
 function daysLabel(days: number) {
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
 export function PackageComparables({ comparables }: { comparables: ComparablePackage[] }) {
-  if (!Array.isArray(comparables) || !comparables.every(isComparable)) {
-    return <p role="alert">The package API returned an unreadable list of comparable packages.</p>;
-  }
-  if (!comparables.length) return <p>No comparable packages reported for this package.</p>;
+  const summary = summarizeComparables(comparables);
+  if (!summary) return <p role="alert">The package API returned an unreadable list of comparable packages.</p>;
+  if (!summary.total) return <p>No comparable packages reported for this package.</p>;
 
-  const durations = comparables.flatMap(({ tenderToAwardDays }) => tenderToAwardDays == null ? [] : [tenderToAwardDays])
-    .sort((a, b) => a - b);
+  const durations = summary.durations.sort((a, b) => a - b);
   const median = durations.length
     ? (durations[Math.floor((durations.length - 1) / 2)] + durations[Math.floor(durations.length / 2)]) / 2
     : null;
@@ -52,7 +62,7 @@ export function PackageComparables({ comparables }: { comparables: ComparablePac
           <dl className="package-comparable-values">
             <div>
               <dt>Tender to award</dt>
-              <dd>{record.tenderToAwardDays == null ? "Not reported" : daysLabel(record.tenderToAwardDays)}</dd>
+              <dd>{usableDuration(record.tenderToAwardDays) ? daysLabel(record.tenderToAwardDays) : "Not available"}</dd>
             </div>
             <div><dt>Reported value</dt><dd>{formatUsd(record.valueUsd)}</dd></div>
           </dl>

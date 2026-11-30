@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { sampleRoads } from "../sample-roads";
+
 const backend = "https://procintel-demo.vercel.app/api/backend";
 const headers = { "Cache-Control": "no-store" };
 
@@ -12,19 +15,32 @@ export async function GET(
   const { resource } = await params;
   const query = new URL(request.url).searchParams;
 
+  const id = query.get("id");
+  if (resource.length === 1 && id === "roads" && ["timeline", "actions", "comparables", "risks-and-lessons"].includes(resource[0])) {
+    const tenderDate = query.get("tenderDate") ?? "2027-02-18";
+    const date = z.iso.date().safeParse(tenderDate);
+    if (tenderDate && !date.success) return errorResponse(400, "Use YYYY-MM-DD for the planned tender date.");
+    const sample = sampleRoads(date.data ?? null);
+    if (resource[0] === "timeline") return Response.json(sample.timeline, { headers });
+    if (resource[0] === "actions") return Response.json(sample.actions, { headers });
+    if (resource[0] === "comparables") return Response.json(sample.comparables, { headers });
+    if (resource[0] === "risks-and-lessons") return Response.json(sample.evidence, { headers });
+  }
+
   let endpoint: string;
   if (resource.length === 1 && resource[0] === "projects") {
     endpoint = "/v1/projects?limit=200&offset=0";
+  } else if (resource.length === 3 && resource[0] === "projects" && /^P\d{6}$/.test(resource[1]) && resource[2] === "package-timelines") {
+    endpoint = "/v1/projects/" + resource[1] + "/package-timelines?planned=true";
   } else if (resource.length === 2 && resource[0] === "projects" && /^P\d{6}$/.test(resource[1])) {
     endpoint = "/v1/projects/" + resource[1] + "?include=packages";
-  } else if (resource.length === 1 && ["package", "package-detail", "risks-and-lessons"].includes(resource[0])) {
-    const id = query.get("id");
+  } else if (resource.length === 1 && ["package", "package-detail", "risks-and-lessons", "actions"].includes(resource[0])) {
     if (!id || id.length > 512 || !/^P\d{6}\/[^\x00-\x1f\x7f]+$/.test(id)) {
       return errorResponse(400, "Check the package ID.");
     }
     const packagePath = "/v1/packages/" + encodeURIComponent(id);
     if (resource[0] === "package") endpoint = "/monitoring/package?" + new URLSearchParams({ id });
-    else if (resource[0] === "risks-and-lessons") endpoint = packagePath + "/risks-and-lessons";
+    else if (resource[0] === "risks-and-lessons" || resource[0] === "actions") endpoint = packagePath + "/" + resource[0];
     else endpoint = packagePath;
   } else {
     return errorResponse(404, "The monitoring API could not find this endpoint.");
@@ -38,12 +54,13 @@ export async function GET(
       headers: { Accept: "application/json", Authorization: "Bearer " + token },
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(resource[0] === "actions" || resource[2] === "package-timelines" ? 90_000 : 20_000),
     });
 
     if (!response.ok) {
       await response.body?.cancel();
       if (response.status === 404) return errorResponse(404, "The monitoring API could not find this record.");
+      if (response.status === 422) return errorResponse(422, "A readable procurement plan is unavailable for this package.");
       if (response.status === 401 || response.status === 403) {
         return errorResponse(502, "The monitoring API rejected the PRISM server token.");
       }

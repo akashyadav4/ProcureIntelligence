@@ -1,4 +1,4 @@
-export const packageTabs = ["overview", "timeline", "comparables", "lessons"] as const;
+export const packageTabs = ["overview", "plan", "next-steps", "timeline", "comparables", "lessons"] as const;
 export const workspaceViews = ["home", "projects", "pinned", "archived", "chats"] as const;
 export const navigationTargets = [...workspaceViews, "packages", "documents", "record", ...packageTabs] as const;
 
@@ -15,6 +15,8 @@ type Project = { id: string; name: string; reference: string; packages: Package[
 
 export const packageTabLabels: Record<PackageTab, string> = {
   overview: "Overview",
+  plan: "Plan",
+  "next-steps": "Next Steps",
   timeline: "Timeline",
   comparables: "Comparable packages",
   lessons: "Risks and lessons",
@@ -40,7 +42,11 @@ const commands: Partial<Record<string, NavigationIntent["target"]>> = {
   "project documents": "documents",
   overview: "overview",
   "package overview": "overview",
+  plan: "plan",
+  "package plan": "plan",
+  "package procurement plan": "plan",
   "this package": "overview",
+  "next steps": "next-steps",
   timeline: "timeline",
   "comparable packages": "comparables",
   comparables: "comparables",
@@ -68,7 +74,9 @@ export function readNavigationCommand(question: string): NavigationIntent | unde
   const text = question.replace(/[.!?]+$/, "").trim();
   const [, label, query = ""] = text.replace(opening, "").match(/^(.+?)(?:\s+(?:for|of|in)\s+(.+))?$/i) ?? [];
   if (!label) return;
-  const target = Object.hasOwn(commands, label.toLowerCase()) ? commands[label.toLowerCase()] : undefined;
+  const command = Object.hasOwn(commands, label.toLowerCase()) ? commands[label.toLowerCase()] : undefined;
+  const target = label.toLowerCase() === "procurement plan" && /^(?:this|the current) package$/i.test(query)
+    ? "plan" : command;
   if (!target || (query && Object.hasOwn(views, target))) return;
   const specified = query && !/^(?:(?:this|the current) (?:project|package|procurement|contract)|here)$/i.test(query);
   if (!specified) return { target };
