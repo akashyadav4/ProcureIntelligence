@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type RefObject } from "react";
+import Image from "next/image";
 import { AudioLines, Bell, Ellipsis, EyeOff, MessageSquare, Settings, Square, SquarePen, X } from "lucide-react";
 import { CompanionComposer } from "./companion-composer";
 import { updatePixiePreferences, type PixiePreferences } from "./workspace-chats";
@@ -10,13 +11,8 @@ import { usePixieVoiceInput, type PixieSpeech } from "./pixie-voice";
 let placement: { x: number; y: number } | undefined;
 
 export function PixieAvatar() {
-  return (
-    <span className="pixie-avatar" aria-hidden="true">
-      <span className="pixie-prism-side" />
-      <span className="pixie-prism-face" />
-      <span className="pixie-eyes"><i /><i /></span>
-    </span>
-  );
+  return <Image className="pixie-avatar" src="/prism/pixie-paper-sprite.webp"
+    alt="" width={240} height={240} unoptimized draggable={false} />;
 }
 
 export function PrismCompanion({ buttonRef, positionRef, answering, unread, onSend, onOpenChat, preferences, speech, chats, activeChatId, onSelectChat, onNewChat }: {
@@ -128,6 +124,8 @@ export function PrismCompanion({ buttonRef, positionRef, answering, unread, onSe
     }
   }}>
   <button ref={buttonRef} className="prism-companion" type="button"
+    data-listening={voice.active}
+    data-reply-ready={unread > 0 && !answering && !speech?.text && !voice.status}
     aria-controls={speech?.text ? undefined : "pixie-actions"}
     aria-label={speech?.text ? "Stop Pixie speech" : replyNotice ? `Pixie, ${replyNotice}` : "Pixie"}
     aria-describedby={speech?.text ? undefined : "prism-companion-instructions"}
