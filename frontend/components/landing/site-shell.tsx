@@ -1,40 +1,40 @@
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { PrismMark } from "@/components/prism-mark";
-import { Button } from "@/components/ui/button";
+import { SiteNavigation } from "./site-navigation";
 
 function Brand() {
   return <Link className="brand" href="/" aria-label="PRISM home"><PrismMark /> PRISM</Link>;
 }
 
-function ExampleLink() {
-  return <Button asChild><a href="#example">Explore the example <ArrowRight aria-hidden="true" /></a></Button>;
-}
-
-export function SiteHeader() {
+export function SiteHeader({ children }: { children?: ReactNode }) {
   return (
     <header className="site-header">
       <a className="skip-link" href="#main">Skip to content</a>
-      <div className="wrap header-inner">
+      <nav className="wrap site-nav" aria-label="Main navigation">
         <Brand />
-        <span className="staff-label">World Bank staff concept</span>
-        <nav className="site-nav" aria-label="Main navigation">
-          <a href="#how-it-works">How it works</a>
-          <a href="#evidence">Evidence</a>
-          <a href="#pilot">The pilot</a>
-        </nav>
-        <ExampleLink />
-      </div>
+        <SiteNavigation />
+        <div className="site-nav-action">
+          {children ?? (
+            <Link className="site-nav-workspace" href="/workspace">
+              Workspace <ArrowUpRight aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      </nav>
     </header>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className="wrap footer-inner">
-      <Brand />
-      <span>Procurement Risk, Intelligence &amp; Strategic Management</span>
-      <span>Product concept · Illustrative data</span>
+    <footer className="site-footer">
+      <div className="wrap footer-inner">
+        <Brand />
+        <span>Procurement Risk, Intelligence &amp; Strategic Management</span>
+        <a href="#faq">FAQs <ArrowUpRight aria-hidden="true" /></a>
+      </div>
     </footer>
   );
 }

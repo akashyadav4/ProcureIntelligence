@@ -1,0 +1,100 @@
+@reference "../../app/globals.css";
+
+@layer components {
+  .feature-story {
+    display: grid;
+    align-content: center;
+    min-height: calc(100svh - var(--site-nav-height));
+    padding-block: clamp(4.25rem, 8vw, 8rem);
+  }
+  .feature-spread {
+    @apply grid items-center gap-9 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)];
+    column-gap: clamp(2rem, 7vw, 7rem);
+  }
+  .feature-copy h2, .walkthrough-inner h2 {
+    max-width: 16ch;
+    font-size: clamp(2.5rem, 5vw, 4.65rem);
+    line-height: 1;
+    letter-spacing: -.04em;
+  }
+  .feature-copy p, .walkthrough-inner p {
+    @apply mt-4 max-w-[48ch] text-base leading-relaxed text-muted-foreground sm:text-lg;
+  }
+  .feature-copy .sample-filter { @apply mt-6; }
+  .feature-copy .feature-meta { @apply mt-2 text-sm; }
+  .feature-timeline {
+    color: #fff;
+    background: var(--landing-deep);
+  }
+  .feature-timeline .feature-copy p { color: #c6dce9; }
+  .feature-timeline .feature-copy h2 { max-width: 20ch; }
+  .feature-lessons { background: var(--landing-paper); }
+  .feature-brief { background: var(--landing-ice); }
+  .feature-brief > .wrap {
+    @apply grid items-start gap-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)];
+    column-gap: clamp(2rem, 5vw, 4rem);
+  }
+  .feature-brief .feature-copy { align-self: center; }
+  .feature-brief:has(.brief-layout[data-source-open="true"]) > .wrap { grid-template-columns: minmax(0, 1fr); }
+
+  .comparison-visual, .lesson-visual, .timeline-benchmark, .timeline-phases {
+    min-width: 0;
+    border-radius: var(--landing-radius);
+    background: var(--card);
+    color: var(--landing-ink);
+    box-shadow: var(--landing-panel-shadow);
+  }
+  .comparison-visual, .lesson-visual { border: 1px solid var(--landing-panel-edge); }
+  .lesson-visual { border-color: #e7ddcb; }
+  .comparison-heading {
+    @apply flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3 text-sm sm:px-6;
+    border-radius: var(--landing-radius) var(--landing-radius) 0 0;
+    background: var(--landing-ice);
+  }
+  .lesson-visual .comparison-heading { background: #f4eee2; border-color: #e7ddcb; }
+  .comparison-heading > span { @apply text-xs text-muted-foreground; }
+  .comparison-visual .demo-disclosure:last-child,
+  .lesson-visual .demo-disclosure:last-child { @apply border-b-0; }
+  .demo-records .demo-disclosure:last-child:not([open]) summary {
+    border-radius: 0 0 var(--landing-radius) var(--landing-radius);
+  }
+  .comparison-visual summary, .lesson-visual summary { @apply ps-4 pe-9 sm:ps-6; }
+  .comparison-track { @apply col-span-2 mt-2 block h-1.5 rounded-full bg-accent; }
+  .comparison-track > span { @apply block h-full origin-left rounded-full; background: var(--wb-blue); }
+  .demo-records .demo-disclosure-body { @apply px-4 sm:px-6; }
+  .lesson-visual .demo-disclosure-body blockquote { @apply p-4 text-base leading-relaxed; }
+
+  .timeline-spread { @apply mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-6; }
+  .timeline-benchmark, .timeline-phases { @apply p-4 sm:p-6; }
+  .timeline-spread .benchmark { @apply rounded-xl; }
+  .timeline-spread .demo-metrics { gap: 1rem clamp(1rem, 2.25vw, 2.5rem); }
+  .timeline-spread .chart-row { min-height: 2.75rem; }
+  .timeline-spread :focus-visible { outline-color: var(--landing-blue); }
+
+  .workflow-walkthrough {
+    padding-block: clamp(3.25rem, 6.5vw, 6rem);
+    color: #fff;
+    background: #005578;
+  }
+  .walkthrough-inner { @apply flex flex-wrap items-end justify-between gap-7; }
+  .walkthrough-inner h2 { font-size: clamp(2.1rem, 4.25vw, 4rem); }
+  .walkthrough-inner p { color: #e2f2fa; }
+  .prism-landing .workflow-walkthrough .ui-button[data-variant="default"] { background: #fff; color: var(--landing-deep); }
+  .prism-landing .workflow-walkthrough .ui-button[data-variant="default"]:hover { background: var(--landing-ice); }
+  .workflow-walkthrough :focus-visible { outline-color: #fff; }
+
+  @media (max-width: 820px) {
+    .feature-story { min-height: auto; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .comparison-track > span {
+        animation: comparison-draw linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 100%;
+      }
+      @keyframes comparison-draw { from { scale: .15 1; } }
+    }
+  }
+}

@@ -1,159 +1,235 @@
 "use client";
 
-import * as Tabs from "@radix-ui/react-tabs";
+import type { CSSProperties } from "react";
 import { Info, Link2, TriangleAlert } from "lucide-react";
-import { useRef, useState } from "react";
-import { PrismMark } from "@/components/prism-mark";
+import { useState } from "react";
+import { lessons, maxDuration, records, samples } from "./package-demo-data";
+import { PlanningBrief } from "./planning-brief";
 
-const tabs = ["Comparables", "Timeline", "Lessons", "Brief"];
 const stages = [
-  { name: "Preparation", range: "Months 0–2", detail: "Confirm the scope and prepare the bidding documents." },
-  { name: "Bidding", range: "Months 2–4", detail: "Publish the request and give bidders time to respond." },
-  { name: "Evaluation", range: "Months 4–7", detail: "Review the bids against the stated criteria." },
-  { name: "Contracting", range: "Months 7–9", detail: "Complete the award and sign the contract." },
+  { name: "Preparation", endMonth: 2, detail: "Confirm the scope and prepare the bidding documents." },
+  { name: "Bidding", endMonth: 4, detail: "Publish the request and give bidders time to respond." },
+  { name: "Evaluation", endMonth: 7, detail: "Review the bids against the stated criteria." },
+  { name: "Contracting", endMonth: 10, detail: "Complete the award and sign the contract." },
 ];
-const months = [0, 2, 4, 6, 8, 10, 12];
-const samples = {
-  all: {
-    count: 24,
-    range: "7–11 months",
-    median: "9 months",
-    note: "The 10-month plan is within the historical range. Use the range to check your assumptions.",
-  },
-  country: {
-    count: 8,
-    range: "8–13 months",
-    median: "Not shown",
-    note: "Only 8 similar packages match. Treat this wider range as weak evidence.",
-  },
-};
+
+const months = [0, 5, 10, 15];
+const formatMonth = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 
 export function PackageDemo() {
-  const comparablesTrigger = useRef<HTMLButtonElement>(null);
-  const [tab, setTab] = useState("Timeline");
   const [stage, setStage] = useState(0);
   const [sample, setSample] = useState<keyof typeof samples>("all");
-  const { count, range, median, note } = samples[sample];
+  const [plan, setPlan] = useState(10);
+  const [selectedLessons, setSelectedLessons] = useState(["L1"]);
+  const [openRecord, setOpenRecord] = useState<string | null>(null);
+  const [openLesson, setOpenLesson] = useState<string | null>("L1");
+  const [selectedRecords, setSelectedRecords] = useState<string[]>([]);
+  const schedule = stages.map((phase, index) => {
+    const from = (stages[index - 1]?.endMonth ?? 0) * plan / 10;
+    const to = phase.endMonth * plan / 10;
+    return { ...phase, from, to, range: `Months ${formatMonth.format(from)}–${formatMonth.format(to)}` };
+  });
+  const { count, start, end, median } = samples[sample];
+  const range = `${start}–${end} months`;
+  const position = plan < start ? "below" : plan > end ? "above" : "within";
+  const planSummary = `The ${plan}-month plan is ${position} the historical range.`;
+  const visibleRecords = records.filter((record) => sample === "all" || record.sameCountry);
+  const briefLessons = lessons.filter(({ id }) => selectedLessons.includes(id));
   const weakEvidence = sample === "country";
   const EvidenceIcon = weakEvidence ? TriangleAlert : Info;
 
   return (
-    <Tabs.Root value={tab} onValueChange={setTab} className="demo">
-      <div className="demo-heading">
-        <PrismMark />
-        <span>Riverbend water supply works</span>
-        <span className="badge">Illustrative example</span>
-      </div>
-      <div className="demo-controls">
-        <Tabs.List className="demo-tabs" aria-label="Package example">
-          {tabs.map((tab) => <Tabs.Trigger key={tab} value={tab} ref={tab === "Comparables" ? comparablesTrigger : undefined} className="demo-tab">{tab}</Tabs.Trigger>)}
-        </Tabs.List>
-        {(tab === "Timeline" || tab === "Comparables") && (
-          <label className="sample-filter">
-            <span>Compare with</span>
-            <select
-              className="country-filter"
-              value={sample}
-              onChange={(event) => setSample(event.target.value === "country" ? "country" : "all")}
-            >
-              <option value="all">All sample countries</option>
-              <option value="country">Same sample country</option>
-            </select>
-          </label>
-        )}
-      </div>
-      <Tabs.Content className="demo-panel" value="Timeline">
-        <div className="demo-summary">
-          <dl className="demo-metrics" aria-live="polite">
-            <div><dt>Comparable packages</dt><dd key={count}>{count}</dd></div>
-            <div><dt>Historical range</dt><dd key={range}>{range}</dd></div>
-            <div><dt>Median</dt><dd key={median}>{median}</dd></div>
-          </dl>
-          <button className="citation" type="button" onClick={() => {
-            setTab("Comparables");
-            comparablesTrigger.current?.focus();
-          }}><Link2 /> [D1] Sample package records</button>
-        </div>
-        <div className="benchmark" data-sample={sample}>
-          <div className="benchmark-heading">
-            <h3>Plan vs. historical range</h3>
-            <span>Months from start to signing</span>
+    <div className="features" id="how-it-works">
+      <section className="feature-story feature-comparables" id="example" aria-labelledby="comparables-title">
+        <div className="wrap feature-spread">
+          <header className="feature-copy">
+            <h2 id="comparables-title">Compare past contracts</h2>
+            <p>PRISM finds past procurements with a similar scope and method. The records show which projects offer a useful comparison and where the differences matter.</p>
+            <label className="sample-filter">
+              <span>Compare with</span>
+              <select className="country-filter" value={sample} onChange={(event) => {
+                setSample(event.target.value === "country" ? "country" : "all");
+                setOpenRecord(null);
+              }}>
+                <option value="all">All countries</option>
+                <option value="country">Same country</option>
+              </select>
+            </label>
+            <p className="feature-meta" role="status"><strong>{count} matches</strong> · {visibleRecords.length} records shown</p>
+          </header>
+          <div className="demo-records comparison-visual">
+            <div className="comparison-heading"><strong>Comparable procurements</strong><span>Time to signing <span className="evidence-code">D1</span></span></div>
+            {visibleRecords.map((record) => (
+              <details className="demo-disclosure" key={record.id} open={openRecord === record.id}>
+                <summary onClick={(event) => {
+                  event.preventDefault();
+                  setOpenRecord(openRecord === record.id ? null : record.id);
+                }}>
+                  <span><strong>{record.name}</strong><small>[{record.id}] · {record.sameCountry ? "Same country" : "Other country"}</small></span>
+                  <span>{record.duration} months</span>
+                  <span className="comparison-track" aria-hidden="true"><span data-evidence-shape="comparison" style={{ width: `${record.duration / 15 * 100}%` }} /></span>
+                </summary>
+                <div className="demo-disclosure-body">
+                  <p><strong>Scope.</strong> {record.scope}</p>
+                  <p><strong>Method and value.</strong> Request for bids · {record.budget}</p>
+                  <p><strong>Comparison.</strong> {record.context}</p>
+                  <label className="demo-check">
+                    <input type="checkbox" checked={selectedRecords.includes(record.id)} onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSelectedRecords((current) => checked ? [...current, record.id] : current.filter((id) => id !== record.id));
+                    }} />
+                    Include this record in the brief
+                  </label>
+                </div>
+              </details>
+            ))}
           </div>
-          <div className="benchmark-scale" aria-hidden="true">
-            <div className="benchmark-track">
-              <span className="benchmark-range" />
-              <span className="benchmark-median" />
-              <span className="benchmark-plan" />
+        </div>
+      </section>
+
+      <section className="feature-story feature-timeline" id="procurement-timeline" aria-labelledby="timeline-title">
+        <div className="wrap">
+          <header className="feature-copy">
+            <h2 id="timeline-title">Test the procurement timeline</h2>
+            <p>PRISM compares the proposed schedule with the range seen on similar procurements. A wider range or fewer records shows where the estimate needs a closer look.</p>
+          </header>
+          <div className="timeline-spread">
+            <div className="timeline-benchmark">
+              <div className="demo-summary">
+                <dl className="demo-metrics" aria-live="polite">
+                  <div><dt>Comparable packages</dt><dd key={count}>{count}</dd></div>
+                  <div><dt>Historical range</dt><dd key={range}>{range}</dd></div>
+                  <div><dt>Median</dt><dd key={median}>{median}</dd></div>
+                </dl>
+                <a className="citation" href="#example">
+                  <Link2 aria-hidden="true" /> [D1] Package records
+                </a>
+              </div>
+              <div className="benchmark" data-sample={sample} style={{ "--plan-position": `${plan / maxDuration * 100}%` } as CSSProperties}>
+                <div className="benchmark-heading">
+                  <h3>Test the proposed timeline</h3>
+                  <span>Months from start to signing</span>
+                </div>
+                <label className="demo-range">
+                  <span>Proposed duration <strong>{plan} months</strong></span>
+                  <input type="range" min={6} max={maxDuration} value={plan} aria-label="Proposed duration" aria-valuetext={`${plan} months`} onChange={(event) => setPlan(event.target.valueAsNumber)} />
+                </label>
+                <div className="benchmark-scale" aria-hidden="true">
+                  <div className="benchmark-track">
+                    <span className="benchmark-range" data-evidence-shape="timeline" />
+                    <span className="benchmark-median" />
+                    <span className="benchmark-plan" />
+                  </div>
+                  <div className="benchmark-ticks">
+                    {months.map((month) => <span key={month}>{month}</span>)}
+                  </div>
+                </div>
+                <ul className="benchmark-legend">
+                  <li><span data-marker="range" /> Historical range</li>
+                  {!weakEvidence && <li><span data-marker="median" /> Median</li>}
+                  <li><span data-marker="plan" /> Proposed duration</li>
+                </ul>
+                <p className="benchmark-note" data-weak={weakEvidence} role="status">
+                  <EvidenceIcon aria-hidden="true" />
+                  <span>{planSummary}{weakEvidence && <> <strong>Weak evidence.</strong> Only {count} similar packages match.</>}</span>
+                </p>
+              </div>
             </div>
-            <div className="benchmark-ticks">
-              <span>0</span><span>5</span><span>10</span><span>15</span>
+            <div className="timeline-phases">
+              <div className="phase-heading">
+                <h3>{plan}-month phase schedule</h3>
+                <p>Phase lengths scale with the proposed duration. Select a phase to see what it covers.</p>
+              </div>
+              <div className="chart" role="group" aria-label="Procurement schedule by phase">
+                {schedule.map(({ name, range, from, to }, index) => (
+                  <button
+                    key={name}
+                    className="chart-row"
+                    type="button"
+                    aria-label={`${name}, ${range}`}
+                    aria-pressed={stage === index}
+                    onClick={() => setStage(index)}
+                  >
+                    <span>{name}</span>
+                    <span className="chart-track" aria-hidden="true">
+                      <span className={`chart-bar chart-bar-${index}`} style={{
+                        "--phase-start": `${from / maxDuration * 100}%`,
+                        "--phase-width": `${(to - from) / maxDuration * 100}%`,
+                      } as CSSProperties} />
+                    </span>
+                  </button>
+                ))}
+                <div className="chart-scale" aria-hidden="true">
+                  <span>Months</span>
+                  <div className="chart-axis">{months.map((month) => <span key={month}>{month}</span>)}</div>
+                </div>
+              </div>
+              <div className="chart-detail" aria-live="polite">
+                <div key={stage} className="chart-detail-inner">
+                  <strong>{schedule[stage].name} · {schedule[stage].range}</strong>
+                  <p>{schedule[stage].detail}</p>
+                </div>
+              </div>
             </div>
           </div>
-          <ul className="benchmark-legend">
-            <li><span data-marker="range" /> Historical range</li>
-            {!weakEvidence && <li><span data-marker="median" /> Median</li>}
-            <li><span data-marker="plan" /> Sample plan · 10 months</li>
-          </ul>
-          <p className="benchmark-note" data-weak={weakEvidence} role="status">
-            <EvidenceIcon aria-hidden="true" />
-            <span>{weakEvidence && <strong>Weak evidence. </strong>}{note}</span>
-          </p>
         </div>
-        <div className="phase-heading">
-          <h3>Sample schedule by phase</h3>
-          <p>Select a phase to see what it covers.</p>
-        </div>
-        <div className="chart" role="group" aria-label="Illustrative schedule by phase">
-          {stages.map(({ name, range }, index) => (
-            <button
-              key={name}
-              className="chart-row"
-              type="button"
-              aria-label={`${name}, ${range}`}
-              aria-pressed={stage === index}
-              onClick={() => setStage(index)}
-            >
-              <span>{name}</span>
-              <span className="chart-track" aria-hidden="true">
-                <span className={`chart-bar chart-bar-${index}`} />
-              </span>
-            </button>
-          ))}
-          <div className="chart-scale" aria-hidden="true">
-            <span>Months</span>
-            <div className="chart-axis">{months.map((month) => <span key={month}>{month}</span>)}</div>
+      </section>
+
+      <section className="feature-story feature-lessons" id="project-lessons" aria-labelledby="lessons-title">
+        <div className="wrap feature-spread">
+          <header className="feature-copy">
+            <h2 id="lessons-title">Review lessons from past projects</h2>
+            <p>PRISM finds relevant lessons in project reports and links to the exact passage. Check what happened and decide which lessons belong in the next plan.</p>
+            <p className="feature-meta" role="status"><strong>{briefLessons.length}</strong> {briefLessons.length === 1 ? "lesson selected" : "lessons selected"}</p>
+          </header>
+          <div className="demo-records lesson-visual">
+            <div className="comparison-heading"><strong>Project completion report</strong><span>Source passages <span className="evidence-code" data-source="report">L1</span></span></div>
+            {lessons.map(({ id, title, phase, page, excerpt }) => (
+              <details className="demo-disclosure" key={id} open={openLesson === id}>
+                <summary onClick={(event) => {
+                  event.preventDefault();
+                  setOpenLesson(openLesson === id ? null : id);
+                }}>
+                  <span><strong>{title}</strong><small>[{id}] · {phase}</small></span>
+                  {selectedLessons.includes(id) && <span>In brief</span>}
+                </summary>
+                <div className="demo-disclosure-body">
+                  <p className="demo-source">Project completion report · p. {page}</p>
+                  <blockquote data-selected={selectedLessons.includes(id)}><span data-evidence-shape="lesson">{excerpt}</span></blockquote>
+                  <label className="demo-check">
+                    <input type="checkbox" checked={selectedLessons.includes(id)} onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSelectedLessons((current) => checked ? [...current, id] : current.filter((item) => item !== id));
+                    }} />
+                    Include this lesson in the brief
+                  </label>
+                </div>
+              </details>
+            ))}
           </div>
         </div>
-        <div className="chart-detail" aria-live="polite">
-          <div key={stage} className="chart-detail-inner">
-            <strong>{stages[stage].name} · {stages[stage].range}</strong>
-            <p>{stages[stage].detail}</p>
+      </section>
+
+      <section className="feature-story feature-brief" id="planning-brief" aria-labelledby="planning-brief-title">
+        <div className="wrap">
+          <header className="feature-copy">
+            <h2 id="planning-brief-title">Build a brief you can check</h2>
+            <p>PRISM brings the schedule, records, and lessons into a planning brief. Each citation opens the evidence a specialist can check before making a decision.</p>
+          </header>
+          <div className="feature-brief-preview">
+            <PlanningBrief
+              plan={plan}
+              start={start}
+              end={end}
+              count={count}
+              planSummary={planSummary}
+              weakEvidence={weakEvidence}
+              selectedRecords={selectedRecords}
+              selectedLessons={selectedLessons}
+            />
           </div>
         </div>
-      </Tabs.Content>
-      <Tabs.Content className="demo-panel" value="Comparables">
-        <div className="demo-text">
-          <h3>Sample package records</h3>
-          <p>{count} comparable packages took {range}. PRISM uses similar records to show a range of past durations and how many packages support it.</p>
-          <p>Riverbend water supply works · Works · Request for bids · US$8 million</p>
-          <p>These records are fictional. In PRISM, the citation would open the records behind the benchmark.</p>
-        </div>
-      </Tabs.Content>
-      <Tabs.Content className="demo-panel" value="Lessons">
-        <div className="demo-text">
-          <h3>Lesson from project completion</h3>
-          <p>Complete design reviews before issuing bidding documents.</p>
-          <p className="source-meta">[L1] Sample completion report · p. 18 · Fictional source passage</p>
-        </div>
-      </Tabs.Content>
-      <Tabs.Content className="demo-panel" value="Brief">
-        <div className="demo-text">
-          <h3>Draft planning brief</h3>
-          <p>Check the 10-month plan against the historical range. Confirm design readiness before tender.</p>
-          <p>The draft carries the range and its source into the specialist review.</p>
-          <p>Specialist review required.</p>
-        </div>
-      </Tabs.Content>
-    </Tabs.Root>
+      </section>
+    </div>
   );
 }

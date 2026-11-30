@@ -2,31 +2,37 @@
 
 :root {
   color-scheme: light;
+  --wb-navy: #002244;
+  --wb-cyan: #009fda;
+  --wb-blue: #006899;
+  --wb-pale-blue: #e5f5fb;
+  --wb-sky: #f3faff;
+  --wb-line: #c7deea;
+  --wb-gold: #fdb714;
+  --wb-report: #fff4d9;
+  --wb-report-ink: #68460b;
   --background: #fff;
-  --foreground: #141d2d;
+  --foreground: var(--wb-navy);
   --card: #fff;
   --card-foreground: var(--foreground);
-  --primary: #294bb6;
+  --primary: var(--wb-blue);
   --primary-foreground: #fff;
-  --secondary: #19253a;
+  --secondary: var(--wb-navy);
   --secondary-foreground: #fff;
-  --muted: #f7f9fd;
-  --muted-foreground: #4c586b;
-  --accent: #e3ecfc;
-  --accent-foreground: #203e83;
-  --border: #e0e5ed;
-  --ring: #3154bc;
-  --timeline: #eff5ff;
-  --hero: #fdfefe;
-  --hero-panel: #edf4ff;
+  --muted: var(--wb-sky);
+  --muted-foreground: #36546b;
+  --accent: var(--wb-pale-blue);
+  --accent-foreground: var(--wb-navy);
+  --border: var(--wb-line);
+  --ring: var(--wb-blue);
   --warning: #fcf2d9;
   --warning-foreground: #684b16;
   --success: #eaf4ee;
   --success-foreground: #285840;
-  --radius: .875rem;
+  --radius: .375rem;
   --page-width: 77rem;
   --gutter: clamp(1.25rem, 5vw, 4rem);
-  --font-prism: "Inter Variable", Inter, sans-serif;
+  --font-prism: Arial, Helvetica, sans-serif;
 }
 
 @theme inline {
@@ -50,7 +56,7 @@
 
 @layer base {
   body { @apply bg-background font-sans text-foreground antialiased; }
-  h1, h2, h3 { @apply font-semibold; letter-spacing: -.04em; }
+  h1, h2, h3 { @apply font-semibold; letter-spacing: -.025em; }
   :focus-visible { @apply outline-2 outline-offset-4 outline-ring; }
   ::selection { @apply bg-accent text-accent-foreground; }
   svg { @apply shrink-0; }

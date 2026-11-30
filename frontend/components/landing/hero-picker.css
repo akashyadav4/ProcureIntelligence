@@ -1,0 +1,16 @@
+@reference "../../app/globals.css";
+
+@layer components {
+  .hero-picker {
+    @apply min-h-11 min-w-0 max-w-full cursor-pointer border-l px-2 text-xs font-medium;
+    color: var(--nav-ink);
+    border-color: var(--nav-edge);
+    background: transparent;
+  }
+  .hero-picker:hover { background: var(--nav-highlight); }
+  .hero-picker option { background: var(--card); color: var(--foreground); }
+
+  @media (max-width: 767px) {
+    .hero-picker { @apply justify-self-end border-l-0; }
+  }
+}
