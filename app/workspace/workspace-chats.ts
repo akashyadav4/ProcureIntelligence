@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from "react";
 import type { TenderTurn } from "./tender-conversation";
+import { chatsKey as storageKey, preferencesKey } from "./demo-state";
+import { isDemoSignedIn, readUserValue, writeUserValue } from "./demo-storage";
 
 export type ChatIdentity = { id: string; projectId?: string; packageId?: string; workspaceProjectId?: string; workspacePackageId?: string };
 export type SavedChat = ChatIdentity & { title: string; turns: TenderTurn[] };
-
-const storageKey = "prism-chats-v1";
-const preferencesKey = "prism-pixie-v1";
 
 export type PixiePreferences = { chatId: string; voiceReplies: boolean; miniHidden: boolean };
 const defaults: PixiePreferences = { chatId: "workspace", voiceReplies: true, miniHidden: false };
@@ -13,7 +12,7 @@ let sessionPreferences: string | undefined;
 
 function readPreferenceSnapshot() {
   try {
-    return sessionPreferences ?? window.localStorage.getItem(preferencesKey) ?? "{}";
+    return (isDemoSignedIn() ? undefined : sessionPreferences) ?? readUserValue(preferencesKey) ?? "{}";
   } catch {
     return sessionPreferences ?? "{}";
   }
@@ -45,7 +44,7 @@ export function updatePixiePreferences(changes: Partial<PixiePreferences>) {
   const next = JSON.stringify({ ...readPreferences(current), ...changes });
   if (next === current) return;
   try {
-    window.localStorage.setItem(preferencesKey, next);
+    writeUserValue(preferencesKey, next);
     sessionPreferences = undefined;
   } catch {
     sessionPreferences = next;
@@ -55,7 +54,7 @@ export function updatePixiePreferences(changes: Partial<PixiePreferences>) {
 
 function readSnapshot() {
   try {
-    return window.localStorage.getItem(storageKey) ?? "[]";
+    return readUserValue(storageKey) ?? "[]";
   } catch {
     return null;
   }
@@ -100,6 +99,6 @@ export function saveChatTurn(identity: ChatIdentity, turn: TenderTurn) {
     title: existing?.title ?? turn.question.replace(/\s+/g, " ").slice(0, 120),
     turns: [...(existing?.turns ?? []), turn],
   };
-  window.localStorage.setItem(storageKey, JSON.stringify([updated, ...chats.filter((chat) => chat.id !== identity.id)]));
+  writeUserValue(storageKey, JSON.stringify([updated, ...chats.filter((chat) => chat.id !== identity.id)]));
   window.dispatchEvent(new Event(storageKey));
 }

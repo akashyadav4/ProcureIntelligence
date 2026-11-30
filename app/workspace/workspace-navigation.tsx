@@ -2,6 +2,7 @@ import { Folder, House, Sparkles, MessageSquare, MessagesSquare, SquarePen } fro
 import Link from "next/link";
 import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
+import { DemoAccount } from "./demo-account";
 
 export type WorkspaceArea = "home" | "projects" | "chats";
 
@@ -31,7 +32,10 @@ export function WorkspaceLinks({ area, sidebarToggle, onShowPixie }: {
             <Icon size={21} aria-hidden="true" />
           </Link>
     ))}
-    {onShowPixie && <button type="button" data-show-pixie aria-label="Show Pixie" title="Show Pixie" onClick={onShowPixie}><Sparkles size={21} aria-hidden="true" /></button>}
+    <div className="workspace-rail-footer">
+      {onShowPixie && <button type="button" data-show-pixie aria-label="Show Pixie" title="Show Pixie" onClick={onShowPixie}><Sparkles size={21} aria-hidden="true" /></button>}
+      <DemoAccount />
+    </div>
   </nav>;
 }
 
