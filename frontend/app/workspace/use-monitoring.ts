@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Result<T> = { data: T; error?: never } | { data?: never; error: string };
 
-export function useMonitoring<T extends object>(endpoint: string | null) {
+export function useMonitoring<T extends object>(endpoint: string | null, timeoutMs = 25_000) {
   const [attempt, setAttempt] = useState(0);
   const bypassCache = useRef(false);
   const [result, setResult] = useState<{ endpoint: string; attempt: number; value: Result<T> }>();
@@ -21,7 +21,7 @@ export function useMonitoring<T extends object>(endpoint: string | null) {
         const response = await fetch("/api/monitoring" + path, {
           headers: { Accept: "application/json" },
           cache,
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(timeoutMs)]),
         });
         const body = await response.json();
         if (!response.ok) throw new Error(body?.message ?? "Could not load monitoring data. Try again.");
@@ -40,7 +40,7 @@ export function useMonitoring<T extends object>(endpoint: string | null) {
 
     void load();
     return () => controller.abort();
-  }, [endpoint, attempt]);
+  }, [endpoint, attempt, timeoutMs]);
 
   const value = result?.endpoint === endpoint && result.attempt === attempt ? result.value : undefined;
   function retry() {

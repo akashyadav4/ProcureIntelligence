@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         "Call navigate_workspace for requests to go to a page, show an existing record or tab, or open a view.",
         "Use home, projects, pinned, archived, or chats for workspace pages.",
         "Use packages for a project's procurement plan and documents for project documents.",
-        "Use overview, timeline, comparables, or lessons for package tabs. The lessons tab contains risks and lessons.",
+        "Use overview, plan, next-steps, timeline, comparables, or lessons for package tabs. Use plan for the current package’s procurement plan.",
         "Use record for an explicit request to open a named project or package without a specific tab.",
         "Copy only names or IDs from the user's messages into query fields. Leave a query out if the user refers to the current record.",
         "Use the previous request only when the question supplies a name or ID as a clarification.",

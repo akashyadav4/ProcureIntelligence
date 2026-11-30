@@ -24,6 +24,9 @@ import { usePixieSpeech, type PixieSpeech } from "./pixie-voice";
 import { ChatHistory, chatUrl, WorkspaceLinks, type WorkspaceArea } from "./workspace-navigation";
 import { WorkspaceSearch } from "./workspace-search";
 import { PackageDetail } from "./package-detail";
+import { type PackageActions, type PackageComparablesData, type PackageTimeline } from "./package-review-data";
+import type { ProjectTimelines } from "./package-timeline-data";
+import type { PackageEvidence } from "./package-risks-and-lessons";
 import type { TenderTurn } from "./tender-conversation";
 
 type Package = { id: string; name: string; category: string; method: string; tenderDate: string; conversation?: TenderTurn[] };
@@ -54,6 +57,24 @@ const sampleProject = {
 
 function missingDetails(item: Package) {
   return [!item.method && "method", !item.tenderDate && "tender date"].filter(Boolean).join(" and ");
+}
+
+function sampleRoadsQuery(project: Project | undefined, draft: Package | undefined) {
+  return project?.sample && draft?.id === "roads"
+    ? new URLSearchParams({ id: draft.id, tenderDate: draft.tenderDate }).toString()
+    : null;
+}
+
+function packageActionsQuery(project: Project, packageId: string) {
+  const draft = project.packages.find(({ id }) => id === packageId);
+  if (draft) return sampleRoadsQuery(project, draft);
+  return project.monitoring && packageId.startsWith(project.reference + "/")
+    ? new URLSearchParams({ id: packageId }).toString()
+    : null;
+}
+
+function projectTimelinesPath(reference: string) {
+  return "/projects/" + encodeURIComponent(reference) + "/package-timelines?planned=true";
 }
 
 function WorkspaceHome({ projects, openSample, error }: {
@@ -288,6 +309,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   const savedProjectInfo = project?.catalog?.projectId === project?.reference ? project?.catalog : undefined;
   const linkedReference = project?.monitoring ? project.reference : null;
   const monitoredProject = useMonitoring<ProjectRecord>(linkedReference ? "/projects/" + encodeURIComponent(linkedReference) + "?include=packages" : null);
+  const projectTimelines = useMonitoring<ProjectTimelines>(linkedReference ? projectTimelinesPath(linkedReference) : null, 95_000);
   const projectRecord = linkedReference && isProjectRecord(monitoredProject.data, linkedReference) ? monitoredProject.data : undefined;
   const procurement = projectRecord?.procurement;
   const documentList = projectRecord?.documents;
@@ -299,6 +321,13 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   const packageRecord = monitoredPackage.data?.packageId === monitoredPackageId && monitoredPackage.data?.projectId === linkedReference &&
     Array.isArray(monitoredPackage.data.notices) && Array.isArray(monitoredPackage.data.warnings) ? monitoredPackage.data : undefined;
   const activePackage = project?.packages.find(({ id }) => id === packageId);
+  const sampleQuery = sampleRoadsQuery(project, activePackage);
+  const sampleRoads = !!sampleQuery;
+  const evidenceQuery = project && packageId ? packageActionsQuery(project, packageId) : null;
+  const packageEvidence = useMonitoring<PackageEvidence>(evidenceQuery ? "/risks-and-lessons?" + evidenceQuery : null);
+  const packageTimeline = useMonitoring<PackageTimeline>(sampleQuery ? "/timeline?" + sampleQuery : null);
+  const packageActions = useMonitoring<PackageActions>(evidenceQuery ? "/actions?" + evidenceQuery : null, 95_000);
+  const packageComparables = useMonitoring<PackageComparablesData>(sampleRoads ? "/comparables?id=roads" : null);
   const view = searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
   const area: WorkspaceArea = !projectId && !searchParams.has("edit") && (view === "home" || view === "chats") ? view : "projects";
   const sidebarCollapsed = area !== "home" && collapsedSidebars[area];
@@ -410,6 +439,11 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   function togglePin() {
     if (!project) return;
     save((current) => current.map((item) => item.id === project.id ? { ...item, pinned: !item.pinned } : item));
+  }
+
+  function refreshNextSteps() {
+    if (evidenceQuery) packageActions.retry();
+    else window.dispatchEvent(new Event(storageKey));
   }
 
   function addProject(data: FormData) {
@@ -557,6 +591,21 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
               <label>Project ID {!editProject?.monitoring && <span>(optional)</span>}<input name="reference" defaultValue={editProject?.reference} placeholder="P123456" maxLength={30} readOnly={!!editProject?.monitoring} /></label>
               <label>Country <span>(optional)</span><input name="country" defaultValue={editProject?.country} maxLength={80} /></label>
             </WorkspaceForm>
+  );
+
+  const packageEditField = editing && activePackage?.id === editing.id && packageTab === "next-steps"
+    ? !editing.category?.trim() ? "category" : !editing.method?.trim() ? "method" : "tenderDate"
+    : "name";
+  const packageEditor = form && (
+    <WorkspaceForm key={editing?.id ?? "new-package"} title={editing ? "Edit package" : "New package"}
+      action={editing ? "Save changes" : "Add package"} onSave={savePackage} onCancel={() => setForm(null)}>
+      <label>Package name<input name="name" defaultValue={editing?.name} maxLength={150} required autoFocus={packageEditField === "name"} /></label>
+      <label>Category<select name="category" defaultValue={editing?.category} autoFocus={packageEditField === "category"} required>
+        <option>Goods</option><option>Works</option><option>Consulting services</option><option>Non-consulting services</option>
+      </select></label>
+      <label>Procurement method <span>(optional)</span><input name="method" defaultValue={editing?.method} maxLength={80} autoFocus={packageEditField === "method"} /></label>
+      <label>Planned tender date <span>(optional)</span><input type="date" name="tenderDate" defaultValue={editing?.tenderDate} autoFocus={packageEditField === "tenderDate"} /></label>
+    </WorkspaceForm>
   );
 
   return (
@@ -710,10 +759,15 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
             </>
           )}
           {activePackage && <PackageDetail key={activePackage.id} details={activePackage}
-            isSample={!!project?.sample} view={packageTab} onViewChange={changePackageTab} />}
+            isSample={!!project?.sample} view={packageTab} onViewChange={changePackageTab}
+            timelineRequest={sampleRoads ? packageTimeline : undefined} actionsRequest={sampleRoads ? packageActions : undefined}
+            comparablesRequest={sampleRoads ? packageComparables : undefined} evidenceRequest={sampleRoads ? packageEvidence : undefined}
+            onRefresh={refreshNextSteps}
+            onEdit={() => setForm(activePackage)} editor={editing?.id === activePackage.id ? packageEditor : undefined} />}
           {monitoredPackageId && (packageRecord
             ? <PackageDetail key={packageRecord.packageId} details={monitoringPackageDetails(packageRecord)}
-                isSample={false} monitoring={packageRecord} view={packageTab} onViewChange={changePackageTab} />
+                isSample={false} monitoring={packageRecord}
+                onRefresh={refreshNextSteps} projectTimelineRequest={projectTimelines} documents={documents} actionsRequest={packageActions} evidenceRequest={packageEvidence} view={packageTab} onViewChange={changePackageTab} />
             : <MonitoringState resource="package" retry={monitoredPackage.retry}
                 error={monitoredPackage.error ?? (monitoredPackage.data ? "The monitoring API returned an unreadable package." : undefined)} />
           )}
@@ -750,17 +804,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
                   : "Shape each package. Plan the next step."}</p></div>
                 <Button type="button" onClick={() => setForm("new")} disabled={form !== null}><Plus /> Add package</Button>
               </div>
-              {form && (
-                <WorkspaceForm key={editing?.id ?? "new-package"} title={editing ? "Edit package" : "New package"}
-                  action={editing ? "Save changes" : "Add package"} onSave={savePackage} onCancel={() => setForm(null)}>
-                  <label>Package name<input name="name" defaultValue={editing?.name} maxLength={150} required autoFocus /></label>
-                  <label>Category<select name="category" defaultValue={editing?.category} required>
-                    <option>Goods</option><option>Works</option><option>Consulting services</option><option>Non-consulting services</option>
-                  </select></label>
-                  <label>Procurement method <span>(optional)</span><input name="method" defaultValue={editing?.method} maxLength={80} /></label>
-                  <label>Planned tender date <span>(optional)</span><input type="date" name="tenderDate" defaultValue={editing?.tenderDate} /></label>
-                </WorkspaceForm>
-              )}
+              {packageEditor}
               {linkedReference && !projectRecord && <MonitoringState resource="project data" retry={monitoredProject.retry} error={projectLoadError} />}
               {allPackages.length > 0 ? (
                 <div className="workspace-ledger">

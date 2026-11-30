@@ -21,6 +21,30 @@ test("opens risks and lessons for the current package from a plain-language comm
   assert.equal(result.href, "/workspace?project=roads&package=P123456%2FCW-01&tab=lessons");
 });
 
+test("opens the package plan and keeps project procurement plan commands", async () => {
+  for (const command of ["Open the package plan", "Show me the procurement plan for this package"]) {
+    const intent = readNavigationCommand(command);
+    assert.deepEqual(intent, { target: "plan" });
+    assert.ok(intent);
+    const result = await resolveNavigation(intent, {
+      ...context, currentProjectId: "roads", currentPackageId: "P123456/CW-01",
+    });
+    assert.equal(result.href, "/workspace?project=roads&package=P123456%2FCW-01&tab=plan");
+  }
+  assert.deepEqual(readNavigationCommand("Open the procurement plan for Rural roads"), {
+    target: "packages", projectQuery: "Rural roads",
+  });
+});
+
+test("opens Next Steps for the current package from a plain-language command", async () => {
+  const intent = readNavigationCommand("Show me next steps for this package.");
+  assert.ok(intent);
+  const result = await resolveNavigation(intent, {
+    ...context, currentProjectId: "roads", currentPackageId: "P123456/CW-01",
+  });
+  assert.equal(result.href, "/workspace?project=roads&package=P123456%2FCW-01&tab=next-steps");
+});
+
 test("asks for a package choice when names are ambiguous and opens an exact package ID", async () => {
   const ambiguous = await resolveNavigation({ target: "lessons", packageQuery: "Road rehabilitation works" }, context);
   assert.equal(ambiguous.href, undefined);
