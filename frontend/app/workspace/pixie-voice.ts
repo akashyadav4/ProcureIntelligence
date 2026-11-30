@@ -171,50 +171,85 @@ export type PixieSpeech = {
   stop: () => void;
 };
 
-export function usePixieSpeech(): PixieSpeech | undefined {
-  const audio = useRef<SpeechSynthesisUtterance | null>(null);
+export function usePixieSpeech(): PixieSpeech {
+  const active = useRef<(() => void) | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const supported = typeof window !== "undefined" && !!window.speechSynthesis && !!window.SpeechSynthesisUtterance;
 
-  useEffect(() => () => {
-    if (audio.current) {
-      audio.current = null;
-      window.speechSynthesis.cancel();
-    }
+  const cancelActive = useCallback(() => {
+    const cancel = active.current;
+    active.current = null;
+    cancel?.();
   }, []);
 
+  useEffect(() => cancelActive, [cancelActive]);
+
   function stop() {
-    if (audio.current) {
-      audio.current = null;
-      window.speechSynthesis.cancel();
-    }
+    cancelActive();
     setText("");
     setError("");
   }
 
-  function play(reply: string) {
+  async function play(reply: string) {
     stop();
     const words = reply.replace(/\s*\[\d+\]/g, "").trim();
     if (!words) return;
-    const utterance = new SpeechSynthesisUtterance(words);
-    utterance.lang = document.documentElement.lang || navigator.language;
+
+    const controller = new AbortController();
+    const unavailable = "Audio is unavailable. Read the reply in the chat.";
+    let player: HTMLAudioElement | undefined;
+    let url: string | undefined;
+    let utterance: SpeechSynthesisUtterance | undefined;
+
+    function cancel() {
+      controller.abort();
+      player?.pause();
+      if (url) URL.revokeObjectURL(url);
+      if (utterance) window.speechSynthesis.cancel();
+    }
+
     function finish(message = "") {
-      if (audio.current !== utterance) return;
-      audio.current = null;
+      if (active.current !== cancel) return;
+      cancelActive();
       setText("");
       setError(message);
     }
-    utterance.onend = () => finish();
-    utterance.onerror = () => finish("Audio is unavailable. Read the reply in the chat.");
-    audio.current = utterance;
+
+    function playBrowserVoice() {
+      if (active.current !== cancel || utterance) return;
+      player?.pause();
+      try {
+        utterance = new SpeechSynthesisUtterance(words);
+        utterance.lang = document.documentElement.lang || navigator.language;
+        utterance.onend = () => finish();
+        utterance.onerror = () => finish(unavailable);
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        finish(unavailable);
+      }
+    }
+
+    active.current = cancel;
     setText(reply);
     try {
-      window.speechSynthesis.speak(utterance);
+      const response = await fetch("/api/pixie/speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: words }),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("Pocket TTS is unavailable.");
+      const audio = await response.blob();
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(audio);
+      player = new Audio(url);
+      player.onended = () => finish();
+      player.onerror = playBrowserVoice;
+      await player.play();
     } catch {
-      finish("Audio is unavailable. Read the reply in the chat.");
+      playBrowserVoice();
     }
   }
 
-  return supported ? { text, error, play, stop } : undefined;
+  return { text, error, play, stop };
 }
