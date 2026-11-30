@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { chatsKey, demoStoreKeys, preferencesKey, workspaceKey, type DemoSession } from "../../workspace/demo-state";
+import { chatsKey, demoStoreKeys, preferencesKey, recentWorkKey, workspaceKey, type DemoSession } from "../../workspace/demo-state";
 import { demoProfileId, openDemoDatabase } from "./database.mjs";
 
 const sessionCookie = "prism-demo-session";
@@ -90,6 +90,7 @@ const storeSchemas = {
   })),
   [chatsKey]: z.array(z.object({ id: z.string(), title: z.string(), turns: z.array(z.object({ question: z.string(), answer: z.string() })) })),
   [preferencesKey]: z.record(z.string(), z.unknown()),
+  [recentWorkKey]: z.array(z.object({ kind: z.enum(["package", "chat"]) })),
 };
 
 export async function PUT(request: NextRequest) {
