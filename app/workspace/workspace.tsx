@@ -19,11 +19,12 @@ import { summarizeProjectWork } from "./project-card-data";
 import { ProjectDocuments } from "./project-documents";
 import { WorkspaceLoading } from "./workspace-loading";
 import { WorkspaceCompanion } from "./workspace-companion";
-import { packageTabs, packageTabUrl, projectUrl, resolveNavigation, type NavigationIntent, type PackageTab } from "./companion-navigation";
+import { packageTabLabels, packageTabs, packageTabUrl, projectUrl, resolveNavigation, type NavigationIntent, type PackageTab } from "./companion-navigation";
 import { saveChatTurn, updatePixiePreferences, usePixiePreferences, useWorkspaceChats, type PixiePreferences } from "./workspace-chats";
 import { usePixieSpeech, type PixieSpeech } from "./pixie-voice";
-import { ChatHistory, chatUrl, WorkspaceLinks, type WorkspaceArea } from "./workspace-navigation";
+import { ChatHistory, chatUrl, WorkspaceLinks, type HistoryItem, type WorkspaceArea } from "./workspace-navigation";
 import { WorkspaceSearch } from "./workspace-search";
+import { rememberWork, useRecentWork } from "./recent-work";
 import { workspaceKey as storageKey } from "./demo-state";
 import { readUserValue, useDemoProfile, writeUserValue } from "./demo-storage";
 import { PackageDetail } from "./package-detail";
@@ -185,9 +186,10 @@ function useTrackedPackages(projects: Project[], dateKey: string) {
   return { followed, uncheckedCount: unchecked.length, pendingCount: pending.length, failedCount, loaders, retry: () => setFailedReviews(new Set()) };
 }
 
-function WorkspaceHome({ projects, profileName, preview, openSample, error, showAllAttention, today, tracked }: {
+function WorkspaceHome({ projects, profileName, chats, preview, openSample, error, showAllAttention, today, tracked }: {
   projects: Project[];
   profileName?: string;
+  chats: HistoryItem[];
   preview: boolean;
   openSample: (packageId: string, tab: PackageTab) => void;
   error: string;
@@ -208,6 +210,25 @@ function WorkspaceHome({ projects, profileName, preview, openSample, error, show
     {failedCount > 0 && <Button variant="outline" type="button" onClick={retry}>Retry checks</Button>}
   </div>;
   const attentionPackageUrl = (projectId: string, packageId: string) => homePackageUrl(projectId, packageId, "next-steps");
+
+  const chatRows = new Map(chats.map(({ id, title }) => [id, { title, detail: "Resume Pixie chat", href: chatUrl(id) }]));
+  const recent = useRecentWork().flatMap((work) => {
+    if (work.kind === "chat") {
+      const row = chatRows.get(work.id);
+      chatRows.delete(work.id);
+      return row ? [row] : [];
+    }
+    const project = projects.find(({ id }) => id === work.projectId);
+    if (!project) return [];
+    const draft = project.packages.find(({ id }) => id === work.packageId);
+    if (!draft && !(project.monitoring && work.packageId.startsWith(project.reference + "/"))) return [];
+    return [{
+      title: draft?.name ?? work.title,
+      detail: `Resume ${packageTabLabels[work.tab]} · ${project.name}`,
+      href: homePackageUrl(project.id, work.packageId, work.tab),
+    }];
+  });
+  const continueWorking = [...recent, ...chatRows.values()].slice(0, 3);
 
   const dateProjects: (Pick<Project, "name" | "packages"> & { id?: string })[] = preview ? [sampleProject] : projects;
   const hour = today.getHours();
@@ -285,6 +306,20 @@ function WorkspaceHome({ projects, profileName, preview, openSample, error, show
               </ul> : <p className="workspace-home-empty">{activeWeek ? "No tracked milestones planned for these dates." : "No upcoming dates on record."}</p>}
             </div>
           </section>
+          {continueWorking.length > 0 && <section className="workspace-home-section" aria-labelledby="home-continue">
+            <h2 id="home-continue">Continue working</h2>
+            <ul className="workspace-home-list">
+              {continueWorking.map(({ title, detail, href }) => <li key={href}>
+                <Link className="workspace-home-row" href={href}>
+                  <span className="workspace-home-package">
+                    <strong>{title}</strong>
+                    <span>{detail}</span>
+                  </span>
+                  <ChevronRight size={16} className="workspace-home-arrow" aria-hidden="true" />
+                </Link>
+              </li>)}
+            </ul>
+          </section>}
         </div>
       </>}
     </div>
@@ -693,6 +728,7 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
         workspaceProjectId: targetProject?.id ?? chatProject?.id,
         workspacePackageId: targetProject ? targetPackage : chatDraft?.id,
       }, turn);
+      rememberWork({ kind: "chat", id: chatId });
       return;
     }
     save((current) => {
@@ -703,6 +739,7 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
       const packages = entry.packages.map((record) => record.id === item.id ? updated : record);
       return [{ ...entry, packages }, ...current.filter(({ id }) => id !== entry.id)];
     });
+    rememberWork({ kind: "chat", id: chatId });
   }
 
   function updateProject(item: Project, action: "pin" | "archive") {
@@ -765,6 +802,21 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
   }
 
   const chatTitle = selectedDraftChat?.title ?? savedChat?.title;
+  const reviewProjectId = !project?.archived ? project?.id : undefined;
+  const reviewPackageId = packageDetails?.id;
+  const reviewTitle = packageDetails?.name;
+  const reviewingChat = !!chatTitle && (area === "chats" || openedChatId === chatId);
+
+  useEffect(() => {
+    if (reviewProjectId && reviewPackageId && reviewTitle) {
+      rememberWork({ kind: "package", projectId: reviewProjectId, packageId: reviewPackageId, title: reviewTitle, tab: packageTab });
+    }
+  }, [reviewProjectId, reviewPackageId, reviewTitle, packageTab]);
+
+  useEffect(() => {
+    if (reviewingChat) rememberWork({ kind: "chat", id: chatId });
+  }, [chatId, reviewingChat]);
+
   const navigation = area !== "home" && <div className="workspace-nav">
     <p className="workspace-sidebar-title">{areaLabel}</p>
     {area === "chats" && <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} />}
@@ -854,7 +906,7 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
           </div>
         </header>
         {tracked.loaders}
-        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} profileName={profileName} preview={homePreview}
+        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} profileName={profileName} chats={[...savedChats, ...packageChats]} preview={homePreview}
           error={error} showAllAttention={showAllAttention} openSample={openSampleFromHome} />}
         {area === "chats" && <div className="workspace-width workspace-chat-content">
           <div className="workspace-chat-heading">

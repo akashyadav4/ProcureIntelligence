@@ -17,7 +17,7 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm
 
 The local demo uses SQLite and requires Node.js 22.13 or later. With the dev server running and `PROCINTEL_MONITORING_TOKEN` configured, run `node scripts/seed-james.mjs` once. The seed uses real projects, packages, and plan dates from the monitoring API. Use `node scripts/seed-james.mjs --refresh` to add the demo selection and refresh its plan dates. The profile API loads James’s saved plans on Home so the chart can show upcoming milestones as soon as his workspace loads.
 
-Open the avatar at the bottom of the workspace sidebar. Select **Sign in as James**. James’s projects, tracked packages, chats, and Pixie settings are saved in `.prism/demo.sqlite`. Set `PRISM_DEMO_DB_PATH` before starting the server and seeding if you need a different file location. The demo sign-in is available on the local server.
+Open the avatar at the bottom of the workspace sidebar. Select **Sign in as James**. James’s projects, tracked packages, chats, Pixie settings, and recent work are saved in `.prism/demo.sqlite`. Set `PRISM_DEMO_DB_PATH` before starting the server and seeding if you need a different file location. The demo sign-in is available on the local server.
 
 Pixie can open pages and procurement tabs for projects in your workspace. Try “Show me risks and lessons for Road rehabilitation works” after you add the sample project. Common commands work locally. Set `GEMINI_API_KEY` in `.env.local` for flexible phrasing.
 
