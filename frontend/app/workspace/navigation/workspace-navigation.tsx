@@ -2,7 +2,7 @@ import { Folder, House, Sparkles, MessageSquare, MessagesSquare, SquarePen } fro
 import Link from "next/link";
 import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
-import { DemoAccount } from "./demo-account";
+import { DemoAccount } from "../demo-account/demo-account";
 
 export type WorkspaceArea = "home" | "projects" | "chats";
 

@@ -4,18 +4,18 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { MonitoringState, PackageMonitoringTimeline, SourceValue } from "./monitoring-detail";
+import { MonitoringState, PackageMonitoringTimeline, SourceValue } from "../monitoring/monitoring-detail";
 import { PackageRisksAndLessons, type PackageEvidence } from "./package-risks-and-lessons";
 import { ProjectPackageTimeline } from "./package-timeline";
 import { projectTimelinesSchema, summarizeSchedule, type ProjectTimelines } from "./package-timeline-data";
 import { PackageNextSteps } from "./package-next-steps";
 import { PackagePlan } from "./package-plan";
 import { PackageComparables, summarizeComparables } from "./package-comparables";
-import { formatDate, stageLabel, type PackageRecord, type ProjectDocument } from "./monitoring-data";
-import { packageTabs, packageTabLabels, type PackageTab } from "./companion-navigation";
+import { formatDate, stageLabel, type PackageRecord, type ProjectDocument } from "../monitoring/monitoring-data";
+import { packageTabs, packageTabLabels, type PackageTab } from "../pixie/companion-navigation";
 
 import { draftMissingFields, packageNextStepCounts, packageTimelineSchema, readPackageActions, type PackageActions, type PackageComparablesData, type PackageTimeline } from "./package-review-data";
-import type { useMonitoring } from "./use-monitoring";
+import type { useMonitoring } from "../monitoring/use-monitoring";
 
 type RequestData<T extends object> = ReturnType<typeof useMonitoring<T>>;
 

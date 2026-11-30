@@ -1,8 +1,8 @@
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatDate, sourceUrl, type ProjectDocument } from "./monitoring-data";
-import { MonitoringState } from "./monitoring-detail";
+import { formatDate, sourceUrl, type ProjectDocument } from "../monitoring/monitoring-data";
+import { MonitoringState } from "../monitoring/monitoring-detail";
 import type { ProcurementTimeline } from "./package-timeline-data";
 
 function publishedPdf(value: string | undefined) {

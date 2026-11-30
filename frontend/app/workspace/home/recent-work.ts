@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import { packageTabs } from "./companion-navigation";
+import { packageTabs } from "../pixie/companion-navigation";
 
-import { recentWorkKey as storageKey } from "./demo-state";
-import { readUserValue, writeUserValue } from "./demo-storage";
+import { recentWorkKey as storageKey } from "../demo-account/demo-state";
+import { readUserValue, writeUserValue } from "../demo-account/demo-storage";
 const limit = 12;
 const workSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("package"), projectId: z.string(), packageId: z.string(), title: z.string(), tab: z.enum(packageTabs) }),

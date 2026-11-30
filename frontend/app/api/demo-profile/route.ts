@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { chatsKey, demoStoreKeys, preferencesKey, recentWorkKey, workspaceKey, type DemoSession } from "../../workspace/demo-state";
+import { chatsKey, demoStoreKeys, preferencesKey, recentWorkKey, workspaceKey, type DemoSession } from "../../workspace/demo-account/demo-state";
 import { demoProfileId, openDemoDatabase } from "./database.mjs";
 
 const sessionCookie = "prism-demo-session";

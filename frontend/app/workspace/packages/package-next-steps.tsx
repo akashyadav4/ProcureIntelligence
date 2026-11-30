@@ -1,10 +1,10 @@
 import { ArrowUpRight, ChevronDown, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { sourceUrl } from "./monitoring-data";
-import { MonitoringState } from "./monitoring-detail";
+import { sourceUrl } from "../monitoring/monitoring-data";
+import { MonitoringState } from "../monitoring/monitoring-detail";
 import { packageNextStepCounts, planFieldLabel, readPackageActions, type PackageActions, type PackageFinding } from "./package-review-data";
-import type { useMonitoring } from "./use-monitoring";
+import type { useMonitoring } from "../monitoring/use-monitoring";
 
 function EvidenceSources({ ids, sources }: { ids: string[]; sources: PackageActions["sources"] }) {
   return sources.filter(({ id }) => ids.includes(id)).map((source) => {

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { TenderTurn } from "./tender-conversation";
-import { chatsKey as storageKey, preferencesKey } from "./demo-state";
-import { isDemoSignedIn, readUserValue, writeUserValue } from "./demo-storage";
+import { chatsKey as storageKey, preferencesKey } from "../demo-account/demo-state";
+import { isDemoSignedIn, readUserValue, writeUserValue } from "../demo-account/demo-storage";
 
 export type ChatIdentity = { id: string; projectId?: string; packageId?: string; workspaceProjectId?: string; workspacePackageId?: string };
 export type SavedChat = ChatIdentity & { title: string; turns: TenderTurn[] };
