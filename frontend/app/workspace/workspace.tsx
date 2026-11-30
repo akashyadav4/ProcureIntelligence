@@ -24,6 +24,8 @@ import { saveChatTurn, updatePixiePreferences, usePixiePreferences, useWorkspace
 import { usePixieSpeech, type PixieSpeech } from "./pixie-voice";
 import { ChatHistory, chatUrl, WorkspaceLinks, type WorkspaceArea } from "./workspace-navigation";
 import { WorkspaceSearch } from "./workspace-search";
+import { workspaceKey as storageKey } from "./demo-state";
+import { readUserValue, useDemoProfile, writeUserValue } from "./demo-storage";
 import { PackageDetail } from "./package-detail";
 import { draftMissingFields, packageNextStepCounts, readPackageActions, type PackageActions, type PackageComparablesData, type PackageReviewSummary, type PackageTimeline } from "./package-review-data";
 import { AttentionRows, FullAttentionList } from "./home-attention-list";
@@ -41,9 +43,6 @@ type FollowedPackage = Pick<Package, "id" | "name" | "category"> & {
   review?: PackageReviewSummary & { query: string };
 };
 export type Project = { id: string; name: string; reference: string; country?: string; archived?: boolean; pinned?: boolean; sample?: boolean; sampleVersion?: number; monitoring?: true; catalog?: CatalogProject; packages: Package[]; followedPackages?: FollowedPackage[] };
-
-// shortcut: This preview stores drafts in one browser. Use account-scoped storage before accepting Bank data.
-const storageKey = "prism-workspace-v1";
 
 const sampleAttentionPackages: Package[] = [
   { id: "drainage-culverts", name: "Drainage and culvert improvements", category: "Works", method: "Request for bids", tenderDate: "" },
@@ -186,8 +185,9 @@ function useTrackedPackages(projects: Project[], dateKey: string) {
   return { followed, uncheckedCount: unchecked.length, pendingCount: pending.length, failedCount, loaders, retry: () => setFailedReviews(new Set()) };
 }
 
-function WorkspaceHome({ projects, preview, openSample, error, showAllAttention, today, tracked }: {
+function WorkspaceHome({ projects, profileName, preview, openSample, error, showAllAttention, today, tracked }: {
   projects: Project[];
+  profileName?: string;
   preview: boolean;
   openSample: (packageId: string, tab: PackageTab) => void;
   error: string;
@@ -238,7 +238,7 @@ function WorkspaceHome({ projects, preview, openSample, error, showAllAttention,
         projects={[...new Map(followed.map(({ project }) => [project.id, project])).values()]
           .sort((a, b) => a.name.localeCompare(b.name))}
         packageUrl={attentionPackageUrl} checks={attentionChecks} pending={uncheckedCount > 0} /> : <>
-        <h1 className="workspace-home-greeting">{greeting}.</h1>
+        <h1 className="workspace-home-greeting">{greeting}{profileName && `, ${profileName}`}.</h1>
         <div className="workspace-home-sections">
           <HomeTenderOutlook weeks={weeks} trackedCount={followed.length}
             missing={missingPlanDates} pending={followed.some(({ schedule }) => !schedule)}
@@ -293,7 +293,7 @@ function WorkspaceHome({ projects, preview, openSample, error, showAllAttention,
 
 function readStorage() {
   try {
-    return window.localStorage.getItem(storageKey) ?? "[]";
+    return readUserValue(storageKey) ?? "[]";
   } catch {
     return null;
   }
@@ -335,7 +335,7 @@ function save(update: (current: Project[]) => Project[]) {
   const updated = update(current);
   if (updated === current) return;
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(updated));
+    writeUserValue(storageKey, JSON.stringify(updated));
   } catch {
     throw new Error("Could not save to this browser. Check your browser storage and try again.");
   }
@@ -387,8 +387,9 @@ function EmptyState({ icon, title, children }: { icon: ReactNode; title: string;
   );
 }
 
-function ProjectNavigation({ projects, project, section, view }: {
+function ProjectNavigation({ projects, project, section, view, signedIn }: {
   projects: Project[];
+  signedIn: boolean;
   project?: Project;
   section: "packages" | "package" | "documents";
   view: string;
@@ -422,7 +423,7 @@ function ProjectNavigation({ projects, project, section, view }: {
       <div className="workspace-nav-footer">
         <Link href="/workspace?view=archived" aria-current={!project && view === "archived" ? "page" : undefined}><Archive size={17} aria-hidden="true" /> Archived</Link>
         <Link href="/">About PRISM <ArrowRight size={15} aria-hidden="true" /></Link>
-        <div className="workspace-preview-account"><span><PrismMark /></span><div><strong>Preview workspace</strong><small>Saved on this device</small></div></div>
+        {!signedIn && <div className="workspace-preview-account"><span><PrismMark /></span><div><strong>Preview workspace</strong><small>Saved on this device</small></div></div>}
       </div>
     </nav>
   );
@@ -447,8 +448,9 @@ function isCompactWorkspace() {
 
 type WorkspaceSidebar = Exclude<WorkspaceArea, "home">;
 
-function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, speech, collapsedSidebars, toggleSidebar }: {
+function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, preferences, speech, collapsedSidebars, toggleSidebar }: {
   projects: Project[];
+  profileName?: string;
   projectId: string | null;
   navigate: (href: string) => void;
   chatId: string;
@@ -536,7 +538,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
     ? projects.map((item) => item.id === project.id ? { ...item, packages: allPackages } : item)
     : projects;
   const activeProjects = projects.filter((item) => !item.archived);
-  const homePreview = area === "home" && !activeProjects.some((item) => item.packages.length || item.sample);
+  const homePreview = area === "home" && !profileName && !activeProjects.some((item) => item.packages.length || item.sample);
   const visibleProjects = projects.filter((item) =>
     (view === "archived" ? item.archived : !item.archived) &&
     (view !== "pinned" || item.pinned));
@@ -766,7 +768,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
   const navigation = area !== "home" && <div className="workspace-nav">
     <p className="workspace-sidebar-title">{areaLabel}</p>
     {area === "chats" && <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} />}
-    {area === "projects" && <ProjectNavigation projects={projects} project={project} section={section} view={view} />}
+    {area === "projects" && <ProjectNavigation projects={projects} project={project} section={section} view={view} signedIn={!!profileName} />}
   </div>;
   const companion = <WorkspaceCompanion key={chatId}
     inline={area === "chats"} draft={chatDraft} history={selectedDraftChat?.draft.conversation ?? savedChat?.turns} saveTurn={saveWorkspaceTurn}
@@ -852,7 +854,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
           </div>
         </header>
         {tracked.loaders}
-        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} preview={homePreview}
+        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} profileName={profileName} preview={homePreview}
           error={error} showAllAttention={showAllAttention} openSample={openSampleFromHome} />}
         {area === "chats" && <div className="workspace-width workspace-chat-content">
           <div className="workspace-chat-heading">
@@ -1088,7 +1090,7 @@ function WorkspaceScreen({ projects, projectId, navigate, chatId, preferences, s
               </>}
             </section>
           )}
-          <p className="workspace-note">PRISM saves draft records in this browser.</p>
+          <p className="workspace-note">{profileName ? "PRISM saves this workspace in the demo database." : "PRISM saves draft records in this browser."}</p>
         </div>}
       </main>
       {area !== "chats" && companion}
@@ -1102,15 +1104,19 @@ export function Workspace() {
   const href = params.size ? `/workspace?${params}` : "/workspace";
   const nextFocus = useRef<string | null>(null);
   const [collapsedSidebars, setCollapsedSidebars] = useState({ projects: false, chats: false });
+  const demo = useDemoProfile();
+  const profileName = demo?.session.stores ? demo.session.profile?.name : undefined;
   const raw = useSyncExternalStore(subscribe, readStorage, () => undefined);
   const preferences = usePixiePreferences();
   const speech = usePixieSpeech();
   const requestedChat = !projectId && params.get("view") === "chats" ? params.get("chat") : null;
   const chatId = requestedChat || preferences.chatId;
+  const profileReady = !!demo;
+  const profileId = demo?.session.stores ? demo.session.profile?.id : undefined;
 
   useEffect(() => {
-    if (requestedChat) updatePixiePreferences({ chatId: requestedChat });
-  }, [requestedChat]);
+    if (profileReady && requestedChat) updatePixiePreferences({ chatId: requestedChat });
+  }, [profileReady, profileId, requestedChat]);
 
   useEffect(() => {
     if (nextFocus.current !== href) return;
@@ -1127,7 +1133,7 @@ export function Workspace() {
     window.history.pushState(null, "", destination);
   }
 
-  if (raw === undefined) return <WorkspaceLoading />;
+  if (!profileReady || raw === undefined) return <WorkspaceLoading />;
 
   let projects: Project[];
   try {
@@ -1142,7 +1148,7 @@ export function Workspace() {
     </main>;
   }
 
-  return <WorkspaceScreen key={projectId ?? "projects"} projects={projects} projectId={projectId} navigate={navigate} chatId={chatId} preferences={preferences} speech={speech}
+  return <WorkspaceScreen key={`${profileId ?? "guest"}/${projectId ?? "projects"}`} projects={projects} profileName={profileName} projectId={projectId} navigate={navigate} chatId={chatId} preferences={preferences} speech={speech}
     collapsedSidebars={collapsedSidebars} toggleSidebar={(area) => {
       setCollapsedSidebars((current) => ({ ...current, [area]: !current[area] }));
     }} />;
