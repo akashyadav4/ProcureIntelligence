@@ -16,7 +16,7 @@ from datetime import date
 from typing import Any, Callable
 
 from procintel.answering import answer, retrieve
-from procintel.core import embed, llm, paths, shared_state
+from procintel.core import embed, intake, llm, paths, shared_state
 from procintel.ingestion import chunk
 from procintel.jobs import handlers, retention, worker as jobs_worker
 from procintel.learning import feedback_review
@@ -123,6 +123,10 @@ def _settings() -> list[Setting]:
         Setting("embed_dim", "Embedding dimensions", "Models", "int", embed.dim, _env_int("PROCINTEL_EMBED_DIM")[1],
                 "How many numbers describe a passage (default 256; EmbeddingGemma keeps its first 256). The model must return at least this many.",
                 16, 4096, guard=_embed_guard("dim", "dimensions")),
+        Setting("first_build_reports", "Reports to load first", "Background work", "int",
+                lambda: int(os.environ.get("PROCINTEL_FIRST_BUILD_ICRS") or intake.FIRST_BUILD_REPORTS), _env_int("PROCINTEL_FIRST_BUILD_ICRS")[1],
+                "How many of the newest completion reports the first data build loads (default 120). Only the first build uses it: "
+                "a small number such as 20 makes a quick first try. Set it before switching data intake on.", 1, 1000),
         Setting("search_k", "Passages retrieved per question", "Retrieval", "int", *_attr(answer, "SEARCH_K"),
                 "Candidates before the evidence check", 1, 50),
         Setting("pool", "Candidates per ranking before fusion", "Retrieval", "int", *_attr(retrieve, "POOL"),
