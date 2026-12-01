@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { API_BASE } from "@/lib/api/client";
 
-// Swagger UI, pinned, from the jsDelivr CDN (the bundle is large and only this admin page needs it).
+// Swagger UI, pinned, from the jsDelivr CDN (the bundle is large and only this admin page needs it). That is an outside service, so
+// it is off unless the admin app is built with NEXT_PUBLIC_SWAGGER_CDN=on; without it the page lists the endpoints as plain text.
+const SWAGGER_ON = process.env.NEXT_PUBLIC_SWAGGER_CDN === "on";
 const SWAGGER = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14";
+interface Row { group: string; method: string; path: string; summary: string }
 
 type SwaggerBundle = (opts: Record<string, unknown>) => unknown;
 declare global { interface Window { SwaggerUIBundle?: SwaggerBundle } }
@@ -32,6 +35,7 @@ function loadOnce(): Promise<SwaggerBundle> {
 export function ApiDocs() {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<string>("loading the API description…");
+  const [rows, setRows] = useState<Row[]>([]);
   const [summary, setSummary] = useState<{ version: string; paths: number; groups: [string, number][] } | null>(null);
   useEffect(() => {
     let gone = false;
@@ -57,6 +61,18 @@ export function ApiDocs() {
         }
         if (gone) return;
         setSummary({ version: spec.info?.version ?? "?", paths: paths.length, groups: [...groups.entries()].sort((a, b) => b[1] - a[1]) });
+        if (!SWAGGER_ON) {
+          const list: Row[] = [];
+          for (const p of paths) {
+            for (const [method, op] of Object.entries(spec.paths[p]) as [string, { tags?: string[]; summary?: string }][]) {
+              if (op && typeof op === "object" && op.tags) list.push({ group: op.tags[0], method: method.toUpperCase(), path: p, summary: op.summary ?? "" });
+            }
+          }
+          list.sort((a, b) => a.group.localeCompare(b.group) || a.path.localeCompare(b.path));
+          setRows(list);
+          setState("");
+          return;
+        }
         const bundle = await loadOnce();
         if (gone || !box.current) return;
         bundle({ spec, domNode: box.current, deepLinking: false, docExpansion: "none", defaultModelsExpandDepth: 0, tryItOutEnabled: false });
@@ -75,7 +91,17 @@ export function ApiDocs() {
         {summary && <> API version {summary.version}, {summary.paths} paths: {summary.groups.map(([g, n]) => `${g} ${n}`).join(", ")}.</>}
       </p>
       {state && <p className="text-sm text-ink-muted">{state}</p>}
-      <div ref={box} hidden={!!state} className="swagger-box overflow-x-auto rounded-xl border border-line bg-white p-2 text-black" />
+      {!SWAGGER_ON && rows.length > 0 && (
+        <div className="max-h-[70vh] overflow-auto rounded-xl border border-line bg-surface p-3 text-xs">
+          <p className="mb-2 text-ink-muted">The interactive Swagger page is off: it loads from an outside service (jsDelivr). Build the admin app with NEXT_PUBLIC_SWAGGER_CDN=on to turn it on.</p>
+          <ul className="space-y-0.5 font-mono">
+            {rows.map((r) => (
+              <li key={r.method + r.path}><span className="inline-block w-14 font-semibold">{r.method}</span>{r.path}{r.summary ? <span className="font-sans text-ink-muted"> · {r.summary}</span> : null}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div ref={box} hidden={!!state || !SWAGGER_ON} className="swagger-box overflow-x-auto rounded-xl border border-line bg-white p-2 text-black" />
     </div>
   );
 }

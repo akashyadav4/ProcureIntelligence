@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { Open_Sans, Roboto_Mono } from "next/font/google";
 import Link from "next/link";
 import { AuthProvider } from "@/components/auth";
 import { HeaderBar } from "@/components/nav";
 import "./globals.css";
 
-// The World Bank's web type: Open Sans for text, Roboto Mono for figures and code.
-const openSans = Open_Sans({ variable: "--font-open-sans", subsets: ["latin"] });
-const robotoMono = Roboto_Mono({ variable: "--font-roboto-mono", subsets: ["latin"] });
+// The World Bank's web type is Open Sans for text and Roboto Mono for figures and code. They are not downloaded (the build would call
+// Google Fonts): a computer that has them uses them, any other uses its own system fonts (see globals.css).
 
 export const metadata: Metadata = {
   title: "Procurement Intelligence",
@@ -16,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${openSans.variable} ${robotoMono.variable} h-full antialiased`}>
+    <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <AuthProvider>
           <header className="sticky top-0 z-40 border-t-[3px] border-b border-t-brand-2 border-b-line bg-surface print:hidden">

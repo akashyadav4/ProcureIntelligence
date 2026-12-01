@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import type { MapPoint } from "@/lib/api/types";
+import { MAP_ENABLED } from "@/lib/map-tiles";
 
 const View = dynamic(() => import("./project-map-view"), { ssr: false, loading: () => <div className="h-80 rounded-xl border border-line bg-subtle" /> });
 
@@ -11,8 +12,10 @@ const View = dynamic(() => import("./project-map-view"), { ssr: false, loading: 
 export function ProjectMap({ scope, focus, onOpen }: { scope: "ongoing" | "watched"; focus: string | null; onOpen: (projectId: string) => void }) {
   const [data, setData] = useState<{ points: MapPoint[]; unplaced: string[] } | null>(null);
   useEffect(() => {
+    if (!MAP_ENABLED) return;   // off: no map, and no request for its pins
     api.monitoringMap(scope).then(setData).catch(() => setData({ points: [], unplaced: [] }));
   }, [scope]);
+  if (!MAP_ENABLED) return null;
   if (!data) return <div className="h-80 rounded-xl border border-line bg-subtle" />;
   return (
     <div className="space-y-1">
