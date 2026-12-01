@@ -64,6 +64,7 @@ That is all. To try it quickly first, set **Reports to load first** to 20 in **S
 
 **Something went wrong, or you want the details?** [scripts/README.md](scripts/README.md) explains every step and message.
 **Docker instead?** [scripts/docker.md](scripts/docker.md).
+**Scripts not allowed on your computer?** [scripts/manual.md](scripts/manual.md) has the few commands to type by hand.
 
 ## What is in this repository
 
