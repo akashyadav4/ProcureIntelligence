@@ -40,6 +40,7 @@ Then:
    stored vectors were made with.
 3. **Data page:** switch data intake on, or run `native.ps1 intake on`. A new install starts with intake **off** and no data; switching it
    on builds the data from the live World Bank APIs (the Jobs page shows the progress).
+   For a first try make it small: set `PROCINTEL_FIRST_BUILD_ICRS=20` in `backend\.env` before switching intake on (default 120 reports).
 4. The frontend is at http://127.0.0.1:3000 and the API at http://127.0.0.1:8100 (docs at `/docs`).
 
 Other commands: `intake on|off|status`, `status`, `logs [api|laya|admin|frontend]`, `down`.
