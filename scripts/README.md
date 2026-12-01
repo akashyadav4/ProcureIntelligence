@@ -1,5 +1,15 @@
 # Scripts
 
+**Jump to**
+
+- How to run it, step by step:
+  [1. Docker on macOS, Linux or WSL](#1-docker-on-macos-linux-or-wsl) ·
+  [2. Docker on Windows](#2-docker-on-windows-powershell) ·
+  [3. No Docker on macOS, Linux or WSL](#3-no-docker-on-macos-linux-or-wsl) ·
+  [4. No Docker on Windows](#4-no-docker-on-windows-powershell)
+- [After it starts: sign in, set the models, switch intake on](#after-it-starts-the-same-for-all-four)
+- [What each command does](#what-each-command-does) · [What they create](#what-they-create) · [Ports](#ports)
+
 Four scripts that start the whole project on one machine: the backend API, the decision model, and with `--full` the admin app and
 the frontend. Run them **from the repository root**. Each exists twice, with the same commands: `.sh` for macOS, Linux and WSL,
 `.ps1` for Windows PowerShell.

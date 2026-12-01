@@ -30,11 +30,12 @@ work on macOS, Windows and Linux, and both need access to three model APIs (answ
 | Install first | Docker (Docker Desktop with WSL 2 on Windows) | Python 3.13, Node.js 20.9+ |
 | macOS, Linux, WSL | `scripts/stack.sh up --full` | `scripts/native.sh setup --full` then `scripts/native.sh up --full` |
 | Windows PowerShell | `scripts\stack.ps1 up -Full` | `scripts\native.ps1 setup -Full` then `scripts\native.ps1 up -Full` |
-| Guide | [backend/docs/local-stack.md](backend/docs/local-stack.md) | [backend/docs/no-docker.md](backend/docs/no-docker.md) |
+| Step by step | [macOS, Linux, WSL](scripts/README.md#1-docker-on-macos-linux-or-wsl) · [Windows](scripts/README.md#2-docker-on-windows-powershell) | [macOS, Linux, WSL](scripts/README.md#3-no-docker-on-macos-linux-or-wsl) · [Windows](scripts/README.md#4-no-docker-on-windows-powershell) |
+| More detail | [backend/docs/local-stack.md](backend/docs/local-stack.md) | [backend/docs/no-docker.md](backend/docs/no-docker.md) |
 
 Run the scripts from the repository root. Leave out `--full` / `-Full` to start only the backend (the API and its supporting services).
 
-**After it starts**
+**After it starts** ([step by step: sign in, set the models, switch intake on](scripts/README.md#after-it-starts-the-same-for-all-four))
 
 | What | Where |
 |---|---|
