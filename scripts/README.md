@@ -1,7 +1,7 @@
 # Scripts: run PRISM on your machine
 
 **Jump to:** [One-line install](#one-line-install) · [macOS, Linux or WSL](#macos-linux-or-wsl) · [Windows](#windows-powershell) ·
-[After it starts](#after-it-starts) · [Commands](#commands) · [What gets created](#what-gets-created) · [Ports](#ports)
+[After it starts](#after-it-starts) · [By hand, no scripts](manual.md) · [Commands](#commands) · [What gets created](#what-gets-created) · [Ports](#ports)
 
 Scripts that start the whole project on one machine. Run them from the repository root.
 
@@ -9,6 +9,7 @@ Scripts that start the whole project on one machine. Run them from the repositor
 |---|---|---|
 | `native.sh` (macOS, Linux, WSL) · `native.ps1` (Windows PowerShell) | **Locally, as plain programs, no containers.** The backend API with DuckDB files, the decision model, and with `--full` the admin app and the frontend | **this page** |
 | `stack.sh` · `stack.ps1` | In **Docker** containers | [docker.md](docker.md) |
+| none | **By hand**, for a computer where scripts are not allowed (Windows, macOS, Linux) | [manual.md](manual.md) |
 | `../install.sh` · `../install.ps1` | One-line installer: downloads the project and runs `native` for you | [below](#one-line-install) |
 
 ## One-line install
