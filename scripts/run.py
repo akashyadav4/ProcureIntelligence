@@ -10,8 +10,8 @@ packages. For a computer where the install scripts are not allowed to run (a com
     python scripts/run.py down         stop everything
 
 Needs Python 3.13 (this file may be run by any Python 3 to start; it makes the backend's environment with 3.13) and Node.js 20.9 or later.
-Not started here: the small local decision model ("Laya"). Choose a hosted model for the decision role in the admin app instead
-(Settings, Models), or start Laya yourself (scripts/manual.md). Only the Python standard library is used. Same settings as native.ps1.
+No AI model is installed or started here, and nothing is downloaded but packages: every model, the decision model included, is an
+endpoint you enter in the admin app (Settings, Models). Only the Python standard library is used. Same settings as native.ps1.
 """
 import os
 import re
@@ -253,8 +253,7 @@ def cmd_password():
     print(f"   The app      http://127.0.0.1:{FRONTEND_PORT}\n")
     print(" WHAT TO DO NEXT (the first time only)")
     print("   1. Open the admin page and sign in with the username and password above.")
-    print("   2. Go to Settings, then Models. Enter your three AI models (answer, search, check).")
-    print("      Choose a hosted model for the decision role too: the local one (Laya) is not started by this file.")
+    print("   2. Go to Settings, then Models. Enter your AI models (answer, search, check, and the decision model endpoint if you have one).")
     print("      Do the search model first: it cannot be changed once data is loaded.")
     print("   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data (watch the Jobs page).")
     print("      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)")

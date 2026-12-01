@@ -1,14 +1,15 @@
 # PRISM without Docker on Windows (PowerShell 5.1 or 7). The Docker way is scripts\stack.ps1; macOS/Linux/WSL: scripts/native.sh.
 #
-#   scripts\native.ps1 setup [-Full]     install what is needed: Python packages, the decision model; with -Full also the
-#                                                admin app and the frontend (npm install and build)
+#   scripts\native.ps1 setup [-Full]     install what is needed: Python packages; with -Full also the admin app and the
+#                                                frontend (npm install and build)
 #   scripts\native.ps1 up [-Full]        start everything as plain processes and wait until the API answers
 #   scripts\native.ps1 intake on|off|status   start / pause / show the data build from the live World Bank APIs
-#   scripts\native.ps1 status | logs [api|laya|admin|frontend] | password | down
+#   scripts\native.ps1 status | logs [api|admin|frontend] | password | down
 #
 # Needs Python 3.13 (python.org, "Install for me only" needs no administrator rights) and, for -Full, Node.js 20.9 or later
-# (the zip from nodejs.org needs no installer). Downloads go to .native\ (git-ignored): the decision model runtime (llama.cpp,
-# 25 MB) and the decision model (Laya, 0.45 GB). Storage is DuckDB files in backend\data: no Postgres, no Qdrant, no Docker.
+# (the zip from nodejs.org needs no installer). The only downloads are packages (pypi.org, registry.npmjs.org). No AI model is
+# installed or started here: all of them, the decision model included, are set in the admin app (Settings, Models).
+# Storage is DuckDB files in backend\data: no Postgres, no Qdrant, no Docker.
 # If PowerShell refuses to run it: powershell -ExecutionPolicy Bypass -File scripts\native.ps1 up
 param([string]$Command = "up", [string]$Arg = "", [switch]$Full)
 $ErrorActionPreference = "Stop"
@@ -25,8 +26,8 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Backend = Join-Path $Root "backend"
 $Native = Join-Path $Root ".native"
-$Run = Join-Path $Native "run"; $Logs = Join-Path $Native "logs"; $Bin = Join-Path $Native "bin"; $Models = Join-Path $Native "models"
-foreach ($d in $Run, $Logs, $Bin, $Models, (Join-Path $Native "cache")) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+$Run = Join-Path $Native "run"; $Logs = Join-Path $Native "logs"
+foreach ($d in $Run, $Logs, (Join-Path $Native "cache")) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
 # Isolation: everything this script installs or caches stays inside the PRISM folder (.native\, backend\.venv, node_modules),
 # nothing goes to the system or your user profile. Deleting the folder removes it all.
 $env:PIP_CACHE_DIR = Join-Path $Native "cache\pip"; $env:npm_config_cache = Join-Path $Native "cache\npm"
@@ -34,7 +35,7 @@ $env:UV_CACHE_DIR = Join-Path $Native "cache\uv"; $env:PIP_DISABLE_PIP_VERSION_C
 $OnWindows = ($env:OS -eq "Windows_NT")
 function Port($name, $default) { $v = [Environment]::GetEnvironmentVariable($name); if ($v) { return $v } else { return $default } }
 $ApiPort = Port "PRISM_API_PORT" "8100"; $AdminPort = Port "PRISM_ADMIN_PORT" "3100"
-$FrontendPort = Port "PRISM_FRONTEND_PORT" "3000"; $LayaPort = Port "PRISM_LAYA_PORT" "8092"
+$FrontendPort = Port "PRISM_FRONTEND_PORT" "3000"
 $UseFull = $Full -or ($Arg -eq "--full")
 if ($Arg -eq "--full") { $Arg = "" }
 $EnvFile = Join-Path $Backend ".env"
@@ -71,39 +72,6 @@ function Test-Node {
     if ($v -lt [version]"20.9") { Stop-Here "Node.js is too old (v$v); 20.9 or later is needed." }
 }
 
-function Find-LlamaServer {
-    $c = Get-Command llama-server -ErrorAction SilentlyContinue
-    if ($c) { return $c.Source }
-    $f = Get-ChildItem -Path $Bin -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -in @("llama-server.exe", "llama-server") } | Select-Object -First 1
-    if ($f) { return $f.FullName }
-    return $null
-}
-
-function Get-Llama {
-    if (Find-LlamaServer) { return }
-    $arch = if ("$env:PROCESSOR_ARCHITECTURE" -eq "ARM64") { "arm64" } else { "x64" }
-    Write-Host "Downloading the llama.cpp runtime (win-cpu-$arch)..."
-    $url = $null
-    try {
-        $rels = Invoke-RestMethod "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=3" -UseBasicParsing
-        foreach ($r in $rels) { foreach ($a in $r.assets) { if (-not $url -and $a.name -like "llama-b*-bin-win-cpu-$arch.zip") { $url = $a.browser_download_url } } }
-    } catch { }
-    if (-not $url) { Stop-Here "Could not find the llama.cpp download (is github.com reachable?). Download llama-b...-bin-win-cpu-x64.zip from https://github.com/ggml-org/llama.cpp/releases, unzip it into $Bin, and run again." }
-    $zip = Join-Path $Bin "llama.zip"
-    Invoke-WebRequest $url -OutFile $zip -UseBasicParsing
-    Expand-Archive -Path $zip -DestinationPath $Bin -Force
-    Remove-Item $zip
-    if (-not (Find-LlamaServer)) { Stop-Here "llama-server was not in the download; see $Bin." }
-}
-
-function Get-Model {
-    $m = Join-Path $Models "Laya-Q8_0.gguf"
-    if ((Test-Path $m) -and ((Get-Item $m).Length -gt 1MB)) { return }
-    Write-Host "Downloading the decision model Laya (0.45 GB)..."
-    try { Invoke-WebRequest "https://huggingface.co/ggml-org/Laya-GGUF/resolve/main/Laya-Q8_0.gguf" -OutFile $m -UseBasicParsing }
-    catch { Stop-Here "Could not download the decision model (is huggingface.co reachable?). Save Laya-Q8_0.gguf from https://huggingface.co/ggml-org/Laya-GGUF into $Models and run again." }
-}
-
 function New-Secret {
     $bytes = New-Object byte[] 48
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($bytes); $rng.Dispose()
@@ -118,7 +86,8 @@ function Get-Value([string]$Key) {
 function Set-IfEmpty([string]$Key, [string]$Value) {
     if (Get-Value $Key) { return }
     $text = [IO.File]::ReadAllText($EnvFile)
-    $text = [regex]::Replace($text, "(?m)^$Key=.*$", { param($m) "$Key=$Value" })
+    if ([regex]::IsMatch($text, "(?m)^$Key=")) { $text = [regex]::Replace($text, "(?m)^$Key=.*$", { param($m) "$Key=$Value" }) }
+    else { $text = $text.TrimEnd() + "`n$Key=$Value`n" }   # an older .env without the line
     [IO.File]::WriteAllText($EnvFile, $text, (New-Object Text.UTF8Encoding $false))   # no BOM
 }
 
@@ -136,7 +105,6 @@ function Import-Env {   # the settings of backend\.env into this process (childr
         [Environment]::SetEnvironmentVariable($Matches[1], $v)
     }
     if (-not $env:PROCINTEL_INTAKE_DEFAULT) { $env:PROCINTEL_INTAKE_DEFAULT = "off" }
-    $env:PROCINTEL_DECIDE_API_BASE = "http://127.0.0.1:$LayaPort"
     $env:PROCINTEL_JOBS = "1"
     if (-not $env:PROCINTEL_COOKIE_SECURE) { $env:PROCINTEL_COOKIE_SECURE = "0" }   # plain http on this machine
     $env:PYTHONPATH = Join-Path $Backend "src"
@@ -165,7 +133,7 @@ function Show-Login {   # the "ready" box: both addresses, the admin login, and 
     Write-Host ""
     Write-Host " WHAT TO DO NEXT (the first time only)"
     Write-Host "   1. Open the admin page and sign in with the username and password above."
-    Write-Host "   2. Go to Settings, then Models. Enter your three AI models (answer, search, check)."
+    Write-Host "   2. Go to Settings, then Models. Enter your AI models (answer, search, check, and the decision model endpoint if you have one)."
     Write-Host "      Do the search model first: it cannot be changed once data is loaded."
     Write-Host "   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data."
     Write-Host "      This takes a while. You can watch it on the Jobs page."
@@ -239,18 +207,14 @@ switch ($Command) {
         Invoke-Native { & $vpy -m pip install --quiet --upgrade pip 2>&1 | ForEach-Object { "$_" } }
         Invoke-Native { & $vpy -m pip install --quiet -r (Join-Path $Backend "requirements.lock") 2>&1 | ForEach-Object { "$_" } }
         if ($LASTEXITCODE -ne 0) { Stop-Here "pip install failed: see the messages above (a proxy? set HTTPS_PROXY; a missing wheel? note the package name and tell the team)." }
-        Get-Llama; Get-Model
         if ($UseFull) { Test-Node; Write-Host "Building the admin app and the frontend (several minutes)..."; Build-Web "admin"; Build-Web "frontend" }
         Write-Host "Setup done. Next: scripts\native.ps1 up$(if ($UseFull) { ' -Full' })"
     }
     "up" {
         $vpy = Get-VenvPython
         if (-not $vpy) { Stop-Here "Run setup first: scripts\native.ps1 setup$(if ($UseFull) { ' -Full' })" }
-        $ls = Find-LlamaServer
-        if (-not $ls -or -not (Test-Path (Join-Path $Models "Laya-Q8_0.gguf"))) { Stop-Here "The decision model is missing: run setup first." }
         Initialize-Env; Import-Env
         Write-Host "Starting:"
-        Start-Named "laya" $ls @("-m", (Join-Path $Models "Laya-Q8_0.gguf"), "--alias", "laya", "--host", "127.0.0.1", "--port", $LayaPort, "-c", "8192", "-np", "1") $Native
         Start-Named "api" $vpy @("-m", "uvicorn", "procintel.api.app:app", "--host", "127.0.0.1", "--port", $ApiPort) $Backend
         if ($UseFull) {
             foreach ($d in "admin", "frontend") { if (-not (Test-Path (Join-Path $Root "$d\.next\standalone\server.js"))) { Stop-Here "The $d app is not built: run setup -Full first." } }
@@ -288,13 +252,13 @@ switch ($Command) {
         }
     }
     "status" {
-        foreach ($n in "laya", "api", "admin", "frontend") { $id = Get-PidOf $n; if ($id) { Write-Host "${n}: running (pid $id)" } else { Write-Host "${n}: not running" } }
+        foreach ($n in "api", "admin", "frontend") { $id = Get-PidOf $n; if ($id) { Write-Host "${n}: running (pid $id)" } else { Write-Host "${n}: not running" } }
         try { Invoke-RestMethod "http://127.0.0.1:$ApiPort/health" -TimeoutSec 5 | ConvertTo-Json -Compress } catch { Write-Host "API not answering" }
     }
     "logs" {
         if (-not $Arg) { $Arg = "api" }
         foreach ($f in "$Arg.log", "$Arg.err.log") { $p = Join-Path $Logs $f; if (Test-Path $p) { Write-Host "== $f"; Get-Content $p -Tail 60 } }
     }
-    "down" { foreach ($n in "frontend", "admin", "api", "laya") { Stop-Named $n } }
+    "down" { foreach ($n in "frontend", "admin", "api") { Stop-Named $n } }
     default { Write-Host "usage: native.ps1 setup [-Full] | up [-Full] | intake on|off|status | status | logs [name] | password | down"; exit 1 }
 }

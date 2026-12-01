@@ -7,7 +7,7 @@ Scripts that start the whole project on one machine. Run them from the repositor
 
 | Script | Runs PRISM | Guide |
 |---|---|---|
-| `native.sh` (macOS, Linux, WSL) · `native.ps1` (Windows PowerShell) | **Locally, as plain programs, no containers.** The backend API with DuckDB files, the decision model, and with `--full` the admin app and the frontend | **this page** |
+| `native.sh` (macOS, Linux, WSL) · `native.ps1` (Windows PowerShell) | **Locally, as plain programs, no containers.** The backend API with DuckDB files, and with `--full` the admin app and the frontend | **this page** |
 | `stack.sh` · `stack.ps1` | In **Docker** containers | [docker.md](docker.md) |
 | `run.py` | **One Python file**, for a computer where shell scripts are blocked but Python runs: `python scripts/run.py setup`, then `up` (also `down`, `status`, `logs`, `password`). No local decision model | read the top of the file |
 | none | **By hand**, for a computer where scripts are not allowed (Windows, macOS, Linux) | [manual.md](manual.md) |
@@ -29,7 +29,7 @@ in the same folder updates the files and keeps your `backend/.env` and data. Wan
 ## macOS, Linux or WSL
 
 **You need:** Git, curl, **Python 3.13** and, for `--full`, **Node.js 20.9 or later**. Check: `python3.13 --version`, `node -v`.
-About 4 GB of disk and 4 GB of free memory; no GPU. The machine must reach pypi.org, registry.npmjs.org, github.com and huggingface.co.
+About 4 GB of disk and 4 GB of free memory; no GPU. The machine must reach pypi.org and registry.npmjs.org (to install packages) and, when you load data, the World Bank APIs. Nothing else is called: no AI model is installed (you enter every model endpoint, the decision model included, in the admin app) and the admin app's map and its interactive API page are off, because they would load from outside services.
 
 ```sh
 git clone <the repository> && cd <it> && git checkout dev
@@ -37,14 +37,13 @@ scripts/native.sh setup --full      # once: a few minutes to a quarter of an hou
 scripts/native.sh up --full
 ```
 
-- `setup` creates `backend/.venv` and installs the backend's packages, downloads the llama.cpp runtime and the decision model into
-  `.native/` (unless `llama-server` is already on your PATH), and builds the admin app and the frontend. Run it again any time: it
+- `setup` creates `backend/.venv` and installs the backend's packages, and builds the admin app and the frontend. Run it again any time: it
   skips what is done. The first build of each web app can stop once with a Next.js security reminder; the script runs it again.
-- `up` writes `backend/.env` on the first run (admin password and API token), starts the decision model, the API, the admin app and
+- `up` writes `backend/.env` on the first run (admin password and API token), starts the API, the admin app and
   the frontend as background programs, and waits until the API answers.
-- Without `--full` only the API and the decision model run, and Node is not needed.
+- Without `--full` only the API runs, and Node is not needed.
 
-Check: `scripts/native.sh status`. Logs: `scripts/native.sh logs api` (also `laya`, `admin`, `frontend`), or the files in `.native/logs/`.
+Check: `scripts/native.sh status`. Logs: `scripts/native.sh logs api` (also `admin`, `frontend`), or the files in `.native/logs/`.
 Stop: `scripts/native.sh down`. Start from nothing: stop it, then delete `backend/data/` (the built data).
 
 ## Windows (PowerShell)
@@ -61,8 +60,7 @@ scripts\native.ps1 up -Full
 
 It does what the section above does. If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File scripts\native.ps1 up -Full`.
 Logs are in `.native\logs\`: each program has `<name>.log` and `<name>.err.log` (the API writes to `api.err.log`).
-Other commands: `scripts\native.ps1 status`, `logs api`, `intake on`, `down`. If a download is blocked, the script says which one; save the
-file where it names (`.native\bin` for the llama.cpp zip, `.native\models` for `Laya-Q8_0.gguf`) and run `setup` again.
+Other commands: `scripts\native.ps1 status`, `logs api`, `intake on`, `down`. If a package download is blocked, the script says so: it needs a proxy (`HTTPS_PROXY`).
 Note: the PowerShell scripts were written from the shell ones and have been run only on macOS-style tooling so far; if one fails on
 Windows, send the message it printed.
 
@@ -89,12 +87,12 @@ Windows, send the message it printed.
 
 | Command | What it does |
 |---|---|
-| `setup [--full]` | Creates the Python environment and installs the backend's packages; downloads the llama.cpp runtime and the decision model (Laya) into `.native/`; with `--full` builds the admin app and the frontend (needs Node.js) |
-| `up [--full]` | Writes `backend/.env` on the first run, starts the decision model, the API and with `--full` the two web apps as background programs, waits until the API answers |
+| `setup [--full]` | Creates the Python environment and installs the backend's packages; with `--full` builds the admin app and the frontend (needs Node.js) |
+| `up [--full]` | Writes `backend/.env` on the first run, starts the API and with `--full` the two web apps as background programs, waits until the API answers |
 | `intake on\|off\|status` | Switches **data intake** (the build from the live World Bank APIs). `on` before any build has finished queues the first build |
 | `password` | Shows the admin username and password again (the same box `up` prints at the end) |
-| `status` | The four programs (running or not) and API health |
-| `logs [name]` | Shows the program's log in `.native/logs/` (`api`, `laya`, `admin`, `frontend`) |
+| `status` | The programs (running or not) and API health |
+| `logs [name]` | Shows the program's log in `.native/logs/` (`api`, `admin`, `frontend`) |
 | `down` | Stops the programs; the data stays in `backend/data/` |
 
 `--full` (`-Full` in PowerShell) goes on `setup` and `up`: set it up and start it the same way.

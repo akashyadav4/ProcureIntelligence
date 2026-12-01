@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
 # PRISM without Docker (macOS, Linux, WSL). Windows without WSL: scripts\native.ps1. The Docker way is scripts/stack.sh.
 #
-#   scripts/native.sh setup [--full]   install what is needed: Python packages, the decision model, with --full also the
-#                                              admin app and the frontend (npm install and build)
+#   scripts/native.sh setup [--full]   install what is needed: Python packages; with --full also the admin app and the
+#                                              frontend (npm install and build)
 #   scripts/native.sh up [--full]      start everything as plain processes and wait until the API answers
 #   scripts/native.sh intake on|off|status   start / pause / show the data build from the live World Bank APIs
-#   scripts/native.sh status | logs [api|laya|admin|frontend] | password | down
+#   scripts/native.sh status | logs [api|admin|frontend] | password | down
 #
-# Needs: Python 3.13, and for --full Node.js 20.9 or later. Downloads go to .native/ (git-ignored): the decision model runtime
-# (llama.cpp, 25 MB) and the decision model (Laya, 0.45 GB). Storage is DuckDB files in backend/data: no Postgres, no Qdrant.
+# Needs: Python 3.13, and for --full Node.js 20.9 or later. The only downloads are packages (pypi.org, registry.npmjs.org).
+# No AI model is installed or started here: all of them, the decision model included, are set in the admin app (Settings, Models).
+# Storage is DuckDB files in backend/data: no Postgres, no Qdrant.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 BACKEND="$ROOT/backend"
 NATIVE="$ROOT/.native"
-RUN="$NATIVE/run"; LOGS="$NATIVE/logs"; BIN="$NATIVE/bin"; MODELS="$NATIVE/models"
-API_PORT="${PRISM_API_PORT:-8100}"; ADMIN_PORT="${PRISM_ADMIN_PORT:-3100}"; FRONTEND_PORT="${PRISM_FRONTEND_PORT:-3000}"; LAYA_PORT="${PRISM_LAYA_PORT:-8092}"
+RUN="$NATIVE/run"; LOGS="$NATIVE/logs"
+API_PORT="${PRISM_API_PORT:-8100}"; ADMIN_PORT="${PRISM_ADMIN_PORT:-3100}"; FRONTEND_PORT="${PRISM_FRONTEND_PORT:-3000}"
 PY="$BACKEND/.venv/bin/python"
 cmd="${1:-up}"; full=0; [ "${2:-}" = "--full" ] && full=1
-mkdir -p "$RUN" "$LOGS" "$BIN" "$MODELS" "$NATIVE/cache"
+mkdir -p "$RUN" "$LOGS" "$NATIVE/cache"
 # Isolation: everything this script installs or caches stays inside the PRISM folder (.native/, backend/.venv, node_modules),
 # nothing goes to the system or the home folder. Deleting the folder removes it all.
 export PIP_CACHE_DIR="$NATIVE/cache/pip" npm_config_cache="$NATIVE/cache/npm" XDG_CACHE_HOME="$NATIVE/cache" UV_CACHE_DIR="$NATIVE/cache/uv" \
@@ -42,42 +43,13 @@ need_node() {
   node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>20||(a===20&&b>=9)?0:1)' || die "Node.js is too old ($(node -v)); 20.9 or later is needed."
 }
 
-llama_server() {   # path of llama-server: PATH, else .native/bin
-  if command -v llama-server >/dev/null 2>&1; then command -v llama-server; return 0; fi
-  find "$BIN" -name llama-server -type f 2>/dev/null | head -1
-}
-
-fetch_llama() {
-  [ -n "$(llama_server)" ] && return 0
-  case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64) pat='bin-ubuntu-x64.tar.gz' ;;
-    Linux-aarch64) pat='bin-ubuntu-arm64.tar.gz' ;;
-    Darwin-arm64) pat='bin-macos-arm64.tar.gz' ;;
-    Darwin-x86_64) pat='bin-macos-x64.tar.gz' ;;
-    *) die "No llama.cpp download for $(uname -s) $(uname -m). Install llama-server yourself and put it on the PATH." ;;
-  esac
-  say "Downloading the llama.cpp runtime ($pat)..."
-  url=$(curl -fsS "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=3" | "$PY" -c "
-import sys, json
-for r in json.load(sys.stdin):
-    for a in r['assets']:
-        if a['name'].endswith(sys.argv[1]) and a['name'].startswith('llama-b'): print(a['browser_download_url']); raise SystemExit
-" "$pat") || true
-  [ -n "${url:-}" ] || die "Could not find the llama.cpp download (is github.com reachable?). Download llama-server from https://github.com/ggml-org/llama.cpp/releases, put it in $BIN, and run again."
-  curl -fL --retry 3 -o "$BIN/llama.tar.gz" "$url" && tar -xzf "$BIN/llama.tar.gz" -C "$BIN" && rm -f "$BIN/llama.tar.gz"
-  [ -n "$(llama_server)" ] || die "llama-server was not in the download; see $BIN."
-}
-
-fetch_model() {
-  [ -s "$MODELS/Laya-Q8_0.gguf" ] && return 0
-  say "Downloading the decision model Laya (0.45 GB)..."
-  curl -fL --retry 3 -C - -o "$MODELS/Laya-Q8_0.gguf" "https://huggingface.co/ggml-org/Laya-GGUF/resolve/main/Laya-Q8_0.gguf" \
-    || die "Could not download the decision model (is huggingface.co reachable?). Save Laya-Q8_0.gguf from https://huggingface.co/ggml-org/Laya-GGUF into $MODELS and run again."
-}
-
 secret() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24 || true; }
 value() { grep -E "^$1=" "$BACKEND/.env" | head -1 | cut -d= -f2-; }
-fill() { [ -n "$(value "$1")" ] && return 0; tmp=$(mktemp); sed "s|^$1=.*|$1=$2|" "$BACKEND/.env" > "$tmp" && cat "$tmp" > "$BACKEND/.env" && rm -f "$tmp"; }
+fill() {   # set KEY=value when it is empty; add the line when an older .env has none
+  [ -n "$(value "$1")" ] && return 0
+  if grep -q "^$1=" "$BACKEND/.env"; then tmp=$(mktemp); sed "s|^$1=.*|$1=$2|" "$BACKEND/.env" > "$tmp" && cat "$tmp" > "$BACKEND/.env" && rm -f "$tmp"
+  else printf '%s=%s\n' "$1" "$2" >> "$BACKEND/.env"; fi
+}
 
 ensure_env() {
   [ -f "$BACKEND/.env" ] || cp "$BACKEND/.env.stack.example" "$BACKEND/.env"
@@ -87,7 +59,7 @@ ensure_env() {
 
 load_env() {   # the settings of backend/.env, plus what a native run needs
   set -a; . "$BACKEND/.env"; set +a
-  export PROCINTEL_INTAKE_DEFAULT="${PROCINTEL_INTAKE_DEFAULT:-off}" PROCINTEL_DECIDE_API_BASE="http://127.0.0.1:$LAYA_PORT" PROCINTEL_JOBS=1
+  export PROCINTEL_INTAKE_DEFAULT="${PROCINTEL_INTAKE_DEFAULT:-off}" PROCINTEL_JOBS=1
   export PROCINTEL_COOKIE_SECURE="${PROCINTEL_COOKIE_SECURE:-0}"   # plain http on this machine
   export PYTHONPATH="$BACKEND/src"
 }
@@ -114,7 +86,7 @@ show_login() {   # the "ready" box: both addresses, the admin login, and what to
   say ""
   say " WHAT TO DO NEXT (the first time only)"
   say "   1. Open the admin page and sign in with the username and password above."
-  say "   2. Go to Settings, then Models. Enter your three AI models (answer, search, check)."
+  say "   2. Go to Settings, then Models. Enter your AI models (answer, search, check, and the decision model endpoint if you have one)."
   say "      Do the search model first: it cannot be changed once data is loaded."
   say "   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data."
   say "      This takes a while. You can watch it on the Jobs page."
@@ -165,16 +137,13 @@ case "$cmd" in
     say "Installing the backend's Python packages (a few minutes the first time)..."
     "$PY" -m pip install --quiet --upgrade pip
     "$PY" -m pip install --quiet -r "$BACKEND/requirements.lock"
-    fetch_llama; fetch_model
     if [ "$full" = 1 ]; then need_node; say "Building the admin app and the frontend (several minutes)..."; web_build admin; web_build frontend; fi
     say "Setup done. Next: scripts/native.sh up$([ "$full" = 1 ] && echo ' --full')"
     ;;
   up)
     [ -x "$PY" ] || die "Run setup first: scripts/native.sh setup$([ "$full" = 1 ] && echo ' --full')"
-    LS=$(llama_server); [ -n "$LS" ] && [ -s "$MODELS/Laya-Q8_0.gguf" ] || die "The decision model is missing: run setup first."
     ensure_env; load_env
     say "Starting:"
-    start laya "$LS" -m "$MODELS/Laya-Q8_0.gguf" --alias laya --host 127.0.0.1 --port "$LAYA_PORT" -c 8192 -np 1
     ( cd "$BACKEND" && start api "$PY" -m uvicorn procintel.api.app:app --host 127.0.0.1 --port "$API_PORT" )
     if [ "$full" = 1 ]; then
       for d in admin frontend; do [ -f "$ROOT/$d/.next/standalone/server.js" ] || die "The $d app is not built: run setup --full first."; done
@@ -205,10 +174,10 @@ case "$cmd" in
     rm -f "$jar"
     ;;
   status)
-    for n in laya api admin frontend; do if pid_alive "$n"; then say "$n: running (pid $(cat "$RUN/$n.pid"))"; else say "$n: not running"; fi; done
+    for n in api admin frontend; do if pid_alive "$n"; then say "$n: running (pid $(cat "$RUN/$n.pid"))"; else say "$n: not running"; fi; done
     curl -fsS "http://127.0.0.1:$API_PORT/health" && echo || say "API not answering"
     ;;
   logs) tail -n 100 -f "$LOGS/${2:-api}.log" ;;
-  down) for n in frontend admin api laya; do stop_one "$n"; done ;;
+  down) for n in frontend admin api; do stop_one "$n"; done ;;
   *) die "usage: native.sh setup [--full] | up [--full] | intake on|off|status | status | logs [name] | password | down" ;;
 esac
