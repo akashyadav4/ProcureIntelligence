@@ -12,6 +12,12 @@
 function Install-Prism {
     $ErrorActionPreference = "Stop"
     $ProgressPreference = "SilentlyContinue"
+    # Windows PowerShell 5.1 turns any text a program writes to stderr into a stop error (python3.exe, pip and npm all do).
+    # Run external programs through this so a warning is just text and the exit code decides.
+    function Invoke-Native([scriptblock]$Block) {
+        $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+        try { & $Block } finally { $ErrorActionPreference = $old }
+    }
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
     $repo = "akashyadav4/ProcureIntelligence"
     $dir = if ($env:PRISM_DIR) { $env:PRISM_DIR } else { Join-Path $HOME "prism" }
@@ -24,8 +30,8 @@ function Install-Prism {
     if ($mode -eq "auto") {
         $mode = "native"
         if (Get-Command docker -ErrorAction SilentlyContinue) {
-            docker info *> $null
-            if ($LASTEXITCODE -eq 0) { docker compose version *> $null; if ($LASTEXITCODE -eq 0) { $mode = "docker" } }
+            Invoke-Native { docker info *> $null }
+            if ($LASTEXITCODE -eq 0) { Invoke-Native { docker compose version *> $null }; if ($LASTEXITCODE -eq 0) { $mode = "docker" } }
         }
     }
     if ($mode -notin @("docker", "native")) { throw "PRISM_MODE must be native, docker or auto." }
@@ -66,7 +72,7 @@ function Install-Prism {
         foreach ($t in $cands) {
             if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { continue }
             $extra = @(); if ($t.Count -gt 1) { $extra = $t[1..($t.Count - 1)] }
-            $out = & $t[0] @extra -c "import sys; print(sys.executable if sys.version_info[:2] == (3, 13) else '')" 2>$null
+            $out = Invoke-Native { & $t[0] @extra -c "import sys; print(sys.executable if sys.version_info[:2] == (3, 13) else '')" 2>$null }
             if ($LASTEXITCODE -eq 0 -and "$out".Trim()) { return "$out".Trim() }
         }
         return $null
@@ -114,9 +120,9 @@ function Install-Prism {
         } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
         $uv = Join-Path $tools "uv\uv.exe"
         Write-Host "    installing Python 3.13 ..."
-        & $uv python install 3.13 *> $null
+        Invoke-Native { & $uv python install 3.13 *> $null }
         if ($LASTEXITCODE -ne 0) { throw "Installing Python failed." }
-        $found = (& $uv python find 3.13 2>$null | Select-Object -First 1)
+        $found = (Invoke-Native { & $uv python find 3.13 2>$null } | Select-Object -First 1)
         if (-not $found) { throw "Could not find the installed Python." }
         Set-Content -Path (Join-Path $tools "python-path") -Value $found
     }
