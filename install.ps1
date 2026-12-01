@@ -92,7 +92,8 @@ function Install-Prism {
     }
     function Get-Checked([string]$url, [string]$expectedHash, [string]$out) {
         Invoke-WebRequest $url -OutFile $out -UseBasicParsing
-        if ($expectedHash -and ((Get-FileHash $out -Algorithm SHA256).Hash -ne $expectedHash.ToUpper())) { Remove-Item $out -Force; throw "The download did not match its checksum: not installing it." }
+        if (-not $expectedHash) { Remove-Item $out -Force; throw "No checksum to check the download against: not installing it." }
+        if ((Get-FileHash $out -Algorithm SHA256).Hash -ne $expectedHash.ToUpper()) { Remove-Item $out -Force; throw "The download did not match its checksum: not installing it." }
     }
     function Install-Node {
         $base = "https://nodejs.org/dist/latest-v24.x"
@@ -113,9 +114,11 @@ function Install-Prism {
     }
     function Install-Python {
         $triple = if ($arch -eq "arm64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
-        $url = "https://github.com/astral-sh/uv/releases/latest/download/uv-$triple.zip"
-        Write-Host "    downloading the Python installer (uv) ..."
-        $hash = ""; try { $hash = ((Get-Text "$url.sha256") -split "\s+")[0] } catch { }
+        # A pinned uv release with its checksums written here: GitHub's "latest" .sha256 files are served as an error page now and then.
+        $uvVersion = "0.13.10"
+        $hash = @{ arm64 = "f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e"; x64 = "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683" }[$arch]
+        $url = "https://github.com/astral-sh/uv/releases/download/$uvVersion/uv-$triple.zip"
+        Write-Host "    downloading the Python installer (uv $uvVersion) ..."
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("prism-uv-" + [Guid]::NewGuid().ToString("N")); New-Item -ItemType Directory -Force -Path $tmp | Out-Null
         try {
             Get-Checked $url $hash (Join-Path $tmp "uv.zip")
