@@ -37,8 +37,9 @@ cd backend
 scripts/stack.sh up        # macOS, Linux, WSL      (Windows PowerShell: scripts\stack.ps1 up)
 ```
 
-The first run writes `backend/.env` and asks you to fill in the model APIs; run it again and the API is at
-http://127.0.0.1:8100. A new install starts with data intake **off** and no data: switch intake on (admin app, Data
+Add `--full` (`-Full` in PowerShell) to run the admin app (http://localhost:3100) and the frontend (http://localhost:3000) in
+containers too, all connected. The first run writes `backend/.env`; set the embedding model there, and the answer and judge
+models in the admin app. The API is at http://127.0.0.1:8100. A new install starts with data intake **off** and no data: switch intake on (admin app, Data
 page, or `scripts/stack.sh intake on`) and the backend builds its data from the live World Bank APIs.
 
 Backend without Docker (Python 3.13; the data, models and running the API are in the backend README):
