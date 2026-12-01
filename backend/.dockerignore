@@ -1,0 +1,14 @@
+.venv
+data
+web
+tests
+docs/*.pptx
+docs/*.html
+docs/api
+scripts
+**/__pycache__
+*.pyc
+.pytest_cache
+.git
+.env
+assessment.md

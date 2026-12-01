@@ -1,33 +1,66 @@
 # PRISM
 
-PRISM explores how procurement records and lessons from past projects can inform procurement planning and draft briefs. The interactive features use records stored in the project.
+**Procurement Risk, Intelligence & Strategic Management.** PRISM gives World Bank procurement specialists and task
+team leaders evidence-based, cited answers on timelines, risks and lessons, drawn from World Bank procurement
+records and project reports. It recommends; it never acts on its own, and every answer points to the record it
+comes from.
 
-[Open PRISM](https://procureintelligence.vercel.app/) · [Project documents](docs/README.md)
+[Live demo](https://procureintelligence.vercel.app/) · [Documents](docs/README.md)
 
-Use Node.js 20.9 or later. Run these commands from the repository root.
+## What is in this repository
+
+| Folder | What it is | Start here |
+|---|---|---|
+| [`frontend/`](frontend/) | The web app (Next.js): product overview, package planning, evidence review | [frontend/README.md](frontend/README.md) |
+| [`backend/`](backend/) | The data layer and API (Python, FastAPI): World Bank data ingestion, the data model, forecasts, cited answers, evaluation | [backend/README.md](backend/README.md) |
+| [`admin/`](admin/) | The operator's web app for the backend (Next.js): data pipeline, models and settings, evaluation, accounts, and the pipeline Debugging tab | [admin/README.md](admin/README.md) |
+| [`docs/`](docs/) | Shared documents: architecture, data inventory, sample reports, decks | [docs/README.md](docs/README.md) |
+
+The apps are independent: each has its own dependencies, tests and setup, and they talk to the backend only over
+HTTP.
+
+## Quick start
+
+Frontend (Node.js 20.9 or later):
 
 ```sh
+cd frontend
 npm ci
-npm run dev
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm run build` to check the app.
-
-### James demo account
-
-The local demo uses SQLite and requires Node.js 22.13 or later. With the dev server running and `PROCINTEL_MONITORING_TOKEN` configured, run `node scripts/seed-james.mjs` once. The seed uses real projects, packages, and plan dates from the monitoring API. Use `node scripts/seed-james.mjs --refresh` to add the demo selection and refresh its plan dates. The profile API loads James’s saved plans on Home so the chart can show upcoming milestones as soon as his workspace loads.
-
-Open the avatar at the bottom of the workspace sidebar. Select **Sign in as James**. James’s projects, tracked packages, chats, Pixie settings, and recent work are saved in `.prism/demo.sqlite`. Set `PRISM_DEMO_DB_PATH` before starting the server and seeding if you need a different file location. The demo sign-in is available on the local server.
-
-Pixie can open pages and procurement tabs for projects in your workspace. Try “Show me risks and lessons for Road rehabilitation works” after you add the sample project. Common commands work locally. Set `GEMINI_API_KEY` in `.env.local` for flexible phrasing.
-
-Select **Voice input** on Pixie to speak a command. Use **Settings** on Pixie to control spoken replies. The bell lists saved chats. Pixie keeps the current chat until you select another chat or start a new one.
-
-For the local demo, start Pocket TTS in a second terminal. It downloads its model on the first run.
+Backend (Python 3.13):
 
 ```sh
-uvx pocket-tts serve --host 127.0.0.1 --default-voice alba
+cd backend
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+PYTHONPATH=src .venv/bin/python -m pytest -q tests
 ```
 
-Pixie uses Pocket TTS for **Read aloud** and spoken replies. If the local service is unavailable, Pixie uses the browser voice.
-[Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [Pocket TTS setup](https://github.com/kyutai-labs/pocket-tts#the-serve-command)
+The backend README covers building the data, the models and running the API.
+
+Admin app (Node.js 20.9 or later; needs a running backend):
+
+```sh
+cd admin
+npm ci
+API_URL=http://127.0.0.1:8000 npm run dev   # http://localhost:3100
+```
+
+## How PRISM fits together
+
+```
+World Bank sources ──► backend: ingest ──► data model ──► forecasts · risk flags · cited answers ──► API ──► frontend
+(projects, notices,         (raw, then          (projects, packages,    (with evidence for every           (planning, review)
+ contract awards, ICRs)      cleaned)            contracts, suppliers)    claim)
+```
+
+The full end-state design is in [docs/architecture/](docs/architecture/) and
+[backend/docs/data/](backend/docs/data/).
+
+## Working in this repository
+
+- Work on a branch and open a pull request into `main`.
+- Keep app-specific files inside their app folder; shared documents go in `docs/`.
+- Never commit secrets: copy `backend/.env.example` to `backend/.env` for local settings.

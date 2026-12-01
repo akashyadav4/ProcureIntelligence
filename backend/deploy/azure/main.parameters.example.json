@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "baseName":        { "value": "prism" },
+    "location":        { "value": "westeurope" },
+    "deployApps":      { "value": true },
+
+    "createRegistry":  { "value": true },
+    "registryName":    { "value": "" },
+    "imageName":       { "value": "procintel-api" },
+    "imageTag":        { "value": "REPLACE-WITH-A-GIT-SHA-OR-VERSION" },
+
+    "networkMode":     { "value": "public" },
+    "postgresAllowedIps": { "value": [] },
+
+    "adminUser":       { "value": "admin" },
+    "corsOrigins":     { "value": "https://REPLACE-admin-portal.example.com" },
+
+    "llmModel":        { "value": "azure/REPLACE-chat-deployment" },
+    "llmApiBase":      { "value": "https://REPLACE-resource.openai.azure.com" },
+    "embedModel":      { "value": "azure/REPLACE-embedding-deployment" },
+    "embedApiBase":    { "value": "https://REPLACE-resource.openai.azure.com" },
+    "embedDim":        { "value": 256 },
+    "batchModel":      { "value": "" },
+
+    "databricksEnabled":   { "value": false },
+    "databricksHost":      { "value": "" },
+    "databricksSchema":    { "value": "" },
+    "databricksWarehouse": { "value": "" },
+
+    "apiMinReplicas":  { "value": 2 },
+    "apiMaxReplicas":  { "value": 6 }
+  }
+}

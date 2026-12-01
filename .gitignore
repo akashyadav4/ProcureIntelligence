@@ -1,42 +1,18 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Shared rules for the whole repository. Each app adds its own: frontend/.gitignore, backend/.gitignore.
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/.prism/
-/out/
-
-# production
-/build
-
-# misc
+# OS and editors
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local settings and secrets: never commit (copy backend/.env.example to backend/.env instead)
+.env
+.env.*
+!.env.example
+!.env.stack.example
 *.pem
+*.key
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Personal Claude Code settings
+.claude/settings.local.json
