@@ -13,6 +13,13 @@
 param([string]$Command = "up", [string]$Arg = "", [switch]$Full)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is very slow with its progress bar
+
+# Windows PowerShell 5.1 turns any text a program writes to stderr into a stop error (python3.exe, pip and npm all do).
+# Run external programs through this so a warning is just text and the exit code decides.
+function Invoke-Native([scriptblock]$Block) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { & $Block } finally { $ErrorActionPreference = $old }
+}
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -50,7 +57,7 @@ function Find-Python {   # a Python 3.13: the launcher, then python3.13, python3
     foreach ($t in $tries) {
         if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { continue }
         $extra = @(); if ($t.Count -gt 1) { $extra = $t[1..($t.Count - 1)] }
-        $out = & $t[0] @extra -c "import sys; print(sys.executable if sys.version_info[:2] == (3, 13) else '')" 2>$null
+        $out = Invoke-Native { & $t[0] @extra -c "import sys; print(sys.executable if sys.version_info[:2] == (3, 13) else '')" 2>$null }
         if ($LASTEXITCODE -eq 0 -and $out) { return "$out".Trim() }
     }
     return $null
@@ -60,7 +67,7 @@ function Test-Node {
     if (-not ((Get-Command node -ErrorAction SilentlyContinue) -and (Get-Command npm -ErrorAction SilentlyContinue))) {
         Stop-Here "Node.js 20.9 or later is needed for -Full (https://nodejs.org: the Windows zip needs no installer or administrator rights; unzip it and add its folder to PATH)."
     }
-    $v = [version]((node -v).TrimStart("v"))
+    $v = [version]((Invoke-Native { node -v 2>$null }).TrimStart("v"))
     if ($v -lt [version]"20.9") { Stop-Here "Node.js is too old (v$v); 20.9 or later is needed." }
 }
 
@@ -183,9 +190,14 @@ function Get-PidOf($name) {
 function Start-Named($name, $exe, $arguments, $workDir) {   # detached; pid in .native\run, output in .native\logs
     $existing = Get-PidOf $name
     if ($existing) { Write-Host "  $name already running (pid $existing)"; return }
-    $p = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $workDir -PassThru `
-        -RedirectStandardOutput (Join-Path $Logs "$name.log") -RedirectStandardError (Join-Path $Logs "$name.err.log") `
-        @(if ($OnWindows) { @{ WindowStyle = "Hidden" } } else { @{} })[0]
+    # Start-Process joins the arguments with spaces and no quotes, so quote any that contain a space (a Windows user name often has one)
+    $argList = @($arguments | ForEach-Object { if ("$_" -match '\s') { '"' + $_ + '"' } else { "$_" } })
+    $sp = @{
+        FilePath = $exe; ArgumentList = $argList; WorkingDirectory = $workDir; PassThru = $true
+        RedirectStandardOutput = (Join-Path $Logs "$name.log"); RedirectStandardError = (Join-Path $Logs "$name.err.log")
+    }
+    if ($OnWindows) { $sp.WindowStyle = "Hidden" }
+    $p = Start-Process @sp
     Set-Content -Path (Join-Path $Run "$name.pid") -Value $p.Id
     Write-Host "  started $name (pid $($p.Id), log .native\logs\$name.log and $name.err.log)"
 }
@@ -193,7 +205,7 @@ function Start-Named($name, $exe, $arguments, $workDir) {   # detached; pid in .
 function Stop-Named($name) {
     $id = Get-PidOf $name
     if ($id) {
-        if ($OnWindows) { & taskkill /PID $id /T /F *> $null } else { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+        if ($OnWindows) { Invoke-Native { & taskkill /PID $id /T /F *> $null } } else { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
         Write-Host "  stopped $name"
     }
     Remove-Item (Join-Path $Run "$name.pid") -ErrorAction SilentlyContinue
@@ -203,10 +215,10 @@ function Build-Web([string]$dir) {   # npm ci, build as a standalone server, cop
     $d = Join-Path $Root $dir
     Push-Location $d
     try {
-        npm ci --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { Stop-Here "npm ci failed in $dir" }
+        Invoke-Native { npm ci --no-audit --no-fund 2>&1 | ForEach-Object { "$_" } }; if ($LASTEXITCODE -ne 0) { Stop-Here "npm ci failed in $dir" }
         $env:NEXT_OUTPUT = "standalone"; $env:NEXT_TELEMETRY_DISABLED = "1"
-        npm run build
-        if ($LASTEXITCODE -ne 0) { Write-Host "Build stopped; trying once more (a Next.js security reminder stops the first build once)..."; npm run build }
+        Invoke-Native { npm run build 2>&1 | ForEach-Object { "$_" } }
+        if ($LASTEXITCODE -ne 0) { Write-Host "Build stopped; trying once more (a Next.js security reminder stops the first build once)..."; Invoke-Native { npm run build 2>&1 | ForEach-Object { "$_" } } }
         if ($LASTEXITCODE -ne 0) { Stop-Here "the $dir build failed" }
     } finally { Pop-Location; Remove-Item Env:NEXT_OUTPUT -ErrorAction SilentlyContinue }
     $sa = Join-Path $d ".next\standalone"
@@ -221,11 +233,11 @@ switch ($Command) {
         $py = Find-Python
         if (-not $py) { Stop-Here "Python 3.13 is needed (https://www.python.org/downloads/: choose 'Install for me only', no administrator rights; tick 'Add python.exe to PATH')." }
         Write-Host "Python: $py"
-        if (-not (Get-VenvPython)) { & $py -m venv (Join-Path $Backend ".venv"); if ($LASTEXITCODE -ne 0) { Stop-Here "Could not create the virtual environment." } }
+        if (-not (Get-VenvPython)) { Invoke-Native { & $py -m venv (Join-Path $Backend ".venv") 2>&1 | ForEach-Object { "$_" } }; if ($LASTEXITCODE -ne 0) { Stop-Here "Could not create the virtual environment." } }
         $vpy = Get-VenvPython
         Write-Host "Installing the backend's Python packages (a few minutes the first time)..."
-        & $vpy -m pip install --quiet --upgrade pip
-        & $vpy -m pip install --quiet -r (Join-Path $Backend "requirements.lock")
+        Invoke-Native { & $vpy -m pip install --quiet --upgrade pip 2>&1 | ForEach-Object { "$_" } }
+        Invoke-Native { & $vpy -m pip install --quiet -r (Join-Path $Backend "requirements.lock") 2>&1 | ForEach-Object { "$_" } }
         if ($LASTEXITCODE -ne 0) { Stop-Here "pip install failed: see the messages above (a proxy? set HTTPS_PROXY; a missing wheel? note the package name and tell the team)." }
         Get-Llama; Get-Model
         if ($UseFull) { Test-Node; Write-Host "Building the admin app and the frontend (several minutes)..."; Build-Web "admin"; Build-Web "frontend" }

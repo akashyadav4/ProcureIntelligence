@@ -12,6 +12,12 @@
 function Install-Prism {
     $ErrorActionPreference = "Stop"
     $ProgressPreference = "SilentlyContinue"
+    # Windows PowerShell 5.1 turns any text a program writes to stderr into a stop error (python3.exe, pip and npm all do).
+    # Run external programs through this so a warning is just text and the exit code decides.
+    function Invoke-Native([scriptblock]$Block) {
+        $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+        try { & $Block } finally { $ErrorActionPreference = $old }
+    }
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
     $repo = "akashyadav4/ProcureIntelligence"
     $dir = if ($env:PRISM_DIR) { $env:PRISM_DIR } else { Join-Path $HOME "prism" }
@@ -24,8 +30,8 @@ function Install-Prism {
     if ($mode -eq "auto") {
         $mode = "native"
         if (Get-Command docker -ErrorAction SilentlyContinue) {
-            docker info *> $null
-            if ($LASTEXITCODE -eq 0) { docker compose version *> $null; if ($LASTEXITCODE -eq 0) { $mode = "docker" } }
+            Invoke-Native { docker info *> $null }
+            if ($LASTEXITCODE -eq 0) { Invoke-Native { docker compose version *> $null }; if ($LASTEXITCODE -eq 0) { $mode = "docker" } }
         }
     }
     if ($mode -notin @("docker", "native")) { throw "PRISM_MODE must be native, docker or auto." }
@@ -66,7 +72,7 @@ function Install-Prism {
         foreach ($t in $cands) {
             if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { continue }
             $extra = @(); if ($t.Count -gt 1) { $extra = $t[1..($t.Count - 1)] }
-            $out = & $t[0] @extra -c "import sys; print(sys.executable if sys.version_info[:2] == (3, 13) else '')" 2>$null
+            $out = Invoke-Native { & $t[0] @extra -c "import sys; print(sys.executable if sys.version_info[:2] == (3, 13) else '')" 2>$null }
             if ($LASTEXITCODE -eq 0 -and "$out".Trim()) { return "$out".Trim() }
         }
         return $null
@@ -79,13 +85,19 @@ function Install-Prism {
         }
         return $null
     }
+    function Get-Text([string]$url) {   # Windows PowerShell 5.1 hands back raw bytes for some content types: always return text
+        $c = (Invoke-WebRequest $url -UseBasicParsing).Content
+        if ($c -is [byte[]]) { return [Text.Encoding]::UTF8.GetString($c) }
+        return "$c"
+    }
     function Get-Checked([string]$url, [string]$expectedHash, [string]$out) {
         Invoke-WebRequest $url -OutFile $out -UseBasicParsing
-        if ($expectedHash -and ((Get-FileHash $out -Algorithm SHA256).Hash -ne $expectedHash.ToUpper())) { Remove-Item $out -Force; throw "The download did not match its checksum: not installing it." }
+        if (-not $expectedHash) { Remove-Item $out -Force; throw "No checksum to check the download against: not installing it." }
+        if ((Get-FileHash $out -Algorithm SHA256).Hash -ne $expectedHash.ToUpper()) { Remove-Item $out -Force; throw "The download did not match its checksum: not installing it." }
     }
     function Install-Node {
         $base = "https://nodejs.org/dist/latest-v24.x"
-        $sums = (Invoke-WebRequest "$base/SHASUMS256.txt" -UseBasicParsing).Content
+        $sums = Get-Text "$base/SHASUMS256.txt"
         $file = [regex]::Match($sums, "node-v[0-9.]+-win-$arch\.zip").Value
         if (-not $file) { throw "No Node.js download found for Windows $arch." }
         $hash = [regex]::Match($sums, "([0-9a-fA-F]{64})\s+$([regex]::Escape($file))").Groups[1].Value
@@ -102,9 +114,11 @@ function Install-Prism {
     }
     function Install-Python {
         $triple = if ($arch -eq "arm64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
-        $url = "https://github.com/astral-sh/uv/releases/latest/download/uv-$triple.zip"
-        Write-Host "    downloading the Python installer (uv) ..."
-        $hash = ""; try { $hash = ((Invoke-WebRequest "$url.sha256" -UseBasicParsing).Content -split "\s+")[0] } catch { }
+        # A pinned uv release with its checksums written here: GitHub's "latest" .sha256 files are served as an error page now and then.
+        $uvVersion = "0.13.10"
+        $hash = @{ arm64 = "f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e"; x64 = "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683" }[$arch]
+        $url = "https://github.com/astral-sh/uv/releases/download/$uvVersion/uv-$triple.zip"
+        Write-Host "    downloading the Python installer (uv $uvVersion) ..."
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("prism-uv-" + [Guid]::NewGuid().ToString("N")); New-Item -ItemType Directory -Force -Path $tmp | Out-Null
         try {
             Get-Checked $url $hash (Join-Path $tmp "uv.zip")
@@ -114,9 +128,9 @@ function Install-Prism {
         } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
         $uv = Join-Path $tools "uv\uv.exe"
         Write-Host "    installing Python 3.13 ..."
-        & $uv python install 3.13 *> $null
+        Invoke-Native { & $uv python install 3.13 *> $null }
         if ($LASTEXITCODE -ne 0) { throw "Installing Python failed." }
-        $found = (& $uv python find 3.13 2>$null | Select-Object -First 1)
+        $found = (Invoke-Native { & $uv python find 3.13 2>$null } | Select-Object -First 1)
         if (-not $found) { throw "Could not find the installed Python." }
         Set-Content -Path (Join-Path $tools "python-path") -Value $found
     }
