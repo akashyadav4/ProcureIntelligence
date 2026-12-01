@@ -7314,7 +7314,7 @@
         ]
       },
       "post": {
-        "description": "Switches all data intake off, or back on. While it is off, syncs and other intake jobs are held.\n\nSend `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake).\n**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\n**Errors:** 403 not allowed.\n\nFull guide: docs/api/data.md",
+        "description": "Switches all data intake off, or back on. While it is off, syncs and other intake jobs are held.\n\nSend `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake). Switching on when no\ndocuments are stored yet also queues the full data build; its job id is `firstBuildJob` (null when nothing was queued).\n**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\n**Errors:** 403 not allowed.\n\nFull guide: docs/api/data.md",
         "operationId": "data_post_intake",
         "requestBody": {
           "content": {

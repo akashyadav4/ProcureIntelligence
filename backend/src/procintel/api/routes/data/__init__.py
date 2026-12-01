@@ -144,7 +144,8 @@ def get_intake() -> dict:
     summary="Switch data intake on or off",
     description="""Switches all data intake off, or back on. While it is off, syncs and other intake jobs are held.
 
-Send `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake).
+Send `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake). Switching on when no
+documents are stored yet also queues the full data build; its job id is `firstBuildJob` (null when nothing was queued).
 **Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).
 
 **Errors:** 403 not allowed.
@@ -157,8 +158,12 @@ def post_intake(req: IntakeRequest, request: Request) -> dict:
         return access.refuse("switching data intake")
     user = getattr(request.state, "user", None)
     by = (user or {}).get("username") or (request.client.host if request.client else None) or "admin"
+    was_on = intake.is_on()
     intake.set_on(req.on, by, req.reason)
-    return status.intake_state()
+    out = status.intake_state()
+    if req.on and not was_on:   # switched on with nothing stored: the full build starts now
+        out["firstBuildJob"] = intake.first_build(by)
+    return out
 
 
 @router.get(

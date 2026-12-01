@@ -123,7 +123,9 @@ _No parameters and no request body._
 
 <!-- /api:generated -->
 
-`{"on": false, "reason": "..."}` (or `{"on": true}` to resume). Records who and when. Answer: the state as above. **403** as above.
+`{"on": false, "reason": "..."}` (or `{"on": true}` to resume). Records who and when. Answer: the state as above, plus `firstBuildJob`: switching on when no documents are stored yet queues the
+full data build (a `refresh` job: fetch, tables, chunks, embeddings, tags, models; follow it under `/jobs`), and this is its id, otherwise null.
+**403** as above. A fresh container install starts with intake **off** (`PROCINTEL_INTAKE_DEFAULT=off`), so nothing is fetched until an admin switches it on.
 *(From the code; not called, to leave the switch as it is.)*
 
 ## The data model

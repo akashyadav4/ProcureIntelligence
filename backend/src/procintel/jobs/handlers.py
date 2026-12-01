@@ -95,7 +95,8 @@ def retrain(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
 def refresh(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     from procintel.ingestion import refresh as refresh_mod  # imported here: it pulls in every pipeline module
     try:
-        changes = refresh_mod.run(fetch=params.get("fetch", True), db_path=ctx.get("db_path", predict.DB_PATH))
+        changes = refresh_mod.run(n_icrs=params.get("n_icrs", 120), fetch=params.get("fetch", True),
+                                  db_path=ctx.get("db_path", predict.DB_PATH))
     except SystemExit as e:  # refresh signals failure with SystemExit, which must not end the worker thread
         raise RuntimeError("refresh failed; see table refresh_log") from e
     yield {"step": "refreshed"}
