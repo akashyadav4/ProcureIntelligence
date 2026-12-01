@@ -3,16 +3,17 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.sh | bash
 #
-# Downloads the project (no Git needed) into ~/prism, then starts everything: with Docker if it is installed and running,
-# otherwise without Docker (needs Python 3.13 and Node.js 20.9+). Settings, all optional, set before the command:
+# Downloads the project (no Git needed) into ~/prism, then starts everything fully local, no containers (needs Python 3.13 and
+# Node.js 20.9+). Settings, all optional, set before the command:
 #   PRISM_DIR=~/prism     where to put it           PRISM_REF=main      branch or tag to download (dev for the newest)
-#   PRISM_MODE=auto       auto | docker | native    PRISM_FULL=1        0: the backend only, without the admin app and the frontend
+#   PRISM_MODE=native     native | docker | auto    PRISM_FULL=1        0: the backend only, without the admin app and the frontend
+#                         (docker: use Docker; auto: Docker if it is installed and running, else native)
 #   PRISM_START=1         0: only download, and print the command to run
 # Prefer to read it first?  curl -fsSLO <the link above> && less install.sh && bash install.sh
 set -euo pipefail
 
 REPO="akashyadav4/ProcureIntelligence"
-DIR="${PRISM_DIR:-$HOME/prism}"; REF="${PRISM_REF:-main}"; MODE="${PRISM_MODE:-auto}"; FULL="${PRISM_FULL:-1}"; START="${PRISM_START:-1}"
+DIR="${PRISM_DIR:-$HOME/prism}"; REF="${PRISM_REF:-main}"; MODE="${PRISM_MODE:-native}"; FULL="${PRISM_FULL:-1}"; START="${PRISM_START:-1}"
 say() { printf '%s\n' "$*"; }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -36,7 +37,7 @@ chmod +x scripts/*.sh 2>/dev/null || true
 if [ "$MODE" = auto ]; then
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then MODE=docker; else MODE=native; fi
 fi
-case "$MODE" in docker|native) ;; *) die "PRISM_MODE must be auto, docker or native." ;; esac
+case "$MODE" in docker|native) ;; *) die "PRISM_MODE must be native, docker or auto." ;; esac
 FLAG=""; [ "$FULL" = 1 ] && FLAG="--full"
 say "Mode: $MODE$([ "$FULL" = 1 ] && echo ' (whole stack)' || echo ' (backend only)')."
 

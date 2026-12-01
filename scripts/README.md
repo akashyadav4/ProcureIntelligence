@@ -24,8 +24,8 @@ Guides: [backend/docs/local-stack.md](../backend/docs/local-stack.md) (Docker), 
 
 ## One-line install
 
-`install.sh` and `install.ps1` at the repository root download the project (no Git needed) into `~/prism` and run the right script for you:
-Docker if it is installed and running (`stack`), otherwise no Docker (`native`).
+`install.sh` and `install.ps1` at the repository root download the project (no Git needed) into `~/prism` and start it **fully local, no
+containers** (the `native` scripts; needs Python 3.13 and Node.js 20.9+). To use Docker instead, set `PRISM_MODE=docker` (the `stack` scripts).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.sh | bash     # macOS, Linux, WSL
@@ -33,7 +33,7 @@ irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/insta
 ```
 
 Settings, all optional, set in the environment before the command: `PRISM_DIR` (where to put it), `PRISM_REF` (a branch or tag; `dev` for the
-newest), `PRISM_MODE` (`auto`, `docker` or `native`), `PRISM_FULL=0` (backend only), `PRISM_START=0` (only download and print the command).
+newest), `PRISM_MODE` (`native` is the default; `docker`, or `auto` to use Docker when it is installed and running), `PRISM_FULL=0` (backend only), `PRISM_START=0` (only download and print the command).
 In PowerShell: `$env:PRISM_MODE = "native"` first. Running it again in the same folder updates the files and keeps your `backend/.env` and data.
 Want to read it before running? Download it, open it, then run it.
 

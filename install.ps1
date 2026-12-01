@@ -2,10 +2,11 @@
 #
 #   irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.ps1 | iex
 #
-# Downloads the project (no Git needed) into %USERPROFILE%\prism, then starts everything: with Docker if it is installed and
-# running, otherwise without Docker (needs Python 3.13 and Node.js 20.9+). Settings, all optional, set before the command:
+# Downloads the project (no Git needed) into %USERPROFILE%\prism, then starts everything fully local, no containers (needs
+# Python 3.13 and Node.js 20.9+). Settings, all optional, set before the command:
 #   $env:PRISM_DIR = "C:\prism"     where to put it             $env:PRISM_REF = "dev"   branch or tag to download (default main)
-#   $env:PRISM_MODE = "native"      auto | docker | native      $env:PRISM_FULL = "0"    the backend only
+#   $env:PRISM_MODE = "docker"      native (default) | docker | auto (Docker if installed and running, else native)
+#   $env:PRISM_FULL = "0"           the backend only
 #   $env:PRISM_START = "0"          only download, and print the command to run
 # Prefer to read it first?  irm <the link above> -OutFile install.ps1 ; notepad install.ps1 ; .\install.ps1
 function Install-Prism {
@@ -15,7 +16,7 @@ function Install-Prism {
     $repo = "akashyadav4/ProcureIntelligence"
     $dir = if ($env:PRISM_DIR) { $env:PRISM_DIR } else { Join-Path $HOME "prism" }
     $ref = if ($env:PRISM_REF) { $env:PRISM_REF } else { "main" }
-    $mode = if ($env:PRISM_MODE) { $env:PRISM_MODE } else { "auto" }
+    $mode = if ($env:PRISM_MODE) { $env:PRISM_MODE } else { "native" }
     $full = ($env:PRISM_FULL -ne "0")
     $start = ($env:PRISM_START -ne "0")
 
@@ -46,7 +47,7 @@ function Install-Prism {
             if ($LASTEXITCODE -eq 0) { docker compose version *> $null; if ($LASTEXITCODE -eq 0) { $mode = "docker" } }
         }
     }
-    if ($mode -notin @("docker", "native")) { throw "PRISM_MODE must be auto, docker or native." }
+    if ($mode -notin @("docker", "native")) { throw "PRISM_MODE must be native, docker or auto." }
     $flag = if ($full) { "-Full" } else { "" }
     Write-Host "Mode: $mode$(if ($full) { ' (whole stack)' } else { ' (backend only)' })."
 
