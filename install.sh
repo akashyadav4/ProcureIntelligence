@@ -20,6 +20,31 @@ die() { printf '%s\n' "$*" >&2; exit 1; }
 command -v curl >/dev/null 2>&1 || die "curl is needed."
 command -v tar >/dev/null 2>&1 || die "tar is needed."
 
+# 2. Docker or not
+if [ "$MODE" = auto ]; then
+  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then MODE=docker; else MODE=native; fi
+fi
+case "$MODE" in docker|native) ;; *) die "PRISM_MODE must be native, docker or auto." ;; esac
+# 0. what must be installed first (checked before anything is downloaded)
+if [ "$MODE" != docker ]; then
+  have_py=0
+  for c in python3.13 python3 python; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 13) else 1)' 2>/dev/null; then have_py=1; break; fi
+  done
+  have_node=1
+  if [ "$FULL" = 1 ]; then
+    have_node=0
+    if command -v node >/dev/null 2>&1 && node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>20||(a===20&&b>=9)?0:1)' 2>/dev/null; then have_node=1; fi
+  fi
+  if [ "$have_py" = 0 ] || [ "$have_node" = 0 ]; then
+    say "Before this can work you need to install two free programs:"
+    [ "$have_py" = 0 ] && say "  - Python 3.13   https://www.python.org/downloads/   (on a Mac with Homebrew: brew install python@3.13)"
+    [ "$have_node" = 0 ] && say "  - Node.js (the LTS version)   https://nodejs.org   (on a Mac with Homebrew: brew install node)"
+    say "Install them, open a NEW terminal window, and run the same command again."
+    exit 1
+  fi
+fi
+
 # 1. the files
 if [ -d "$DIR/.git" ]; then
   say "Using the Git checkout in $DIR (not overwriting it)."
@@ -33,11 +58,6 @@ cd "$DIR"
 [ -f scripts/stack.sh ] || die "$REF has no scripts/ folder yet: try PRISM_REF=main or PRISM_REF=dev."
 chmod +x scripts/*.sh 2>/dev/null || true
 
-# 2. Docker or not
-if [ "$MODE" = auto ]; then
-  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then MODE=docker; else MODE=native; fi
-fi
-case "$MODE" in docker|native) ;; *) die "PRISM_MODE must be native, docker or auto." ;; esac
 FLAG=""; [ "$FULL" = 1 ] && FLAG="--full"
 say "Mode: $MODE$([ "$FULL" = 1 ] && echo ' (whole stack)' || echo ' (backend only)')."
 

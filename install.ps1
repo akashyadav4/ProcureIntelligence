@@ -20,6 +20,38 @@ function Install-Prism {
     $full = ($env:PRISM_FULL -ne "0")
     $start = ($env:PRISM_START -ne "0")
 
+    # 2. Docker or not
+    if ($mode -eq "auto") {
+        $mode = "native"
+        if (Get-Command docker -ErrorAction SilentlyContinue) {
+            docker info *> $null
+            if ($LASTEXITCODE -eq 0) { docker compose version *> $null; if ($LASTEXITCODE -eq 0) { $mode = "docker" } }
+        }
+    }
+    if ($mode -notin @("docker", "native")) { throw "PRISM_MODE must be native, docker or auto." }
+    # 0. what must be installed first (checked before anything is downloaded)
+    if ($mode -ne "docker") {
+        $havePy = $false
+        foreach ($t in @(@("py", "-3.13"), @("python3.13"), @("python3"), @("python"))) {
+            if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { continue }
+            $extra = @(); if ($t.Count -gt 1) { $extra = $t[1..($t.Count - 1)] }
+            $out = & $t[0] @extra -c "import sys; print('yes' if sys.version_info[:2] == (3, 13) else '')" 2>$null
+            if ($LASTEXITCODE -eq 0 -and "$out".Trim() -eq "yes") { $havePy = $true; break }
+        }
+        $haveNode = $true
+        if ($full) {
+            $haveNode = $false
+            if (Get-Command node -ErrorAction SilentlyContinue) { try { if ([version]((node -v).TrimStart("v")) -ge [version]"20.9") { $haveNode = $true } } catch { } }
+        }
+        if (-not $havePy -or -not $haveNode) {
+            Write-Host "Before this can work you need to install two free programs:"
+            if (-not $havePy) { Write-Host "  - Python 3.13   https://www.python.org/downloads/   (choose 'Install for me only' and tick 'Add python.exe to PATH')" }
+            if (-not $haveNode) { Write-Host "  - Node.js (the LTS version)   https://nodejs.org" }
+            Write-Host "Install them, open a NEW PowerShell window, and run the same command again."
+            return
+        }
+    }
+
     # 1. the files
     if (Test-Path (Join-Path $dir ".git")) {
         Write-Host "Using the Git checkout in $dir (not overwriting it)."
@@ -39,15 +71,6 @@ function Install-Prism {
     }
     if (-not (Test-Path (Join-Path $dir "scripts\stack.ps1"))) { throw "$ref has no scripts folder yet: try `$env:PRISM_REF = 'main' or 'dev'." }
 
-    # 2. Docker or not
-    if ($mode -eq "auto") {
-        $mode = "native"
-        if (Get-Command docker -ErrorAction SilentlyContinue) {
-            docker info *> $null
-            if ($LASTEXITCODE -eq 0) { docker compose version *> $null; if ($LASTEXITCODE -eq 0) { $mode = "docker" } }
-        }
-    }
-    if ($mode -notin @("docker", "native")) { throw "PRISM_MODE must be native, docker or auto." }
     $flag = if ($full) { "-Full" } else { "" }
     Write-Host "Mode: $mode$(if ($full) { ' (whole stack)' } else { ' (backend only)' })."
 
