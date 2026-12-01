@@ -33,7 +33,6 @@ Backend, the easy way on macOS, Windows and Linux (needs Docker, plus an API for
 models; what to install is in [backend/docs/local-stack.md](backend/docs/local-stack.md)):
 
 ```sh
-cd backend
 scripts/stack.sh up        # macOS, Linux, WSL      (Windows PowerShell: scripts\stack.ps1 up)
 ```
 
@@ -45,7 +44,7 @@ page, or `scripts/stack.sh intake on`) and the backend builds its data from the 
 Backend and apps **without Docker** (company machines where it is not allowed; Windows, WSL, Linux, macOS), as plain programs:
 
 ```sh
-backend/scripts/native.sh setup --full && backend/scripts/native.sh up --full     # Windows: backend\scripts\native.ps1 setup -Full ; ... up -Full
+scripts/native.sh setup --full && scripts/native.sh up --full     # Windows: scripts\native.ps1 setup -Full ; ... up -Full
 ```
 
 What to install and how it goes: [backend/docs/no-docker.md](backend/docs/no-docker.md).

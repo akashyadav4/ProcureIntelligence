@@ -1,7 +1,7 @@
 # The whole PRISM stack in containers: backend (API, worker, Postgres, Qdrant, decision model), the admin app and the frontend.
 #
-#   backend/scripts/stack.sh up --full       macOS / Linux / WSL
-#   backend\scripts\stack.ps1 up -Full       Windows PowerShell
+#   scripts/stack.sh up --full       macOS / Linux / WSL
+#   scripts\stack.ps1 up -Full       Windows PowerShell
 #
 # or by hand, from this folder (the backend's .env supplies the token and settings):
 #   docker compose --env-file backend/.env up -d --build
@@ -33,7 +33,7 @@ services:
     build: ./frontend
     environment:
       PROCINTEL_API_URL: http://api:8000
-      PROCINTEL_MONITORING_TOKEN: ${PROCINTEL_API_TOKEN:?run backend/scripts/stack.sh up --full, or pass --env-file backend/.env}
+      PROCINTEL_MONITORING_TOKEN: ${PROCINTEL_API_TOKEN:?run scripts/stack.sh up --full, or pass --env-file backend/.env}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes:
       - frontend-demo:/app/.prism

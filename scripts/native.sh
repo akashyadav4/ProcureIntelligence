@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# PRISM without Docker (macOS, Linux, WSL). Windows without WSL: backend\scripts\native.ps1. The Docker way is scripts/stack.sh.
+# PRISM without Docker (macOS, Linux, WSL). Windows without WSL: scripts\native.ps1. The Docker way is scripts/stack.sh.
 #
-#   backend/scripts/native.sh setup [--full]   install what is needed: Python packages, the decision model, with --full also the
+#   scripts/native.sh setup [--full]   install what is needed: Python packages, the decision model, with --full also the
 #                                              admin app and the frontend (npm install and build)
-#   backend/scripts/native.sh up [--full]      start everything as plain processes and wait until the API answers
-#   backend/scripts/native.sh intake on|off|status   start / pause / show the data build from the live World Bank APIs
-#   backend/scripts/native.sh status | logs [api|laya|admin|frontend] | down
+#   scripts/native.sh up [--full]      start everything as plain processes and wait until the API answers
+#   scripts/native.sh intake on|off|status   start / pause / show the data build from the live World Bank APIs
+#   scripts/native.sh status | logs [api|laya|admin|frontend] | down
 #
 # Needs: Python 3.13, and for --full Node.js 20.9 or later. Downloads go to .native/ (git-ignored): the decision model runtime
 # (llama.cpp, 25 MB) and the decision model (Laya, 0.45 GB). Storage is DuckDB files in backend/data: no Postgres, no Qdrant.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKEND="$(cd "$HERE/.." && pwd)"
-ROOT="$(cd "$BACKEND/.." && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+BACKEND="$ROOT/backend"
 NATIVE="$ROOT/.native"
 RUN="$NATIVE/run"; LOGS="$NATIVE/logs"; BIN="$NATIVE/bin"; MODELS="$NATIVE/models"
 API_PORT="${PRISM_API_PORT:-8100}"; ADMIN_PORT="${PRISM_ADMIN_PORT:-3100}"; FRONTEND_PORT="${PRISM_FRONTEND_PORT:-3000}"; LAYA_PORT="${PRISM_LAYA_PORT:-8092}"
@@ -123,10 +123,10 @@ case "$cmd" in
     "$PY" -m pip install --quiet -r "$BACKEND/requirements.lock"
     fetch_llama; fetch_model
     if [ "$full" = 1 ]; then need_node; say "Building the admin app and the frontend (several minutes)..."; web_build admin; web_build frontend; fi
-    say "Setup done. Next: backend/scripts/native.sh up$([ "$full" = 1 ] && echo ' --full')"
+    say "Setup done. Next: scripts/native.sh up$([ "$full" = 1 ] && echo ' --full')"
     ;;
   up)
-    [ -x "$PY" ] || die "Run setup first: backend/scripts/native.sh setup$([ "$full" = 1 ] && echo ' --full')"
+    [ -x "$PY" ] || die "Run setup first: scripts/native.sh setup$([ "$full" = 1 ] && echo ' --full')"
     LS=$(llama_server); [ -n "$LS" ] && [ -s "$MODELS/Laya-Q8_0.gguf" ] || die "The decision model is missing: run setup first."
     ensure_env; load_env
     say "Starting:"
@@ -144,7 +144,7 @@ case "$cmd" in
     [ "$full" = 1 ] && say "Admin app:  http://127.0.0.1:$ADMIN_PORT   Frontend: http://127.0.0.1:$FRONTEND_PORT"
     say "Sign in as: $(value PROCINTEL_ADMIN_USER); the password and API token are in $BACKEND/.env"
     say "Models: set the answer model, the judge and the embedding model in the admin app (Settings, Models); set the embedding model BEFORE switching intake on."
-    say "Data intake starts OFF. Turn it on in the admin app (Data page), or: backend/scripts/native.sh intake on"
+    say "Data intake starts OFF. Turn it on in the admin app (Data page), or: scripts/native.sh intake on"
     ;;
   intake)
     [ -f "$BACKEND/.env" ] || die "Not set up yet."

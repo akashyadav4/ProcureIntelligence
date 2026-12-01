@@ -122,6 +122,7 @@ models: the answer writer, the embedding model and, optionally, the judge. The d
 it runs as the `laya` container (llama.cpp on the CPU, about 1 GB of memory, 0.45 GB downloaded once).
 
 ```bash
+# from the repository root (the scripts are in its scripts/ folder)
 scripts/stack.sh up            # macOS / Linux / WSL
 scripts\stack.ps1 up           # Windows PowerShell
 ```
