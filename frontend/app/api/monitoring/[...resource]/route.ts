@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { apiToken, apiUrl } from "@/lib/server-config";
 import { sampleRoads } from "../sample-roads";
 
-const backend = "https://procintel-demo.vercel.app/api/backend";
 const headers = { "Cache-Control": "no-store" };
 
 function errorResponse(status: number, message: string) {
@@ -46,11 +46,11 @@ export async function GET(
     return errorResponse(404, "The monitoring API could not find this endpoint.");
   }
 
-  const token = process.env.PROCINTEL_MONITORING_TOKEN;
+  const token = apiToken();
   if (!token) return errorResponse(503, "The PRISM server needs a monitoring API token.");
 
   try {
-    const response = await fetch(backend + endpoint, {
+    const response = await fetch(apiUrl() + endpoint, {
       headers: { Accept: "application/json", Authorization: "Bearer " + token },
       cache: "no-store",
       redirect: "error",

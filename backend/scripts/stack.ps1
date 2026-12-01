@@ -1,15 +1,36 @@
 # Start the PRISM backend as containers on Windows (PowerShell 5.1 or 7). macOS/Linux/WSL users: scripts/stack.sh.
 #
-#   scripts\stack.ps1 up            write .env on the first run, build and start everything, wait until the API answers
+#   scripts\stack.ps1 up            the backend: API, worker, Postgres, Qdrant, decision model (writes .env on the first run)
+#   scripts\stack.ps1 up -Full      the same plus the admin app and the frontend (builds their images too)
 #   scripts\stack.ps1 intake on     start building the data from the live World Bank APIs   (off: pause it; status: show)
 #   scripts\stack.ps1 status        containers, API health and the intake switch
-#   scripts\stack.ps1 logs [name]   follow the logs (api, worker, laya, ...)
+#   scripts\stack.ps1 logs [name]   follow the logs (api, worker, laya, admin, frontend, ...)
 #   scripts\stack.ps1 down          stop (the data stays in the volumes)
+# The commands after `up` work on whichever stack is running (backend only, or full).
 # If PowerShell refuses to run it: powershell -ExecutionPolicy Bypass -File scripts\stack.ps1 up
-param([string]$Command = "up", [string]$Arg = "")
+param([string]$Command = "up", [string]$Arg = "", [switch]$Full)
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
+$Root = (Resolve-Path "..").Path
 $Port = 8100
+$UseFull = $Full -or ($Arg -eq "--full")
+if ($Arg -eq "--full") { $Arg = "" }
+
+function Test-FullRunning {   # is the full stack (repo-root compose.yaml) up?
+    if (-not ((Test-Path (Join-Path $Root "compose.yaml")) -and (Test-Path .env))) { return $false }
+    Push-Location $Root
+    try { $ids = docker compose --env-file backend/.env ps -q api 2>$null } finally { Pop-Location }
+    return [bool]$ids
+}
+
+function Invoke-Dc {   # docker compose against the stack in use
+    if ($UseFull -or (Test-FullRunning)) {
+        Push-Location $Root
+        try { docker compose --env-file backend/.env @args } finally { Pop-Location }
+    } else {
+        docker compose @args
+    }
+}
 
 function Need-Docker {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Host "Docker is not installed. Install Docker Desktop (WSL 2 backend), then run this again."; exit 1 }
@@ -43,14 +64,8 @@ switch ($Command) {
         if (-not (Test-Path .env)) { Copy-Item .env.stack.example .env }
         Set-IfEmpty "PROCINTEL_ADMIN_PASSWORD" (New-Secret)
         Set-IfEmpty "PROCINTEL_API_TOKEN" ((New-Secret) + (New-Secret))
-        $missing = @("PROCINTEL_LLM_MODEL", "PROCINTEL_EMBED_MODEL") | Where-Object { -not (Get-Value $_) }
-        if ($missing) {
-            Write-Host "Fill in the models in $((Get-Location).Path)\.env first (empty: $($missing -join ', ')), then run this again."
-            Write-Host "The comments in .env explain what goes where."
-            exit 1
-        }
-        Write-Host "Starting the stack (the first run builds the image and downloads the decision model; a few minutes)..."
-        docker compose up -d --build
+        Write-Host "Starting the stack (the first run builds the images and downloads the decision model; several minutes)..."
+        Invoke-Dc up -d --build
         if ($LASTEXITCODE -ne 0) { Write-Host "docker compose failed; see the messages above."; exit 1 }
         Write-Host -NoNewline "Waiting for the API"
         $ok = $false
@@ -61,18 +76,21 @@ switch ($Command) {
         Write-Host ""
         if (-not $ok) { Write-Host "The API did not answer in 3 minutes. See: scripts\stack.ps1 logs api"; exit 1 }
         Write-Host "API is up:  http://127.0.0.1:$Port   (docs: /docs)"
-        Write-Host "Sign in as: $(Get-Value 'PROCINTEL_ADMIN_USER'), password and API token are in $((Get-Location).Path)\.env"
-        Write-Host "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin portal (Data > intake), or run:"
+        if ($UseFull) { Write-Host "Admin app:  http://localhost:3100   Frontend: http://localhost:3000" }
+        Write-Host "Sign in as: $(Get-Value 'PROCINTEL_ADMIN_USER'); the password and API token are in $((Get-Location).Path)\.env"
+        Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
+        Write-Host "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
+        Write-Host "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
         Write-Host "  scripts\stack.ps1 intake on"
     }
-    "intake" { Need-Docker; if (-not $Arg) { $Arg = "status" }; docker compose exec -T api python -m procintel.core.intake $Arg }
+    "intake" { Need-Docker; if (-not $Arg) { $Arg = "status" }; Invoke-Dc exec -T api python -m procintel.core.intake $Arg }
     "status" {
         Need-Docker
-        docker compose ps
+        Invoke-Dc ps
         try { Invoke-RestMethod "http://127.0.0.1:$Port/health" -TimeoutSec 5 | ConvertTo-Json -Compress } catch { Write-Host "API not answering" }
-        docker compose exec -T api python -m procintel.core.intake status
+        Invoke-Dc exec -T api python -m procintel.core.intake status
     }
-    "logs" { Need-Docker; if (-not $Arg) { $Arg = "api" }; docker compose logs -f --tail 100 $Arg }
-    "down" { Need-Docker; docker compose down }
-    default { Write-Host "usage: scripts\stack.ps1 up | intake on|off|status | status | logs [service] | down"; exit 1 }
+    "logs" { Need-Docker; if (-not $Arg) { $Arg = "api" }; Invoke-Dc logs -f --tail 100 $Arg }
+    "down" { Need-Docker; Invoke-Dc down }
+    default { Write-Host "usage: scripts\stack.ps1 up [-Full] | intake on|off|status | status | logs [service] | down"; exit 1 }
 }

@@ -1,4 +1,5 @@
-const endpoint = "https://procintel-demo.vercel.app/api/backend/ask/stream";
+import { apiToken, apiUrl } from "@/lib/server-config";
+
 const headers = { "Cache-Control": "no-store" };
 
 function errorResponse(status: number, message: string) {
@@ -15,11 +16,11 @@ export async function POST(request: Request) {
     return errorResponse(400, "Enter a question with 4,000 characters or fewer.");
   }
 
-  const token = process.env.PROCINTEL_MONITORING_TOKEN;
+  const token = apiToken();
   if (!token) return errorResponse(503, "The PRISM server needs an API token.");
 
   try {
-    const upstream = await fetch(endpoint, {
+    const upstream = await fetch(apiUrl() + "/ask/stream", {
       method: "POST",
       headers: {
         Accept: "text/event-stream",

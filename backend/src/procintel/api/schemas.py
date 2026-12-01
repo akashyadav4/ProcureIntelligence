@@ -247,7 +247,7 @@ class ModelProfileSave(BaseModel):
 
 class ModelTest(BaseModel):
     """Which model role to test with one short question."""
-    role: Literal["llm", "judge", "batch"] = Field(default="llm", description="llm tests the answer model, judge the model that checks answers, batch the model for background work.")
+    role: Literal["llm", "judge", "batch", "embed"] = Field(default="llm", description="llm tests the answer model, judge the model that checks answers, batch the model for background work, embed the embedding model.")
 
 
 class ConfigUpdate(BaseModel):

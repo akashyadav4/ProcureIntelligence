@@ -35,10 +35,37 @@ Not wanting Docker? The Python route (virtual environment, local llama.cpp serve
 
 The answer, embedding and judge models are not containers. They are the URLs and keys in `.env`.
 
+## The whole stack: frontend and admin app too
+
+```bash
+scripts/stack.sh up --full         # macOS / Linux / WSL      (Windows PowerShell: scripts\stack.ps1 up -Full)
+```
+
+Adds two containers to the above, both talking to the API container: the **admin app** (http://localhost:3100) and the
+**frontend** (http://localhost:3000). `docker compose` at the repository root (`compose.yaml`) is what it runs, with the settings
+of `backend/.env`; the first `up --full` also builds both images (a few minutes). Later commands (`intake on`, `status`,
+`logs frontend`, `down`) work on whichever stack is running. If a port is taken on your machine, set `PRISM_FRONTEND_PORT` or
+`PRISM_ADMIN_PORT` in `backend/.env`.
+
+- **Sign in** to the admin app with the admin user and password in `backend/.env`.
+- **Frontend backend address:** the frontend reads `PROCINTEL_API_URL` and `PROCINTEL_MONITORING_TOKEN` (see
+  `frontend/.env.example`). Unset, it uses the hosted demo backend; the stack sets them to the API container and your API token.
+  Without the full stack, `npm run dev` in `frontend/` with those two variables in `.env.local` talks to a backend on
+  http://127.0.0.1:8100.
+- **Models:** the **answer model**, the **judge** and the **embedding model** are set in the admin app (Settings page, Models, then
+  save), and reach the worker without a restart. Each has a *Test this model* button. A hosted model (`openai/gpt-5.5`,
+  `openai/text-embedding-3-small`) needs only its provider's key (saved once on the same page); a server of your own needs its
+  address. The stack runs the decision model for you (`laya`); you bring the others. **Set the embedding model before switching
+  intake on**: while no passage is embedded it can be changed freely, afterwards it is locked to what the stored vectors were made
+  with (changing it means embedding them again: `.env`, then a refresh from the Jobs page). Without one the first build skips
+  the embeddings and search is by keywords only.
+- Pixie's voice and the James demo account need a Gemini key (`GEMINI_API_KEY` in `backend/.env`) and, for the voice, a speech
+  service on port 8000 of the machine; they are optional and not part of the stack.
+
 ## Steps
 
 1. `scripts/stack.sh up` (or `scripts\stack.ps1 up`). The first run writes `.env` and stops so you can fill in the models.
-2. Fill in `PROCINTEL_LLM_*`, `PROCINTEL_EMBED_*` and, if you want the evaluation report, `PROCINTEL_JUDGE_*`. Run it again.
+2. Fill in the models, either in `.env` (`PROCINTEL_EMBED_*`, `PROCINTEL_LLM_*`, `PROCINTEL_JUDGE_*`) or, with the admin app running, on its Settings page. The embedding model is the one that matters before the first build. Run it again if you changed `.env`.
 3. The API starts with **data intake off** and an empty database; the Settings and Data pages work, answers that need data say
    `503 no data yet`.
 4. Switch intake on: admin portal, Data page, or `scripts/stack.sh intake on`. The first build starts from the live World Bank APIs.

@@ -29,7 +29,20 @@ npm ci
 npm run dev            # http://localhost:3000
 ```
 
-Backend (Python 3.13):
+Backend, the easy way on macOS, Windows and Linux (needs Docker, plus an API for the answer, embedding and judge
+models; what to install is in [backend/docs/local-stack.md](backend/docs/local-stack.md)):
+
+```sh
+cd backend
+scripts/stack.sh up        # macOS, Linux, WSL      (Windows PowerShell: scripts\stack.ps1 up)
+```
+
+Add `--full` (`-Full` in PowerShell) to run the admin app (http://localhost:3100) and the frontend (http://localhost:3000) in
+containers too, all connected. The first run writes `backend/.env`; set the answer, judge and embedding models in the admin app
+(Settings, Models) before switching data intake on. The API is at http://127.0.0.1:8100. A new install starts with data intake **off** and no data: switch intake on (admin app, Data
+page, or `scripts/stack.sh intake on`) and the backend builds its data from the live World Bank APIs.
+
+Backend without Docker (Python 3.13; the data, models and running the API are in the backend README):
 
 ```sh
 cd backend
@@ -38,9 +51,7 @@ python3.13 -m venv .venv
 PYTHONPATH=src .venv/bin/python -m pytest -q tests
 ```
 
-The backend README covers building the data, the models and running the API.
-
-Admin app (Node.js 20.9 or later; needs a running backend):
+Admin app (Node.js 20.9 or later; needs a running backend; with the Docker stack use `API_URL=http://127.0.0.1:8100`):
 
 ```sh
 cd admin
@@ -61,6 +72,6 @@ The full end-state design is in [docs/architecture/](docs/architecture/) and
 
 ## Working in this repository
 
-- Work on a branch and open a pull request into `main`.
+- Work on a branch and open a pull request into `dev`. `dev` is merged into `main` when it is ready.
 - Keep app-specific files inside their app folder; shared documents go in `docs/`.
 - Never commit secrets: copy `backend/.env.example` to `backend/.env` for local settings.

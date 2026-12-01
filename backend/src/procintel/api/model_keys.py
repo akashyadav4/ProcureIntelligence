@@ -19,6 +19,7 @@ ROLES = {   # the model each key belongs to, and the environment variable procin
     "llm": "PROCINTEL_LLM_API_KEY",       # answer model
     "judge": "PROCINTEL_JUDGE_API_KEY",   # second checking model (evaluation)
     "batch": "PROCINTEL_BATCH_API_KEY",   # model for background work
+    "embed": "PROCINTEL_EMBED_API_KEY",   # embedding model (search by meaning)
 }
 VALID = re.compile(r"^[\x21-\x7e]{8,512}$")   # printable, no spaces: a key, not a sentence pasted by mistake
 _from_env: dict[str, str | None] = {}           # what the environment held before a page key replaced it

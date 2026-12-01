@@ -9,6 +9,7 @@ const ROLES: { role: string; label: string; model: string; base: string }[] = [
   { role: "llm", label: "Answer model", model: "llm_model", base: "llm_api_base" },
   { role: "judge", label: "Second checking model", model: "judge_model", base: "judge_api_base" },
   { role: "batch", label: "Model for background work", model: "batch_model", base: "batch_api_base" },
+  { role: "embed", label: "Embedding model (search)", model: "embed_model", base: "embed_api_base" },
 ];
 
 /** The provider whose saved key a model uses: its name's prefix, for a hosted model (no address); as on the server. */

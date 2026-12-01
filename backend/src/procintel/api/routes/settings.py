@@ -162,7 +162,7 @@ def post_compare(req: CompareRequest) -> dict:
     summary="Show which model keys are set",
     description="""**Who:** admin. No input.
 
-Returns `keys`: per model role (`llm`, `judge`, `batch`) whether an API key is set and where it comes from (this page or the environment).
+Returns `keys`: per model role (`llm`, `judge`, `batch`, `embed`) whether an API key is set and where it comes from (this page or the environment).
 The key itself is never returned.
 
 **Errors:** 403 if the caller is not an admin.
@@ -179,7 +179,7 @@ def get_keys() -> dict:
     summary="Set a model's API key",
     description="""**Who:** admin. The key is write-only: it is never shown again.
 
-`role` is the model role (`llm` answers, `judge` checks, `batch` background work); `value` is the key (8 to 512 characters).
+`role` is the model role (`llm` answers, `judge` checks, `batch` background work, `embed` embeddings); `value` is the key (8 to 512 characters).
 The next call to that model uses it. Returns the updated `keys` status.
 
 **Errors:** 400 unknown role or invalid key.
@@ -187,7 +187,7 @@ The next call to that model uses it. Returns the updated `keys` status.
 Full guide: docs/api/config.md""",
     responses={400: {"description": "Unknown role or invalid key."}},
 )
-def put_key(role: Annotated[str, Path(description="Model role: llm (answers), judge (checks) or batch (background work).")], req: ModelKey) -> dict:
+def put_key(role: Annotated[str, Path(description="Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).")], req: ModelKey) -> dict:
     """Set a model's API key (write-only); the next call to that model uses it."""
     try:
         model_keys.put(role, req.value)
@@ -208,7 +208,7 @@ Returns the updated `keys` status.
 Full guide: docs/api/config.md""",
     responses={400: {"description": "Unknown role."}},
 )
-def delete_key(role: Annotated[str, Path(description="Model role: llm (answers), judge (checks) or batch (background work).")]) -> dict:
+def delete_key(role: Annotated[str, Path(description="Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).")]) -> dict:
     """Remove a key set on this page (a key from .env, if any, applies again)."""
     try:
         model_keys.remove(role)
@@ -221,10 +221,30 @@ TEST_PROMPT = "In one short sentence, what is a procurement plan? Answer in Engl
 PREFIX = {"llm": llm.ANSWER, "judge": llm.JUDGE, "batch": llm.BATCH}
 
 
+def _test_embedding() -> dict:
+    """Embed one short sentence with the embedding model as it is set now and report the size of the vector."""
+    from procintel.core import embed
+    model = embed.model_name()
+    if not model:
+        return {"ok": False, "model": None, "error": "no embedding model is set"}
+    started = time.monotonic()
+    try:
+        vec = embed.embed(["a short sentence to test the embedding model"])
+    except Exception as e:   # noqa: BLE001 - the error is the result
+        msg = f"{type(e).__name__}: {e}"
+        for key in (os.environ.get("PROCINTEL_EMBED_API_KEY"),
+                    provider_keys.get(provider_keys.provider_of(model, os.environ.get("PROCINTEL_EMBED_API_BASE")))):
+            if key:
+                msg = msg.replace(key, "<key>")
+        return {"ok": False, "model": model, "seconds": round(time.monotonic() - started, 1), "error": msg[:500]}
+    return {"ok": True, "model": model, "address": os.environ.get("PROCINTEL_EMBED_API_BASE") or "(the provider's own)",
+            "seconds": round(time.monotonic() - started, 1), "reply": f"a vector of {vec.shape[1]} numbers"}
+
+
 @router.post(
     "/config/model-test",
     summary="Send a test question to a model",
-    description="""**Who:** admin. Sends one short question to the model of the chosen `role` (`llm`, `judge` or `batch`) as it is set now.
+    description="""**Who:** admin. Sends one short question to the model of the chosen `role` (`llm`, `judge` or `batch`) as it is set now; for `embed` it embeds one short sentence and the `reply` states the size of the vector.
 
 Returns `ok`, `model`, `address`, `seconds` and the `reply` (or an `error` with any key replaced).
 A failed call still returns 200 with `ok: false`; it is the result, not a server error.
@@ -236,6 +256,8 @@ Full guide: docs/api/config.md""",
 def post_model_test(req: ModelTest) -> dict:
     """Send one short question to a model as it is set now (name, address, key) and report the reply and the time it
     took, so a switch can be checked at once. A key in an error message is replaced before the message is returned."""
+    if req.role == "embed":
+        return _test_embedding()
     prefix = PREFIX[req.role]
     model = llm.model_name(prefix) or (llm.model_name() if req.role == "batch" else None)
     if not model:

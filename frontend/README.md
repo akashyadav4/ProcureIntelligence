@@ -44,11 +44,14 @@ Open the workspace and select **Explore a sample project** on the Projects page 
 
 ### Optional services
 
+`frontend/.env.example` lists every variable. The whole stack (backend, admin app and this frontend) also runs in containers: see [backend/docs/local-stack.md](../backend/docs/local-stack.md).
+
 Add these variables to `frontend/.env.local` when you need the corresponding feature.
 
 | Variable | What it enables |
 | --- | --- |
-| `PROCINTEL_MONITORING_TOKEN` | Live procurement records, Pixie answers with sources, and James demo data |
+| `PROCINTEL_API_URL` | The backend to talk to. Unset: the hosted demo backend. Your own: `http://127.0.0.1:8100` (the Docker stack) or `http://127.0.0.1:8000` |
+| `PROCINTEL_MONITORING_TOKEN` | Live procurement records, Pixie answers with sources, and James demo data. For your own backend: its `PROCINTEL_API_TOKEN` |
 | `GEMINI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini support for Pixie navigation requests |
 | `PRISM_DEMO_DB_PATH` | A different SQLite path for the James demo. The default is `.prism/demo.sqlite` within `frontend/`. |
 

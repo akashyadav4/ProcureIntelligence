@@ -1,0 +1,47 @@
+# The whole PRISM stack in containers: backend (API, worker, Postgres, Qdrant, decision model), the admin app and the frontend.
+#
+#   backend/scripts/stack.sh up --full       macOS / Linux / WSL
+#   backend\scripts\stack.ps1 up -Full       Windows PowerShell
+#
+# or by hand, from this folder (the backend's .env supplies the token and settings):
+#   docker compose --env-file backend/.env up -d --build
+#
+#   frontend  http://localhost:3000      admin app  http://localhost:3100      API  http://localhost:8100
+#   (another port when one is taken: PRISM_FRONTEND_PORT, PRISM_ADMIN_PORT in backend/.env)
+#
+# The answer, embedding and judge models are set in the admin app (Settings); nothing else is needed in .env for them. A new
+# install starts with data intake off: switch it on in the admin app (Data page) to build the data from the World Bank APIs.
+name: prism
+
+include:
+  - path: backend/compose.yaml
+    project_directory: backend
+    env_file: backend/.env
+
+services:
+  admin:
+    build: ./admin
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - 127.0.0.1:${PRISM_ADMIN_PORT:-3100}:3100
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      PROCINTEL_API_URL: http://api:8000
+      PROCINTEL_MONITORING_TOKEN: ${PROCINTEL_API_TOKEN:?run backend/scripts/stack.sh up --full, or pass --env-file backend/.env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - frontend-demo:/app/.prism
+    ports:
+      - 127.0.0.1:${PRISM_FRONTEND_PORT:-3000}:3000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  frontend-demo:

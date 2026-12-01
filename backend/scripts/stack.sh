@@ -1,20 +1,33 @@
 #!/usr/bin/env bash
-# Start the PRISM backend as containers (macOS, Linux, WSL, Git Bash). Windows PowerShell users: scripts\stack.ps1.
+# Start PRISM as containers (macOS, Linux, WSL, Git Bash). Windows PowerShell users: scripts\stack.ps1.
 #
-#   scripts/stack.sh up            write .env on the first run, build and start everything, wait until the API answers
+#   scripts/stack.sh up            the backend: API, worker, Postgres, Qdrant, decision model (writes .env on the first run)
+#   scripts/stack.sh up --full     the same plus the admin app and the frontend (builds their images too)
 #   scripts/stack.sh intake on     start building the data from the live World Bank APIs   (off: pause it; status: show)
 #   scripts/stack.sh status        containers, API health and the intake switch
-#   scripts/stack.sh logs [name]   follow the logs (api, worker, laya, ...)
+#   scripts/stack.sh logs [name]   follow the logs (api, worker, laya, admin, frontend, ...)
 #   scripts/stack.sh down          stop (the data stays in the volumes)
+# The commands after `up` work on whichever stack is running (backend only, or full).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ROOT="$(cd .. && pwd)"
 PORT=8100
 cmd="${1:-up}"
+full=0
+[ "${2:-}" = "--full" ] && full=1
 
 need_docker() {
   command -v docker >/dev/null 2>&1 || { echo "Docker is not installed. Install Docker Desktop (macOS/Windows) or Docker Engine, then run this again."; exit 1; }
   docker info >/dev/null 2>&1 || { echo "Docker is installed but not running. Start Docker Desktop (or Colima) and run this again."; exit 1; }
   docker compose version >/dev/null 2>&1 || { echo "The 'docker compose' plugin is missing. Update Docker Desktop, or install docker-compose-plugin."; exit 1; }
+}
+
+full_running() {   # is the full stack (repo-root compose.yaml) up?
+  [ -f "$ROOT/compose.yaml" ] && [ -f .env ] && [ -n "$(cd "$ROOT" && docker compose --env-file backend/.env ps -q api 2>/dev/null)" ]
+}
+
+dc() {   # docker compose against the stack in use
+  if [ "$full" = 1 ] || full_running; then (cd "$ROOT" && docker compose --env-file backend/.env "$@"); else docker compose "$@"; fi
 }
 
 secret() {   # 24 random letters and digits
@@ -32,20 +45,12 @@ fill() {   # fill KEY VALUE: set KEY in .env only when it is empty
 case "$cmd" in
   up)
     need_docker
-    created=0
-    if [ ! -f .env ]; then cp .env.stack.example .env; created=1; fi
+    if [ ! -f .env ]; then cp .env.stack.example .env; fi
     fill PROCINTEL_ADMIN_PASSWORD "$(secret)"
     fill PROCINTEL_API_TOKEN "$(secret)$(secret)"
     chmod 600 .env 2>/dev/null || true
-    missing=""
-    for k in PROCINTEL_LLM_MODEL PROCINTEL_EMBED_MODEL; do [ -n "$(value $k)" ] || missing="$missing $k"; done
-    if [ -n "$missing" ]; then
-      echo "Fill in the models in $(pwd)/.env first (empty:$missing), then run this again."
-      echo "The comments in .env explain what goes where."
-      exit 1
-    fi
-    echo "Starting the stack (the first run builds the image and downloads the decision model; a few minutes)..."
-    docker compose up -d --build
+    echo "Starting the stack (the first run builds the images and downloads the decision model; several minutes)..."
+    dc up -d --build
     printf "Waiting for the API"
     for _ in $(seq 1 90); do
       if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then ok=1; break; fi
@@ -54,29 +59,34 @@ case "$cmd" in
     echo
     [ "${ok:-0}" = 1 ] || { echo "The API did not answer in 3 minutes. See: scripts/stack.sh logs api"; exit 1; }
     echo "API is up:  http://127.0.0.1:$PORT   (docs: /docs)"
-    echo "Sign in as: $(value PROCINTEL_ADMIN_USER), password and API token are in $(pwd)/.env"
-    echo "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin portal (Data > intake), or run:"
+    if [ "$full" = 1 ]; then
+      echo "Admin app:  http://localhost:3100   Frontend: http://localhost:3000"
+    fi
+    echo "Sign in as: $(value PROCINTEL_ADMIN_USER); the password and API token are in $(pwd)/.env"
+    echo "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
+    echo "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
+    echo "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
     echo "  scripts/stack.sh intake on"
     ;;
   intake)
     need_docker
-    docker compose exec -T api python -m procintel.core.intake "${2:-status}"
+    dc exec -T api python -m procintel.core.intake "${2:-status}"
     ;;
   status)
     need_docker
-    docker compose ps
+    dc ps
     curl -fsS "http://127.0.0.1:$PORT/health" && echo || echo "API not answering"
-    docker compose exec -T api python -m procintel.core.intake status || true
+    dc exec -T api python -m procintel.core.intake status || true
     ;;
   logs)
     need_docker
-    docker compose logs -f --tail 100 "${2:-api}"
+    dc logs -f --tail 100 "${2:-api}"
     ;;
   down)
     need_docker
-    docker compose down
+    dc down
     ;;
   *)
-    echo "usage: scripts/stack.sh up | intake on|off|status | status | logs [service] | down"; exit 1
+    echo "usage: scripts/stack.sh up [--full] | intake on|off|status | status | logs [service] | down"; exit 1
     ;;
 esac
