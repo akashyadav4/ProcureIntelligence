@@ -14,56 +14,55 @@ comes from.
 | [`frontend/`](frontend/) | The web app (Next.js): product overview, package planning, evidence review | [frontend/README.md](frontend/README.md) |
 | [`backend/`](backend/) | The data layer and API (Python, FastAPI): World Bank data ingestion, the data model, forecasts, cited answers, evaluation | [backend/README.md](backend/README.md) |
 | [`admin/`](admin/) | The operator's web app for the backend (Next.js): data pipeline, models and settings, evaluation, accounts, and the pipeline Debugging tab | [admin/README.md](admin/README.md) |
+| [`scripts/`](scripts/) | Start the whole project on one machine: `stack` (Docker) and `native` (no Docker), each for macOS/Linux/WSL (`.sh`) and Windows PowerShell (`.ps1`) | [Quick start](#quick-start) |
 | [`docs/`](docs/) | Shared documents: architecture, data inventory, sample reports, decks | [docs/README.md](docs/README.md) |
 
 The apps are independent: each has its own dependencies, tests and setup, and they talk to the backend only over
-HTTP.
+HTTP. `compose.yaml` at the root runs all of them in containers.
 
 ## Quick start
 
-Frontend (Node.js 20.9 or later):
+Run the whole project (the API, the decision model, the admin app and the frontend) on your machine, one of two ways. Both
+work on macOS, Windows and Linux, and both need access to three model APIs (answer, embedding, judge) that you set in the admin app.
+
+| | With Docker | Without Docker (company machines where it is not allowed) |
+|---|---|---|
+| Install first | Docker (Docker Desktop with WSL 2 on Windows) | Python 3.13, Node.js 20.9+ |
+| macOS, Linux, WSL | `scripts/stack.sh up --full` | `scripts/native.sh setup --full` then `scripts/native.sh up --full` |
+| Windows PowerShell | `scripts\stack.ps1 up -Full` | `scripts\native.ps1 setup -Full` then `scripts\native.ps1 up -Full` |
+| Guide | [backend/docs/local-stack.md](backend/docs/local-stack.md) | [backend/docs/no-docker.md](backend/docs/no-docker.md) |
+
+Run the scripts from the repository root. Leave out `--full` / `-Full` to start only the backend (the API and its supporting services).
+
+**After it starts**
+
+| What | Where |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Admin app | http://localhost:3100 (sign in with the admin user and password the script wrote to `backend/.env`) |
+| API | http://127.0.0.1:8100 (documentation at `/docs`) |
+
+1. In the admin app, **Settings, Models**: set the answer model, the judge and the **embedding model** (use *Test this model* on each).
+   Set the embedding model before step 2: once passages are embedded it is locked to what the stored vectors were made with.
+2. **Data page**: switch data intake on (or `scripts/stack.sh intake on`, `scripts/native.sh intake on`). A new install starts with
+   intake **off** and no data; switching it on builds the data from the live World Bank APIs, and the Jobs page shows progress.
+   For a quick first try set `PROCINTEL_FIRST_BUILD_ICRS=20` in `backend/.env` before switching on (default 120 reports).
+3. Stop with `scripts/stack.sh down` or `scripts/native.sh down`; the data stays.
+
+Other commands, the same in both scripts: `intake on|off|status`, `status`, `logs [name]`.
+
+**Working on one app on its own**
 
 ```sh
-cd frontend
-npm ci
-npm run dev            # http://localhost:3000
-```
+# Frontend (Node.js 20.9 or later); it uses the hosted demo backend unless PROCINTEL_API_URL is set (see frontend/.env.example)
+cd frontend && npm ci && npm run dev                      # http://localhost:3000
 
-Backend, the easy way on macOS, Windows and Linux (needs Docker, plus an API for the answer, embedding and judge
-models; what to install is in [backend/docs/local-stack.md](backend/docs/local-stack.md)):
+# Admin app (needs a running backend)
+cd admin && npm ci && API_URL=http://127.0.0.1:8100 npm run dev   # http://localhost:3100
 
-```sh
-scripts/stack.sh up        # macOS, Linux, WSL      (Windows PowerShell: scripts\stack.ps1 up)
-```
-
-Add `--full` (`-Full` in PowerShell) to run the admin app (http://localhost:3100) and the frontend (http://localhost:3000) in
-containers too, all connected. The first run writes `backend/.env`; set the answer, judge and embedding models in the admin app
-(Settings, Models) before switching data intake on. The API is at http://127.0.0.1:8100. A new install starts with data intake **off** and no data: switch intake on (admin app, Data
-page, or `scripts/stack.sh intake on`) and the backend builds its data from the live World Bank APIs.
-
-Backend and apps **without Docker** (company machines where it is not allowed; Windows, WSL, Linux, macOS), as plain programs:
-
-```sh
-scripts/native.sh setup --full && scripts/native.sh up --full     # Windows: scripts\native.ps1 setup -Full ; ... up -Full
-```
-
-What to install and how it goes: [backend/docs/no-docker.md](backend/docs/no-docker.md).
-
-Backend only, by hand (Python 3.13; the data, models and running the API are in the backend README):
-
-```sh
-cd backend
-python3.13 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+# Backend by hand (Python 3.13); building the data, the models and running the API are in backend/README.md
+cd backend && python3.13 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
 PYTHONPATH=src .venv/bin/python -m pytest -q tests
-```
-
-Admin app (Node.js 20.9 or later; needs a running backend; with the Docker stack use `API_URL=http://127.0.0.1:8100`):
-
-```sh
-cd admin
-npm ci
-API_URL=http://127.0.0.1:8000 npm run dev   # http://localhost:3100
 ```
 
 ## How PRISM fits together
@@ -81,4 +80,4 @@ The full end-state design is in [docs/architecture/](docs/architecture/) and
 
 - Work on a branch and open a pull request into `dev`. `dev` is merged into `main` when it is ready.
 - Keep app-specific files inside their app folder; shared documents go in `docs/`.
-- Never commit secrets: copy `backend/.env.example` to `backend/.env` for local settings.
+- Never commit secrets: `backend/.env` (written by the scripts, or copied from `backend/.env.example`) and `frontend/.env.local` stay local.
