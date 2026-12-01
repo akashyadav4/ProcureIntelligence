@@ -39,8 +39,14 @@ function Get-VenvPython {
     return $null
 }
 
-function Find-Python {   # a Python 3.13: the launcher, then python3.13, python3, python
+# the private Node.js that install.ps1 may have installed (.native\tools\node)
+$PrivateNode = Join-Path $Native "tools\node"
+if (Test-Path (Join-Path $PrivateNode "node.exe")) { $env:PATH = "$PrivateNode$([IO.Path]::PathSeparator)$env:PATH" }
+
+function Find-Python {   # a Python 3.13: the launcher, then python3.13, python3, python; or the private one that install.ps1 may have installed
     $tries = @(@("py", "-3.13"), @("python3.13"), @("python3"), @("python"))
+    $pp = Join-Path $Native "tools\python-path"
+    if (Test-Path $pp) { $priv = (Get-Content $pp -Raw).Trim(); if ($priv) { $tries += ,@($priv) } }
     foreach ($t in $tries) {
         if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { continue }
         $extra = @(); if ($t.Count -gt 1) { $extra = $t[1..($t.Count - 1)] }
@@ -266,10 +272,6 @@ switch ($Command) {
             "on" { Invoke-RestMethod -Method Post -Uri "$base/data/intake" -WebSession $web -ContentType "application/json" -Body '{"on": true}' | ConvertTo-Json -Depth 5 }
             "off" { Invoke-RestMethod -Method Post -Uri "$base/data/intake" -WebSession $web -ContentType "application/json" -Body '{"on": false}' | ConvertTo-Json -Depth 5 }
             "status" { Invoke-RestMethod -Uri "$base/data/intake" -WebSession $web | ConvertTo-Json -Depth 5 }
-            default { Stop-Here "usage: native.ps1 intake on|off|status" }
-        }
-    }
-    "status" { Invoke-RestMethod -Uri $u | ConvertTo-Json -Depth 5 }
             default { Stop-Here "usage: native.ps1 intake on|off|status" }
         }
     }
