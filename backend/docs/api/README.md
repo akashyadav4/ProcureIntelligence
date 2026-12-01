@@ -58,6 +58,16 @@ it: the browser calls its **own server** at `/api/backend/<path>`, and a small r
 - With `PROCINTEL_AUTH=off` (local development) there is no sign-in and every caller is an admin.
 - The cookie is `Secure` unless `PROCINTEL_COOKIE_SECURE=0`: plain `http` on a host other than localhost needs that.
 
+## Try it in Postman
+
+Every endpoint can be imported into a new Postman collection from the OpenAPI file:
+
+1. **Import:** in Postman choose **Import**, then `backend/docs/api/openapi.json` (or the running backend's own `http://127.0.0.1:8100/openapi.json`), and import it as a new collection. It holds all the endpoints, grouped by area.
+2. **Environment:** import [`postman/prism-local.postman_environment.json`](postman/prism-local.postman_environment.json) (variables `baseUrl`, default `http://127.0.0.1:8100`, and `token`), select it, and paste your `PROCINTEL_API_TOKEN` (from `backend/.env`) into `token`. Keep the token out of git: it stays in your Postman, not in the file.
+3. **Authorization:** on the collection's Authorization tab choose **Bearer Token** with `{{token}}`; every request inherits it. The spec has no server or auth section, so this is set once by hand. If an imported request shows no host, use `{{baseUrl}}`.
+
+The token acts as a planner. Admin endpoints answer 403 with it; for those sign in as the admin (`POST /v1/auth/login`) and Postman keeps the session cookie. Import the file again after the API changes (`docs/api/CHANGELOG.md` lists releases).
+
 ## Conventions
 
 - **Errors:** `404` gives `{"error": "no such project"}`; a request that fails validation gives **400** with
