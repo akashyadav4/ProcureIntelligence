@@ -69,11 +69,15 @@ def embed(texts: list[str]) -> np.ndarray:
 
     from procintel.core import busy
     out = []
-    base = os.environ.get("PROCINTEL_EMBED_API_BASE")
+    base = os.environ.get("PROCINTEL_EMBED_API_BASE") or None
+    key = os.environ.get("PROCINTEL_EMBED_API_KEY") or None
+    if not base:   # a hosted model (openai/text-embedding-3-small): its provider's key saved on the Settings page, else this role's own
+        from procintel.core import provider_keys
+        key = provider_keys.get(provider_keys.provider_of(m, None)) or key
     with busy.user_call(busy.endpoint(m, base)):   # a user's search marks the embedding model busy (not a job's)
         for i in range(0, len(texts), BATCH):
             resp = litellm.embedding(model=m, input=texts[i:i + BATCH], api_base=base,
-                                     api_key=os.environ.get("PROCINTEL_EMBED_API_KEY") or "local")
+                                     api_key=key or "local")
             out.extend(d["embedding"] for d in sorted(resp.data, key=lambda d: d["index"]))
     v = np.asarray(out, dtype=np.float32)
     if v.shape[0] != len(texts):

@@ -2095,11 +2095,12 @@
         "properties": {
           "role": {
             "default": "llm",
-            "description": "llm tests the answer model, judge the model that checks answers, batch the model for background work.",
+            "description": "llm tests the answer model, judge the model that checks answers, batch the model for background work, embed the embedding model.",
             "enum": [
               "llm",
               "judge",
-              "batch"
+              "batch",
+              "embed"
             ],
             "title": "Role",
             "type": "string"
@@ -6077,7 +6078,7 @@
     },
     "/v1/config/keys": {
       "get": {
-        "description": "**Who:** admin. No input.\n\nReturns `keys`: per model role (`llm`, `judge`, `batch`) whether an API key is set and where it comes from (this page or the environment).\nThe key itself is never returned.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
+        "description": "**Who:** admin. No input.\n\nReturns `keys`: per model role (`llm`, `judge`, `batch`, `embed`) whether an API key is set and where it comes from (this page or the environment).\nThe key itself is never returned.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_get_keys",
         "responses": {
           "200": {
@@ -6105,12 +6106,12 @@
         "operationId": "config_delete_key",
         "parameters": [
           {
-            "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+            "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
             "in": "path",
             "name": "role",
             "required": true,
             "schema": {
-              "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+              "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
               "title": "Role",
               "type": "string"
             }
@@ -6149,16 +6150,16 @@
         ]
       },
       "put": {
-        "description": "**Who:** admin. The key is write-only: it is never shown again.\n\n`role` is the model role (`llm` answers, `judge` checks, `batch` background work); `value` is the key (8 to 512 characters).\nThe next call to that model uses it. Returns the updated `keys` status.\n\n**Errors:** 400 unknown role or invalid key.\n\nFull guide: docs/api/config.md",
+        "description": "**Who:** admin. The key is write-only: it is never shown again.\n\n`role` is the model role (`llm` answers, `judge` checks, `batch` background work, `embed` embeddings); `value` is the key (8 to 512 characters).\nThe next call to that model uses it. Returns the updated `keys` status.\n\n**Errors:** 400 unknown role or invalid key.\n\nFull guide: docs/api/config.md",
         "operationId": "config_put_key",
         "parameters": [
           {
-            "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+            "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
             "in": "path",
             "name": "role",
             "required": true,
             "schema": {
-              "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+              "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
               "title": "Role",
               "type": "string"
             }
@@ -6378,7 +6379,7 @@
     },
     "/v1/config/model-test": {
       "post": {
-        "description": "**Who:** admin. Sends one short question to the model of the chosen `role` (`llm`, `judge` or `batch`) as it is set now.\n\nReturns `ok`, `model`, `address`, `seconds` and the `reply` (or an `error` with any key replaced).\nA failed call still returns 200 with `ok: false`; it is the result, not a server error.\n\n**Errors:** 422 for an unknown role.\n\nFull guide: docs/api/config.md",
+        "description": "**Who:** admin. Sends one short question to the model of the chosen `role` (`llm`, `judge` or `batch`) as it is set now; for `embed` it embeds one short sentence and the `reply` states the size of the vector.\n\nReturns `ok`, `model`, `address`, `seconds` and the `reply` (or an `error` with any key replaced).\nA failed call still returns 200 with `ok: false`; it is the result, not a server error.\n\n**Errors:** 422 for an unknown role.\n\nFull guide: docs/api/config.md",
         "operationId": "config_post_model_test",
         "requestBody": {
           "content": {
