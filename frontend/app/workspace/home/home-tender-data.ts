@@ -1,4 +1,4 @@
-import type { ProcurementTimeline, TimelineMilestone } from "./package-timeline-data";
+import type { ProcurementTimeline, TimelineMilestone } from "../packages/package-timeline-data";
 
 const day = 86_400_000;
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });

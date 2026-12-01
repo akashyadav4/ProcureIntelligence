@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { WorkspaceLoading } from "./workspace-loading";
 import { Workspace } from "./workspace";
 import "./workspace.css";
-import "./chat.css";
+import "./pixie/chat.css";
 
 export const metadata: Metadata = { title: "Workspace | PRISM" };
 

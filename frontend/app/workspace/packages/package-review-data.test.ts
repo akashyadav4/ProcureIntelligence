@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sampleRoads } from "../api/monitoring/sample-roads";
+import { sampleRoads } from "../../api/monitoring/sample-roads";
 import { draftMissingFields, groupPackageActions, packageNextStepCounts, readPackageActions } from "./package-review-data";
 
 test("keeps uncertain and rejected matches out of applicable actions", () => {

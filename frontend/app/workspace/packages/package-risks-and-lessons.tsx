@@ -1,9 +1,9 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, ChevronRight, FileText, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { countryName, lifecycle, sourceUrl, stageFor } from "./monitoring-data";
-import { MonitoringState } from "./monitoring-detail";
-import type { useMonitoring } from "./use-monitoring";
+import { countryName, lifecycle, sourceUrl, stageFor } from "../monitoring/monitoring-data";
+import { MonitoringState } from "../monitoring/monitoring-detail";
+import type { useMonitoring } from "../monitoring/use-monitoring";
 
 type EvidenceSource = { kind: string; ref: string; label: string; detail: string | null; url: string | null };
 type Risk = {

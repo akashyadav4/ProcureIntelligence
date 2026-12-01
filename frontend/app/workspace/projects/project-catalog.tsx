@@ -3,8 +3,8 @@
 import { Plus, Search } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { countryName, projectMatches, type CatalogProject } from "./monitoring-data";
-import { MonitoringState } from "./monitoring-detail";
+import { countryName, projectMatches, type CatalogProject } from "../monitoring/monitoring-data";
+import { MonitoringState } from "../monitoring/monitoring-detail";
 
 export function ProjectCatalog({ projects, loadError, retry, references, onAdd, onCreateDraft }: {
   projects: CatalogProject[] | undefined;

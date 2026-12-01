@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ComparablePackage } from "./monitoring-data";
+import type { ComparablePackage } from "../monitoring/monitoring-data";
 
 export const packageActionsSchema = z.object({
   package_id: z.string(),

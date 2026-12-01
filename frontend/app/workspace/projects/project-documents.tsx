@@ -1,5 +1,5 @@
 import { ArrowUpRight, FileText } from "lucide-react";
-import { formatDate, sourceUrl, type ProjectDocument } from "./monitoring-data";
+import { formatDate, sourceUrl, type ProjectDocument } from "../monitoring/monitoring-data";
 
 export function ProjectDocuments({ documents }: { documents: ProjectDocument[] }) {
   return <ul className="project-document-list">

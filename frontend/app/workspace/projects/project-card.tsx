@@ -2,9 +2,9 @@
 
 import { Archive, ArrowRight, CalendarDays, MoreHorizontal, Pencil, Star, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { formatDate, type CatalogProject } from "./monitoring-data";
+import { formatDate, type CatalogProject } from "../monitoring/monitoring-data";
 import { projectClosesSoon, type ProjectCardWork } from "./project-card-data";
-import type { Project } from "./workspace";
+import type { Project } from "../workspace";
 
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 

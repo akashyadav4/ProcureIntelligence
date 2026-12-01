@@ -1,9 +1,9 @@
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { formatDate, sourceUrl } from "./monitoring-data";
-import { MonitoringState } from "./monitoring-detail";
+import { formatDate, sourceUrl } from "../monitoring/monitoring-data";
+import { MonitoringState } from "../monitoring/monitoring-detail";
 import { milestoneDateScale, milestonePredictions, milestoneProgress, projectTimelinesSchema, stageTiming, timelineStageName, type ProcurementTimeline, type ProjectTimelines } from "./package-timeline-data";
-import type { useMonitoring } from "./use-monitoring";
+import type { useMonitoring } from "../monitoring/use-monitoring";
 
 const series = [
   { key: "plannedDate", label: "Planned", kind: "planned" },

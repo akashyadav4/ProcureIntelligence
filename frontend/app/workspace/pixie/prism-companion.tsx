@@ -5,7 +5,7 @@ import Image from "next/image";
 import { AudioLines, Bell, Ellipsis, EyeOff, MessageSquare, Settings, Square, SquarePen, X } from "lucide-react";
 import { CompanionComposer } from "./companion-composer";
 import { updatePixiePreferences, type PixiePreferences } from "./workspace-chats";
-import type { HistoryItem } from "./workspace-navigation";
+import type { HistoryItem } from "../navigation/workspace-navigation";
 import { usePixieVoiceInput, type PixieSpeech } from "./pixie-voice";
 
 let placement: { x: number; y: number } | undefined;

@@ -1,6 +1,6 @@
-import { formatDate } from "../../workspace/monitoring-data";
-import type { PackageActions, PackageComparablesData, PackageTimeline } from "../../workspace/package-review-data";
-import type { PackageEvidence } from "../../workspace/package-risks-and-lessons";
+import { formatDate } from "../../workspace/monitoring/monitoring-data";
+import type { PackageActions, PackageComparablesData, PackageTimeline } from "../../workspace/packages/package-review-data";
+import type { PackageEvidence } from "../../workspace/packages/package-risks-and-lessons";
 
 const packageId = "roads";
 const reviewDate = "2027-02-24";

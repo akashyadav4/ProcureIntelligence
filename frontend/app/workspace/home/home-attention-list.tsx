@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { PackageStepCounts } from "./package-next-steps";
+import { PackageStepCounts } from "../packages/package-next-steps";
 import { attentionPage, attentionQuery, attentionTypes, attentionUrl, readAttentionFilters, type AttentionFilters, type AttentionPackage } from "./home-attention-data";
 
 export function AttentionRows({ rows, packageUrl }: {

@@ -6,7 +6,7 @@ import { PrismCompanion } from "./prism-companion";
 import { askQuestion } from "./ask-stream";
 import { getPixiePreferences, type PixiePreferences } from "./workspace-chats";
 import type { PixieSpeech } from "./pixie-voice";
-import type { HistoryItem } from "./workspace-navigation";
+import type { HistoryItem } from "../navigation/workspace-navigation";
 import { isNavigationRequest, readNavigationCommand, type NavigationIntent, type NavigationResult } from "./companion-navigation";
 import { TenderConversation, type PendingTenderTurn, type TenderContext, type TenderTurn } from "./tender-conversation";
 

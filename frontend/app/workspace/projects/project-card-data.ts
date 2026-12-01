@@ -1,4 +1,4 @@
-import type { TrackedSchedule } from "./home-tender-data";
+import type { TrackedSchedule } from "../home/home-tender-data";
 
 type TrackedProjectPackage = {
   item: { name: string };

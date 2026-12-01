@@ -1,7 +1,7 @@
 import { createGoogleGenerativeAI, type GoogleLanguageModelOptions } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { z } from "zod";
-import { navigationTargets } from "../../../workspace/companion-navigation";
+import { navigationTargets } from "../../../workspace/pixie/companion-navigation";
 
 const message = z.string().trim().min(1).max(1500);
 const requestSchema = z.object({

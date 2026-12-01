@@ -1,51 +1,78 @@
 # PRISM frontend
 
-PRISM uses procurement records and lessons from past projects to help staff plan packages and review draft briefs.
+## Description
 
-[Open the live demo](https://procureintelligence.vercel.app/) · [Repository overview](../README.md)
+PRISM (Procurement Risk, Intelligence & Strategic Management) helps World Bank staff plan and monitor procurement. It brings package records, planned dates, comparable procurements, and lessons from past projects into one workspace.
 
-## Run it
+The interface starts with the decisions staff need to make. Home shows upcoming milestones, packages that need attention, and recent work. Each package opens with an overview. Tabs show the plan, next steps, timeline, comparables, risks, and lessons. Users can open supporting records where they review a finding. Pixie answers questions and opens relevant views while keeping the current project or package in context.
 
-Use Node.js 20.9 or later. Run these commands from this folder (`frontend/`).
+## Code architecture
+
+The frontend uses Next.js App Router, React, and TypeScript. Paths below are relative to `frontend/`.
+
+| Path | What it contains |
+| --- | --- |
+| [`app/page.tsx`](app/page.tsx), [`components/landing/`](components/landing/), [`components/hero/`](components/hero/) | The landing page, workflow examples, and hero illustrations |
+| [`app/workspace/page.tsx`](app/workspace/page.tsx), [`app/workspace/workspace.tsx`](app/workspace/workspace.tsx) | The workspace route and the client component that coordinates views, URL state, and saved projects |
+| [`app/workspace/home/`](app/workspace/home/) | Attention lists, the tender outlook, and recent work |
+| [`app/workspace/projects/`](app/workspace/projects/) | Project cards, the project catalog, and project documents |
+| [`app/workspace/packages/`](app/workspace/packages/) | Package detail tabs and the data helpers they use |
+| [`app/workspace/pixie/`](app/workspace/pixie/) | Chat, voice, saved conversations, and Pixie's navigation commands |
+| [`app/workspace/navigation/`](app/workspace/navigation/) | Workspace navigation, chat history links, and search |
+| [`app/workspace/monitoring/`](app/workspace/monitoring/) | Monitoring requests, response types, and loading and error states |
+| [`app/workspace/demo-account/`](app/workspace/demo-account/) | Demo sign-in and storage for browser and demo sessions |
+| [`app/api/`](app/api/), [`scripts/`](scripts/) | Server routes for monitoring, Pixie, and the demo profile, plus the demo seed script |
+| [`components/ui/`](components/ui/), [`public/`](public/) | Shared UI components and static assets |
+
+Workspace features call the Next.js routes under `app/api/`. These routes connect to the hosted procurement API or local demo services. The sample package uses bundled data. The guest workspace saves state in browser storage. The James demo account saves state in SQLite.
+
+To contribute, start at the route for the screen you want to change. Follow its imports to the feature folder. Keep feature components, data helpers, and their tests together. Use `app/globals.css` for shared styles and `app/workspace/workspace.css` for styles shared across workspace views. Read service credentials from the environment in server routes.
+
+## Setup for local development
+
+Use Node.js 20.9 or later and npm. The James demo account requires Node.js 22.13 or later.
+
+From the repository root, run:
 
 ```sh
+cd frontend
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run `npm run lint` and `npm run build` to check the app.
+Open the workspace and select **Explore a sample project** on the Projects page to use bundled data. [Local workspace](http://localhost:3000/workspace)
 
-### James demo account
+### Optional services
 
-The local demo uses SQLite and requires Node.js 22.13 or later. With the dev server running and `PROCINTEL_MONITORING_TOKEN` configured, run `node scripts/seed-james.mjs` once. The seed uses real projects, packages, and plan dates from the monitoring API. Use `node scripts/seed-james.mjs --refresh` to add the demo selection and refresh its plan dates. The profile API loads James’s saved plans on Home so the chart can show upcoming milestones as soon as his workspace loads.
+Add these variables to `frontend/.env.local` when you need the corresponding feature.
 
-Open the avatar at the bottom of the workspace sidebar. Select **Sign in as James**. James’s projects, tracked packages, chats, Pixie settings, and recent work are saved in `.prism/demo.sqlite`. Set `PRISM_DEMO_DB_PATH` before starting the server and seeding if you need a different file location. The demo sign-in is available on the local server.
+| Variable | What it enables |
+| --- | --- |
+| `PROCINTEL_MONITORING_TOKEN` | Live procurement records, Pixie answers with sources, and James demo data |
+| `GEMINI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini support for Pixie navigation requests |
+| `PRISM_DEMO_DB_PATH` | A different SQLite path for the James demo. The default is `.prism/demo.sqlite` within `frontend/`. |
 
-### Pixie and voice
+To set up the James demo account, start the frontend on port 3000 with the monitoring token configured. Run the seed script from a second terminal in `frontend/`.
 
-Pixie can open pages and procurement tabs for projects in your workspace. Try “Show me risks and lessons for Road rehabilitation works” after you add the sample project. Common commands work locally. Set `GEMINI_API_KEY` in `.env.local` for flexible phrasing.
+```sh
+node scripts/seed-james.mjs
+```
 
-Select **Voice input** on Pixie to speak a command. Use **Settings** on Pixie to control spoken replies. The bell lists saved chats. Pixie keeps the current chat until you select another chat or start a new one.
+Use `--refresh` to refresh the demo selection and its plan dates. If you set a custom database path, use the same value for the server and the seed script. Open the account menu in the workspace and select **Sign in as James**.
 
-For the local demo, start Pocket TTS in a second terminal. It downloads its model on the first run.
+Pixie uses the browser voice if Pocket TTS is unavailable. Use `uv` to start Pocket TTS on port 8000 in a second terminal.
 
 ```sh
 uvx pocket-tts serve --host 127.0.0.1 --default-voice alba
 ```
 
-Pixie uses Pocket TTS for **Read aloud** and spoken replies. If the local service is unavailable, Pixie uses the browser voice.
-[Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [Pocket TTS setup](https://github.com/kyutai-labs/pocket-tts#the-serve-command)
+### Check and preview the frontend
 
-## Layout
+Run these commands from `frontend/`.
 
-```
-app/          landing page, workspace, API routes, and styles
-components/   landing sections, hero illustrations, and shared UI
-public/       static assets
-scripts/      James demo setup
+```sh
+npm run lint
+npm run build
 ```
 
-## Deploying
-
-The live demo is on Vercel. Since the app moved into `frontend/`, the Vercel project's **Root Directory** must be
-set to `frontend` (Project Settings → Build and Deployment) before a deploy from this layout.
+Stop the development server to free port 3000. Run `npm run start` to preview the production build.

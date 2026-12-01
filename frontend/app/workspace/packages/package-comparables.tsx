@@ -1,4 +1,4 @@
-import { countryName, formatUsd, procurementMethod, type ComparablePackage } from "./monitoring-data";
+import { countryName, formatUsd, procurementMethod, type ComparablePackage } from "../monitoring/monitoring-data";
 
 function isComparable(record: ComparablePackage) {
   return record && typeof record.packageId === "string" && typeof record.projectId === "string"

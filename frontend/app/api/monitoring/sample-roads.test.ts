@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GET } from "./[...resource]/route";
-import { packageActionsSchema, packageTimelineSchema } from "../../workspace/package-review-data";
+import { packageActionsSchema, packageTimelineSchema } from "../../workspace/packages/package-review-data";
 
 function requestSample(resource: string, query = "id=roads") {
   return GET(new Request(`http://localhost/api/monitoring/${resource}?${query}`), {

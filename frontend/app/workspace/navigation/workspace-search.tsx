@@ -4,7 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, ClipboardList, Folder, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Project } from "./workspace";
+import type { Project } from "../workspace";
 
 export function WorkspaceSearch({ projects, preview }: {
   projects: Project[];
