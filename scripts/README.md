@@ -9,6 +9,7 @@ Scripts that start the whole project on one machine. Run them from the repositor
 |---|---|---|
 | `native.sh` (macOS, Linux, WSL) · `native.ps1` (Windows PowerShell) | **Locally, as plain programs, no containers.** The backend API with DuckDB files, the decision model, and with `--full` the admin app and the frontend | **this page** |
 | `stack.sh` · `stack.ps1` | In **Docker** containers | [docker.md](docker.md) |
+| `run.py` | **One Python file**, for a computer where shell scripts are blocked but Python runs: `python scripts/run.py setup`, then `up` (also `down`, `status`, `logs`, `password`). No local decision model | read the top of the file |
 | none | **By hand**, for a computer where scripts are not allowed (Windows, macOS, Linux) | [manual.md](manual.md) |
 | `../install.sh` · `../install.ps1` | One-line installer: downloads the project and runs `native` for you | [below](#one-line-install) |
 

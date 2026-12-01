@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""Run PRISM on your own computer with one Python file: no PowerShell or shell script, no containers, nothing downloaded except
+packages. For a computer where the install scripts are not allowed to run (a company policy). Windows, macOS and Linux.
+
+    python scripts/run.py setup        once: Python packages for the backend, then npm install and build for the admin app and the frontend
+    python scripts/run.py up           start the backend, the admin app and the frontend, and wait until the API answers
+    python scripts/run.py status       what is running
+    python scripts/run.py logs [api|admin|frontend]
+    python scripts/run.py password     show the admin login again
+    python scripts/run.py down         stop everything
+
+Needs Python 3.13 (this file may be run by any Python 3 to start; it makes the backend's environment with 3.13) and Node.js 20.9 or later.
+Not started here: the small local decision model ("Laya"). Choose a hosted model for the decision role in the admin app instead
+(Settings, Models), or start Laya yourself (scripts/manual.md). Only the Python standard library is used. Same settings as native.ps1.
+"""
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BACKEND = ROOT / "backend"
+NATIVE = ROOT / ".native"
+RUN, LOGS = NATIVE / "run", NATIVE / "logs"
+ENV_FILE = BACKEND / ".env"
+WINDOWS = os.name == "nt"
+
+API_PORT = os.environ.get("PRISM_API_PORT", "8100")
+ADMIN_PORT = os.environ.get("PRISM_ADMIN_PORT", "3100")
+FRONTEND_PORT = os.environ.get("PRISM_FRONTEND_PORT", "3000")
+
+
+def stop(msg):
+    print(msg)
+    sys.exit(1)
+
+
+def venv_python():
+    for p in (BACKEND / ".venv" / "Scripts" / "python.exe", BACKEND / ".venv" / "bin" / "python"):
+        if p.exists():
+            return str(p)
+    return None
+
+
+def run(cmd, cwd=None, env=None):
+    """Run a program and show its output; the exit code is what counts."""
+    return subprocess.run([str(c) for c in cmd], cwd=cwd, env=env).returncode
+
+
+# ---- the settings file --------------------------------------------------------------------------------------------------------------
+
+def read_env():
+    values = {}
+    for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", line)
+        if m and not line.lstrip().startswith("#"):
+            v = m.group(2).strip()
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+                v = v[1:-1]
+            values[m.group(1)] = v
+    return values
+
+
+def set_if_empty(key, value):
+    if read_env().get(key):
+        return
+    text = ENV_FILE.read_text(encoding="utf-8")
+    if re.search(rf"(?m)^{key}=", text):
+        text = re.sub(rf"(?m)^{key}=.*$", lambda _m: f"{key}={value}", text)
+    else:   # an older settings file without the line
+        text = text.rstrip("\n") + f"\n{key}={value}\n"
+    ENV_FILE.write_text(text, encoding="utf-8", newline="\n")
+
+
+def init_env():
+    if not ENV_FILE.exists():
+        shutil.copy(BACKEND / ".env.stack.example", ENV_FILE)
+    set_if_empty("PROCINTEL_ADMIN_PASSWORD", secrets.token_hex(12))
+    set_if_empty("PROCINTEL_API_TOKEN", secrets.token_hex(24))
+
+
+def server_env():
+    """The environment the programs run with: the settings of backend/.env plus what a run on this computer needs."""
+    env = dict(os.environ)
+    env.update(read_env())
+    env.setdefault("PROCINTEL_INTAKE_DEFAULT", "off")
+    env["PROCINTEL_JOBS"] = "1"
+    env.setdefault("PROCINTEL_COOKIE_SECURE", "0")   # plain http on this computer
+    env["PYTHONPATH"] = str(BACKEND / "src")
+    env["NEXT_TELEMETRY_DISABLED"] = "1"
+    return env
+
+
+# ---- processes ----------------------------------------------------------------------------------------------------------------------
+
+def pid_of(name):
+    f = RUN / f"{name}.pid"
+    if not f.exists():
+        return None
+    try:
+        pid = int(f.read_text().strip())
+    except ValueError:
+        return None
+    if WINDOWS:
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
+        return pid if str(pid) in out else None
+    try:
+        os.kill(pid, 0)
+        return pid
+    except OSError:
+        return None
+
+
+def start(name, cmd, cwd, env):
+    """Start a program detached from this window; its pid goes to .native/run, its output to .native/logs."""
+    existing = pid_of(name)
+    if existing:
+        print(f"  {name} already running (pid {existing})")
+        return
+    RUN.mkdir(parents=True, exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
+    out = open(LOGS / f"{name}.log", "ab")
+    err = open(LOGS / f"{name}.err.log", "ab")
+    kw = {}
+    if WINDOWS:
+        kw["creationflags"] = 0x08000000 | 0x00000200   # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+    else:
+        kw["start_new_session"] = True
+    p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd), env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, **kw)
+    (RUN / f"{name}.pid").write_text(str(p.pid))
+    print(f"  started {name} (pid {p.pid}, log .native/logs/{name}.log and {name}.err.log)")
+
+
+def stop_named(name):
+    pid = pid_of(name)
+    if pid:
+        if WINDOWS:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        else:
+            import signal
+            try:
+                os.killpg(os.getpgid(pid), signal.SIGTERM)
+            except OSError:
+                pass
+        print(f"  stopped {name}")
+    (RUN / f"{name}.pid").unlink(missing_ok=True)
+
+
+# ---- node ---------------------------------------------------------------------------------------------------------------------------
+
+def check_node():
+    node, npm = shutil.which("node"), shutil.which("npm")
+    if not node or not npm:
+        stop("Node.js 20.9 or later is needed (https://nodejs.org: the Windows zip needs no installer or administrator rights).")
+    out = subprocess.run([node, "-v"], capture_output=True, text=True).stdout.strip().lstrip("v")
+    try:
+        major, minor = (int(x) for x in out.split(".")[:2])
+    except ValueError:
+        stop(f"Could not read the Node.js version ({out!r}).")
+    if (major, minor) < (20, 9):
+        stop(f"Node.js is too old (v{out}); 20.9 or later is needed.")
+    return node, npm
+
+
+def build_web(d, npm):
+    folder = ROOT / d
+    env = server_env()
+    if run([npm, "ci", "--no-audit", "--no-fund"], cwd=folder, env=env) != 0:
+        stop(f"npm ci failed in {d}")
+    env["NEXT_OUTPUT"] = "standalone"
+    if run([npm, "run", "build"], cwd=folder, env=env) != 0:
+        print("Build stopped; trying once more (a Next.js security reminder stops the first build once)...")
+        if run([npm, "run", "build"], cwd=folder, env=env) != 0:
+            stop(f"the {d} build failed")
+    sa = folder / ".next" / "standalone"
+    for x in (sa / ".next" / "static", sa / "public"):
+        if x.exists():
+            shutil.rmtree(x)
+    (sa / ".next").mkdir(parents=True, exist_ok=True)
+    shutil.copytree(folder / ".next" / "static", sa / ".next" / "static")
+    if (folder / "public").exists():
+        shutil.copytree(folder / "public", sa / "public")
+
+
+# ---- commands -----------------------------------------------------------------------------------------------------------------------
+
+def cmd_setup():
+    if sys.version_info[:2] != (3, 13) and not venv_python():
+        stop(f"Python 3.13 is needed for the backend (this is {sys.version_info[0]}.{sys.version_info[1]}). Run this file with Python 3.13, "
+             "for example: py -3.13 scripts/run.py setup")
+    if not venv_python():
+        if run([sys.executable, "-m", "venv", BACKEND / ".venv"]) != 0:
+            stop("Could not create the virtual environment.")
+    vpy = venv_python()
+    print("Installing the backend's Python packages (a few minutes the first time)...")
+    env = dict(os.environ, PIP_DISABLE_PIP_VERSION_CHECK="1")
+    run([vpy, "-m", "pip", "install", "--quiet", "--upgrade", "pip"], env=env)
+    if run([vpy, "-m", "pip", "install", "--quiet", "-r", BACKEND / "requirements.lock"], env=env) != 0:
+        stop("pip install failed: see the messages above (a proxy? set HTTPS_PROXY; a package that must be built? note its name and tell the team).")
+    _, npm = check_node()
+    print("Building the admin app and the frontend (several minutes)...")
+    build_web("admin", npm)
+    build_web("frontend", npm)
+    print("Setup done. Next: python scripts/run.py up")
+
+
+def cmd_up():
+    vpy = venv_python()
+    if not vpy:
+        stop("Run setup first: python scripts/run.py setup")
+    for d in ("admin", "frontend"):
+        if not (ROOT / d / ".next" / "standalone" / "server.js").exists():
+            stop(f"The {d} app is not built: run setup first.")
+    node, _ = check_node()
+    init_env()
+    env = server_env()
+    print("Starting:")
+    start("api", [vpy, "-m", "uvicorn", "procintel.api.app:app", "--host", "127.0.0.1", "--port", API_PORT], BACKEND, env)
+    web = dict(env, HOSTNAME="127.0.0.1")
+    start("admin", [node, "server.js"], ROOT / "admin" / ".next" / "standalone",
+          dict(web, API_URL=f"http://127.0.0.1:{API_PORT}", PORT=ADMIN_PORT))
+    start("frontend", [node, "server.js"], ROOT / "frontend" / ".next" / "standalone",
+          dict(web, PROCINTEL_API_URL=f"http://127.0.0.1:{API_PORT}", PROCINTEL_MONITORING_TOKEN=env["PROCINTEL_API_TOKEN"], PORT=FRONTEND_PORT))
+    print("Waiting for the API", end="", flush=True)
+    for _ in range(90):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{API_PORT}/health", timeout=3).read()
+            break
+        except Exception:
+            print(".", end="", flush=True)
+            time.sleep(2)
+    else:
+        print()
+        stop("The API did not answer in 3 minutes. See .native/logs/api.err.log")
+    print(f"\nAPI is up:  http://127.0.0.1:{API_PORT}   (docs: /docs)")
+    cmd_password()
+
+
+def cmd_password():
+    if not ENV_FILE.exists():
+        stop("Not set up yet: run up first.")
+    v = read_env()
+    print("\n" + "=" * 62)
+    print(" PRISM IS READY.  Please copy this now:\n")
+    print(f"   Admin page   http://127.0.0.1:{ADMIN_PORT}")
+    print(f"      Username  {v.get('PROCINTEL_ADMIN_USER', 'admin')}")
+    print(f"      Password  {v.get('PROCINTEL_ADMIN_PASSWORD', '')}\n")
+    print(f"   The app      http://127.0.0.1:{FRONTEND_PORT}\n")
+    print(" WHAT TO DO NEXT (the first time only)")
+    print("   1. Open the admin page and sign in with the username and password above.")
+    print("   2. Go to Settings, then Models. Enter your three AI models (answer, search, check).")
+    print("      Choose a hosted model for the decision role too: the local one (Laya) is not started by this file.")
+    print("      Do the search model first: it cannot be changed once data is loaded.")
+    print("   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data (watch the Jobs page).")
+    print("      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)")
+    print("   4. Open the app and start using it.\n")
+    print(" LATER   (in the PRISM folder)")
+    print("   Stop:              python scripts/run.py down")
+    print("   Start again:       python scripts/run.py up")
+    print(f" The password is also saved in {ENV_FILE} (the PROCINTEL_ADMIN_PASSWORD line). Keep it private.")
+    print("=" * 62)
+
+
+def cmd_status():
+    for n in ("api", "admin", "frontend"):
+        pid = pid_of(n)
+        print(f"{n}: running (pid {pid})" if pid else f"{n}: not running")
+    try:
+        print(urllib.request.urlopen(f"http://127.0.0.1:{API_PORT}/health", timeout=5).read().decode())
+    except Exception:
+        print("API not answering")
+
+
+def cmd_logs(name):
+    for f in (f"{name}.log", f"{name}.err.log"):
+        p = LOGS / f
+        if p.exists():
+            print(f"== {f}")
+            print("\n".join(p.read_text(encoding="utf-8", errors="replace").splitlines()[-60:]))
+
+
+def main(argv):
+    command = argv[0] if argv else "up"
+    if command == "setup":
+        cmd_setup()
+    elif command == "up":
+        cmd_up()
+    elif command == "password":
+        cmd_password()
+    elif command == "status":
+        cmd_status()
+    elif command == "logs":
+        cmd_logs(argv[1] if len(argv) > 1 else "api")
+    elif command == "down":
+        for n in ("frontend", "admin", "api"):
+            stop_named(n)
+    else:
+        stop("usage: python scripts/run.py setup | up | status | logs [api|admin|frontend] | password | down")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
