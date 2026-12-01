@@ -134,7 +134,7 @@ data. Switch intake on (admin portal, Data page; or `scripts/stack.sh intake on`
 live World Bank APIs (`PROCINTEL_FIRST_BUILD_ICRS` newest completion reports, their projects and notices), builds the
 tables, chunks, embeddings, tags and prediction models, and loads them into the running API. Follow it on the Jobs page.
 Other commands: `intake off|status`, `status`, `logs [service]`, `down` (the data stays in the volumes).
-Notes: [docs/local-stack.md](docs/local-stack.md).
+Notes: [docs/local-stack.md](docs/local-stack.md). **Without Docker** (Windows, WSL, Linux, macOS): `scripts/native.sh` / `scripts\native.ps1`, see [docs/no-docker.md](docs/no-docker.md).
 
 **Plain Compose.**
 

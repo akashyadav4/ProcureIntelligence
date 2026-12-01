@@ -42,7 +42,15 @@ containers too, all connected. The first run writes `backend/.env`; set the answ
 (Settings, Models) before switching data intake on. The API is at http://127.0.0.1:8100. A new install starts with data intake **off** and no data: switch intake on (admin app, Data
 page, or `scripts/stack.sh intake on`) and the backend builds its data from the live World Bank APIs.
 
-Backend without Docker (Python 3.13; the data, models and running the API are in the backend README):
+Backend and apps **without Docker** (company machines where it is not allowed; Windows, WSL, Linux, macOS), as plain programs:
+
+```sh
+backend/scripts/native.sh setup --full && backend/scripts/native.sh up --full     # Windows: backend\scripts\native.ps1 setup -Full ; ... up -Full
+```
+
+What to install and how it goes: [backend/docs/no-docker.md](backend/docs/no-docker.md).
+
+Backend only, by hand (Python 3.13; the data, models and running the API are in the backend README):
 
 ```sh
 cd backend

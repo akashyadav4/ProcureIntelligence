@@ -20,7 +20,7 @@ model). Check it works before starting: `docker run --rm hello-world` and `docke
 Models: you need an API (URL and key, or a hosted provider's key) for the **answer writer**, the **embedding model** and,
 optionally, the **judge**. The decision model needs nothing from you; it runs in a container.
 
-Not wanting Docker? The Python route (virtual environment, local llama.cpp servers) is in the
+Not allowed or not wanting to use Docker? The no-Docker scripts for Windows, WSL, Linux and macOS are in [no-docker.md](no-docker.md); the manual Python route (virtual environment, local llama.cpp servers) is in the
 [backend README](../README.md), sections 1 to 4.
 
 ## What starts
