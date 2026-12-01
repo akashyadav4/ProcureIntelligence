@@ -132,7 +132,7 @@ in the model names, URLs and keys (a hosted model is `<provider>/<model>` with o
 image, starts Postgres, Qdrant, the API, a worker and the decision model, and waits until the API answers on
 http://127.0.0.1:8100. **Data intake starts off and the database is empty**: the API answers `503 no data yet` for what needs
 data. Switch intake on (admin portal, Data page; or `scripts/stack.sh intake on`) and the first build starts: it reads the
-live World Bank APIs (`PROCINTEL_FIRST_BUILD_ICRS` newest completion reports, their projects and notices), builds the
+live World Bank APIs (the newest completion reports, 120 by default, set by **Reports to load first** on the Settings page, their projects and notices), builds the
 tables, chunks, embeddings, tags and prediction models, and loads them into the running API. Follow it on the Jobs page.
 Other commands: `intake off|status`, `status`, `logs [service]`, `down` (the data stays in the volumes).
 Notes: [docs/local-stack.md](docs/local-stack.md). **Without Docker** (Windows, WSL, Linux, macOS): `scripts/native.sh` / `scripts\native.ps1`, see [docs/no-docker.md](docs/no-docker.md).

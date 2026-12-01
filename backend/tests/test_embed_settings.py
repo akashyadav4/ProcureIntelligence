@@ -89,3 +89,21 @@ def test_the_model_test_embeds_one_sentence_and_hides_the_key(env, monkeypatch):
     monkeypatch.setattr(embed, "embed", down)
     bad = routes._test_embedding()
     assert not bad["ok"] and "secret-key-123" not in bad["error"] and "<key>" in bad["error"]
+
+
+def test_the_size_of_the_first_build_is_a_setting_the_first_build_reads(env, monkeypatch):
+    from procintel.core import intake
+    from procintel.jobs import store
+    monkeypatch.delenv("PROCINTEL_FIRST_BUILD_ICRS", raising=False)
+    try:
+        assert {s["key"]: s for s in config.listing()}["first_build_reports"]["value"] == intake.FIRST_BUILD_REPORTS
+        assert config.update({"first_build_reports": 20}) == {} and config.update({"first_build_reports": 0}) != {}
+        queued = []
+        monkeypatch.setattr(intake, "is_on", lambda: True)
+        monkeypatch.setattr(intake, "build_done", lambda: False)
+        monkeypatch.setattr(store, "enqueue", lambda *a, **k: queued.append(a) or "job")
+        intake.first_build("admin")
+        assert queued[0][2] == {"fetch": True, "n_icrs": 20}
+    finally:
+        import os
+        os.environ.pop("PROCINTEL_FIRST_BUILD_ICRS", None)

@@ -16,7 +16,7 @@ For machines where Docker is not allowed. Everything runs as ordinary programs o
 - **Git:** to clone the repository.
 - **Network:** the setup downloads from pypi.org, registry.npmjs.org, github.com (llama.cpp) and huggingface.co (the decision model);
   running the data build reads the World Bank APIs. Behind a company proxy set `HTTPS_PROXY` first.
-- **Disk and memory:** about 3 GB of disk and 4 GB of free memory. No GPU is needed.
+- **Disk and memory:** about 4 GB of disk and 4 GB of free memory. No GPU is needed.
 - Three model APIs (answer, embedding, judge): you bring them; the decision model is downloaded (Laya, 0.45 GB).
 
 ## Steps
@@ -40,7 +40,7 @@ Then:
    stored vectors were made with.
 3. **Data page:** switch data intake on, or run `native.ps1 intake on`. A new install starts with intake **off** and no data; switching it
    on builds the data from the live World Bank APIs (the Jobs page shows the progress).
-   For a first try make it small: set `PROCINTEL_FIRST_BUILD_ICRS=20` in `backend\.env` before switching intake on (default 120 reports).
+   For a first try make it small: in Settings set **Reports to load first** to 20 before switching intake on (default 120 reports).
 4. The frontend is at http://127.0.0.1:3000 and the API at http://127.0.0.1:8100 (docs at `/docs`).
 
 Other commands: `intake on|off|status`, `status`, `logs [api|laya|admin|frontend]`, `down`.

@@ -4,7 +4,7 @@
 #                                                admin app and the frontend (npm install and build)
 #   scripts\native.ps1 up [-Full]        start everything as plain processes and wait until the API answers
 #   scripts\native.ps1 intake on|off|status   start / pause / show the data build from the live World Bank APIs
-#   scripts\native.ps1 status | logs [api|laya|admin|frontend] | down
+#   scripts\native.ps1 status | logs [api|laya|admin|frontend] | password | down
 #
 # Needs Python 3.13 (python.org, "Install for me only" needs no administrator rights) and, for -Full, Node.js 20.9 or later
 # (the zip from nodejs.org needs no installer). Downloads go to .native\ (git-ignored): the decision model runtime (llama.cpp,
@@ -19,7 +19,11 @@ $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Backend = Join-Path $Root "backend"
 $Native = Join-Path $Root ".native"
 $Run = Join-Path $Native "run"; $Logs = Join-Path $Native "logs"; $Bin = Join-Path $Native "bin"; $Models = Join-Path $Native "models"
-foreach ($d in $Run, $Logs, $Bin, $Models) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+foreach ($d in $Run, $Logs, $Bin, $Models, (Join-Path $Native "cache")) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+# Isolation: everything this script installs or caches stays inside the PRISM folder (.native\, backend\.venv, node_modules),
+# nothing goes to the system or your user profile. Deleting the folder removes it all.
+$env:PIP_CACHE_DIR = Join-Path $Native "cache\pip"; $env:npm_config_cache = Join-Path $Native "cache\npm"
+$env:UV_CACHE_DIR = Join-Path $Native "cache\uv"; $env:PIP_DISABLE_PIP_VERSION_CHECK = "1"; $env:NEXT_TELEMETRY_DISABLED = "1"
 $OnWindows = ($env:OS -eq "Windows_NT")
 function Port($name, $default) { $v = [Environment]::GetEnvironmentVariable($name); if ($v) { return $v } else { return $default } }
 $ApiPort = Port "PRISM_API_PORT" "8100"; $AdminPort = Port "PRISM_ADMIN_PORT" "3100"
@@ -35,8 +39,14 @@ function Get-VenvPython {
     return $null
 }
 
-function Find-Python {   # a Python 3.13: the launcher, then python3.13, python3, python
+# the private Node.js that install.ps1 may have installed (.native\tools\node)
+$PrivateNode = Join-Path $Native "tools\node"
+if (Test-Path (Join-Path $PrivateNode "node.exe")) { $env:PATH = "$PrivateNode$([IO.Path]::PathSeparator)$env:PATH" }
+
+function Find-Python {   # a Python 3.13: the launcher, then python3.13, python3, python; or the private one that install.ps1 may have installed
     $tries = @(@("py", "-3.13"), @("python3.13"), @("python3"), @("python"))
+    $pp = Join-Path $Native "tools\python-path"
+    if (Test-Path $pp) { $priv = (Get-Content $pp -Raw).Trim(); if ($priv) { $tries += ,@($priv) } }
     foreach ($t in $tries) {
         if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { continue }
         $extra = @(); if ($t.Count -gt 1) { $extra = $t[1..($t.Count - 1)] }
@@ -125,6 +135,44 @@ function Import-Env {   # the settings of backend\.env into this process (childr
     $env:PYTHONPATH = Join-Path $Backend "src"
 }
 
+function Show-Login {   # the "ready" box: both addresses, the admin login, and what to do next, in plain words
+    if (-not (Test-Path $EnvFile)) { Stop-Here "Not set up yet: run up first." }
+    $isFull = ($UseFull -or (Get-PidOf "admin")); $ff = if ($isFull) { " -Full" } else { "" }
+    $user = Get-Value "PROCINTEL_ADMIN_USER"; $pw = Get-Value "PROCINTEL_ADMIN_PASSWORD"
+    Write-Host ""
+    Write-Host "=============================================================="
+    Write-Host " PRISM IS READY.  Please copy this now:"
+    Write-Host ""
+    if ($isFull) {
+        Write-Host "   Admin page   http://127.0.0.1:$AdminPort"
+        Write-Host "      Username  $user"
+        Write-Host "      Password  $pw"
+        Write-Host ""
+        Write-Host "   The app      http://127.0.0.1:$FrontendPort"
+    } else {
+        Write-Host "   Only the backend is running (the admin page and the app start with -Full)."
+        Write-Host "   Backend      http://127.0.0.1:$ApiPort"
+        Write-Host "      Username  $user"
+        Write-Host "      Password  $pw"
+    }
+    Write-Host ""
+    Write-Host " WHAT TO DO NEXT (the first time only)"
+    Write-Host "   1. Open the admin page and sign in with the username and password above."
+    Write-Host "   2. Go to Settings, then Models. Enter your three AI models (answer, search, check)."
+    Write-Host "      Do the search model first: it cannot be changed once data is loaded."
+    Write-Host "   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data."
+    Write-Host "      This takes a while. You can watch it on the Jobs page."
+    Write-Host "      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)"
+    Write-Host "   4. Open the app and start using it."
+    Write-Host ""
+    Write-Host " LATER   (in PowerShell, in the folder $Root)"
+    Write-Host "   Stop:              scripts\native.ps1 down"
+    Write-Host "   Start again:       scripts\native.ps1 up$ff"
+    Write-Host "   Show this again:   scripts\native.ps1 password$ff"
+    Write-Host " The password is also saved in $EnvFile (the PROCINTEL_ADMIN_PASSWORD line). Keep it private."
+    Write-Host "=============================================================="
+}
+
 function Get-PidOf($name) {
     $f = Join-Path $Run "$name.pid"
     if (-not (Test-Path $f)) { return $null }
@@ -210,10 +258,9 @@ switch ($Command) {
         if (-not $ok) { Stop-Here "The API did not answer in 3 minutes. See .native\logs\api.err.log" }
         Write-Host "API is up:  http://127.0.0.1:$ApiPort   (docs: /docs)"
         if ($UseFull) { Write-Host "Admin app:  http://127.0.0.1:$AdminPort   Frontend: http://127.0.0.1:$FrontendPort" }
-        Write-Host "Sign in as: $(Get-Value 'PROCINTEL_ADMIN_USER'); the password and API token are in $EnvFile"
-        Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings, Models); set the embedding model BEFORE switching intake on."
-        Write-Host "Data intake starts OFF. Turn it on in the admin app (Data page), or: scripts\native.ps1 intake on"
+        Show-Login
     }
+    "password" { Show-Login }
     "intake" {
         if (-not (Test-Path $EnvFile)) { Stop-Here "Not set up yet." }
         if (-not $Arg) { $Arg = "status" }
@@ -228,10 +275,6 @@ switch ($Command) {
             default { Stop-Here "usage: native.ps1 intake on|off|status" }
         }
     }
-    "status" { Invoke-RestMethod -Uri $u | ConvertTo-Json -Depth 5 }
-            default { Stop-Here "usage: native.ps1 intake on|off|status" }
-        }
-    }
     "status" {
         foreach ($n in "laya", "api", "admin", "frontend") { $id = Get-PidOf $n; if ($id) { Write-Host "${n}: running (pid $id)" } else { Write-Host "${n}: not running" } }
         try { Invoke-RestMethod "http://127.0.0.1:$ApiPort/health" -TimeoutSec 5 | ConvertTo-Json -Compress } catch { Write-Host "API not answering" }
@@ -241,5 +284,5 @@ switch ($Command) {
         foreach ($f in "$Arg.log", "$Arg.err.log") { $p = Join-Path $Logs $f; if (Test-Path $p) { Write-Host "== $f"; Get-Content $p -Tail 60 } }
     }
     "down" { foreach ($n in "frontend", "admin", "api", "laya") { Stop-Named $n } }
-    default { Write-Host "usage: native.ps1 setup [-Full] | up [-Full] | intake on|off|status | status | logs [name] | down"; exit 1 }
+    default { Write-Host "usage: native.ps1 setup [-Full] | up [-Full] | intake on|off|status | status | logs [name] | password | down"; exit 1 }
 }
