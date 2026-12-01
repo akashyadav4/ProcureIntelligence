@@ -85,13 +85,18 @@ function Install-Prism {
         }
         return $null
     }
+    function Get-Text([string]$url) {   # Windows PowerShell 5.1 hands back raw bytes for some content types: always return text
+        $c = (Invoke-WebRequest $url -UseBasicParsing).Content
+        if ($c -is [byte[]]) { return [Text.Encoding]::UTF8.GetString($c) }
+        return "$c"
+    }
     function Get-Checked([string]$url, [string]$expectedHash, [string]$out) {
         Invoke-WebRequest $url -OutFile $out -UseBasicParsing
         if ($expectedHash -and ((Get-FileHash $out -Algorithm SHA256).Hash -ne $expectedHash.ToUpper())) { Remove-Item $out -Force; throw "The download did not match its checksum: not installing it." }
     }
     function Install-Node {
         $base = "https://nodejs.org/dist/latest-v24.x"
-        $sums = (Invoke-WebRequest "$base/SHASUMS256.txt" -UseBasicParsing).Content
+        $sums = Get-Text "$base/SHASUMS256.txt"
         $file = [regex]::Match($sums, "node-v[0-9.]+-win-$arch\.zip").Value
         if (-not $file) { throw "No Node.js download found for Windows $arch." }
         $hash = [regex]::Match($sums, "([0-9a-fA-F]{64})\s+$([regex]::Escape($file))").Groups[1].Value
@@ -110,7 +115,7 @@ function Install-Prism {
         $triple = if ($arch -eq "arm64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
         $url = "https://github.com/astral-sh/uv/releases/latest/download/uv-$triple.zip"
         Write-Host "    downloading the Python installer (uv) ..."
-        $hash = ""; try { $hash = ((Invoke-WebRequest "$url.sha256" -UseBasicParsing).Content -split "\s+")[0] } catch { }
+        $hash = ""; try { $hash = ((Get-Text "$url.sha256") -split "\s+")[0] } catch { }
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("prism-uv-" + [Guid]::NewGuid().ToString("N")); New-Item -ItemType Directory -Force -Path $tmp | Out-Null
         try {
             Get-Checked $url $hash (Join-Path $tmp "uv.zip")
