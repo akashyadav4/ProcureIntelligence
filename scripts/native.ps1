@@ -190,9 +190,14 @@ function Get-PidOf($name) {
 function Start-Named($name, $exe, $arguments, $workDir) {   # detached; pid in .native\run, output in .native\logs
     $existing = Get-PidOf $name
     if ($existing) { Write-Host "  $name already running (pid $existing)"; return }
-    $p = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $workDir -PassThru `
-        -RedirectStandardOutput (Join-Path $Logs "$name.log") -RedirectStandardError (Join-Path $Logs "$name.err.log") `
-        @(if ($OnWindows) { @{ WindowStyle = "Hidden" } } else { @{} })[0]
+    # Start-Process joins the arguments with spaces and no quotes, so quote any that contain a space (a Windows user name often has one)
+    $argList = @($arguments | ForEach-Object { if ("$_" -match '\s') { '"' + $_ + '"' } else { "$_" } })
+    $sp = @{
+        FilePath = $exe; ArgumentList = $argList; WorkingDirectory = $workDir; PassThru = $true
+        RedirectStandardOutput = (Join-Path $Logs "$name.log"); RedirectStandardError = (Join-Path $Logs "$name.err.log")
+    }
+    if ($OnWindows) { $sp.WindowStyle = "Hidden" }
+    $p = Start-Process @sp
     Set-Content -Path (Join-Path $Run "$name.pid") -Value $p.Id
     Write-Host "  started $name (pid $($p.Id), log .native\logs\$name.log and $name.err.log)"
 }
