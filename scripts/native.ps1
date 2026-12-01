@@ -19,7 +19,11 @@ $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Backend = Join-Path $Root "backend"
 $Native = Join-Path $Root ".native"
 $Run = Join-Path $Native "run"; $Logs = Join-Path $Native "logs"; $Bin = Join-Path $Native "bin"; $Models = Join-Path $Native "models"
-foreach ($d in $Run, $Logs, $Bin, $Models) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+foreach ($d in $Run, $Logs, $Bin, $Models, (Join-Path $Native "cache")) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+# Isolation: everything this script installs or caches stays inside the PRISM folder (.native\, backend\.venv, node_modules),
+# nothing goes to the system or your user profile. Deleting the folder removes it all.
+$env:PIP_CACHE_DIR = Join-Path $Native "cache\pip"; $env:npm_config_cache = Join-Path $Native "cache\npm"
+$env:UV_CACHE_DIR = Join-Path $Native "cache\uv"; $env:PIP_DISABLE_PIP_VERSION_CHECK = "1"; $env:NEXT_TELEMETRY_DISABLED = "1"
 $OnWindows = ($env:OS -eq "Windows_NT")
 function Port($name, $default) { $v = [Environment]::GetEnvironmentVariable($name); if ($v) { return $v } else { return $default } }
 $ApiPort = Port "PRISM_API_PORT" "8100"; $AdminPort = Port "PRISM_ADMIN_PORT" "3100"
@@ -125,16 +129,41 @@ function Import-Env {   # the settings of backend\.env into this process (childr
     $env:PYTHONPATH = Join-Path $Backend "src"
 }
 
-function Show-Login {   # the admin sign-in, printed where the user will see it and can copy it
+function Show-Login {   # the "ready" box: both addresses, the admin login, and what to do next, in plain words
     if (-not (Test-Path $EnvFile)) { Stop-Here "Not set up yet: run up first." }
+    $isFull = ($UseFull -or (Get-PidOf "admin")); $ff = if ($isFull) { " -Full" } else { "" }
+    $user = Get-Value "PROCINTEL_ADMIN_USER"; $pw = Get-Value "PROCINTEL_ADMIN_PASSWORD"
     Write-Host ""
     Write-Host "=============================================================="
-    Write-Host " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
-    if ($UseFull -or (Get-PidOf "admin")) { Write-Host "   Address:   http://127.0.0.1:$AdminPort" } else { Write-Host "   (the admin page starts with -Full; the API is http://127.0.0.1:$ApiPort)" }
-    Write-Host "   Username:  $(Get-Value 'PROCINTEL_ADMIN_USER')"
-    Write-Host "   Password:  $(Get-Value 'PROCINTEL_ADMIN_PASSWORD')"
-    Write-Host " It is also saved in $EnvFile (the PROCINTEL_ADMIN_PASSWORD line)."
-    Write-Host " Keep it private. To see it again:  scripts\native.ps1 password"
+    Write-Host " PRISM IS READY.  Please copy this now:"
+    Write-Host ""
+    if ($isFull) {
+        Write-Host "   Admin page   http://127.0.0.1:$AdminPort"
+        Write-Host "      Username  $user"
+        Write-Host "      Password  $pw"
+        Write-Host ""
+        Write-Host "   The app      http://127.0.0.1:$FrontendPort"
+    } else {
+        Write-Host "   Only the backend is running (the admin page and the app start with -Full)."
+        Write-Host "   Backend      http://127.0.0.1:$ApiPort"
+        Write-Host "      Username  $user"
+        Write-Host "      Password  $pw"
+    }
+    Write-Host ""
+    Write-Host " WHAT TO DO NEXT (the first time only)"
+    Write-Host "   1. Open the admin page and sign in with the username and password above."
+    Write-Host "   2. Go to Settings, then Models. Enter your three AI models (answer, search, check)."
+    Write-Host "      Do the search model first: it cannot be changed once data is loaded."
+    Write-Host "   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data."
+    Write-Host "      This takes a while. You can watch it on the Jobs page."
+    Write-Host "      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)"
+    Write-Host "   4. Open the app and start using it."
+    Write-Host ""
+    Write-Host " LATER   (in PowerShell, in the folder $Root)"
+    Write-Host "   Stop:              scripts\native.ps1 down"
+    Write-Host "   Start again:       scripts\native.ps1 up$ff"
+    Write-Host "   Show this again:   scripts\native.ps1 password$ff"
+    Write-Host " The password is also saved in $EnvFile (the PROCINTEL_ADMIN_PASSWORD line). Keep it private."
     Write-Host "=============================================================="
 }
 
@@ -223,8 +252,6 @@ switch ($Command) {
         if (-not $ok) { Stop-Here "The API did not answer in 3 minutes. See .native\logs\api.err.log" }
         Write-Host "API is up:  http://127.0.0.1:$ApiPort   (docs: /docs)"
         if ($UseFull) { Write-Host "Admin app:  http://127.0.0.1:$AdminPort   Frontend: http://127.0.0.1:$FrontendPort" }
-        Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings, Models); set the embedding model BEFORE switching intake on."
-        Write-Host "Data intake starts OFF. Turn it on in the admin app (Data page), or: scripts\native.ps1 intake on"
         Show-Login
     }
     "password" { Show-Login }

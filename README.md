@@ -57,7 +57,7 @@ now. (Lost them? They are also in the file `prism/backend/.env`, on the line `PR
 2. Go to the **Data** page and switch **data intake** on. PRISM then loads the real World Bank data. This takes a while, and you can
    watch it on the **Jobs** page.
 
-That is all. To try it quickly first, put `PROCINTEL_FIRST_BUILD_ICRS=20` on a new line in the same `.env` file before step 4.2.
+That is all. To try it quickly first, set **Reports to load first** to 20 in **Settings** before you switch data intake on.
 
 **Stop it:** open a terminal in the `prism` folder and run `scripts/native.sh down` (Windows: `scripts\native.ps1 down`).
 **Start it again:** `scripts/native.sh up --full` (Windows: `scripts\native.ps1 up -Full`). Your data stays.

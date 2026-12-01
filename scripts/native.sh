@@ -18,13 +18,20 @@ RUN="$NATIVE/run"; LOGS="$NATIVE/logs"; BIN="$NATIVE/bin"; MODELS="$NATIVE/model
 API_PORT="${PRISM_API_PORT:-8100}"; ADMIN_PORT="${PRISM_ADMIN_PORT:-3100}"; FRONTEND_PORT="${PRISM_FRONTEND_PORT:-3000}"; LAYA_PORT="${PRISM_LAYA_PORT:-8092}"
 PY="$BACKEND/.venv/bin/python"
 cmd="${1:-up}"; full=0; [ "${2:-}" = "--full" ] && full=1
-mkdir -p "$RUN" "$LOGS" "$BIN" "$MODELS"
+mkdir -p "$RUN" "$LOGS" "$BIN" "$MODELS" "$NATIVE/cache"
+# Isolation: everything this script installs or caches stays inside the PRISM folder (.native/, backend/.venv, node_modules),
+# nothing goes to the system or the home folder. Deleting the folder removes it all.
+export PIP_CACHE_DIR="$NATIVE/cache/pip" npm_config_cache="$NATIVE/cache/npm" XDG_CACHE_HOME="$NATIVE/cache" UV_CACHE_DIR="$NATIVE/cache/uv" \
+  PIP_DISABLE_PIP_VERSION_CHECK=1 NEXT_TELEMETRY_DISABLED=1
 
 say() { printf '%s\n' "$*"; }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
-find_python() {   # a Python 3.13
-  for c in python3.13 python3 python; do
+[ -d "$NATIVE/tools/node/bin" ] && export PATH="$NATIVE/tools/node/bin:$PATH"   # the private Node.js that install.sh may have installed
+
+find_python() {   # a Python 3.13: on the PATH, or the private one that install.sh may have installed
+  for c in python3.13 python3 python "$(cat "$NATIVE/tools/python-path" 2>/dev/null || true)"; do
+    [ -n "$c" ] || continue
     if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 13) else 1)' 2>/dev/null; then command -v "$c"; return 0; fi
   done
   return 1
@@ -85,16 +92,40 @@ load_env() {   # the settings of backend/.env, plus what a native run needs
   export PYTHONPATH="$BACKEND/src"
 }
 
-show_login() {   # the admin sign-in, printed where the user will see it and can copy it
+show_login() {   # the "ready" box: both addresses, the admin login, and what to do next, in plain words
   [ -f "$BACKEND/.env" ] || die "Not set up yet: run up first."
+  local ff=""; { [ "$full" = 1 ] || pid_alive admin; } && ff=" --full"
   say ""
   say "=============================================================="
-  say " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
-  if [ "$full" = 1 ] || pid_alive admin; then say "   Address:   http://127.0.0.1:$ADMIN_PORT"; else say "   (the admin page starts with --full; the API is http://127.0.0.1:$API_PORT)"; fi
-  say "   Username:  $(value PROCINTEL_ADMIN_USER)"
-  say "   Password:  $(value PROCINTEL_ADMIN_PASSWORD)"
-  say " It is also saved in $BACKEND/.env (the PROCINTEL_ADMIN_PASSWORD line)."
-  say " Keep it private. To see it again:  scripts/native.sh password"
+  say " PRISM IS READY.  Please copy this now:"
+  say ""
+  if [ -n "$ff" ]; then
+    say "   Admin page   http://127.0.0.1:$ADMIN_PORT"
+    say "      Username  $(value PROCINTEL_ADMIN_USER)"
+    say "      Password  $(value PROCINTEL_ADMIN_PASSWORD)"
+    say ""
+    say "   The app      http://127.0.0.1:$FRONTEND_PORT"
+  else
+    say "   Only the backend is running (the admin page and the app start with --full)."
+    say "   Backend      http://127.0.0.1:$API_PORT"
+    say "      Username  $(value PROCINTEL_ADMIN_USER)"
+    say "      Password  $(value PROCINTEL_ADMIN_PASSWORD)"
+  fi
+  say ""
+  say " WHAT TO DO NEXT (the first time only)"
+  say "   1. Open the admin page and sign in with the username and password above."
+  say "   2. Go to Settings, then Models. Enter your three AI models (answer, search, check)."
+  say "      Do the search model first: it cannot be changed once data is loaded."
+  say "   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data."
+  say "      This takes a while. You can watch it on the Jobs page."
+  say "      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)"
+  say "   4. Open the app and start using it."
+  say ""
+  say " LATER   (in a terminal, in the folder $ROOT)"
+  say "   Stop:              scripts/native.sh down"
+  say "   Start again:       scripts/native.sh up$ff"
+  say "   Show this again:   scripts/native.sh password$ff"
+  say " The password is also saved in $BACKEND/.env (the PROCINTEL_ADMIN_PASSWORD line). Keep it private."
   say "=============================================================="
 }
 
@@ -155,8 +186,6 @@ case "$cmd" in
     [ "${ok:-0}" = 1 ] || die "The API did not answer in 3 minutes. See .native/logs/api.log"
     say "API is up:  http://127.0.0.1:$API_PORT   (docs: /docs)"
     [ "$full" = 1 ] && say "Admin app:  http://127.0.0.1:$ADMIN_PORT   Frontend: http://127.0.0.1:$FRONTEND_PORT"
-    say "Models: set the answer model, the judge and the embedding model in the admin app (Settings, Models); set the embedding model BEFORE switching intake on."
-    say "Data intake starts OFF. Turn it on in the admin app (Data page), or: scripts/native.sh intake on"
     show_login
     ;;
   password)

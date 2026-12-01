@@ -43,16 +43,40 @@ fill() {   # fill KEY VALUE: set KEY in .env only when it is empty
   tmp=$(mktemp); sed "s|^$1=.*|$1=$2|" .env > "$tmp" && cat "$tmp" > .env && rm -f "$tmp"
 }
 
-show_login() {   # the admin sign-in, printed where the user will see it and can copy it
+show_login() {   # the "ready" box: both addresses, the admin login, and what to do next, in plain words
   [ -f .env ] || { echo "Not set up yet: run up first." >&2; exit 1; }
+  local ff=""; { [ "$full" = 1 ] || full_running; } && ff=" --full"
   echo ""
   echo "=============================================================="
-  echo " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
-  if [ "$full" = 1 ] || full_running; then echo "   Address:   http://localhost:${PRISM_ADMIN_PORT:-3100}"; else echo "   (the admin page starts with --full; the API is http://127.0.0.1:$PORT)"; fi
-  echo "   Username:  $(value PROCINTEL_ADMIN_USER)"
-  echo "   Password:  $(value PROCINTEL_ADMIN_PASSWORD)"
-  echo " It is also saved in $(pwd)/.env (the PROCINTEL_ADMIN_PASSWORD line)."
-  echo " Keep it private. To see it again:  scripts/stack.sh password"
+  echo " PRISM IS READY.  Please copy this now:"
+  echo ""
+  if [ -n "$ff" ]; then
+    echo "   Admin page   http://localhost:${PRISM_ADMIN_PORT:-3100}"
+    echo "      Username  $(value PROCINTEL_ADMIN_USER)"
+    echo "      Password  $(value PROCINTEL_ADMIN_PASSWORD)"
+    echo ""
+    echo "   The app      http://localhost:${PRISM_FRONTEND_PORT:-3000}"
+  else
+    echo "   Only the backend is running (the admin page and the app start with --full)."
+    echo "   Backend      http://127.0.0.1:$PORT"
+    echo "      Username  $(value PROCINTEL_ADMIN_USER)"
+    echo "      Password  $(value PROCINTEL_ADMIN_PASSWORD)"
+  fi
+  echo ""
+  echo " WHAT TO DO NEXT (the first time only)"
+  echo "   1. Open the admin page and sign in with the username and password above."
+  echo "   2. Go to Settings, then Models. Enter your three AI models (answer, search, check)."
+  echo "      Do the search model first: it cannot be changed once data is loaded."
+  echo "   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data."
+  echo "      This takes a while. You can watch it on the Jobs page."
+  echo "      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)"
+  echo "   4. Open the app and start using it."
+  echo ""
+  echo " LATER   (in a terminal, in the folder $ROOT)"
+  echo "   Stop:              scripts/stack.sh down"
+  echo "   Start again:       scripts/stack.sh up$ff"
+  echo "   Show this again:   scripts/stack.sh password$ff"
+  echo " The password is also saved in $(pwd)/.env (the PROCINTEL_ADMIN_PASSWORD line). Keep it private."
   echo "=============================================================="
 }
 
@@ -76,10 +100,6 @@ case "$cmd" in
     if [ "$full" = 1 ]; then
       echo "Admin app:  http://localhost:3100   Frontend: http://localhost:3000"
     fi
-    echo "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
-    echo "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
-    echo "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
-    echo "  scripts/stack.sh intake on"
     show_login
     ;;
   password)

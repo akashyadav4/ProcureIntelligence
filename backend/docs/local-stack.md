@@ -69,7 +69,7 @@ of `backend/.env`; the first `up --full` also builds both images (a few minutes)
 3. The API starts with **data intake off** and an empty database; the Settings and Data pages work, answers that need data say
    `503 no data yet`.
 4. Switch intake on: admin portal, Data page, or `scripts/stack.sh intake on`. The first build starts from the live World Bank APIs.
-   A smaller first build: set `PROCINTEL_FIRST_BUILD_ICRS` in `.env` before switching on (default 120 reports).
+   A smaller first build: in Settings set **Reports to load first** before switching on (default 120 reports).
 5. When the build job is `done` the API loads the data by itself.
 
 ## Good to know

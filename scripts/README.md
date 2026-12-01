@@ -27,7 +27,7 @@ in the same folder updates the files and keeps your `backend/.env` and data. Wan
 ## macOS, Linux or WSL
 
 **You need:** Git, curl, **Python 3.13** and, for `--full`, **Node.js 20.9 or later**. Check: `python3.13 --version`, `node -v`.
-About 3 GB of disk and 4 GB of free memory; no GPU. The machine must reach pypi.org, registry.npmjs.org, github.com and huggingface.co.
+About 4 GB of disk and 4 GB of free memory; no GPU. The machine must reach pypi.org, registry.npmjs.org, github.com and huggingface.co.
 
 ```sh
 git clone <the repository> && cd <it> && git checkout dev
@@ -79,7 +79,7 @@ Windows, send the message it printed.
    only its provider's key, saved once on the same page; a server of your own needs its address. Set the embedding model before step 3: once
    passages are embedded it is locked to what the stored vectors were made with.
 3. **Data page:** switch data intake on, or run `scripts/native.sh intake on`. A new install starts with intake **off** and no data; switching it
-   on builds the data from the live World Bank APIs. For a quick first try set `PROCINTEL_FIRST_BUILD_ICRS=20` in `backend/.env` before
+   on builds the data from the live World Bank APIs. For a quick first try, in Settings set **Reports to load first** to 20 before
    switching on (default 120 reports). Follow the progress on the admin Jobs page.
 4. When the build is done the frontend shows data. `intake off` pauses a build at its next step and `intake on` continues it.
 

@@ -59,16 +59,41 @@ function Set-IfEmpty([string]$Key, [string]$Value) {
     [IO.File]::WriteAllText((Join-Path (Get-Location) ".env"), $text, (New-Object Text.UTF8Encoding $false))   # no BOM: docker compose would read it as part of the first key
 }
 
-function Show-Login {   # the admin sign-in, printed where the user will see it and can copy it
-    if (-not (Test-Path .env)) { Write-Host "Not set up yet: run up first."; exit 1 }
+function Show-Login {   # the "ready" box: both addresses, the admin login, and what to do next, in plain words
+    if (-not (Test-Path .env)) { Stop-Here "Not set up yet: run up first." }
+    $isFull = ($UseFull -or (Test-FullRunning)); $ff = if ($isFull) { " -Full" } else { "" }
+    $user = Get-Value "PROCINTEL_ADMIN_USER"; $pw = Get-Value "PROCINTEL_ADMIN_PASSWORD"
     Write-Host ""
     Write-Host "=============================================================="
-    Write-Host " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
-    if ($UseFull -or (Test-FullRunning)) { $a = $env:PRISM_ADMIN_PORT; if (-not $a) { $a = "3100" }; Write-Host "   Address:   http://localhost:$a" } else { Write-Host "   (the admin page starts with -Full; the API is http://127.0.0.1:$Port)" }
-    Write-Host "   Username:  $(Get-Value 'PROCINTEL_ADMIN_USER')"
-    Write-Host "   Password:  $(Get-Value 'PROCINTEL_ADMIN_PASSWORD')"
-    Write-Host " It is also saved in $((Get-Location).Path)\.env (the PROCINTEL_ADMIN_PASSWORD line)."
-    Write-Host " Keep it private. To see it again:  scripts\stack.ps1 password"
+    Write-Host " PRISM IS READY.  Please copy this now:"
+    Write-Host ""
+    if ($isFull) {
+        Write-Host "   Admin page   http://localhost:$(if ($env:PRISM_ADMIN_PORT) { $env:PRISM_ADMIN_PORT } else { "3100" })"
+        Write-Host "      Username  $user"
+        Write-Host "      Password  $pw"
+        Write-Host ""
+        Write-Host "   The app      http://localhost:$(if ($env:PRISM_FRONTEND_PORT) { $env:PRISM_FRONTEND_PORT } else { "3000" })"
+    } else {
+        Write-Host "   Only the backend is running (the admin page and the app start with -Full)."
+        Write-Host "   Backend      http://127.0.0.1:$Port"
+        Write-Host "      Username  $user"
+        Write-Host "      Password  $pw"
+    }
+    Write-Host ""
+    Write-Host " WHAT TO DO NEXT (the first time only)"
+    Write-Host "   1. Open the admin page and sign in with the username and password above."
+    Write-Host "   2. Go to Settings, then Models. Enter your three AI models (answer, search, check)."
+    Write-Host "      Do the search model first: it cannot be changed once data is loaded."
+    Write-Host "   3. Go to the Data page and switch data intake on. PRISM then loads the World Bank data."
+    Write-Host "      This takes a while. You can watch it on the Jobs page."
+    Write-Host "      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)"
+    Write-Host "   4. Open the app and start using it."
+    Write-Host ""
+    Write-Host " LATER   (in PowerShell, in the folder $Root)"
+    Write-Host "   Stop:              scripts\stack.ps1 down"
+    Write-Host "   Start again:       scripts\stack.ps1 up$ff"
+    Write-Host "   Show this again:   scripts\stack.ps1 password$ff"
+    Write-Host " The password is also saved in $((Get-Location).Path)\.env (the PROCINTEL_ADMIN_PASSWORD line). Keep it private."
     Write-Host "=============================================================="
 }
 
@@ -91,10 +116,6 @@ switch ($Command) {
         if (-not $ok) { Write-Host "The API did not answer in 3 minutes. See: scripts\stack.ps1 logs api"; exit 1 }
         Write-Host "API is up:  http://127.0.0.1:$Port   (docs: /docs)"
         if ($UseFull) { Write-Host "Admin app:  http://localhost:3100   Frontend: http://localhost:3000" }
-        Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
-        Write-Host "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
-        Write-Host "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
-        Write-Host "  scripts\stack.ps1 intake on"
         Show-Login
     }
     "password" { Show-Login }
