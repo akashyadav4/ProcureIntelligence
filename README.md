@@ -22,7 +22,19 @@ HTTP. `compose.yaml` at the root runs all of them in containers.
 
 ## Quick start
 
-Run the whole project (the API, the decision model, the admin app and the frontend) on your machine, one of two ways. Both
+**One line** (downloads the project into `~/prism`, no Git needed, and starts everything; with Docker if it is installed and running,
+otherwise without Docker, which needs Python 3.13 and Node.js 20.9+):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.sh | bash          # macOS, Linux, WSL
+irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.ps1 | iex                  # Windows PowerShell
+```
+
+Prefer to read it first? Download `install.sh` / `install.ps1` from this repository's root, read it, and run it. Options (folder,
+branch, Docker or not, backend only) are at the top of each file. Then continue with
+[after it starts](scripts/README.md#after-it-starts-the-same-for-all-four). Or run the scripts yourself, step by step:
+
+The whole project (the API, the decision model, the admin app and the frontend) runs on your machine one of two ways. Both
 work on macOS, Windows and Linux, and both need access to three model APIs (answer, embedding, judge) that you set in the admin app.
 
 | | With Docker | Without Docker (company machines where it is not allowed) |

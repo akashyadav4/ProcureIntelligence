@@ -2,6 +2,7 @@
 
 **Jump to**
 
+- [One-line install](#one-line-install) (`curl ... | bash` / `irm ... | iex`)
 - How to run it, step by step:
   [1. Docker on macOS, Linux or WSL](#1-docker-on-macos-linux-or-wsl) ·
   [2. Docker on Windows](#2-docker-on-windows-powershell) ·
@@ -20,6 +21,21 @@ the frontend. Run them **from the repository root**. Each exists twice, with the
 | `native.sh` / `native.ps1` | As **plain programs**, no Docker (DuckDB files, jobs inside the API) | Docker is not allowed, or for a one-person demo |
 
 Guides: [backend/docs/local-stack.md](../backend/docs/local-stack.md) (Docker), [backend/docs/no-docker.md](../backend/docs/no-docker.md) (no Docker).
+
+## One-line install
+
+`install.sh` and `install.ps1` at the repository root download the project (no Git needed) into `~/prism` and run the right script for you:
+Docker if it is installed and running (`stack`), otherwise no Docker (`native`).
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.sh | bash     # macOS, Linux, WSL
+irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.ps1 | iex             # Windows PowerShell
+```
+
+Settings, all optional, set in the environment before the command: `PRISM_DIR` (where to put it), `PRISM_REF` (a branch or tag; `dev` for the
+newest), `PRISM_MODE` (`auto`, `docker` or `native`), `PRISM_FULL=0` (backend only), `PRISM_START=0` (only download and print the command).
+In PowerShell: `$env:PRISM_MODE = "native"` first. Running it again in the same folder updates the files and keeps your `backend/.env` and data.
+Want to read it before running? Download it, open it, then run it.
 
 ## What each command does
 
