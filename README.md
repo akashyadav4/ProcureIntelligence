@@ -29,7 +29,7 @@ irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/insta
 The first time it takes a few minutes. It puts everything in a folder called `prism` in your home folder and starts it. Nothing else
 is needed: no Docker, no Git.
 
-Scripts not allowed on your computer? Run it by hand: [scripts/manual.md](scripts/manual.md).
+Scripts not allowed on your computer? With Python 3.13 and Node installed, run `python scripts/run.py setup` and then `python scripts/run.py up` from the project folder, or type the steps yourself: [scripts/manual.md](scripts/manual.md).
 
 **What you will see:** lines of progress scroll by while it downloads and sets things up. That is normal. If something you need is
 missing, it says what to install and stops; install it and run the same line again. When it is finished, the last thing in the terminal
