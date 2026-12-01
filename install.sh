@@ -101,11 +101,20 @@ install_node() {
 
 install_python() {
   platform || { say "    No ready-made Python for this computer: install it from https://www.python.org/downloads/"; return 1; }
-  local url="https://github.com/astral-sh/uv/releases/latest/download/uv-$UV_TRIPLE.tar.gz" tmp want got
-  say "    downloading the Python installer (uv) ..."
+  # A pinned uv release with its checksums written here (GitHub's "latest" .sha256 files are served as an error page now and then).
+  local uv_version="0.13.10" tmp want got
+  case "$UV_TRIPLE" in
+    aarch64-apple-darwin) want=e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d ;;
+    x86_64-apple-darwin) want=153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4 ;;
+    x86_64-unknown-linux-gnu) want=bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c ;;
+    aarch64-unknown-linux-gnu) want=14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2 ;;
+    *) say "    No checksum for this computer: install Python from https://www.python.org/downloads/"; return 1 ;;
+  esac
+  local url="https://github.com/astral-sh/uv/releases/download/$uv_version/uv-$UV_TRIPLE.tar.gz"
+  say "    downloading the Python installer (uv $uv_version) ..."
   tmp=$(mktemp); curl -fsSL "$url" -o "$tmp" || { rm -f "$tmp"; say "    The download failed (is github.com reachable?)."; return 1; }
-  want=$(curl -fsSL "$url.sha256" 2>/dev/null | cut -d' ' -f1 || true); got=$(sha256_of "$tmp")
-  if [ -n "$want" ] && [ "$want" != "$got" ]; then rm -f "$tmp"; say "    The download did not match its checksum: not installing it."; return 1; fi
+  got=$(sha256_of "$tmp")
+  if [ "$want" != "$got" ]; then rm -f "$tmp"; say "    The download did not match its checksum: not installing it."; return 1; fi
   rm -rf "$TOOLS/uv"; mkdir -p "$TOOLS/uv"; tar -xzf "$tmp" --strip-components=1 -C "$TOOLS/uv"; rm -f "$tmp"
   say "    installing Python 3.13 ..."
   "$TOOLS/uv/uv" python install 3.13 >/dev/null 2>&1 || { say "    Installing Python failed."; return 1; }
