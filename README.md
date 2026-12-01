@@ -29,6 +29,21 @@ irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/insta
 The first time it takes a few minutes. It puts everything in a folder called `prism` in your home folder and starts it. Nothing else
 is needed: no Docker, no Git.
 
+**What you will see:** lines of progress scroll by while it downloads and sets things up. That is normal. If something you need is
+missing, it says what to install and stops; install it and run the same line again. When it is finished, the last thing in the terminal
+is a box with your **admin username and password**, like this:
+
+```
+==============================================================
+ YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:
+   Address:   http://127.0.0.1:3100
+   Username:  admin
+   Password:  (a long random password, different for everyone)
+==============================================================
+```
+
+**Copy the username and password before you close the window.** You will need them in step 3.
+
 **3. Copy your login, then open PRISM.** When it is done, the terminal prints a box with your admin **username and password**. Copy them
 now. (Lost them? They are also in the file `prism/backend/.env`, on the line `PROCINTEL_ADMIN_PASSWORD=`, or run
 `scripts/native.sh password` in the `prism` folder; Windows: `scripts\native.ps1 password`.)
