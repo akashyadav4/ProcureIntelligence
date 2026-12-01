@@ -117,8 +117,29 @@ sign-in off for a one-person install.
 
 ### 5. Run as containers (the production layout)
 
+**The easy way (macOS, Linux, Windows).** Needs Docker (Docker Desktop with WSL 2 on Windows) and API access to three
+models: the answer writer, the embedding model and, optionally, the judge. The decision model needs nothing from you:
+it runs as the `laya` container (llama.cpp on the CPU, about 1 GB of memory, 0.45 GB downloaded once).
+
 ```bash
-docker compose up -d                      # api, worker, Postgres, Qdrant; first start loads ./data into them
+scripts/stack.sh up            # macOS / Linux / WSL
+scripts\stack.ps1 up           # Windows PowerShell
+```
+
+The first run copies `.env.stack.example` to `.env`, writes an admin password and an API token into it, and asks you to fill
+in the model names, URLs and keys (a hosted model is `<provider>/<model>` with only its key). Run it again: it builds the
+image, starts Postgres, Qdrant, the API, a worker and the decision model, and waits until the API answers on
+http://127.0.0.1:8100. **Data intake starts off and the database is empty**: the API answers `503 no data yet` for what needs
+data. Switch intake on (admin portal, Data page; or `scripts/stack.sh intake on`) and the first build starts: it reads the
+live World Bank APIs (`PROCINTEL_FIRST_BUILD_ICRS` newest completion reports, their projects and notices), builds the
+tables, chunks, embeddings, tags and prediction models, and loads them into the running API. Follow it on the Jobs page.
+Other commands: `intake off|status`, `status`, `logs [service]`, `down` (the data stays in the volumes).
+Notes: [docs/local-stack.md](docs/local-stack.md).
+
+**Plain Compose.**
+
+```bash
+docker compose up -d                      # api, worker, Postgres, Qdrant, decision model; ./data is loaded when it has data
 docker compose up -d --scale worker=3     # more background workers
 docker compose down                       # stop; data stays in the volumes
 ```

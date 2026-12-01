@@ -1,12 +1,16 @@
 # The backend as containers: api -> worker(s), Postgres for tables, Qdrant for vectors.
 #
-#   docker compose up -d                      start (first start loads ./data into Postgres and Qdrant)
+#   scripts/stack.sh up  |  scripts\stack.ps1 up   the easy way (macOS/Linux | Windows): writes .env, starts all, shows next steps
+#   docker compose up -d                      start (first start loads ./data into Postgres and Qdrant, if there is any)
 #   docker compose up -d --scale worker=3     more background workers (jobs are claimed once each)
 #   docker compose down                       stop (data stays in the volumes)
 #
 # API: http://localhost:8100
-# The models keep running on this Mac (llama-server on ports 8080-8082): containers cannot use the Apple GPU, and
-# they reach the host as host.docker.internal. In production these URLs point at GPU servers or a hosted endpoint.
+# Models: the answer, embedding and judge models are reached by the URLs and keys in .env (PROCINTEL_LLM_*, PROCINTEL_EMBED_*,
+# PROCINTEL_JUDGE_*; hosted APIs or your own servers; defaults: llama-server on this machine's ports 8080/8081/8083, reached as
+# host.docker.internal). The decision model (Laya, 0.45 GB) runs as the `laya` container below, on the CPU.
+# A new install starts with data intake OFF; switching it on (admin portal, or scripts/stack.sh intake on) builds the data
+# from the live World Bank APIs.
 # Object storage (MinIO / S3) is added when uploads exist; until then fetched files stay in the data volume.
 
 x-backend: &backend
@@ -21,10 +25,11 @@ x-backend: &backend
     PROCINTEL_VECTOR_URL: http://qdrant:6333
     PROCINTEL_DATA_DIR: /data
     PROCINTEL_JOBS: external
-    PROCINTEL_LLM_API_BASE: http://host.docker.internal:8080/v1
-    PROCINTEL_EMBED_API_BASE: http://host.docker.internal:8081/v1
-    PROCINTEL_DECIDE_API_BASE: http://host.docker.internal:8082
-    PROCINTEL_JUDGE_API_BASE: http://host.docker.internal:8083/v1
+    PROCINTEL_INTAKE_DEFAULT: ${PROCINTEL_INTAKE_DEFAULT:-off}   # a new install reads nothing until intake is switched on
+    PROCINTEL_LLM_API_BASE: ${PROCINTEL_LLM_API_BASE-http://host.docker.internal:8080/v1}
+    PROCINTEL_EMBED_API_BASE: ${PROCINTEL_EMBED_API_BASE-http://host.docker.internal:8081/v1}
+    PROCINTEL_DECIDE_API_BASE: ${PROCINTEL_DECIDE_API_BASE:-http://laya:8080}
+    PROCINTEL_JUDGE_API_BASE: ${PROCINTEL_JUDGE_API_BASE-http://host.docker.internal:8083/v1}
   volumes:
     - appdata:/data
   extra_hosts:
@@ -52,6 +57,17 @@ services:
       - qdrantdata:/qdrant/storage
     restart: unless-stopped
 
+  # the decision model (evidence gate, fact-check, tags): llama.cpp on the CPU, about 1 GB of memory; the 0.45 GB model file is
+  # downloaded on first start and kept in the laya-cache volume
+  laya:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["-hf", "ggml-org/Laya-GGUF:Q8_0", "--alias", "laya", "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "-np", "1"]
+    environment:
+      LLAMA_CACHE: /cache
+    volumes:
+      - laya-cache:/cache
+    restart: unless-stopped
+
   # one-shot: on first start copies the local DuckDB data, vectors and trained model into the stack
   seed:
     <<: *backend
@@ -59,13 +75,16 @@ services:
     volumes:
       - appdata:/data
       - ./data:/seed:ro
+    # with no ./data/pipeline.duckdb there is nothing to load: the stack starts empty and intake builds the data
     command:
       - sh
       - -c
       - >-
+        if [ -f /seed/pipeline.duckdb ]; then
         PROCINTEL_DATA_DIR=/seed python -m procintel.core.db copy-to-postgres --if-empty &&
         python -m procintel.core.vector_index sync &&
-        mkdir -p /data/models && cp -n /seed/models/* /data/models/
+        mkdir -p /data/models && { cp -n /seed/models/* /data/models/ 2>/dev/null || true; };
+        else echo "no ./data/pipeline.duckdb: starting empty, switch data intake on to build the data"; fi
     depends_on:
       postgres: {condition: service_healthy}
       qdrant: {condition: service_started}
@@ -91,3 +110,4 @@ volumes:
   pgdata:
   qdrantdata:
   appdata:
+  laya-cache:

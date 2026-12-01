@@ -26,6 +26,7 @@ data/pdfs/
 .env.*
 .venv-py39
 !.env.example
+!.env.stack.example
 data/models/
 data/config*.json
 data/logs/
