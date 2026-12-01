@@ -98,5 +98,10 @@ function Install-Prism {
     Write-Host ""
     Write-Host "Installed in $dir. Later:  cd $dir ; scripts\$(if ($mode -eq 'docker') { 'stack' } else { 'native' }).ps1 status | logs | down"
     Write-Host "Step by step, and what to do next (sign in, set the models, switch data intake on): $dir\scripts\README.md"
+    # last, so it is the first thing the user sees and copies
+    $ps = "powershell"; if (-not (Get-Command powershell -ErrorAction SilentlyContinue)) { $ps = "pwsh" }
+    $script = if ($mode -eq "docker") { $stack } else { $native }
+    Push-Location $dir
+    try { & $ps -NoProfile -ExecutionPolicy Bypass -File $script password $flag } finally { Pop-Location }
 }
 Install-Prism

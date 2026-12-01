@@ -5,7 +5,7 @@
 #                                              admin app and the frontend (npm install and build)
 #   scripts/native.sh up [--full]      start everything as plain processes and wait until the API answers
 #   scripts/native.sh intake on|off|status   start / pause / show the data build from the live World Bank APIs
-#   scripts/native.sh status | logs [api|laya|admin|frontend] | down
+#   scripts/native.sh status | logs [api|laya|admin|frontend] | password | down
 #
 # Needs: Python 3.13, and for --full Node.js 20.9 or later. Downloads go to .native/ (git-ignored): the decision model runtime
 # (llama.cpp, 25 MB) and the decision model (Laya, 0.45 GB). Storage is DuckDB files in backend/data: no Postgres, no Qdrant.
@@ -85,6 +85,19 @@ load_env() {   # the settings of backend/.env, plus what a native run needs
   export PYTHONPATH="$BACKEND/src"
 }
 
+show_login() {   # the admin sign-in, printed where the user will see it and can copy it
+  [ -f "$BACKEND/.env" ] || die "Not set up yet: run up first."
+  say ""
+  say "=============================================================="
+  say " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
+  if [ "$full" = 1 ] || pid_alive admin; then say "   Address:   http://127.0.0.1:$ADMIN_PORT"; else say "   (the admin page starts with --full; the API is http://127.0.0.1:$API_PORT)"; fi
+  say "   Username:  $(value PROCINTEL_ADMIN_USER)"
+  say "   Password:  $(value PROCINTEL_ADMIN_PASSWORD)"
+  say " It is also saved in $BACKEND/.env (the PROCINTEL_ADMIN_PASSWORD line)."
+  say " Keep it private. To see it again:  scripts/native.sh password"
+  say "=============================================================="
+}
+
 pid_alive() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
 
 start() {   # start NAME LOGFILE command...   (detached; pid in .native/run)
@@ -142,9 +155,12 @@ case "$cmd" in
     [ "${ok:-0}" = 1 ] || die "The API did not answer in 3 minutes. See .native/logs/api.log"
     say "API is up:  http://127.0.0.1:$API_PORT   (docs: /docs)"
     [ "$full" = 1 ] && say "Admin app:  http://127.0.0.1:$ADMIN_PORT   Frontend: http://127.0.0.1:$FRONTEND_PORT"
-    say "Sign in as: $(value PROCINTEL_ADMIN_USER); the password and API token are in $BACKEND/.env"
     say "Models: set the answer model, the judge and the embedding model in the admin app (Settings, Models); set the embedding model BEFORE switching intake on."
     say "Data intake starts OFF. Turn it on in the admin app (Data page), or: scripts/native.sh intake on"
+    show_login
+    ;;
+  password)
+    show_login
     ;;
   intake)
     [ -f "$BACKEND/.env" ] || die "Not set up yet."
@@ -165,5 +181,5 @@ case "$cmd" in
     ;;
   logs) tail -n 100 -f "$LOGS/${2:-api}.log" ;;
   down) for n in frontend admin api laya; do stop_one "$n"; done ;;
-  *) die "usage: native.sh setup [--full] | up [--full] | intake on|off|status | status | logs [name] | down" ;;
+  *) die "usage: native.sh setup [--full] | up [--full] | intake on|off|status | status | logs [name] | password | down" ;;
 esac

@@ -27,6 +27,7 @@ scripts/stack.sh up --full
 - If the script is not executable: `bash scripts/stack.sh up --full`.
 - Leave out `--full` to start only the backend; then there is no admin app or frontend.
 
+At the end it prints a box with your admin username and password: copy them (also in `backend/.env`; `scripts/stack.sh password` shows them again).
 Then continue with [after it starts](README.md#after-it-starts): sign in, set the models, switch data intake on.
 
 ## Windows (PowerShell)
@@ -48,6 +49,7 @@ The password: `Select-String PROCINTEL_ADMIN_PASSWORD backend\.env`. Alternative
 |---|---|
 | `up [--full]` | Writes `backend/.env` on the first run, builds the images, starts the containers, waits until the API answers. `--full` adds the admin app and the frontend |
 | `intake on\|off\|status` | Switches **data intake** (the build from the live World Bank APIs). `on` before any build has finished queues the first build |
+| `password` | Shows the admin username and password again (the same box `up` prints at the end) |
 | `status` | Containers and API health |
 | `logs [name]` | Follows the container logs (`api`, `worker`, `laya`, `admin`, `frontend`, ...) |
 | `down` | Stops the containers; the data stays in the Docker volumes |

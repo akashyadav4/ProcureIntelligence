@@ -6,6 +6,7 @@
 #   scripts/stack.sh intake on     start building the data from the live World Bank APIs   (off: pause it; status: show)
 #   scripts/stack.sh status        containers, API health and the intake switch
 #   scripts/stack.sh logs [name]   follow the logs (api, worker, laya, admin, frontend, ...)
+#   scripts/stack.sh password      show the admin login again
 #   scripts/stack.sh down          stop (the data stays in the volumes)
 # The commands after `up` work on whichever stack is running (backend only, or full).
 set -euo pipefail
@@ -42,6 +43,19 @@ fill() {   # fill KEY VALUE: set KEY in .env only when it is empty
   tmp=$(mktemp); sed "s|^$1=.*|$1=$2|" .env > "$tmp" && cat "$tmp" > .env && rm -f "$tmp"
 }
 
+show_login() {   # the admin sign-in, printed where the user will see it and can copy it
+  [ -f .env ] || { echo "Not set up yet: run up first." >&2; exit 1; }
+  echo ""
+  echo "=============================================================="
+  echo " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
+  if [ "$full" = 1 ] || full_running; then echo "   Address:   http://localhost:${PRISM_ADMIN_PORT:-3100}"; else echo "   (the admin page starts with --full; the API is http://127.0.0.1:$PORT)"; fi
+  echo "   Username:  $(value PROCINTEL_ADMIN_USER)"
+  echo "   Password:  $(value PROCINTEL_ADMIN_PASSWORD)"
+  echo " It is also saved in $(pwd)/.env (the PROCINTEL_ADMIN_PASSWORD line)."
+  echo " Keep it private. To see it again:  scripts/stack.sh password"
+  echo "=============================================================="
+}
+
 case "$cmd" in
   up)
     need_docker
@@ -62,11 +76,14 @@ case "$cmd" in
     if [ "$full" = 1 ]; then
       echo "Admin app:  http://localhost:3100   Frontend: http://localhost:3000"
     fi
-    echo "Sign in as: $(value PROCINTEL_ADMIN_USER); the password and API token are in $(pwd)/.env"
     echo "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
     echo "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
     echo "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
     echo "  scripts/stack.sh intake on"
+    show_login
+    ;;
+  password)
+    show_login
     ;;
   intake)
     need_docker
@@ -87,6 +104,6 @@ case "$cmd" in
     dc down
     ;;
   *)
-    echo "usage: scripts/stack.sh up [--full] | intake on|off|status | status | logs [service] | down"; exit 1
+    echo "usage: scripts/stack.sh up [--full] | intake on|off|status | status | logs [service] | password | down"; exit 1
     ;;
 esac

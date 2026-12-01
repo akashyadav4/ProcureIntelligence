@@ -29,10 +29,11 @@ irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/insta
 The first time it takes a few minutes. It puts everything in a folder called `prism` in your home folder and starts it. Nothing else
 is needed: no Docker, no Git.
 
-**3. Open PRISM.** When the terminal says **API is up**:
+**3. Copy your login, then open PRISM.** When it is done, the terminal prints a box with your admin **username and password**. Copy them
+now. (Lost them? They are also in the file `prism/backend/.env`, on the line `PROCINTEL_ADMIN_PASSWORD=`, or run
+`scripts/native.sh password` in the `prism` folder; Windows: `scripts\native.ps1 password`.)
 
-- Admin page: http://localhost:3100. Sign in as `admin`. The password is in the file `prism/backend/.env`, on the line that starts
-  with `PROCINTEL_ADMIN_PASSWORD=`.
+- Admin page: http://localhost:3100. Sign in with that username and password.
 - The app itself: http://localhost:3000
 
 **4. Set it up (first time only), in the admin page.**

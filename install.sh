@@ -74,3 +74,4 @@ fi
 say ""
 say "Installed in $DIR. Later:  cd $DIR && scripts/$([ "$MODE" = docker ] && echo stack || echo native).sh status | logs | down"
 say "Step by step, and what to do next (sign in, set the models, switch data intake on): $DIR/scripts/README.md"
+"scripts/$([ "$MODE" = docker ] && echo stack || echo native).sh" password $FLAG   # last, so it is the first thing the user sees and copies

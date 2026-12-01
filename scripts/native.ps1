@@ -4,7 +4,7 @@
 #                                                admin app and the frontend (npm install and build)
 #   scripts\native.ps1 up [-Full]        start everything as plain processes and wait until the API answers
 #   scripts\native.ps1 intake on|off|status   start / pause / show the data build from the live World Bank APIs
-#   scripts\native.ps1 status | logs [api|laya|admin|frontend] | down
+#   scripts\native.ps1 status | logs [api|laya|admin|frontend] | password | down
 #
 # Needs Python 3.13 (python.org, "Install for me only" needs no administrator rights) and, for -Full, Node.js 20.9 or later
 # (the zip from nodejs.org needs no installer). Downloads go to .native\ (git-ignored): the decision model runtime (llama.cpp,
@@ -125,6 +125,19 @@ function Import-Env {   # the settings of backend\.env into this process (childr
     $env:PYTHONPATH = Join-Path $Backend "src"
 }
 
+function Show-Login {   # the admin sign-in, printed where the user will see it and can copy it
+    if (-not (Test-Path $EnvFile)) { Stop-Here "Not set up yet: run up first." }
+    Write-Host ""
+    Write-Host "=============================================================="
+    Write-Host " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
+    if ($UseFull -or (Get-PidOf "admin")) { Write-Host "   Address:   http://127.0.0.1:$AdminPort" } else { Write-Host "   (the admin page starts with -Full; the API is http://127.0.0.1:$ApiPort)" }
+    Write-Host "   Username:  $(Get-Value 'PROCINTEL_ADMIN_USER')"
+    Write-Host "   Password:  $(Get-Value 'PROCINTEL_ADMIN_PASSWORD')"
+    Write-Host " It is also saved in $EnvFile (the PROCINTEL_ADMIN_PASSWORD line)."
+    Write-Host " Keep it private. To see it again:  scripts\native.ps1 password"
+    Write-Host "=============================================================="
+}
+
 function Get-PidOf($name) {
     $f = Join-Path $Run "$name.pid"
     if (-not (Test-Path $f)) { return $null }
@@ -210,10 +223,11 @@ switch ($Command) {
         if (-not $ok) { Stop-Here "The API did not answer in 3 minutes. See .native\logs\api.err.log" }
         Write-Host "API is up:  http://127.0.0.1:$ApiPort   (docs: /docs)"
         if ($UseFull) { Write-Host "Admin app:  http://127.0.0.1:$AdminPort   Frontend: http://127.0.0.1:$FrontendPort" }
-        Write-Host "Sign in as: $(Get-Value 'PROCINTEL_ADMIN_USER'); the password and API token are in $EnvFile"
         Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings, Models); set the embedding model BEFORE switching intake on."
         Write-Host "Data intake starts OFF. Turn it on in the admin app (Data page), or: scripts\native.ps1 intake on"
+        Show-Login
     }
+    "password" { Show-Login }
     "intake" {
         if (-not (Test-Path $EnvFile)) { Stop-Here "Not set up yet." }
         if (-not $Arg) { $Arg = "status" }
@@ -241,5 +255,5 @@ switch ($Command) {
         foreach ($f in "$Arg.log", "$Arg.err.log") { $p = Join-Path $Logs $f; if (Test-Path $p) { Write-Host "== $f"; Get-Content $p -Tail 60 } }
     }
     "down" { foreach ($n in "frontend", "admin", "api", "laya") { Stop-Named $n } }
-    default { Write-Host "usage: native.ps1 setup [-Full] | up [-Full] | intake on|off|status | status | logs [name] | down"; exit 1 }
+    default { Write-Host "usage: native.ps1 setup [-Full] | up [-Full] | intake on|off|status | status | logs [name] | password | down"; exit 1 }
 }

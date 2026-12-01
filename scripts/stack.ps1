@@ -5,6 +5,7 @@
 #   scripts\stack.ps1 intake on     start building the data from the live World Bank APIs   (off: pause it; status: show)
 #   scripts\stack.ps1 status        containers, API health and the intake switch
 #   scripts\stack.ps1 logs [name]   follow the logs (api, worker, laya, admin, frontend, ...)
+#   scripts\stack.ps1 password      show the admin login again
 #   scripts\stack.ps1 down          stop (the data stays in the volumes)
 # The commands after `up` work on whichever stack is running (backend only, or full).
 # If PowerShell refuses to run it: powershell -ExecutionPolicy Bypass -File scripts\stack.ps1 up
@@ -58,6 +59,19 @@ function Set-IfEmpty([string]$Key, [string]$Value) {
     [IO.File]::WriteAllText((Join-Path (Get-Location) ".env"), $text, (New-Object Text.UTF8Encoding $false))   # no BOM: docker compose would read it as part of the first key
 }
 
+function Show-Login {   # the admin sign-in, printed where the user will see it and can copy it
+    if (-not (Test-Path .env)) { Write-Host "Not set up yet: run up first."; exit 1 }
+    Write-Host ""
+    Write-Host "=============================================================="
+    Write-Host " YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:"
+    if ($UseFull -or (Test-FullRunning)) { $a = $env:PRISM_ADMIN_PORT; if (-not $a) { $a = "3100" }; Write-Host "   Address:   http://localhost:$a" } else { Write-Host "   (the admin page starts with -Full; the API is http://127.0.0.1:$Port)" }
+    Write-Host "   Username:  $(Get-Value 'PROCINTEL_ADMIN_USER')"
+    Write-Host "   Password:  $(Get-Value 'PROCINTEL_ADMIN_PASSWORD')"
+    Write-Host " It is also saved in $((Get-Location).Path)\.env (the PROCINTEL_ADMIN_PASSWORD line)."
+    Write-Host " Keep it private. To see it again:  scripts\stack.ps1 password"
+    Write-Host "=============================================================="
+}
+
 switch ($Command) {
     "up" {
         Need-Docker
@@ -77,12 +91,13 @@ switch ($Command) {
         if (-not $ok) { Write-Host "The API did not answer in 3 minutes. See: scripts\stack.ps1 logs api"; exit 1 }
         Write-Host "API is up:  http://127.0.0.1:$Port   (docs: /docs)"
         if ($UseFull) { Write-Host "Admin app:  http://localhost:3100   Frontend: http://localhost:3000" }
-        Write-Host "Sign in as: $(Get-Value 'PROCINTEL_ADMIN_USER'); the password and API token are in $((Get-Location).Path)\.env"
         Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
         Write-Host "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
         Write-Host "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
         Write-Host "  scripts\stack.ps1 intake on"
+        Show-Login
     }
+    "password" { Show-Login }
     "intake" { Need-Docker; if (-not $Arg) { $Arg = "status" }; Invoke-Dc exec -T api python -m procintel.core.intake $Arg }
     "status" {
         Need-Docker
@@ -92,5 +107,5 @@ switch ($Command) {
     }
     "logs" { Need-Docker; if (-not $Arg) { $Arg = "api" }; Invoke-Dc logs -f --tail 100 $Arg }
     "down" { Need-Docker; Invoke-Dc down }
-    default { Write-Host "usage: scripts\stack.ps1 up [-Full] | intake on|off|status | status | logs [service] | down"; exit 1 }
+    default { Write-Host "usage: scripts\stack.ps1 up [-Full] | intake on|off|status | status | logs [service] | password | down"; exit 1 }
 }

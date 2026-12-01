@@ -72,8 +72,9 @@ Windows, send the message it printed.
 | Admin app | http://localhost:3100 |
 | API | http://127.0.0.1:8100 (documentation at `/docs`) |
 
-1. Open the admin app and sign in as the admin user in `backend/.env` (`PROCINTEL_ADMIN_USER`, default `admin`) with its generated password.
-   Nobody can sign in before an admin exists; the scripts create this one.
+1. Open the admin app and sign in with the username and password the script printed at the end in a box ("YOUR LOGIN FOR THE ADMIN PAGE").
+   Copy them then; they are also in `backend/.env` (`PROCINTEL_ADMIN_USER`, `PROCINTEL_ADMIN_PASSWORD`), and `scripts/native.sh password` shows
+   them again. Nobody can sign in before an admin exists; the scripts create this one.
 2. **Settings, Models:** set the answer model, the judge and the **embedding model** (each has a *Test this model* button). A hosted model needs
    only its provider's key, saved once on the same page; a server of your own needs its address. Set the embedding model before step 3: once
    passages are embedded it is locked to what the stored vectors were made with.
@@ -89,6 +90,7 @@ Windows, send the message it printed.
 | `setup [--full]` | Creates the Python environment and installs the backend's packages; downloads the llama.cpp runtime and the decision model (Laya) into `.native/`; with `--full` builds the admin app and the frontend (needs Node.js) |
 | `up [--full]` | Writes `backend/.env` on the first run, starts the decision model, the API and with `--full` the two web apps as background programs, waits until the API answers |
 | `intake on\|off\|status` | Switches **data intake** (the build from the live World Bank APIs). `on` before any build has finished queues the first build |
+| `password` | Shows the admin username and password again (the same box `up` prints at the end) |
 | `status` | The four programs (running or not) and API health |
 | `logs [name]` | Shows the program's log in `.native/logs/` (`api`, `laya`, `admin`, `frontend`) |
 | `down` | Stops the programs; the data stays in `backend/data/` |
