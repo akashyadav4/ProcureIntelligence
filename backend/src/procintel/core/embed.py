@@ -110,7 +110,9 @@ def build(db_path: Path = DB_PATH) -> int:
         con.executemany("INSERT INTO chunk_vec (chunk_id, model, dim, text_hash, vec) VALUES (?, ?, ?, ?, ?)",
                         [(cid, m, d, h, v.tolist()) for (cid, _, _, h), v in zip(part, vecs)])
         print(f"  {i + len(part)}/{len(todo)}  {time.time() - t0:.0f}s")
-    gone = con.execute("DELETE FROM chunk_vec WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk) RETURNING 1").fetchall()
+    # counted first, then deleted: the DuckDB postgres extension cannot run DELETE ... RETURNING on a Postgres table
+    gone = con.execute("SELECT 1 FROM chunk_vec WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk)").fetchall()
+    con.execute("DELETE FROM chunk_vec WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk)")
     n = con.execute("SELECT count(*) FROM chunk_vec WHERE model = ? AND dim = ?", [m, d]).fetchone()[0]
     print(f"chunk_vec: {n} vectors for {m}; {len(gone)} stale removed; {time.time() - t0:.0f}s")
     con.close()
