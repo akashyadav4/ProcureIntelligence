@@ -1,0 +1,199 @@
+{
+ "labelled_by": "hand, 2026-10-25, before any model was scored",
+ "rule": "useful = describes a past experience, problem or lesson that would help plan this procurement; tables, indicator lists, activity descriptions and context are not",
+ "cases": {
+  "KE": {
+   "countryCode": "KE",
+   "procGroup": "CW",
+   "methodCode": "RFB",
+   "description": "rural road rehabilitation",
+   "country": "Kenya"
+  },
+  "PK": {
+   "countryCode": "PK",
+   "procGroup": "GO",
+   "methodCode": "RFQ",
+   "description": "medical equipment",
+   "country": "Pakistan"
+  },
+  "ID": {
+   "countryCode": "ID",
+   "procGroup": "CS",
+   "methodCode": "QCBS",
+   "description": "supervision consultant for early warning systems",
+   "country": "Indonesia"
+  }
+ },
+ "labels": [
+  {
+   "case": "KE",
+   "chunk_id": "40116240:81",
+   "useful": false
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:59",
+   "useful": false
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:70",
+   "useful": true
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:11",
+   "useful": false
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:25",
+   "useful": true
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:10",
+   "useful": false
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:29",
+   "useful": true
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:62",
+   "useful": false
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:23",
+   "useful": false
+  },
+  {
+   "case": "KE",
+   "chunk_id": "40116240:65",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40115463:72",
+   "useful": true
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40126939:113",
+   "useful": true
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40115463:57",
+   "useful": true
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40126939:112",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40115463:97",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40126939:24",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40126939:23",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40115463:14",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40126939:22",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40115463:111",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40115463:96",
+   "useful": false
+  },
+  {
+   "case": "PK",
+   "chunk_id": "40115463:36",
+   "useful": false
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40113637:55",
+   "useful": true
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40128714:66",
+   "useful": true
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40113637:13",
+   "useful": false
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40113637:111",
+   "useful": false
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40128714:48",
+   "useful": true
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40113637:136",
+   "useful": true
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40113637:75",
+   "useful": false
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40109792:56",
+   "useful": true
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40109792:61",
+   "useful": false
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40109792:62",
+   "useful": true
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40109792:65",
+   "useful": false
+  },
+  {
+   "case": "ID",
+   "chunk_id": "40113637:52",
+   "useful": true
+  }
+ ]
+}

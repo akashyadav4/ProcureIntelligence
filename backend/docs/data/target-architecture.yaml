@@ -1,0 +1,915 @@
+# PRISM at the end state, drawn by the admin portal's Data layer > Target tab (GET /data/target).
+# Every part has a status (have: exists today; partial: some of it exists; missing: not built) and says what exists
+# today and what the end state still needs. Edited here or in the portal's edit mode (which rewrites this file:
+# keep notes in the parts' text, not in comments). A save is checked first; a broken file is refused.
+about:
+  title: PRISM at the end state
+  summary: Everything PRISM is designed to be (System Architecture v3 and the data-layer design), left to right from the sources
+    to where people use it, with the feedback loop and governance underneath. Each part says what exists today in this backend
+    and what the end state still needs.
+  outcomes:
+  - Smarter insights and evidence-based decisions
+  - Earlier risk detection and proactive intervention
+  - Greater operational efficiency at lower cost
+  - Continuous institutional learning at scale
+  - Sustainable impact and innovation
+  - Effective reuse of institutional investments
+  stakeholders: 'Pilot: Task Team Leaders, Procurement Specialists. Phase 2: Procurement and Practice Managers, Contract Managers,
+    Policy Experts. Phase 3: Senior Management. Later: Borrowers, the public.'
+  platform: Databricks lakehouse, Unity Catalog, Azure AI Foundry, mAI, identity and security, API management (platform to
+    be confirmed with ITS)
+layers:
+- {id: sources, label: Sources}
+- {id: connectors, label: Connectors}
+- {id: ingest, label: Registry and ingestion}
+- {id: bronze, label: Bronze (as received)}
+- {id: readiness, label: Data readiness}
+- {id: silver, label: 'Silver (typed, versioned, linked)'}
+- {id: gold, label: Gold (products)}
+- {id: core, label: Knowledge core}
+- {id: serving, label: Serving (our backend)}
+- {id: ai, label: AI layer}
+- {id: lifecycle, label: What users get}
+- {id: channels, label: Where users see PRISM}
+- {id: feedback, label: Feedback and learning loop, band: true}
+- {id: governance, label: Governance, band: true}
+nodes:
+- id: src-ops
+  layer: sources
+  label: Operations & Development
+  status: partial
+  detail: ISRs, ICRs, IEG evaluations, lessons, PADs, CPF, CPIA.
+  today: ISRs, ICRs, restructuring papers and CPIA are read.
+  missing: PADs, CPFs, IEG evaluations and lessons.
+  items:
+  - ISRs
+  - ICRs
+  - IEG evaluations
+  - lessons
+  - PADs
+  - CPF
+  - CPIA
+  doc: docs/data/sources-and-contracts.md#source-families-system-architecture-v3
+- id: src-fiduciary
+  layer: sources
+  label: Fiduciary / Procurement
+  status: partial
+  detail: STEP activities, procurement plans, contracts, amendments, bid evaluations.
+  today: Procurement notices and Finances One contract awards (FY2020 on) are read.
+  missing: STEP, procurement plans, amendments and bid evaluations; they wait for STEP access (D2).
+  items:
+  - STEP activities
+  - procurement plans
+  - contracts
+  - amendments
+  - bid evaluations
+  - procurement notices
+  doc: docs/data/sources-and-contracts.md#contracts-per-source-group
+- id: src-finance
+  layer: sources
+  label: Financial, Risk & Compliance
+  status: missing
+  detail: Disbursements, trust funds, audit findings, the debarment list, complaints.
+  today: Nothing read.
+  missing: All of it; internal data, added from Phase 2 with the data owners' sign-off.
+  items:
+  - disbursements
+  - trust funds
+  - audit findings
+  - debarment list
+  - complaints
+  doc: docs/data/phases.md#phase-2--assisted-planning-release-2-sprints-1015
+- id: src-country
+  layer: sources
+  label: Country & Expertise
+  status: partial
+  detail: Policies, regulations, market benchmarks, specialists, Communities of Practice.
+  today: Country indicators (CPIA, WGI) are read.
+  missing: Policies, regulations, market benchmarks, specialists and Communities of Practice.
+  items:
+  - policies
+  - regulations
+  - market benchmarks
+  - specialists
+  - Communities of Practice
+  doc: docs/data/sources-and-contracts.md#source-families-system-architecture-v3
+- id: src-open
+  layer: sources
+  label: Open & External Data
+  status: partial
+  detail: Documents & Reports API, ProACT, OCDS data, company ownership and sanctions.
+  today: The Documents & Reports API and the World Bank's public APIs are read.
+  missing: ProACT, OCDS, company ownership and sanctions data.
+  items:
+  - Documents & Reports API
+  - Projects API
+  - indicators API
+  - ProACT
+  - OCDS
+  - company ownership and sanctions
+  doc: docs/data/sources-and-contracts.md#source-families-system-architecture-v3
+- id: src-realtime
+  layer: sources
+  label: Real-time & Geospatial
+  status: missing
+  detail: Satellite and drone imagery, IoT sensors, disaster data (later).
+  today: Nothing read.
+  missing: All of it; only when a use needs it (Phase 3).
+  items:
+  - satellite and drone imagery
+  - IoT sensors
+  - disaster data
+  doc: docs/data/phases.md#phase-3--wider-rollout-releases-3-and-4
+- id: con-http
+  layer: connectors
+  label: http_api
+  status: partial
+  detail: Reads a web API page by page from a cursor.
+  today: 8 connectors in our backend, written as code per source.
+  missing: Running as Databricks ingestion jobs configured by the source registry.
+  doc: docs/data/sources-and-contracts.md#connector-library
+- id: con-table
+  layer: connectors
+  label: table
+  status: missing
+  detail: Reads a table in another database or catalog (STEP extracts, Finances One, Postgres).
+  today: None.
+  missing: The connector, and access to the tables.
+  doc: docs/data/sources-and-contracts.md#connector-library
+- id: con-file
+  layer: connectors
+  label: file_drop
+  status: missing
+  detail: Files landed in a folder or object store (CSV, Parquet, PDF).
+  today: None; the parquet data source reads a folder of tables, but only for the serving sync.
+  missing: The connector.
+  doc: docs/data/sources-and-contracts.md#connector-library
+- id: con-upload
+  layer: connectors
+  label: upload
+  status: partial
+  detail: Documents and project media a person uploads.
+  today: Built in our backend (procintel.intake), with classification and review.
+  missing: Files landing in a Databricks volume.
+  doc: docs/data/sources-and-contracts.md#connector-library
+- id: con-webhook
+  layer: connectors
+  label: webhook
+  status: partial
+  detail: Rows a source pushes to us.
+  today: Built in our backend, signature-checked.
+  missing: Pushed rows landing in bronze.
+  doc: docs/data/sources-and-contracts.md#connector-library
+- id: con-mcp
+  layer: connectors
+  label: mcp
+  status: have
+  detail: MCP servers as sources, including Databricks functions.
+  today: Built (procintel.pipeline.mcp_source, scripts/databricks_mcp_server.py).
+  missing: Nothing for the connector itself.
+  doc: docs/data/sources-and-contracts.md#connector-library
+- id: con-stream
+  layer: connectors
+  label: stream
+  status: missing
+  detail: Event streams and real-time feeds.
+  today: None.
+  missing: The connector; later, with real-time sources.
+  doc: docs/data/sources-and-contracts.md#connector-library
+- id: registry
+  layer: ingest
+  label: Source registry
+  status: missing
+  detail: 'Each source as three declarations: a descriptor, a data contract and a mapping. Adding a source is configuration,
+    not code.'
+  today: The eight sources are declared in code; the serving contract exists for what the backend reads.
+  missing: Descriptors, per-source contracts and mappings as files.
+  items:
+  - descriptor
+  - data contract
+  - mapping
+  doc: docs/data/sources-and-contracts.md#adding-a-source-three-declarations-no-core-code
+- id: rd-incremental
+  layer: ingest
+  label: Incremental ingestion
+  status: partial
+  detail: 'Daily: only new or changed ISRs, plans, contracts and amendments; STEP extracts once agreed.'
+  today: A weekly refresh and an hourly change check (detect_changes) read only what is new; intake is switched off at the
+    moment.
+  missing: Daily runs in Databricks, and STEP.
+  doc: docs/event-pipeline-design.md
+- id: path-structured
+  layer: ingest
+  label: Structured pathway
+  status: partial
+  detail: Rows since a cursor, then bronze, contract check, mapping, versioned entities and links.
+  today: Done by our backend's refresh, without bronze.
+  missing: The same steps in Databricks.
+  doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+- id: path-semi
+  layer: ingest
+  label: Semi-structured pathway
+  status: partial
+  detail: Files, layout parsing and OCR, field extraction checked against reviewed samples, observations.
+  today: Notice parsing and ISR/ICR rating extraction.
+  missing: Procurement plans, PPSDs, ToRs and bid reports.
+  doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+- id: path-unstructured
+  layer: ingest
+  label: Unstructured pathway
+  status: partial
+  detail: Text per page with a quality score, section-aware passages, embeddings, lessons, tags.
+  today: Done in our backend (about 29,000 passages, tagged).
+  missing: The same steps in Databricks; a quality score per page.
+  doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+- id: path-realtime
+  layer: ingest
+  label: Real-time pathway
+  status: missing
+  detail: Stream into bronze with event time, then windowed summaries into silver.
+  today: Defined only.
+  missing: All of it.
+  doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+- id: bronze-tables
+  layer: bronze
+  label: Bronze tables
+  status: missing
+  detail: One table per source, rows exactly as read, append only, keyed by record ID and content hash.
+  today: Our backend keeps the raw API responses in a cache folder, not as tables.
+  missing: The tables; they wait for the real workspace (D1).
+  doc: docs/data/layers-and-catalog.md#three-layers
+- id: bronze-files
+  layer: bronze
+  label: Raw files volume
+  status: partial
+  detail: Documents (PDF, text) as received, with a metadata table; every file or a reason why not.
+  today: PDFs and uploads are kept in our file store (folder or S3-compatible).
+  missing: A Unity Catalog volume and its metadata table.
+  doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+- id: rd-versioning
+  layer: readiness
+  label: Versioning & change detection
+  status: have
+  detail: 'Each version compared with the last: downgrades, delays, vanished activities, withdrawals.'
+  today: Every version of notices and documents is kept (since 2026-11-11); the change check records events and fires rules.
+  missing: Versions of ISRs, plans and contracts; in Databricks.
+  doc: docs/data/layers-and-catalog.md#versions-and-the-point-in-time-view
+- id: rd-extract
+  layer: readiness
+  label: Validated extraction & OCR
+  status: partial
+  detail: Fields from PPSDs, ToRs, bid reports and scans, checked against reviewed samples.
+  today: Text and tables from PDFs; OCR for scanned pages (Apple Vision or RapidOCR); document type classified, low confidence
+    goes to review.
+  missing: Field extraction from PPSDs, ToRs and bid reports, and its check against reviewed samples.
+  doc: docs/data/sources-and-contracts.md#four-ingestion-pathways-one-per-kind
+- id: rd-entity
+  layer: readiness
+  label: Entity resolution
+  status: partial
+  detail: One ID per supplier, project and contract; low-confidence matches go to human review.
+  today: Firm IDs with the same normalised name are merged; uploaded documents are linked to projects, packages and firms.
+  missing: A score per match, the human review queue, the debarment-list check; 5,604 award rows name a firm the supplier
+    table does not have.
+  doc: docs/data/data-model.md#links
+- id: rd-catalog
+  layer: readiness
+  label: Metadata & data catalog
+  status: partial
+  detail: Country, sector, method, year, language, disclosure class, lineage, refresh date for every row and document.
+  today: Standard columns on every served table (_source, _as_of, _classification, _row_hash) and the serving contract; language
+    detected per report.
+  missing: Unity Catalog with its tags and catalogs (prism_dev, prism_staging, prism_prod).
+  items:
+  - prism_dev
+  - prism_staging
+  - prism_prod
+  - classification tags
+  doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+- id: silver-obs
+  layer: silver
+  label: Observations
+  status: partial
+  detail: What each source said, every version kept.
+  today: Notices and documents with history, contract awards, ratings checks, indicators.
+  missing: Plan versions, plan activities and rating observations as their own tables.
+  items:
+  - notice_obs
+  - award_obs
+  - plan_version
+  - plan_activity_obs
+  - rating_obs
+  - indicator_obs
+  doc: docs/data/data-model.md#source-observations
+- id: silver-entities
+  layer: silver
+  label: Entities
+  status: partial
+  detail: The things themselves, with stable IDs.
+  today: 4 of 9 core entities are tables (country, project, package, supplier); contract and organisation sit inside other
+    tables.
+  missing: Financing, round, lot, contract, organisation, milestone, bid and amendment as entities.
+  items:
+  - country
+  - project
+  - financing
+  - package
+  - procurement_round
+  - lot
+  - contract
+  - organisation
+  - contract_party
+  - milestone
+  - bid
+  - amendment
+  doc: docs/data/data-model.md#core-entities
+- id: silver-links
+  layer: silver
+  label: Links (scored)
+  status: partial
+  detail: Every connection with its method, score and reviewer.
+  today: Links exist as shared IDs between tables.
+  missing: Link tables with score and review columns.
+  items:
+  - notice_round_link
+  - award_contract_link
+  - contract_lot_link
+  - organisation_alias
+  - passage_package_link
+  doc: docs/data/data-model.md#links
+- id: silver-evidence
+  layer: silver
+  label: Evidence
+  status: partial
+  detail: Documents, passages, embeddings and lessons.
+  today: Built in our backend; lessons are passage tags.
+  missing: Lessons as their own rows; in Databricks.
+  items:
+  - document
+  - document_project
+  - passage
+  - passage_embedding
+  - lesson
+  doc: docs/data/data-model.md#evidence
+- id: gold-package
+  layer: gold
+  label: package_view
+  status: partial
+  detail: One package with project, rounds, contract, suppliers, dates and every link's confidence.
+  today: The package table.
+  missing: Rounds, contract and link confidence.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: gold-timeline
+  layer: gold
+  label: timeline_comparables
+  status: partial
+  detail: One package with the features known at the notice date and its outcome.
+  today: Built inside the prediction code from the package table.
+  missing: A table of its own.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: gold-passage
+  layer: gold
+  label: passage_index
+  status: partial
+  detail: One passage with document, project, section, page, language, tags and classification.
+  today: chunk with chunk_tag.
+  missing: Classification per passage; the gold table.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: gold-lesson
+  layer: gold
+  label: lesson
+  status: missing
+  detail: One lesson with its passage and project.
+  today: Lessons are found through passage tags.
+  missing: The table.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: gold-project
+  layer: gold
+  label: project_profile
+  status: partial
+  detail: One project with ratings over time (self-rated and independent), latest ISR and plan dates.
+  today: The project table; ICR and ISR ratings compared (conflicting evidence check).
+  missing: Ratings over time and plan dates in one table.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: gold-org
+  layer: gold
+  label: organisation_profile
+  status: partial
+  detail: One organisation with its names, IDs, contracts and countries.
+  today: The supplier table, with merged firm IDs.
+  missing: Names and IDs per organisation, contracts and countries.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: gold-indicator
+  layer: gold
+  label: indicator
+  status: partial
+  detail: One country, year and indicator.
+  today: cpia and wgi tables.
+  missing: One indicator table.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: gold-coverage
+  layer: gold
+  label: coverage
+  status: partial
+  detail: One source, region, year and measure.
+  today: Built by our backend (ops coverage tables, 7 named gaps).
+  missing: The gold table in Databricks.
+  doc: docs/data/layers-and-catalog.md#gold-tables-in-the-first-release-proposed
+- id: core-graph
+  layer: core
+  label: Knowledge graph
+  status: partial
+  detail: Projects, packages, contracts, suppliers, documents and lessons, linked by shared IDs.
+  today: The links are shared IDs between tables, and the Data model tab draws them.
+  missing: Scored links (silver), and a way to walk the graph.
+  doc: docs/data/data-model.md
+- id: core-search
+  layer: core
+  label: Hybrid search index
+  status: have
+  detail: Keyword plus meaning search, reranked; multilingual; a separate lessons index.
+  today: Keyword (BM25) plus vector search over the passages, vectors in memory or Qdrant; shadow indexes compared before
+    one is switched in.
+  missing: A separate lessons index; reranking measured on more languages.
+  doc: docs/data/swappable-components.md
+- id: core-registry
+  layer: core
+  label: Model registry
+  status: partial
+  detail: Versioned models, champion and challenger; every prediction stored with its benchmark.
+  today: The timeline models are saved by our backend with their cross-validation against the median baseline; a model is
+    used only where it beats it.
+  missing: MLflow registry, model versions side by side, every prediction stored.
+  doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+- id: core-quality
+  layer: core
+  label: Data quality scoring
+  status: partial
+  detail: Completeness, coverage and freshness for every source and document.
+  today: The serving contract (120 checks), coverage with 7 named gaps, freshness per source.
+  missing: A quality score per document and per row.
+  doc: docs/data/sources-and-contracts.md#quality-score-and-coverage
+- id: srv-source
+  layer: serving
+  label: Data source (databricks)
+  status: partial
+  detail: Reads gold through a SQL warehouse.
+  today: Built and tested against a simulated workspace; the local source is in use.
+  missing: A workspace that starts its warehouse; the real one waits for D1.
+  doc: docs/data/foundation.md
+- id: srv-contract
+  layer: serving
+  label: Serving contract
+  status: have
+  detail: Every table the backend reads, with columns, key, standard columns and references; checked before any sync.
+  today: contracts/serving/v0, 24 tables.
+  missing: Nothing for this part.
+  doc: contracts/README.md
+- id: srv-sync
+  layer: serving
+  label: Sync
+  status: have
+  detail: Check, copy, verify, swap; a failure changes nothing; logged.
+  today: Built; stopped by the intake switch.
+  missing: Nothing for this part.
+  doc: docs/data/foundation.md
+- id: srv-store
+  layer: serving
+  label: Serving store
+  status: have
+  detail: The tables the API reads.
+  today: DuckDB files; Postgres by a setting (PROCINTEL_DB_URL).
+  missing: Nothing for this part.
+  doc: docs/data/swappable-components.md
+- id: srv-vectors
+  layer: serving
+  label: Vector store
+  status: have
+  detail: Passage vectors for meaning search.
+  today: In memory or in Qdrant (PROCINTEL_VECTOR_URL).
+  missing: Nothing for this part.
+  doc: docs/data/swappable-components.md
+- id: srv-files
+  layer: serving
+  label: File store
+  status: have
+  detail: Raw files and uploads.
+  today: A folder or S3-compatible storage (PROCINTEL_BLOB_URL).
+  missing: Nothing for this part.
+  doc: docs/data/swappable-components.md
+- id: srv-intake
+  layer: serving
+  label: Intake switch
+  status: have
+  detail: One switch that stops all data coming in.
+  today: data/intake.json; off at the moment.
+  missing: Nothing for this part.
+  doc: docs/data/foundation.md
+- id: srv-api
+  layer: serving
+  label: Backend API
+  status: have
+  detail: API-first services that every channel calls.
+  today: 91 endpoints; the admin-only description is on the API tab.
+  missing: API management in front of it (platform to be confirmed with ITS).
+  doc: README.md
+- id: srv-rules
+  layer: serving
+  label: Rules and alerts
+  status: have
+  detail: Change events fire rules and actions (alerts, model checks).
+  today: Built (procintel.pipeline.rules), edited on the Settings page.
+  missing: Driven by changes in gold instead of our own change check.
+  doc: docs/event-pipeline-design.md
+- id: ai-coordinator
+  layer: ai
+  label: Coordinator agent
+  status: partial
+  detail: Routes each question to the right tools and plans multi-step questions; stateless at first.
+  today: The planning chat is an agent that calls tools in several steps, and its answer is checked.
+  missing: One coordinator for every page and channel (Ask, Assess, Plan).
+  doc: docs/ui-design.md
+- id: ai-tools
+  layer: ai
+  label: Governed tools (MCP)
+  status: partial
+  detail: Text-to-SQL, document search, lessons search, timeline model; each runs with the user's permissions.
+  today: Chat tools in one registry, and an MCP server over the API that signs in as one account.
+  missing: Each tool running with the asking user's permissions; text-to-SQL.
+  doc: README.md
+- id: ai-models
+  layer: ai
+  label: Prediction models
+  status: have
+  detail: Survival timeline model shown with a simple benchmark; failure, re-bid and amendment risk.
+  today: Gradient-boosted timeline and over-180-days models against the median baseline; Kaplan-Meier survival for open tenders;
+    re-bid and amendment evidence.
+  missing: Failure risk; amendment risk as a model, not evidence.
+  doc: README.md
+- id: ai-verifier
+  layer: ai
+  label: Answer verifier
+  status: have
+  detail: Checks citations, quotes, numbers and dates, then an LLM judge; else says "not in the data".
+  today: Every answer sentence is checked against its cited passages and figures; unsupported questions get a refusal with
+    what was searched.
+  missing: Nothing major; measured on the evaluation set.
+  doc: README.md
+- id: ai-gateway
+  layer: ai
+  label: Guardrails & AI gateway
+  status: missing
+  detail: Personal data and prompt-injection checks, fallback models, rate limits, request logging.
+  today: The model is a setting; without one, answers fall back to extractive mode. Sign-in limits failed logins; responses
+    are logged.
+  missing: Personal-data and prompt-injection checks, fallback models, rate limits on model calls, one gateway for every model
+    call.
+  doc: docs/architecture-principles.md
+- id: lc-plan
+  layer: lifecycle
+  label: Plan
+  status: have
+  detail: Timeline ranges against a simple benchmark, risk scores, lessons, a signed planning brief.
+  today: Assess, Plan and Ask pages; Word brief and share links.
+  missing: The person's signature on the brief.
+  doc: docs/ui-design.md
+- id: lc-design
+  layer: lifecycle
+  label: Design
+  status: partial
+  detail: Plan and tender checks before review, drafting suggestions, contextual guidance.
+  today: Recommendations for a planned package (method, timing) from statistics and precedents.
+  missing: Plan and tender-document checks, drafting suggestions.
+  doc: docs/ui-design.md
+- id: lc-implement
+  layer: lifecycle
+  label: Implement
+  status: partial
+  detail: Early warnings, amendment risk, contract change detection, watch list.
+  today: Watch-lists and alerts from change events; forecasts from where a package is now.
+  missing: Contract change detection (needs contracts and amendments from STEP).
+  doc: docs/ui-design.md
+- id: lc-optimize
+  layer: lifecycle
+  label: Optimize
+  status: partial
+  detail: Outcome capture, portfolio dashboards, policy and leadership insights.
+  today: A dashboard of what went badly in past procurement.
+  missing: Outcome capture, portfolio and leadership views.
+  doc: docs/ui-design.md
+- id: ch-admin
+  layer: channels
+  label: Admin portal
+  status: have
+  detail: Data layer, Pipeline, Quality, Evaluation, Settings.
+  today: This app.
+  missing: Nothing for this part.
+  doc: docs/ui-design.md
+- id: ch-workspace
+  layer: channels
+  label: PRISM workspace
+  status: partial
+  detail: The app planners and task teams use.
+  today: Planner pages in this prototype app (Assess, Plan, Ask, Insights).
+  missing: The separate consumer app on the World Bank design, built by the frontend engineers.
+  doc: docs/ui-design.md
+- id: ch-step
+  layer: channels
+  label: STEP
+  status: missing
+  detail: A brief opens from STEP and links back. PRISM recommends; it never writes to STEP.
+  today: None.
+  missing: The link both ways (US-113, Release 4).
+  doc: docs/data/phases.md#phase-3--wider-rollout-releases-3-and-4
+- id: ch-ops
+  layer: channels
+  label: Operations Portal
+  status: missing
+  detail: PRISM's answers inside the Operations Portal.
+  today: None.
+  missing: All of it.
+- id: ch-contracts
+  layer: channels
+  label: Contract management
+  status: missing
+  detail: Warnings and history beside a contract.
+  today: None.
+  missing: All of it; needs contracts as entities.
+- id: ch-mai
+  layer: channels
+  label: mAI
+  status: missing
+  detail: PRISM as tools inside the Bank's AI assistant.
+  today: The MCP server is the starting point.
+  missing: The integration.
+- id: ch-docs
+  layer: channels
+  label: Documents & Reports
+  status: missing
+  detail: PRISM's lessons beside the reports they come from.
+  today: None.
+  missing: All of it.
+- id: fb-telemetry
+  layer: feedback
+  label: Continuous feedback & telemetry
+  status: have
+  detail: What people do with each answer, measured continuously.
+  today: Every response logged with a pseudonymous user; weekly pilot KPIs.
+  missing: Usage from the other channels.
+  doc: docs/pilot-plan.md
+- id: fb-signoff
+  layer: feedback
+  label: Human sign-off
+  status: missing
+  detail: A named person signs; edits to briefs are recorded.
+  today: Briefs can be exported and shared, not signed.
+  missing: Signature and recorded edits.
+- id: fb-ratings
+  layer: feedback
+  label: User ratings
+  status: have
+  detail: '"Was this useful?" on every answer.'
+  today: Ratings and wrong-citation flags on answers and assessments.
+  missing: Nothing major.
+  doc: docs/pilot-plan.md
+- id: fb-intervention
+  layer: feedback
+  label: Intervention logging
+  status: missing
+  detail: What teams did after a flag.
+  today: None.
+  missing: All of it.
+- id: fb-labelling
+  layer: feedback
+  label: Expert labelling
+  status: partial
+  detail: Specialists label past tenders while STEP access is pending.
+  today: A labelling queue for the evaluation's judge checks and answer sentences.
+  missing: Labelling of past tenders by specialists.
+  doc: docs/pilot-plan.md
+- id: fb-changes
+  layer: feedback
+  label: Changes as labels
+  status: missing
+  detail: Terminations and restructurings, confirmed by a person, become labels.
+  today: Change events are recorded, not confirmed or used as labels.
+  missing: Confirmation and use as labels.
+- id: fb-golden
+  layer: feedback
+  label: Golden-set evaluation
+  status: have
+  detail: Rule checks plus an LLM judge, re-run on every change.
+  today: The labelled question set (eval/), search and answer measures, a history of runs with what changed between them.
+  missing: A larger set, and a run on every change automatically.
+  doc: docs/pilot-plan.md
+- id: fb-reviewer
+  layer: feedback
+  label: Reviewer dashboard
+  status: have
+  detail: Poor answers become test cases.
+  today: Feedback review (wrongly cited, refused, rated not useful) and the Evaluation page.
+  missing: Turning a reviewed answer into a test case in one step.
+  doc: docs/ui-design.md
+- id: fb-monitoring
+  layer: feedback
+  label: Model monitoring
+  status: partial
+  detail: Accuracy, drift and fairness by region.
+  today: A drift check compares the model's error on new packages with its cross-validation and queues a retrain.
+  missing: Fairness by region; a monitoring view.
+  doc: docs/event-pipeline-design.md
+- id: fb-retrain
+  layer: feedback
+  label: Governed retraining
+  status: partial
+  detail: Champion and challenger; promoted only if better.
+  today: Retrain jobs; a model is used only where it beats the baseline; search indexes are promoted only after comparison.
+  missing: The new model compared with the current one before it replaces it.
+  doc: docs/event-pipeline-design.md
+- id: gov-policies
+  layer: governance
+  label: Policies & standards
+  status: missing
+  detail: The Bank's data and AI policies PRISM follows.
+  today: Design principles in the docs.
+  missing: Agreed with the policy owners.
+  doc: docs/architecture-principles.md
+- id: gov-roles
+  layer: governance
+  label: Roles & accountability
+  status: missing
+  detail: A named owner per source and per model.
+  today: None recorded.
+  missing: Owners named in the source registry and the model registry.
+- id: gov-access
+  layer: governance
+  label: Access at query time
+  status: missing
+  detail: Row filters and column masks from the catalog's tags.
+  today: Every served row has a classification column; nothing filters by it yet.
+  missing: Unity Catalog row filters and column masks; the tools passing the user's identity.
+  doc: docs/data/layers-and-catalog.md#unity-catalog-layout-proposed
+- id: gov-views
+  layer: governance
+  label: Role-based views
+  status: partial
+  detail: Staff, borrower and public views.
+  today: Two roles, planner and admin.
+  missing: Borrower and public views.
+- id: gov-pit
+  layer: governance
+  label: Point-in-time view
+  status: partial
+  detail: What was known on a date.
+  today: as_of() over the notice and document history (since 2026-11-11).
+  missing: Point-in-time for every table, and in the pages.
+  doc: docs/data/layers-and-catalog.md#versions-and-the-point-in-time-view
+- id: gov-audit
+  layer: governance
+  label: Audit log
+  status: partial
+  detail: Who asked what, the sources and model versions used, sign-off.
+  today: Every response kept with its request and a pseudonymous user; syncs and intake changes logged.
+  missing: Model versions per response, sign-off, one audit log.
+- id: gov-disclosure
+  layer: governance
+  label: Disclosure & personal data
+  status: partial
+  detail: Class from the catalog; personal data stripped.
+  today: A classification column on every served row; users stored pseudonymously in the logs.
+  missing: Classes set from the catalog; personal data stripped from documents.
+  doc: docs/data/layers-and-catalog.md
+- id: gov-lineage
+  layer: governance
+  label: Data quality, lineage & traceability
+  status: partial
+  detail: Where every value came from and how good it is.
+  today: _source and _source_ref on every served row; contract checks; the sync log; citations to the passage.
+  missing: Lineage through Unity Catalog.
+  doc: contracts/README.md
+- id: gov-compliance
+  layer: governance
+  label: Compliance & controls
+  status: missing
+  detail: The Bank's controls applied and evidenced.
+  today: None.
+  missing: All of it, with ITS and the data owners.
+- id: gov-norank
+  layer: governance
+  label: Never rank suppliers
+  status: have
+  detail: Evidence only; people judge.
+  today: No page or endpoint ranks suppliers (searched the backend and pages, 2026-11-12).
+  missing: A test that keeps it that way.
+edges:
+- {from: src-ops, to: con-http}
+- {from: src-ops, to: con-file}
+- {from: src-fiduciary, to: con-table, label: STEP}
+- {from: src-fiduciary, to: con-http}
+- {from: src-finance, to: con-table}
+- {from: src-country, to: con-file}
+- {from: src-country, to: con-upload}
+- {from: src-open, to: con-http}
+- {from: src-open, to: con-mcp}
+- {from: src-open, to: con-webhook}
+- {from: src-realtime, to: con-stream}
+- {from: con-http, to: registry}
+- {from: con-table, to: registry}
+- {from: con-file, to: registry}
+- {from: con-upload, to: registry}
+- {from: con-webhook, to: registry}
+- {from: con-mcp, to: registry}
+- {from: con-stream, to: registry}
+- {from: registry, to: rd-incremental, label: cursors}
+- {from: rd-incremental, to: path-structured}
+- {from: rd-incremental, to: path-semi}
+- {from: rd-incremental, to: path-unstructured}
+- {from: registry, to: path-realtime}
+- {from: path-structured, to: bronze-tables}
+- {from: path-semi, to: bronze-files}
+- {from: path-semi, to: bronze-tables}
+- {from: path-unstructured, to: bronze-files}
+- {from: path-realtime, to: bronze-tables}
+- {from: bronze-tables, to: rd-versioning, label: content hash}
+- {from: bronze-files, to: rd-extract}
+- {from: bronze-tables, to: rd-entity}
+- {from: rd-versioning, to: silver-obs, label: every version}
+- {from: rd-extract, to: silver-obs, label: fields}
+- {from: rd-extract, to: silver-evidence, label: passages}
+- {from: rd-entity, to: silver-entities}
+- {from: rd-entity, to: silver-links, label: scored}
+- {from: rd-catalog, to: silver-obs, label: tags}
+- {from: silver-obs, to: silver-entities}
+- {from: silver-entities, to: silver-links}
+- {from: silver-entities, to: gold-package}
+- {from: silver-links, to: gold-package}
+- {from: silver-obs, to: gold-timeline}
+- {from: silver-evidence, to: gold-passage}
+- {from: silver-evidence, to: gold-lesson}
+- {from: silver-obs, to: gold-project}
+- {from: silver-entities, to: gold-org}
+- {from: silver-obs, to: gold-indicator}
+- {from: silver-obs, to: gold-coverage}
+- {from: silver-links, to: core-graph}
+- {from: gold-passage, to: core-search}
+- {from: gold-lesson, to: core-search}
+- {from: gold-timeline, to: core-registry, label: features}
+- {from: gold-coverage, to: core-quality}
+- {from: gold-package, to: srv-source}
+- {from: gold-project, to: srv-source}
+- {from: gold-org, to: srv-source}
+- {from: gold-indicator, to: srv-source}
+- {from: srv-source, to: srv-contract, label: checked}
+- {from: srv-contract, to: srv-sync, label: passes}
+- {from: srv-intake, to: srv-sync, label: gates}
+- {from: srv-sync, to: srv-store, label: 'check, copy, swap'}
+- {from: core-search, to: srv-vectors}
+- {from: srv-store, to: srv-api}
+- {from: srv-vectors, to: srv-api}
+- {from: srv-files, to: srv-api}
+- {from: srv-store, to: srv-rules, label: changes}
+- {from: core-registry, to: ai-models, label: models}
+- {from: core-graph, to: ai-tools}
+- {from: core-quality, to: ai-verifier, label: gaps stated}
+- {from: srv-api, to: ai-tools}
+- {from: ai-coordinator, to: ai-tools}
+- {from: ai-tools, to: ai-models}
+- {from: ai-tools, to: ai-verifier, label: answers}
+- {from: ai-gateway, to: ai-coordinator, label: every model call}
+- {from: ai-verifier, to: lc-plan, label: checked answers}
+- {from: ai-models, to: lc-plan, label: 'timelines, risk'}
+- {from: ai-verifier, to: lc-design}
+- {from: srv-rules, to: lc-implement, label: alerts}
+- {from: ai-models, to: lc-implement}
+- {from: srv-api, to: lc-optimize}
+- {from: lc-plan, to: ch-workspace}
+- {from: lc-plan, to: ch-step, label: briefs}
+- {from: lc-design, to: ch-workspace}
+- {from: lc-implement, to: ch-workspace}
+- {from: lc-implement, to: ch-contracts}
+- {from: lc-optimize, to: ch-ops}
+- {from: lc-optimize, to: ch-workspace}
+- {from: ai-tools, to: ch-mai}
+- {from: core-search, to: ch-docs, label: lessons}
+- {from: srv-api, to: ch-admin}
+- {from: lc-plan, to: fb-signoff}
+- {from: lc-optimize, to: fb-telemetry, label: outcomes}
+- {from: ch-workspace, to: fb-ratings}
+- {from: lc-implement, to: fb-intervention}
+- {from: fb-ratings, to: fb-reviewer}
+- {from: fb-reviewer, to: fb-golden, label: test cases}
+- {from: fb-golden, to: ai-verifier}
+- {from: fb-labelling, to: rd-extract, label: labels}
+- {from: fb-changes, to: rd-entity, label: labels}
+- {from: fb-monitoring, to: fb-retrain}
+- {from: fb-retrain, to: core-registry, label: retrain}
+- {from: fb-telemetry, to: core-quality, label: refresh}
+- {from: rd-catalog, to: gov-access, label: tags}
+- {from: gov-access, to: ai-tools, label: 'row filters, masks'}
+- {from: gov-access, to: gov-views}
+- {from: silver-obs, to: gov-pit}
+- {from: ai-gateway, to: gov-audit, label: request log}
+- {from: fb-signoff, to: gov-audit}
+- {from: rd-catalog, to: gov-disclosure}
+- {from: srv-contract, to: gov-lineage}
+- {from: gov-roles, to: core-registry, label: owners}

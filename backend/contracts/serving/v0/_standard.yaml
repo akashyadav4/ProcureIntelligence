@@ -1,0 +1,13 @@
+# Standard columns every table of this contract carries (procintel.datamodel.standard, docs/data/data-model.md).
+# Checked per table by procintel.datasource.contract: present, with these types, and the required ones never blank.
+# Added to v0 on 2026-11-11, before anything consumed v0.
+standard_columns:
+  _source:         VARCHAR
+  _source_ref:     VARCHAR
+  _ingested_at:    TIMESTAMP
+  _as_of:          TIMESTAMP
+  _public_from:    TIMESTAMP
+  _classification: VARCHAR
+  _row_hash:       VARCHAR
+required: [_source, _source_ref, _ingested_at, _as_of, _classification, _row_hash]
+classifications: [public, official_use_only, confidential, strictly_confidential]
