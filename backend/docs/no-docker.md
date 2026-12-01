@@ -5,7 +5,7 @@ For machines where Docker is not allowed. Everything runs as ordinary programs o
 
 | | Windows (PowerShell) | WSL, Linux, macOS |
 |---|---|---|
-| Script | `backend\scripts\native.ps1` | `backend/scripts/native.sh` |
+| Script | `scripts\native.ps1` | `scripts/native.sh` |
 | Needs | Python 3.13, Node.js 20.9+ (for `-Full`), Git | Python 3.13, Node.js 20.9+ (for `--full`), Git, curl |
 
 ## Install first
@@ -23,14 +23,14 @@ For machines where Docker is not allowed. Everything runs as ordinary programs o
 
 ```powershell
 git clone <the repository> ; cd <it> ; git checkout dev
-backend\scripts\native.ps1 setup -Full      # once: Python packages, decision model, builds the admin app and the frontend (several minutes)
-backend\scripts\native.ps1 up -Full         # starts everything and waits until the API answers
+scripts\native.ps1 setup -Full      # once: Python packages, decision model, builds the admin app and the frontend (several minutes)
+scripts\native.ps1 up -Full         # starts everything and waits until the API answers
 ```
 
-On WSL, Linux and macOS the same with `backend/scripts/native.sh setup --full` and `... up --full`. Without `-Full` only the API and the
+On WSL, Linux and macOS the same with `scripts/native.sh setup --full` and `... up --full`. Without `-Full` only the API and the
 decision model run (the admin app and the frontend are then not needed or built).
 
-If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File backend\scripts\native.ps1 up -Full`.
+If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File scripts\native.ps1 up -Full`.
 
 Then:
 

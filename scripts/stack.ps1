@@ -10,7 +10,7 @@
 # If PowerShell refuses to run it: powershell -ExecutionPolicy Bypass -File scripts\stack.ps1 up
 param([string]$Command = "up", [string]$Arg = "", [switch]$Full)
 $ErrorActionPreference = "Stop"
-Set-Location (Join-Path $PSScriptRoot "..")
+Set-Location (Join-Path $PSScriptRoot "..\backend")   # the stack's files (.env, compose.yaml) are in backend\; the whole-stack compose.yaml is one folder up
 $Root = (Resolve-Path "..").Path
 $Port = 8100
 $UseFull = $Full -or ($Arg -eq "--full")

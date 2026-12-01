@@ -1,6 +1,6 @@
 # Running the backend in containers on your own machine
 
-`scripts/stack.sh` (macOS, Linux, WSL, Git Bash) and `scripts\stack.ps1` (Windows PowerShell) do the same steps. Both call
+`scripts/stack.sh` (macOS, Linux, WSL, Git Bash) and `scripts\stack.ps1` (Windows PowerShell), in the `scripts/` folder at the repository root (run them from there), do the same steps. Both call
 `docker compose`, so anything they do can be done by hand.
 
 ## Install first

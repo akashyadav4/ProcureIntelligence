@@ -9,7 +9,7 @@
 #   scripts/stack.sh down          stop (the data stays in the volumes)
 # The commands after `up` work on whichever stack is running (backend only, or full).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../backend"   # the stack's files (.env, compose.yaml) are in backend/; the whole-stack compose.yaml is one folder up
 ROOT="$(cd .. && pwd)"
 PORT=8100
 cmd="${1:-up}"

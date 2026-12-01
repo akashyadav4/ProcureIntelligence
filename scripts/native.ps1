@@ -1,22 +1,22 @@
 # PRISM without Docker on Windows (PowerShell 5.1 or 7). The Docker way is scripts\stack.ps1; macOS/Linux/WSL: scripts/native.sh.
 #
-#   backend\scripts\native.ps1 setup [-Full]     install what is needed: Python packages, the decision model; with -Full also the
+#   scripts\native.ps1 setup [-Full]     install what is needed: Python packages, the decision model; with -Full also the
 #                                                admin app and the frontend (npm install and build)
-#   backend\scripts\native.ps1 up [-Full]        start everything as plain processes and wait until the API answers
-#   backend\scripts\native.ps1 intake on|off|status   start / pause / show the data build from the live World Bank APIs
-#   backend\scripts\native.ps1 status | logs [api|laya|admin|frontend] | down
+#   scripts\native.ps1 up [-Full]        start everything as plain processes and wait until the API answers
+#   scripts\native.ps1 intake on|off|status   start / pause / show the data build from the live World Bank APIs
+#   scripts\native.ps1 status | logs [api|laya|admin|frontend] | down
 #
 # Needs Python 3.13 (python.org, "Install for me only" needs no administrator rights) and, for -Full, Node.js 20.9 or later
 # (the zip from nodejs.org needs no installer). Downloads go to .native\ (git-ignored): the decision model runtime (llama.cpp,
 # 25 MB) and the decision model (Laya, 0.45 GB). Storage is DuckDB files in backend\data: no Postgres, no Qdrant, no Docker.
-# If PowerShell refuses to run it: powershell -ExecutionPolicy Bypass -File backend\scripts\native.ps1 up
+# If PowerShell refuses to run it: powershell -ExecutionPolicy Bypass -File scripts\native.ps1 up
 param([string]$Command = "up", [string]$Arg = "", [switch]$Full)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is very slow with its progress bar
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
-$Backend = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$Root = (Resolve-Path (Join-Path $Backend "..")).Path
+$Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$Backend = Join-Path $Root "backend"
 $Native = Join-Path $Root ".native"
 $Run = Join-Path $Native "run"; $Logs = Join-Path $Native "logs"; $Bin = Join-Path $Native "bin"; $Models = Join-Path $Native "models"
 foreach ($d in $Run, $Logs, $Bin, $Models) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
@@ -181,11 +181,11 @@ switch ($Command) {
         if ($LASTEXITCODE -ne 0) { Stop-Here "pip install failed: see the messages above (a proxy? set HTTPS_PROXY; a missing wheel? note the package name and tell the team)." }
         Get-Llama; Get-Model
         if ($UseFull) { Test-Node; Write-Host "Building the admin app and the frontend (several minutes)..."; Build-Web "admin"; Build-Web "frontend" }
-        Write-Host "Setup done. Next: backend\scripts\native.ps1 up$(if ($UseFull) { ' -Full' })"
+        Write-Host "Setup done. Next: scripts\native.ps1 up$(if ($UseFull) { ' -Full' })"
     }
     "up" {
         $vpy = Get-VenvPython
-        if (-not $vpy) { Stop-Here "Run setup first: backend\scripts\native.ps1 setup$(if ($UseFull) { ' -Full' })" }
+        if (-not $vpy) { Stop-Here "Run setup first: scripts\native.ps1 setup$(if ($UseFull) { ' -Full' })" }
         $ls = Find-LlamaServer
         if (-not $ls -or -not (Test-Path (Join-Path $Models "Laya-Q8_0.gguf"))) { Stop-Here "The decision model is missing: run setup first." }
         Initialize-Env; Import-Env
@@ -212,7 +212,7 @@ switch ($Command) {
         if ($UseFull) { Write-Host "Admin app:  http://127.0.0.1:$AdminPort   Frontend: http://127.0.0.1:$FrontendPort" }
         Write-Host "Sign in as: $(Get-Value 'PROCINTEL_ADMIN_USER'); the password and API token are in $EnvFile"
         Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings, Models); set the embedding model BEFORE switching intake on."
-        Write-Host "Data intake starts OFF. Turn it on in the admin app (Data page), or: backend\scripts\native.ps1 intake on"
+        Write-Host "Data intake starts OFF. Turn it on in the admin app (Data page), or: scripts\native.ps1 intake on"
     }
     "intake" {
         if (-not (Test-Path $EnvFile)) { Stop-Here "Not set up yet." }
