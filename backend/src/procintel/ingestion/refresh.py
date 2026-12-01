@@ -34,12 +34,18 @@ DB_PATH = paths.DB_PATH
 def snapshot(db_path: Path = DB_PATH) -> dict:
     """What the change log compares: document text hashes, notice ids, project statuses, sizes, model metrics."""
     con = db.connect(db_path, read_only=True)
+
+    def rows(sql: str) -> list:   # a table the first build has not made yet counts as empty
+        try:
+            return con.execute(sql).fetchall()
+        except Exception:  # noqa: BLE001 - duckdb's catalog error: the table does not exist yet
+            return []
     try:
-        docs = {d: hashlib.sha256(t.encode()).hexdigest()[:16] for d, t in con.execute("SELECT doc_id, text FROM documents").fetchall()}
-        notices = {n for (n,) in con.execute("SELECT notice_id FROM notices").fetchall()}
-        status = dict(con.execute("SELECT project_id, coalesce(status, '') FROM projects").fetchall())
-        labelled = con.execute("SELECT count(*) FROM package WHERE tender_to_award_days IS NOT NULL").fetchone()[0]
-        chunks = con.execute("SELECT count(*) FROM chunk").fetchone()[0]
+        docs = {d: hashlib.sha256(t.encode()).hexdigest()[:16] for d, t in rows("SELECT doc_id, text FROM documents")}
+        notices = {n for (n,) in rows("SELECT notice_id FROM notices")}
+        status = dict(rows("SELECT project_id, coalesce(status, '') FROM projects"))
+        labelled = (rows("SELECT count(*) FROM package WHERE tender_to_award_days IS NOT NULL") or [(0,)])[0][0]
+        chunks = (rows("SELECT count(*) FROM chunk") or [(0,)])[0][0]
     finally:
         con.close()
     bundle = predict.load()

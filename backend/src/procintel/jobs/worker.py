@@ -184,7 +184,7 @@ class Worker:
             only += " AND kind NOT IN (" + ", ".join(f"'{k}'" for k in sorted(intake.INTAKE_JOBS)) + ")"
         job = None
         if not idle and intake_on:   # the first build (intake.first_build) runs at once: nothing is stored, so no one is served
-            job = store.next_pending(self.db_path, self.name, "AND kind = 'refresh' AND reason LIKE 'first build%'")
+            job = store.next_pending(self.db_path, self.name, f"AND kind = 'refresh' AND reason LIKE '{intake.FIRST_BUILD_REASON}%'")
         job = job or store.next_pending(self.db_path, self.name, only)
         if job is None:
             return None

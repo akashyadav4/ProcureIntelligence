@@ -144,8 +144,8 @@ def get_intake() -> dict:
     summary="Switch data intake on or off",
     description="""Switches all data intake off, or back on. While it is off, syncs and other intake jobs are held.
 
-Send `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake). Switching on when no
-documents are stored yet also queues the full data build; its job id is `firstBuildJob` (null when nothing was queued).
+Send `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake). Switching on before a full
+build has finished also queues the full data build; its job id is `firstBuildJob` (null when nothing was queued).
 **Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).
 
 **Errors:** 403 not allowed.
@@ -161,7 +161,7 @@ def post_intake(req: IntakeRequest, request: Request) -> dict:
     was_on = intake.is_on()
     intake.set_on(req.on, by, req.reason)
     out = status.intake_state()
-    if req.on and not was_on:   # switched on with nothing stored: the full build starts now
+    if req.on and not was_on:   # switched on before any build finished: the full build starts now
         out["firstBuildJob"] = intake.first_build(by)
     return out
 

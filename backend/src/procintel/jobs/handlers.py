@@ -26,8 +26,11 @@ which is passed back in to resume after a pause or restart; its return value is 
 """
 from __future__ import annotations
 
+import functools
+
 from typing import Any, Callable, Iterator
 
+from procintel.core import intake
 from procintel.jobs import store
 from procintel.prediction import predict
 
@@ -49,6 +52,19 @@ def handler(kind: str, priority: str = "normal") -> Callable[[Handler], Handler]
     return register
 
 
+def _needs_data(f: Handler) -> Handler:
+    """A job that works on stored data: on a new install (nothing built yet), or while the first build is still making the data,
+    it finishes at once, saying so, instead of failing on a missing table. The first build is the refresh job queued when
+    data intake is first switched on (procintel.core.intake.first_build)."""
+    @functools.wraps(f)
+    def run(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
+        if not intake.has_data(ctx.get("db_path")) or store.active("refresh", intake.FIRST_BUILD_REASON, ctx.get("jobs_db")):
+            yield {"step": "skipped: no data yet"}
+            return {"skipped": "no data yet: switch data intake on to build it"}
+        return (yield from f(params, cursor, ctx))
+    return run
+
+
 def drift_decision(n_trained: int, n_new: int, mae_new: float | None, mae_cv: float) -> tuple[bool, str]:
     """(retrain?, why)."""
     if n_new >= max(MIN_NEW, GROWTH * n_trained):
@@ -60,6 +76,7 @@ def drift_decision(n_trained: int, n_new: int, mae_new: float | None, mae_cv: fl
 
 
 @handler("drift_check")
+@_needs_data
 def drift_check(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     bundle = predict.load()
     if bundle is None or "trained_ids" not in bundle:
@@ -82,6 +99,7 @@ def drift_check(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
 
 
 @handler("retrain")
+@_needs_data
 def retrain(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     metrics = predict.retrain(ctx.get("db_path", predict.DB_PATH))
     yield {"step": "trained"}
@@ -107,6 +125,7 @@ def refresh(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
 
 
 @handler("feedback_review")
+@_needs_data
 def feedback_review(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     from procintel.learning import feedback_review as fr
     before = fr.load_demoted(ctx.get("feedback_db"))
@@ -153,6 +172,7 @@ def shadow_promote(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dic
 
 
 @handler("index_followup", priority="background")
+@_needs_data
 def index_followup(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     from procintel.core import decide, llm
     from procintel.ingestion import problem_tag, tag
@@ -172,18 +192,21 @@ def prompt_evaluate(params: dict, cursor: dict | None, ctx: dict) -> Iterator[di
 
 
 @handler("detect_changes")
+@_needs_data
 def detect_changes(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     from procintel.pipeline import detect
     return (yield from detect.detect_steps(params, cursor, ctx))
 
 
 @handler("pipeline_batch")
+@_needs_data
 def pipeline_batch(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     from procintel.pipeline import detect
     return (yield from detect.batch_steps(params, cursor, ctx))
 
 
 @handler("pipeline_batch_light")
+@_needs_data
 def pipeline_batch_light(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     """A batch of light actions only (procintel.pipeline.detect.queue_batch): runs while the app is in use."""
     from procintel.pipeline import detect
@@ -199,6 +222,7 @@ def retention(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
 
 
 @handler("evaluate", priority="background")
+@_needs_data
 def evaluate_run(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     from procintel.answering.retrieve import Retriever
     from procintel.core import llm

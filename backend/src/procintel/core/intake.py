@@ -13,7 +13,7 @@ source keeps its cursor, and held jobs run in their normal order.
 
 The state lives in data/intake.json, so it survives restarts and is shared by every process. When the file is absent
 intake is on, unless PROCINTEL_INTAKE_DEFAULT=off (the container stack sets it): a fresh install then starts with intake
-off, and switching it on for the first time, with no data stored yet, queues the full build (first_build below).
+off, and switching it on before any build has finished queues the full build (first_build below).
 """
 from __future__ import annotations
 
@@ -76,14 +76,15 @@ def require_on(what: str) -> None:
         raise IntakePaused(message(what))
 
 
+FIRST_BUILD_REASON = "first build"   # the reason text of the queued build; the worker runs a job that starts with it at once
 FIRST_BUILD_REPORTS = 120   # completion reports listed by the first build (the weekly refresh keeps the ones it knows)
 
 
-def has_data() -> bool:
-    """Whether the database already holds documents. False when it is missing, empty or unreadable."""
+def has_data(db_path=None) -> bool:
+    """Whether the database (default: the configured one) already holds documents. False when it is missing, empty or unreadable."""
     from procintel.core import db
     try:
-        con = db.connect(read_only=True)
+        con = db.connect(db_path, read_only=True)
         try:
             return bool(con.execute("SELECT count(*) FROM documents").fetchone()[0])
         finally:
@@ -92,14 +93,46 @@ def has_data() -> bool:
         return False
 
 
-def first_build(by: str | None = None) -> str | None:
-    """Queue the full data build (fetch, tables, chunks, embeddings, tags, models) when intake is on and nothing is stored.
+def build_done(db_path=None) -> bool:
+    """Whether a refresh (the full build) has finished successfully here: table refresh_log has an ok row."""
+    from procintel.core import db
+    try:
+        con = db.connect(db_path, read_only=True)
+        try:
+            return bool(con.execute("SELECT count(*) FROM refresh_log WHERE status = 'ok'").fetchone()[0])
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no database or no log yet: not built
+        return False
 
-    Returns the job id, or None when intake is off, data already exists, or a refresh is already queued or running.
+
+def first_build(by: str | None = None) -> str | None:
+    """Queue the full data build (fetch, tables, chunks, embeddings, tags, models) when intake is on and no build has finished.
+
+    Returns the job id, or None when intake is off, a build already finished (a failed or interrupted one is queued again
+    each time intake is switched on), or a refresh is already queued or running.
     """
-    if not is_on() or has_data():
+    if not is_on() or build_done():
         return None
     from procintel.jobs import store
     n = int(os.environ.get("PROCINTEL_FIRST_BUILD_ICRS") or FIRST_BUILD_REPORTS)
-    return store.enqueue("refresh", f"first build: data intake switched on{' by ' + by if by else ''}, nothing stored yet",
+    return store.enqueue("refresh", f"{FIRST_BUILD_REASON}: data intake switched on{' by ' + by if by else ''}, no build has finished yet",
                          {"fetch": True, "n_icrs": n}, priority="high")
+
+
+if __name__ == "__main__":   # python -m procintel.core.intake on|off|status  (used by scripts/stack.sh and stack.ps1)
+    import sys
+    cmd = (sys.argv[1:] or ["status"])[0]
+    if cmd in ("on", "off"):
+        was_on = is_on()
+        set_on(cmd == "on", "command line")
+        if cmd == "on" and not was_on:
+            job = first_build("command line")
+            print(f"first build queued: job {job}" if job else "data intake is on (nothing to queue: a build already finished or is queued)")
+        else:
+            print(f"data intake is {cmd}")
+    elif cmd == "status":
+        s = state()
+        print(f"data intake is {'on' if s['on'] else 'off'}; data stored: {'yes' if has_data() else 'no'}; first build finished: {'yes' if build_done() else 'no'}")
+    else:
+        raise SystemExit("usage: python -m procintel.core.intake on|off|status")

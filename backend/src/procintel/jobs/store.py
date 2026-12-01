@@ -300,6 +300,16 @@ def last_done(kind: str, db_path: Path | None = None) -> datetime | None:
         con.close()
 
 
+def active(kind: str, reason_prefix: str, db_path: Path | None = None) -> bool:
+    """Whether a job of this kind whose reason starts with reason_prefix is pending or running."""
+    con = _connect(db_path)
+    try:
+        return bool(con.execute("SELECT 1 FROM jobs WHERE kind = ? AND reason LIKE ? AND status IN ('pending', 'running')",
+                                [kind, reason_prefix + "%"]).fetchone())
+    finally:
+        con.close()
+
+
 def due(kind: str, every: timedelta, db_path: Path | None = None) -> bool:
     """True when no job of this kind finished within `every` (used for the daily drift check)."""
     last = last_done(kind, db_path)
