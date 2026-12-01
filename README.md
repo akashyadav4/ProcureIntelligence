@@ -29,6 +29,9 @@ irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/insta
 The first time it takes a few minutes. It puts everything in a folder called `prism` in your home folder and starts it. Nothing else
 is needed: no Docker, no Git.
 
+**Your company does not let you run that line or scripts?** Follow [scripts/manual.md](scripts/manual.md): a few commands to type by hand
+(Windows, Mac and Linux), with the same result.
+
 **What you will see:** lines of progress scroll by while it downloads and sets things up. That is normal. If something you need is
 missing, it says what to install and stops; install it and run the same line again. When it is finished, the last thing in the terminal
 is a box with your **admin username and password**, like this:
