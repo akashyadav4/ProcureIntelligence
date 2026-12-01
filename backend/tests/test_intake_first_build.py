@@ -61,6 +61,8 @@ def test_an_empty_install_starts_and_answers_503_until_the_first_build(tmp_path,
         assert c.get("/v1/health").status_code == 200
         r = c.get("/v1/options")
         assert r.status_code == 503 and r.json()["intakeOn"] is False and "switch data intake on" in r.json()["error"]
+        r = c.get("/v1/projects")                     # a route that opens the database itself: no file yet (DuckDB) is the same answer
+        assert r.status_code == 503 and "switch data intake on" in r.json()["error"]
 
 
 def test_a_database_left_half_built_is_no_data_yet_until_a_build_finishes(tmp_path, monkeypatch):

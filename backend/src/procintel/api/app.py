@@ -118,12 +118,15 @@ def create_app() -> FastAPI:
     async def no_data_yet(_: Request, exc: NoDataYet) -> JSONResponse:
         return no_data(exc)
 
-    @api.exception_handler(duckdb.CatalogException)
-    async def missing_table(_: Request, exc: duckdb.CatalogException) -> JSONResponse:
+    async def missing_data(_: Request, exc: Exception) -> JSONResponse:
+        # a table that does not exist (Postgres) or a database file that does not exist (DuckDB) on an install with no data yet
         from procintel.core import intake
-        if intake.has_data():   # data exists: a missing table is a real fault, not an empty install
+        if intake.has_data():   # data exists: this is a real fault, not an empty install
             raise exc
         return no_data(exc)
+
+    for kind in (duckdb.CatalogException, duckdb.IOException):
+        api.add_exception_handler(kind, missing_data)
 
     for router, role in ROUTERS:
         deps = [Depends(security.require(role))] if role else []
