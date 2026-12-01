@@ -63,9 +63,8 @@ case "$cmd" in
       echo "Admin app:  http://localhost:3100   Frontend: http://localhost:3000"
     fi
     echo "Sign in as: $(value PROCINTEL_ADMIN_USER); the password and API token are in $(pwd)/.env"
-    echo "Models: set the answer model and the judge in the admin app (Settings page); they apply without a restart."
-    [ -n "$(value PROCINTEL_EMBED_MODEL)" ] || \
-      echo "The embedding model cannot be changed there (it would invalidate stored vectors): set PROCINTEL_EMBED_MODEL, _API_BASE and _API_KEY in $(pwd)/.env, run 'up' again, and only then switch intake on, or the first build skips embeddings."
+    echo "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
+    echo "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
     echo "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
     echo "  scripts/stack.sh intake on"
     ;;

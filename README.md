@@ -38,8 +38,8 @@ scripts/stack.sh up        # macOS, Linux, WSL      (Windows PowerShell: scripts
 ```
 
 Add `--full` (`-Full` in PowerShell) to run the admin app (http://localhost:3100) and the frontend (http://localhost:3000) in
-containers too, all connected. The first run writes `backend/.env`; set the embedding model there, and the answer and judge
-models in the admin app. The API is at http://127.0.0.1:8100. A new install starts with data intake **off** and no data: switch intake on (admin app, Data
+containers too, all connected. The first run writes `backend/.env`; set the answer, judge and embedding models in the admin app
+(Settings, Models) before switching data intake on. The API is at http://127.0.0.1:8100. A new install starts with data intake **off** and no data: switch intake on (admin app, Data
 page, or `scripts/stack.sh intake on`) and the backend builds its data from the live World Bank APIs.
 
 Backend without Docker (Python 3.13; the data, models and running the API are in the backend README):

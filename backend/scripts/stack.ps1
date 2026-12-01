@@ -78,10 +78,8 @@ switch ($Command) {
         Write-Host "API is up:  http://127.0.0.1:$Port   (docs: /docs)"
         if ($UseFull) { Write-Host "Admin app:  http://localhost:3100   Frontend: http://localhost:3000" }
         Write-Host "Sign in as: $(Get-Value 'PROCINTEL_ADMIN_USER'); the password and API token are in $((Get-Location).Path)\.env"
-        Write-Host "Models: set the answer model and the judge in the admin app (Settings page); they apply without a restart."
-        if (-not (Get-Value 'PROCINTEL_EMBED_MODEL')) {
-            Write-Host "The embedding model cannot be changed there (it would invalidate stored vectors): set PROCINTEL_EMBED_MODEL, _API_BASE and _API_KEY in $((Get-Location).Path)\.env, run 'up' again, and only then switch intake on, or the first build skips embeddings."
-        }
+        Write-Host "Models: set the answer model, the judge and the embedding model in the admin app (Settings page, Models); they apply without a restart."
+        Write-Host "Set the embedding model BEFORE switching intake on: once passages are embedded it cannot change without embedding them again."
         Write-Host "Data intake starts OFF, so nothing is fetched yet. Turn it on in the admin app (Data page), or run:"
         Write-Host "  scripts\stack.ps1 intake on"
     }
