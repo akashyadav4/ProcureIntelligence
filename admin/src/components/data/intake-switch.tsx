@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { problemKind } from "@/lib/api/client";
 import { dataApi, type IntakeState } from "@/lib/api/data";
 import { cn } from "@/lib/utils";
 import { ago } from "./status";
@@ -16,7 +17,8 @@ export function IntakeSwitch({ className }: { className?: string }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => dataApi.intake().then((x) => { setS(x); setError(null); }).catch((e) => setError((e as Error).message)), []);
+  // an unreachable backend or an empty install is already said by the page around the switch: only another failure is shown here
+  const load = useCallback(() => dataApi.intake().then((x) => { setS(x); setError(null); }).catch((e) => setError(problemKind(e) === "other" ? (e as Error).message : null)), []);
   useEffect(() => {
     const first = setTimeout(load, 0);
     const t = setInterval(() => { if (!document.hidden) load(); }, 5000);

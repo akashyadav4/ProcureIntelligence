@@ -21,6 +21,13 @@ const TABS = [
 
 type Ctx = { data: DataOverview | null; error: string | null; refresh: () => void };
 const DataCtx = createContext<Ctx>({ data: null, error: null, refresh: () => {} });
+
+// What the status dot says: a backend that answered "no data yet" is answering; only an unreachable one is not.
+const STATUS = {
+  "no-data": { dot: "bg-ink-muted", text: "no data yet" },
+  unreachable: { dot: "bg-risk-high", text: "backend not answering" },
+  other: { dot: "bg-risk-high", text: "backend error" },
+} as const;
 export const useData = () => useContext(DataCtx);
 
 /** The admin Data area: one live connection to the backend's data layer, shared by every tab. The pages always render
@@ -30,7 +37,8 @@ export function DataShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const admin = user?.role === "admin";
   const path = usePathname();
-  const { data, error, updatedAt, refresh } = useOverview(admin);
+  const { data, error, errorKind, updatedAt, refresh } = useOverview(admin);
+  const status = STATUS[errorKind];
   return (
     <DataCtx.Provider value={{ data, error, refresh }}>
       {admin && <IntakeSwitch className="mb-4" />}
@@ -42,11 +50,11 @@ export function DataShell({ children }: { children: React.ReactNode }) {
           </Link>
         ))}
         <span className="ml-auto flex items-center gap-1.5 pb-1 text-xs text-ink-muted" title={`refreshes every ${POLL_MS / 1000} s while this tab is open`}>
-          <span className={cn("size-2 rounded-full", error ? "bg-risk-high" : "animate-pulse bg-risk-low")} aria-hidden />
-          {error ? "backend not answering" : updatedAt ? `live · ${updatedAt.toLocaleTimeString()}` : "connecting…"}
+          <span className={cn("size-2 rounded-full", error ? status.dot : "animate-pulse bg-risk-low")} aria-hidden />
+          {error ? status.text : updatedAt ? `live · ${updatedAt.toLocaleTimeString()}` : "connecting…"}
         </span>
       </nav>}
-      {admin && error && <p className="mt-3 text-sm text-risk-high">{error}</p>}
+      {admin && error && <p className={cn("mt-3 text-sm", errorKind === "no-data" ? "text-ink-muted" : "text-risk-high")}>{error}</p>}
       <div className="mt-6">{children}</div>
     </DataCtx.Provider>
   );
@@ -54,7 +62,7 @@ export function DataShell({ children }: { children: React.ReactNode }) {
 
 /** A tab's body once the first overview has arrived. */
 export function WithData({ render }: { render: (d: DataOverview, refresh: () => void) => React.ReactNode }) {
-  const { data, refresh } = useData();
-  if (!data) return <p className="text-sm text-ink-muted">Loading the data layer…</p>;
+  const { data, error, refresh } = useData();
+  if (!data) return error ? null : <p className="text-sm text-ink-muted">Loading the data layer…</p>;   // an error is already shown above
   return <>{render(data, refresh)}</>;
 }
