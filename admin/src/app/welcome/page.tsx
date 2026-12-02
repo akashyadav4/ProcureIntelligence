@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Bug, Cpu, Database, ShieldCheck, Users } from "lucide-react";
 import { LoginView } from "../login/login-view";
 
@@ -52,10 +51,6 @@ export default function Welcome() {
           </div>
         </div>
         <LoginView portal="admin" />
-        <p className="text-center text-xs text-ink-muted">
-          Planning procurement?{" "}
-          <Link href="/login/planner" className="underline underline-offset-2 hover:text-foreground">Planner sign-in</Link>
-        </p>
       </section>
     </div>
   );

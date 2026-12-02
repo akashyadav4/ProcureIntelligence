@@ -134,7 +134,7 @@ function UploadCard({ u, admin, onChanged }: { u: Upload; admin: boolean; onChan
         <p className="mt-1 text-xs">
           Packages:{" "}
           {u.links!.packages!.map((p) => (
-            <Link key={p.id} href={`/package?id=${encodeURIComponent(p.id)}`} className="mr-2 underline" title={p.description}>{p.ref}</Link>
+            <span key={p.id} className="mr-2" title={p.description}>{p.ref}</span>
           ))}
         </p>
       )}

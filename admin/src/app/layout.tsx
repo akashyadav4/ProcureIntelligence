@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AuthProvider } from "@/components/auth";
 import { HeaderBar } from "@/components/nav";
 import "./globals.css";
@@ -27,7 +26,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 A prototype built on World Bank open data: Projects, Procurement Notices, Documents &amp; Reports, Finances One and
                 the World Development Indicators. Not a World Bank product.
               </span>
-              <Link href="/data-handling" className="underline underline-offset-2 hover:text-foreground">How your data is handled</Link>
             </div>
           </footer>
         </AuthProvider>

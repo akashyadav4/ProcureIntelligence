@@ -10,10 +10,10 @@ const AuthContext = createContext<{ user: AuthUser | null; refresh: () => Promis
 export const useAuth = () => useContext(AuthContext);
 
 // The landing page and the sign-in pages: readable without signing in, and a signed-in visitor is sent on to their home.
-const SIGN_IN_PAGES = ["/welcome", "/login", "/login/planner", "/login/admin", "/signup"];
-const PUBLIC_PAGES = [...SIGN_IN_PAGES, "/data-handling"]; // readable without signing in
-// The planner app: an admin account is for running the platform and does not use it, so it is sent to its own home.
-const PLANNER_PAGES = ["/", "/assess", "/plan", "/ask", "/insights", "/documents", "/package"];
+const SIGN_IN_PAGES = ["/welcome", "/login", "/login/admin"];
+const PUBLIC_PAGES = SIGN_IN_PAGES; // readable without signing in
+// The home address has no page of its own: a signed-in admin is sent on to the admin home.
+const ROOT_PAGES = ["/"];
 export const ADMIN_HOME = "/pipeline";
 
 // What a page needs; a page not listed is open to every signed-in role.
@@ -22,20 +22,19 @@ const PAGE_ROLE: [string, Role][] = [["/pipeline", "admin"], ["/config", "admin"
 /** Where to go after signing in: the page asked for when this role may use it, otherwise the role's own home. A session that
  * ended on an admin page must not land a planner on "this page needs the admin role". */
 export function landingFor(next: string | null, role: Role): string {
-  const home = role === "admin" ? ADMIN_HOME : "/";
+  const home = ADMIN_HOME;
   if (!next || !next.startsWith("/") || next.startsWith("//")) return home;
   const needed = PAGE_ROLE.find(([p]) => next === p || next.startsWith(`${p}/`))?.[1];
   if (needed && !hasRole(role, needed)) return home;
-  if (role === "admin" && PLANNER_PAGES.includes(next.split("?")[0])) return home;
+  if (ROOT_PAGES.includes(next.split("?")[0])) return home;
   return next;
 }
 
-/** Where a visitor without a session goes: the landing page from the home page, the administrator sign-in from an
- * admin page, otherwise the planner sign-in, each coming back to the page asked for. */
+/** Where a visitor without a session goes: the landing page from the home page, otherwise the administrator sign-in,
+ * coming back to the page asked for. */
 function signInFor(pathname: string): string {
   if (pathname === "/") return "/welcome";
-  const portal = PAGE_ROLE.some(([p, r]) => r === "admin" && (pathname === p || pathname.startsWith(`${p}/`))) ? "admin" : "planner";
-  return `/login/${portal}?next=${encodeURIComponent(pathname)}`;
+  return `/login/admin?next=${encodeURIComponent(pathname)}`;
 }
 
 /** Loads the signed-in user; any page but the public ones stays hidden until there is one, and a visitor without a
@@ -87,12 +86,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, pathname, router]);
 
   useEffect(() => {
-    if (user?.role === "admin" && PLANNER_PAGES.includes(pathname)) router.replace(ADMIN_HOME);
+    if (user?.role === "admin" && ROOT_PAGES.includes(pathname)) router.replace(ADMIN_HOME);
   }, [user, pathname, router]);
 
   // The page is rendered but hidden until the session is known (Next validates every rendered segment); the backend
   // checks the session on every call, so a hidden page without one gets 401s and the visitor is sent to sign in.
-  const ready = (PUBLIC_PAGES.includes(pathname) && !(user && SIGN_IN_PAGES.includes(pathname))) || Boolean(checked && user && !(user.role === "admin" && PLANNER_PAGES.includes(pathname)));
+  const ready = (PUBLIC_PAGES.includes(pathname) && !(user && SIGN_IN_PAGES.includes(pathname))) || Boolean(checked && user && !(user.role === "admin" && ROOT_PAGES.includes(pathname)));
   return (
     <AuthContext.Provider value={{ user, refresh }}>
       <div hidden={!ready} className="flex flex-1 flex-col">

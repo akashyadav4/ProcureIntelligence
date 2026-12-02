@@ -8,11 +8,8 @@ import type { Role } from "@/lib/api/types";
 import { ChartNoAxesGantt, ChevronDown, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { useAuth } from "./auth";
 
-// Planner pages are for planners; an admin sees only the admin pages.
+// The admin pages. (The planner pages are not in this app.)
 const NAV: { href: string; label: string; roles: Role[] }[] = [
-  { href: "/plan", label: "Planning workspace", roles: ["planner"] },
-  { href: "/insights", label: "Insights", roles: ["planner"] },
-  { href: "/documents", label: "Documents", roles: ["planner"] },
   { href: "/data", label: "Data layer", roles: ["admin"] },
   { href: "/pipeline", label: "Pipeline", roles: ["admin"] },
   { href: "/evaluation", label: "Quality", roles: ["admin"] },
@@ -21,8 +18,7 @@ const NAV: { href: string; label: string; roles: Role[] }[] = [
 
 const on = (path: string, href: string) => path.startsWith(href);
 
-/** The header: the product name on the left, the pages for the signed-in role in the middle (planners see the planner app,
- * admins only Data layer, Pipeline, Quality and Settings), the user's menu on the right. */
+/** The header: the product name on the left, the admin pages in the middle (Data layer, Pipeline, Quality and Settings), the user's menu on the right. */
 export function HeaderBar() {
   const { user, refresh } = useAuth();
   const path = usePathname();
