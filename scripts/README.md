@@ -70,7 +70,7 @@ Windows, send the message it printed.
 |---|---|
 | Frontend | http://localhost:3000 |
 | Admin app | http://localhost:3100 |
-| API | http://127.0.0.1:8100 (documentation at `/docs`) |
+| API | http://127.0.0.1:8100 (its `/docs` page is off: it would load from an outside service; the admin app's API page lists every endpoint) |
 
 1. Open the admin app and sign in with the username and password the script printed at the end in a box ("YOUR LOGIN FOR THE ADMIN PAGE").
    Copy them then; they are also in `backend/.env` (`PROCINTEL_ADMIN_USER`, `PROCINTEL_ADMIN_PASSWORD`), and `scripts/native.sh password` shows

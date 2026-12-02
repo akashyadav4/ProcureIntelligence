@@ -43,6 +43,7 @@ set PROCINTEL_API_TOKEN=your-long-random-token
 set PROCINTEL_JOBS=1
 set PROCINTEL_COOKIE_SECURE=0
 set PROCINTEL_INTAKE_DEFAULT=off
+set PROCINTEL_DOCS=off
 .venv\Scripts\python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8100
 ```
 
@@ -87,6 +88,7 @@ export PROCINTEL_API_TOKEN=your-long-random-token
 export PROCINTEL_JOBS=1
 export PROCINTEL_COOKIE_SECURE=0
 export PROCINTEL_INTAKE_DEFAULT=off
+export PROCINTEL_DOCS=off
 .venv/bin/python -m uvicorn procintel.api.app:app --host 127.0.0.1 --port 8100
 ```
 
@@ -112,7 +114,7 @@ PROCINTEL_API_URL=http://127.0.0.1:8100 PROCINTEL_MONITORING_TOKEN=your-long-ran
 |---|---|
 | Admin page (sign in with `admin` and your password) | http://127.0.0.1:3100 |
 | The app (frontend) | http://127.0.0.1:3000 |
-| The API and its documentation | http://127.0.0.1:8100 and http://127.0.0.1:8100/docs |
+| The API | http://127.0.0.1:8100 (its `/docs` page is off: it would load from an outside service; the admin app's API page lists every endpoint) |
 
 `npm run dev` is the development server: the first time you open each page it takes a moment to prepare it. The install scripts build the apps
 instead, which starts faster. To do that by hand, in `admin` and in `frontend`: set `NEXT_OUTPUT=standalone`, run `npm run build`, copy

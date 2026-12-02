@@ -42,7 +42,7 @@ Then:
 3. **Data page:** switch data intake on, or run `native.ps1 intake on`. A new install starts with intake **off** and no data; switching it
    on builds the data from the live World Bank APIs (the Jobs page shows the progress).
    For a first try make it small: in Settings set **Reports to load first** to 20 before switching intake on (default 120 reports).
-4. The frontend is at http://127.0.0.1:3000 and the API at http://127.0.0.1:8100 (docs at `/docs`).
+4. The frontend is at http://127.0.0.1:3000 and the API at http://127.0.0.1:8100 (its `/docs` page is off; the admin app's API page lists every endpoint).
 
 Other commands: `intake on|off|status`, `status`, `logs [api|admin|frontend]`, `down`.
 

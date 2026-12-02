@@ -107,6 +107,7 @@ function Import-Env {   # the settings of backend\.env into this process (childr
     if (-not $env:PROCINTEL_INTAKE_DEFAULT) { $env:PROCINTEL_INTAKE_DEFAULT = "off" }
     $env:PROCINTEL_JOBS = "1"
     if (-not $env:PROCINTEL_COOKIE_SECURE) { $env:PROCINTEL_COOKIE_SECURE = "0" }   # plain http on this machine
+    if (-not $env:PROCINTEL_DOCS) { $env:PROCINTEL_DOCS = "off" }   # the /docs page loads Swagger from an outside service (jsDelivr); the admin app lists the endpoints itself
     $env:PYTHONPATH = Join-Path $Backend "src"
 }
 
@@ -232,7 +233,7 @@ switch ($Command) {
         }
         Write-Host ""
         if (-not $ok) { Stop-Here "The API did not answer in 3 minutes. See .native\logs\api.err.log" }
-        Write-Host "API is up:  http://127.0.0.1:$ApiPort   (docs: /docs)"
+        Write-Host "API is up:  http://127.0.0.1:$ApiPort"
         if ($UseFull) { Write-Host "Admin app:  http://127.0.0.1:$AdminPort   Frontend: http://127.0.0.1:$FrontendPort" }
         Show-Login
     }

@@ -61,6 +61,7 @@ load_env() {   # the settings of backend/.env, plus what a native run needs
   set -a; . "$BACKEND/.env"; set +a
   export PROCINTEL_INTAKE_DEFAULT="${PROCINTEL_INTAKE_DEFAULT:-off}" PROCINTEL_JOBS=1
   export PROCINTEL_COOKIE_SECURE="${PROCINTEL_COOKIE_SECURE:-0}"   # plain http on this machine
+  export PROCINTEL_DOCS="${PROCINTEL_DOCS:-off}"   # the /docs page loads Swagger from an outside service (jsDelivr); the admin app lists the endpoints itself
   export PYTHONPATH="$BACKEND/src"
 }
 
@@ -153,7 +154,7 @@ case "$cmd" in
     printf "Waiting for the API"
     for _ in $(seq 1 90); do curl -fsS "http://127.0.0.1:$API_PORT/health" >/dev/null 2>&1 && ok=1 && break; printf "."; sleep 2; done; echo
     [ "${ok:-0}" = 1 ] || die "The API did not answer in 3 minutes. See .native/logs/api.log"
-    say "API is up:  http://127.0.0.1:$API_PORT   (docs: /docs)"
+    say "API is up:  http://127.0.0.1:$API_PORT"
     [ "$full" = 1 ] && say "Admin app:  http://127.0.0.1:$ADMIN_PORT   Frontend: http://127.0.0.1:$FRONTEND_PORT"
     show_login
     ;;

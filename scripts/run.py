@@ -91,6 +91,7 @@ def server_env():
     env.setdefault("PROCINTEL_INTAKE_DEFAULT", "off")
     env["PROCINTEL_JOBS"] = "1"
     env.setdefault("PROCINTEL_COOKIE_SECURE", "0")   # plain http on this computer
+    env.setdefault("PROCINTEL_DOCS", "off")   # the /docs page loads Swagger from an outside service (jsDelivr); the admin app lists the endpoints itself
     env["PYTHONPATH"] = str(BACKEND / "src")
     env["NEXT_TELEMETRY_DISABLED"] = "1"
     return env
@@ -237,7 +238,7 @@ def cmd_up():
     else:
         print()
         stop("The API did not answer in 3 minutes. See .native/logs/api.err.log")
-    print(f"\nAPI is up:  http://127.0.0.1:{API_PORT}   (docs: /docs)")
+    print(f"\nAPI is up:  http://127.0.0.1:{API_PORT}")
     cmd_password()
 
 
