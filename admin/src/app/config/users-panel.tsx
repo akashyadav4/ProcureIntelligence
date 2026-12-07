@@ -35,7 +35,7 @@ export function Users() {
     <section>
       <h2 className="mb-4 text-xl font-semibold">Accounts</h2>
       <div className="space-y-3 rounded-lg border border-line bg-surface p-5 text-xs">
-        <p className="text-ink-muted">Planners use Assess and Ask; admins also see Settings. A change signs the person out.</p>
+        <p className="text-ink-muted">Administrators sign in to this portal; a planner account cannot sign in here. A change signs the person out.</p>
         {msg && <p role="status" className="text-sm font-medium">{msg}</p>}
         {requests.length > 0 && <Requests requests={requests} apply={apply} />}
         <table className="w-full text-left">

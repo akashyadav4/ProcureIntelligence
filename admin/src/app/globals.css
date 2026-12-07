@@ -115,14 +115,14 @@
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);
   --radius-2xl: var(--radius);
-  --font-sans: var(--font-open-sans);
-  --font-mono: var(--font-roboto-mono);
+  --font-sans: "Open Sans", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* Primary actions are solid navy (the Loop's primary), with white text, in both themes. */

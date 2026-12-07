@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { problemKind, type ProblemKind } from "@/lib/api/client";
 import { dataApi, type DataOverview } from "@/lib/api/data";
 
 export const POLL_MS = 5000;
@@ -10,6 +11,7 @@ export const POLL_MS = 5000;
 export function useOverview(enabled = true) {
   const [data, setData] = useState<DataOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ProblemKind>("other");
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const busy = useRef(false);
   const refresh = useCallback(async () => {
@@ -21,6 +23,7 @@ export function useOverview(enabled = true) {
       setUpdatedAt(new Date());
     } catch (e) {
       setError((e as Error).message);
+      setErrorKind(problemKind(e));
     } finally {
       busy.current = false;
     }
@@ -33,5 +36,5 @@ export function useOverview(enabled = true) {
     document.addEventListener("visibilitychange", back);
     return () => { clearTimeout(first); clearInterval(t); document.removeEventListener("visibilitychange", back); };
   }, [refresh, enabled]);
-  return { data, error, updatedAt, refresh };
+  return { data, error, errorKind, updatedAt, refresh };
 }

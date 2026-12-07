@@ -30,6 +30,7 @@ export function ModelAccess({ settings, onSettings }: { settings: ConfigSetting[
     api.modelProfiles().then((r) => setProfiles(r.profiles)).catch(() => setProfiles([]));
   }, []);
   const value = (k: string) => String(settings.find((s) => s.key === k)?.value ?? "");
+  const source = value("model_source") === "gateway" ? "gateway" : "custom";
 
   async function use(p: ModelProfile) {
     setBusy(p.name);
@@ -60,6 +61,15 @@ export function ModelAccess({ settings, onSettings }: { settings: ConfigSetting[
 
   return (
     <section className="space-y-5 rounded-lg border border-line bg-surface p-5">
+      <SourceSwitch settings={settings} onSettings={onSettings} />
+
+      {source === "gateway" ? (
+        <div className="divide-y divide-line">
+          {ROLES.map((r) => (
+            <RoleRow key={r.role} label={r.label} role={r.role} model={value(`gateway_${r.role}_model`)} base="" provider={null} gateway />
+          ))}
+        </div>
+      ) : (<>
       <div>
         <p className="font-semibold">Model access</p>
         <p className="mt-1 text-sm text-ink-muted">
@@ -106,7 +116,51 @@ export function ModelAccess({ settings, onSettings }: { settings: ConfigSetting[
             provider={providerOf(value(r.model) || (r.role === "batch" ? value("llm_model") : ""), r.role === "batch" && !value(r.model) ? value("llm_api_base") : value(r.base), providers)} />
         ))}
       </div>
+      </>)}
     </section>
+  );
+}
+
+/** Custom (the models, endpoints and keys on this page) or the company gateway (everything from .env, never shown here). */
+function SourceSwitch({ settings, onSettings }: { settings: ConfigSetting[]; onSettings: (s: ConfigSetting[]) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const get = (k: string) => String(settings.find((s) => s.key === k)?.value ?? "");
+  const source = get("model_source") === "gateway" ? "gateway" : "custom";
+  const status = get("gateway_status");
+  async function flip(to: "custom" | "gateway") {
+    if (to === source) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.updateConfig({ values: { model_source: to }, save: true });
+      if ("errors" in r) setError(Object.values(r.errors).join(" "));
+      else onSettings(r.settings);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">Model source</p>
+      <div role="group" aria-label="Model source" className="inline-flex rounded-md border border-line p-0.5 text-sm">
+        {(["custom", "gateway"] as const).map((v) => (
+          <button key={v} type="button" disabled={busy} aria-pressed={source === v} onClick={() => void flip(v)}
+            className={`rounded px-3 py-1.5 ${source === v ? "bg-brand font-medium" : "text-ink-muted hover:text-ink"} disabled:opacity-60`}>
+            {v === "custom" ? "Custom models" : "Company gateway"}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-ink-muted">
+        {source === "gateway"
+          ? "Every model comes from the company gateway. Its login, addresses and model names are set in the backend's .env file, not here; the custom settings below are kept and come back when you switch back."
+          : "The models, endpoints and keys set on this page. Switch to the company gateway to use the models set in .env instead."}
+      </p>
+      <p className={`text-xs ${status.startsWith("ready") ? "text-risk-low" : "text-ink-muted"}`}>Company gateway: {status || "unknown"}</p>
+      {error && <p className="text-sm text-risk-high">{error}</p>}
+    </div>
   );
 }
 
@@ -153,20 +207,20 @@ function ProviderKeys({ providers, onChange }: { providers: ProviderKeyStatus[];
   );
 }
 
-function RoleRow({ label, role, model, base, provider }: { label: string; role: string; model: string; base: string; provider: ProviderKeyStatus | null }) {
+function RoleRow({ label, role, model, base, provider, gateway }: { label: string; role: string; model: string; base: string; provider: ProviderKeyStatus | null; gateway?: boolean }) {
   const [test, setTest] = useState<ModelTestResult | "running" | null>(null);
   async function run() {
     setTest("running");
     setTest(await api.testModel(role).catch((e: Error) => ({ ok: false, model: model || null, error: e.message })));
   }
-  const keyText = base || (!model && role !== "batch") ? (model || role === "batch" ? "your own server: no key needed" : "")
+  const keyText = gateway ? "company login from .env" : base || (!model && role !== "batch") ? (model || role === "batch" ? "your own server: no key needed" : "")
     : provider ? (provider.set ? `uses the saved ${provider.label} key` : `needs a ${provider.label} key (save it above)`) : "";
   return (
     <div className="space-y-2 py-4 last:pb-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-medium">{label}</span>
         <span className="font-mono text-sm">{model || (role === "batch" ? "(the answer model)" : "(not set)")}</span>
-        <span className="text-xs text-ink-muted">{base ? `at ${base}` : model ? "provider's own address" : ""}</span>
+        <span className="text-xs text-ink-muted">{gateway ? (model ? "company gateway" : "") : base ? `at ${base}` : model ? "provider's own address" : ""}</span>
         <span className={`ml-auto inline-flex items-center gap-1 text-xs ${provider && !provider.set && !base ? "text-risk-high" : "text-ink-muted"}`}>
           {keyText && <KeyRound size={13} aria-hidden />} {keyText}
         </span>

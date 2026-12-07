@@ -74,18 +74,57 @@ export function setSignedIn(v: boolean) {
 const whenSignedIn = (path: string): Promise<void> =>
   signedIn || path.startsWith("/auth/") || typeof window === "undefined" ? Promise.resolve() : new Promise((go) => waiting.push(go));
 
+/** What a failed call means. "no-data": the backend itself answered that it has built no data yet (a fresh install, intake off).
+ * "unreachable": the backend was not reached (this app's proxy answers 502, or a tunnel or gateway answers 502/503/504/530 with
+ * something that is not the backend's own JSON, or the network failed). "other": anything else. */
+export type ProblemKind = "no-data" | "unreachable" | "other";
+
+export class ApiError extends Error {
+  status: number;
+  kind: ProblemKind;
+  constructor(message: string, status: number, kind: ProblemKind) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.kind = kind;
+  }
+}
+
+export const problemKind = (e: unknown): ProblemKind => (e instanceof ApiError ? e.kind : "other");
+
+const NO_DATA = "No data yet. Switch data intake on (the switch at the top of the Data layer page) to build it from the World Bank sources.";
+const UNREACHABLE = "Can't reach the backend. Check that it is running, and that API_URL (the tunnel address, if you use a tunnel) points to it and is up.";
+
+/** The meaning of a failed answer, or null when it is neither case above (the caller then shows the plain message). */
+function problemOf(status: number, body: string): { kind: ProblemKind; text: string } | null {
+  let json: { error?: unknown; detail?: unknown } | null = null;
+  try { json = JSON.parse(body); } catch { /* not JSON: a gateway page or nothing */ }
+  const error = typeof json?.error === "string" ? json.error : "";
+  if (status === 503 && /^no data yet/i.test(error)) return { kind: "no-data", text: NO_DATA };
+  const proxy = status === 502 && typeof json?.detail === "string" && json.detail.startsWith("backend not reachable");
+  const gateway = [502, 503, 504, 530].includes(status) && !error;   // the backend's own errors are JSON with an "error"
+  return proxy || gateway ? { kind: "unreachable", text: UNREACHABLE } : null;
+}
+
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   await whenSignedIn(path);
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+  } catch {
+    throw new ApiError(UNREACHABLE, 0, "unreachable");   // the network failed before any answer
+  }
   if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
     window.dispatchEvent(new Event(SIGNED_OUT)); // the session ended: AuthProvider re-checks and shows the sign-in page
   }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`${init?.method ?? "GET"} ${path} failed: ${res.status} ${body.slice(0, 200)}`);
+    const problem = problemOf(res.status, body);
+    if (problem) throw new ApiError(problem.text, res.status, problem.kind);
+    throw new ApiError(`${init?.method ?? "GET"} ${path} failed: ${res.status} ${body.slice(0, 200)}`, res.status, "other");
   }
   return res.json() as Promise<T>;
 }
@@ -97,7 +136,8 @@ async function send<T>(path: string, method: string, body: unknown): Promise<T |
   const out = await res.json().catch(() => ({}));
   if (res.ok) return out as T;
   if (res.status === 400 || res.status === 401 || res.status === 429) return { error: out.error ?? `failed (${res.status})` };
-  throw new Error(`${method} ${path} failed: ${res.status}`);
+  const problem = problemOf(res.status, JSON.stringify(out));
+  throw new ApiError(problem?.text ?? `${method} ${path} failed: ${res.status}`, res.status, problem?.kind ?? "other");
 }
 
 /** POST that answers with server-sent events: calls onEvent for each as it arrives, resolves with the final answer. */

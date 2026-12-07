@@ -2,8 +2,8 @@
 
 The operator's web app for the PRISM backend: the data pipeline (connectors, event log, rules, uploads), models and
 settings, evaluation, user accounts, and the Debugging tab for inspecting the pipeline one document at a time
-([design](../backend/docs/debug-pipeline-design.md)). It also carries planner pages (Assess, Plan, Ask, Insights) for
-occasional use; the planner product itself is [`frontend/`](../frontend/).
+([design](../backend/docs/debug-pipeline-design.md)). It has only the administrator side: sign-in is for administrator accounts, and
+the planner product is [`frontend/`](../frontend/).
 
 Next.js (App Router), TypeScript, Tailwind CSS. Node.js 20.9 or later.
 
@@ -38,19 +38,15 @@ npm run build
 API_URL=http://127.0.0.1:8000 npm start        # http://localhost:3100
 ```
 
-If `npm run build` times out fetching Google Fonts while `curl` reaches them, Node is trying IPv6 first; build with
-`NODE_OPTIONS=--dns-result-order=ipv4first`.
-
 Container: `docker build -t prism-admin .`, then run it with `-e API_URL=...` (the address is not built into the image).
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `src/app/` | one folder per page (route); `api/` holds the backend proxy and the mock |
-| `src/components/` | components, one folder per area (pipeline, data, evaluation, insights, ...) |
-| `src/lib/` | shared client code: the API client (`api/`), plan helpers, chart and map helpers |
-| `src/mocks/` | mock responses used when `API_URL` is not set |
+| `src/app/` | one folder per page (route); `api/` holds the backend proxy and the sign-in and settings mock |
+| `src/components/` | components, one folder per area (pipeline, data, evaluation, debug, ...) |
+| `src/lib/` | shared client code: the API client (`api/`) and chart helpers |
 
 ## Conventions
 

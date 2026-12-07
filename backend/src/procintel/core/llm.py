@@ -36,6 +36,8 @@ import os
 import time
 from typing import Any, Iterator
 
+from procintel.core import gateway
+
 
 ANSWER = "PROCINTEL_LLM"
 JUDGE = "PROCINTEL_JUDGE"
@@ -75,9 +77,21 @@ def use_batch():
         _in_batch.reset(token)
 
 
+def _gateway_env(prefix: str, name: str) -> str | None:
+    """Gateway mode: the model of a role comes from .env (procintel.core.gateway); no endpoint, key or options of the admin
+    page apply. For the answer model inside a background job this is the batch model, else the answer model."""
+    if name != "MODEL":
+        return None
+    if prefix == ANSWER and _in_batch.get():
+        return gateway.role_model("BATCH") or gateway.role_model("LLM")
+    return gateway.role_model({ANSWER: "LLM", JUDGE: "JUDGE", BATCH: "BATCH"}[prefix])
+
+
 def _env(prefix: str, name: str) -> str | None:
     """One setting of a model. For the answer model inside a background job this is the batch model's, field by field: a
     field left empty is the answer model's, except that a key or extra options are not handed to a different endpoint or model."""
+    if gateway.active():
+        return _gateway_env(prefix, name)
     if prefix == ANSWER and _in_batch.get():
         own = os.environ.get(f"{BATCH}_{name}") or None
         if own is not None:
@@ -91,6 +105,8 @@ def _env(prefix: str, name: str) -> str | None:
 
 def batch_dedicated() -> bool:
     """True when background jobs have a model of their own: another endpoint or another model than the answer model."""
+    if gateway.active():
+        return bool(gateway.role_model("BATCH") and gateway.role_model("BATCH") != gateway.role_model("LLM"))
     model, base = os.environ.get(f"{BATCH}_MODEL") or None, os.environ.get(f"{BATCH}_API_BASE") or None
     return bool((base and base != (os.environ.get(f"{ANSWER}_API_BASE") or None))
                 or (model and model != (os.environ.get(f"{ANSWER}_MODEL") or None)))
@@ -120,6 +136,11 @@ def _args(messages: list[dict], temperature: float | None, max_tokens: int | Non
         raise RuntimeError(f"{prefix}_MODEL is not set")
     max_tokens = MAX_TOKENS if max_tokens is None else max_tokens
     kw.setdefault("drop_params", True)  # a model that fixes its own temperature (Claude 5.5) must not fail on ours
+    if gateway.active():   # the company gateway: OpenAI-format chat through our own client, everything from .env
+        client, base = gateway.chat_client(m)
+        return dict(model="openai/" + m, messages=messages, max_tokens=max_tokens, client=client,
+                    api_base=base, api_key="gateway",
+                    **({} if m in gateway.REASONING else {"temperature": TEMPERATURE if temperature is None else temperature}), **kw)
     extra = _env(prefix, "EXTRA_BODY")
     if extra:
         kw.setdefault("extra_body", json.loads(extra))
@@ -159,6 +180,8 @@ def supports_tools(prefix: str = ANSWER) -> bool:
     m = model_name(prefix)
     if not m:
         return False
+    if gateway.active():   # the gateway takes tools in the OpenAI format
+        return True
     if base := _env(prefix, "API_BASE"):
         return server_supports_tools(base)
     import litellm

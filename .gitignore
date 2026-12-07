@@ -11,6 +11,7 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.stack.example
+!.env.company.example
 *.pem
 *.key
 
