@@ -18,7 +18,8 @@ sides, or embed again from the Jobs page first.
 
 ## What goes in `.env`
 
-See the "Company model gateway" block at the end of `backend/.env.example`: the Azure AD login (tenant, client, secret, scope) or a fixed
+Use **`backend/.env.company.example`**: a file with only the company settings, each as an empty line to fill in. Copy it to
+`backend/.env` (it replaces the local-model template; the scripts add the admin password and token lines themselves). It holds the Azure AD login (tenant, client, secret, scope) or a fixed
 token; the subscription key and any other headers; the chat and embeddings addresses; and the model of each role (answer, judge,
 background, embeddings, vision). Everything in `.env` is read when the backend starts, so restart it after a change.
 
