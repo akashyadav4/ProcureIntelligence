@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What PRISM Solves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a problem brief for colleagues, calm and exact
+   IDEA a procurement dossier, sibling to the PRISM journeys page (same type and palette)
+   PICTURE all 656 works contracts drawn as squares, split by on time / late / very late
+   COLOUR soft blue field #eef4fa for the finding, white body, PRISM blue #0A5FA3, amber #9A5A06 for delay
+   TYPE IBM Plex Sans Condensed for titles, IBM Plex Sans for text
+   LAYOUT laptop: title across, squares left two-thirds, figures right; phone: title, squares, figures */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e141e);--ink:light-dark(#132035,#e5eaf1);--muted:light-dark(#566275,#9aa6b7);--line:light-dark(#d5dbe3,#29344a);--sunk:light-dark(#f2f4f7,#151d2a);--card:light-dark(#ffffff,#151d2a);--accent:light-dark(#0a5fa3,#62aae8);--soft:light-dark(#e2edf7,#132c45);--amber:light-dark(#9a5a06,#e2a552);--amsoft:light-dark(#f6eada,#33250f);--navy:#132035;--slate:light-dark(#3b485b,#b9c3d1);--slsoft:light-dark(#e5e9ef,#212a38);--hero:light-dark(#eef4fa,#141c28);--hline:light-dark(#cfdae6,#2a3648);--w1:light-dark(#2f7fc1,#62aae8);--w2:light-dark(#c5cfdb,#4a586d);--w3:light-dark(#e0a252,#e2a552)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:-.015em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.08;font-weight:700}
+h3{font-size:21px;line-height:1.2;font-weight:600}
+p{margin:0}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.lead{font-size:17px;max-width:68ch;color:var(--muted);margin-top:12px}
+.note{font-size:13.5px;color:var(--muted)}
+.tag{display:inline-block;font:500 11.5px/1.5 "IBM Plex Mono",ui-monospace,Menlo,monospace;padding:0 6px;border-radius:3px;margin-right:6px;vertical-align:1px}
+.t-d{background:var(--slsoft);color:var(--slate)}.t-m{background:var(--amsoft);color:var(--amber)}.t-a{background:var(--soft);color:var(--accent)}.t-x{border:1px dashed var(--muted);color:var(--muted)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--hero);color:var(--ink)}
+.brand{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+.mark{display:grid;place-items:center;width:28px;height:28px;border-radius:5px;background:var(--accent);color:#fff}
+.mark svg{width:18px;height:18px}
+.hero h1{font-size:clamp(34px,4.8vw,52px);line-height:1.05;font-weight:700;margin-top:22px;max-width:20ch;color:var(--ink)}
+.hero .lead{color:var(--muted);margin-top:16px}
+.fin{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:34px;align-items:end}
+#waffle{display:block;width:100%}
+.wlab{display:flex;margin-top:10px;font-size:13.5px;color:var(--muted);gap:8px}
+.wlab span{line-height:1.3}
+.figs{display:grid;gap:18px}
+.fg{border-top:1px solid var(--hline);padding-top:12px}
+.fg b{display:block;font:700 clamp(36px,4vw,48px)/1 "IBM Plex Sans Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.fg span{display:block;font-size:14.5px;color:var(--muted);margin-top:6px}
+.k-on{color:var(--accent)}.k-late{color:var(--slate)}.k-vl{color:var(--amber)}
+#waffle .a{fill:var(--w1)}#waffle .b{fill:var(--w2)}#waffle .c{fill:var(--w3)}
+.cap{margin-top:18px;font-size:13.5px;color:var(--muted);max-width:90ch}
+@media(max-width:760px){.fin{grid-template-columns:1fr}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.fg b{font-size:30px}.fg span{font-size:13px}}
+</style>
+<header class="hero band">
+  <div class="in">
+    <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3 21 19H3Z"/><path d="M12 3v16M7.5 11h9"/></svg></span>PRISM: the problem it solves and the questions it answers</div>
+    <h1>Only about 1 in 5 Bank works contracts is signed on its planned date</h1>
+    <p class="lead">The evidence that would make plans realistic already exists in the Bank's own records: past awards, procurement plans, completion reports and evaluations. It sits in separate places, so nobody has it in front of them when a plan is made or a package starts to slip. PRISM closes that gap by answering the questions procurement teams can't answer today.</p>
+    <div class="fin">
+      <figure style="margin:0" aria-label="656 works contracts: 144 signed on time, 328 late by up to 270 days, 184 late by more than 270 days">
+        <svg id="waffle" role="img" aria-hidden="true"></svg>
+        <div class="wlab" id="wlab"><span style="flex:22" class="k-on">On time</span><span style="flex:50">Late, up to 270 days</span><span style="flex:28" class="k-vl">Over 270 days late</span></div>
+      </figure>
+      <div class="figs">
+        <div class="fg"><b class="k-on">22%</b><span>signed on or before the planned date</span></div>
+        <div class="fg"><b class="k-late">50%</b><span>signed late, by up to 270 days</span></div>
+        <div class="fg"><b class="k-vl">28%</b><span>signed more than 270 days late</span></div>
+      </div>
+    </div>
+    <p class="cap">Each square is one of 656 Bank-financed works contracts, 2013–2022. "On time" is measured against the plan's own date, so the figure shows how far plans are from reality as much as how slow procurement is.</p>
+  </div>
+</header>
+
+<style>
+.jump{background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+.jump .in{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+.jump a{flex:none;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:4px}
+.jump a:hover{color:var(--ink);background:var(--sunk)}
+@media(min-width:900px){.jump{position:sticky;top:0}}
+</style>
+<nav class="jump" aria-label="Sections"><div class="in" style="padding-inline:0">
+  <a href="#problem">The problem</a><a href="#questions">Five questions PRISM answers</a><a href="#next">Questions PRISM will answer next</a><a href="#sources">Sources</a>
+</div></nav>
+
+<style>
+.plist{margin-top:28px;border-top:2px solid var(--ink)}
+.prow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.3fr) minmax(0,1fr);gap:clamp(14px,2.5vw,36px);padding:20px 0;border-bottom:1px solid var(--line)}
+.prow h3{font-size:22px}
+.prow .who{font-size:13.5px;color:var(--muted);margin-top:6px}
+.lbl{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.phead .pc{color:var(--amber)}
+.pnote{display:none;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.phead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.3fr) minmax(0,1fr);gap:clamp(14px,2.5vw,36px);padding:10px 0 0;font-size:13px;font-weight:600;color:var(--muted)}
+.ev{margin-top:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:clamp(16px,3vw,40px);align-items:start}
+.isl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:6px;background:var(--sunk)}
+.isl>div{padding:16px;border-left:1px dashed var(--muted)}
+.isl>div:first-child{border-left:0}
+.isl h4{margin:0;font:600 17px/1.25 "IBM Plex Sans Condensed",Arial,sans-serif}
+.isl ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
+.isl .where{font-size:13px;color:var(--muted);margin-top:8px}
+@media(max-width:760px){.phead{display:none}.pnote{display:block}.cost p{color:var(--muted)}.prow{grid-template-columns:1fr;gap:10px}.ev{grid-template-columns:1fr}.isl{grid-template-columns:1fr}.isl>div{border-left:0;border-top:1px dashed var(--muted)}.isl>div:first-child{border-top:0}}
+</style>
+<section class="band" id="problem">
+  <div class="in">
+    <h2>Procurement goes off track because teams plan and track without the Bank's own history in front of them</h2>
+    <p class="lead">Five problems sit behind the delays. Procurement specialists and task team leaders feel them most, at the moments they plan, review and track a procurement.</p>
+    <div class="phead" aria-hidden="true"><span>Problem</span><span>What happens today</span><span class="pc">What it costs</span></div>
+    <p class="pnote">Each problem shows what happens today, then what it costs.</p>
+    <div class="plist" id="plist"></div>
+
+    <div class="ev">
+      <div>
+        <h3>The evidence exists, in three places that don't talk to each other</h3>
+        <p class="note" style="margin-top:8px;font-size:15px">Answering even a simple question like "how long should evaluation take?" means joining all three by hand.</p>
+      </div>
+      <div class="isl">
+        <div><h4>What happened</h4><ul><li>Contract awards</li><li>Procurement notices</li></ul><p class="where">Values, dates, methods, number of bids</p></div>
+        <div><h4>How it was done</h4><ul><li>Procurement plans</li><li>Implementation status reports</li></ul><p class="where">Planned dates, review types, ratings</p></div>
+        <div><h4>Why it worked or failed</h4><ul><li>Completion reports (ICRs)</li><li>IEG evaluations</li></ul><p class="where">Causes, mitigations, lessons</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#questions{background:var(--sunk)}
+.rail{margin-top:28px;display:grid;grid-template-columns:1.55fr 1.55fr repeat(5,1fr);column-gap:8px;row-gap:10px;position:relative}
+.zone{grid-row:1/6;border-radius:6px}
+.z-plan{grid-column:1/3;background:var(--soft)}
+.z-track{grid-column:3/8;background:var(--card);border:1px solid var(--line)}
+.zt{grid-row:1;padding:12px 14px 0;font-size:14px;font-weight:600;position:relative}
+.zt span{font-weight:400;color:var(--muted)}
+.pin{position:relative;margin:0 10px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;min-height:44px;transition:border-color .2s,box-shadow .2s}
+.pin b{display:block;font:600 17px/1.25 "IBM Plex Sans Condensed",Arial,sans-serif}
+.pin small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.pin:hover{border-color:var(--ink)}
+.pin[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.pin[aria-pressed=true] b{color:var(--accent)}
+.sig{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:13.5px;color:var(--muted)}
+.sig li{display:flex;gap:8px;align-items:baseline}
+.sig li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--amber);transform:translateY(-1px)}
+.stages{grid-row:6;grid-column:1/8;display:grid;grid-template-columns:subgrid;position:relative;padding-top:18px}
+.stages::before{content:"";position:absolute;left:12px;right:12px;top:7px;height:2px;background:var(--ink)}
+.st{position:relative;font-size:13.5px;font-weight:600;text-align:center;padding-top:6px}
+.st::before{content:"";position:absolute;top:-17px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--card);border:2px solid var(--ink)}
+.p-l{grid-column:1;grid-row:2}.p-h{grid-column:2;grid-row:2}.p-w{grid-column:1/3;grid-row:3}.p-r{grid-column:2;grid-row:4}.p-t{grid-column:3/8;grid-row:2/5;align-self:start}
+.pane{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,3vw,40px);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:clamp(18px,2.5vw,28px)}
+.pane h3{font-size:clamp(26px,3vw,32px);line-height:1.1;font-weight:700}
+.meta{margin:14px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:15px}
+.meta dt{font-weight:600;color:var(--muted);font-size:13.5px;padding-top:2px}
+.meta dd{margin:0}
+.ans{background:var(--sunk);border-radius:6px;padding:16px 18px}
+.ans .lbl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ans .lbl em{font-style:normal;font-weight:400}
+.ans ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:9px;font-size:15px}
+.ctl{display:flex;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:9px 14px;min-height:44px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.fade{animation:fade .3s ease both}
+@keyframes fade{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:820px){.rail{grid-template-columns:1fr;row-gap:8px}.zone,.stages{display:none}.zt{grid-row:auto;grid-column:1!important;padding:10px 0 0}.zp{order:0}.pin{grid-column:1!important;grid-row:auto!important;margin:0;order:1}.zr{order:2;padding-top:18px}.p-t{order:3}.pane{grid-template-columns:1fr}}
+</style>
+<section class="band" id="questions">
+  <div class="in">
+    <h2>PRISM answers five questions a planner asks, from the first plan to the last payment</h2>
+    <p class="lead">Four questions come up while the procurement is planned; one keeps coming up while it runs. Select a question to see the problem it solves and what an answer looks like.</p>
+    <div class="rail" id="rail" role="group" aria-label="Five questions along the procurement timeline">
+      <div class="zone z-plan" aria-hidden="true"></div>
+      <div class="zone z-track" aria-hidden="true"></div>
+      <div class="zt zp" style="grid-column:1/3">Planning <span>before the market is approached</span></div>
+      <div class="zt zr" style="grid-column:3/8">Tracking <span>from the notice to the signed contract</span></div>
+      <div class="stages" aria-hidden="true"><span class="st">Strategy</span><span class="st">Plan</span><span class="st">Market</span><span class="st">Offers</span><span class="st">Evaluate</span><span class="st">Award</span><span class="st">Contract</span></div>
+    </div>
+    <div class="pane" id="pane" aria-live="polite"></div>
+    <p class="note" style="margin-top:12px">Example answers are illustrative and use no real project data. Tags show where each line comes from: <span class="tag t-d">Data</span>records <span class="tag t-m">Model</span>a forecast <span class="tag t-a">AI</span>written by AI and checked against its source <span class="tag t-x">Missing</span>a known gap.</p>
+  </div>
+</section>
+
+<style>
+.grow{margin-top:26px;width:100%;border-collapse:collapse;font-size:16px}
+.grow th{text-align:left;font-size:13.5px;font-weight:600;color:var(--muted);padding:8px 12px;border-bottom:2px solid var(--ink)}
+.grow td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.grow td:first-child{color:var(--muted);width:38%}
+.grow td.ar{width:40px;color:var(--accent);font-weight:600;text-align:center}
+.grow td:last-child{font:600 19px/1.3 "IBM Plex Sans Condensed",Arial,sans-serif}
+.sub{margin-top:52px}
+.bank{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px clamp(20px,3vw,40px)}
+.theme{border-top:2px solid var(--ink);padding-top:12px;margin-bottom:18px}
+.theme h4{margin:0;font:700 19px/1.2 "IBM Plex Sans Condensed",Arial,sans-serif}
+.theme ul{list-style:none;margin:6px 0 0;padding:0}
+.theme li{padding:10px 0;border-bottom:1px solid var(--line)}
+.theme li:last-child{border-bottom:0}
+.theme li b{display:block;font-weight:600}
+.theme li span{display:block;font-size:14.5px;color:var(--muted);margin-top:2px}
+.asks{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:10px 10px 10px 2px;padding:14px 16px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.msg .mk{width:28px;height:28px;border-radius:5px;background:var(--accent);color:#fff;display:grid;place-items:center}
+.msg .mk svg{width:16px;height:16px}
+.msg p{font-weight:600;line-height:1.4}
+.msg small{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+@media(max-width:600px){.grow thead{display:none}.grow tr{display:grid;grid-template-columns:28px minmax(0,1fr);padding:12px 0;border-bottom:1px solid var(--line)}.grow td{border:0;padding:2px 0;width:auto!important}.grow td:first-child{grid-column:1/3}.grow td.ar{text-align:left}}
+</style>
+<section class="band" id="next">
+  <div class="in">
+    <h2>Next, PRISM moves from answering questions to anticipating them</h2>
+    <p class="lead">Today's five questions are about one package at a time, asked by a person. The long-term vision is the same questions grown up: looking further ahead, across the whole portfolio, and raised by PRISM before anyone thinks to ask.</p>
+
+    <h3 style="margin-top:34px">Each of today's questions grows up</h3>
+    <table class="grow">
+      <thead><tr><th>Today</th><th aria-hidden="true"></th><th>Next</th></tr></thead>
+      <tbody id="grow"></tbody>
+    </table>
+
+    <div class="sub">
+      <h3>The questions PRISM will answer next</h3>
+      <p class="note" style="font-size:15px;margin-top:6px">Written so they apply to any project. Each example shows one case.</p>
+      <div class="bank" id="bank"></div>
+    </div>
+
+    <div class="sub">
+      <h3>Questions PRISM will ask you</h3>
+      <p class="note" style="font-size:15px;margin-top:6px">In the end PRISM speaks first: it watches the plan, the records and the world around the project, and raises a question when something deserves a look. Sample prompts.</p>
+      <div class="asks" id="asks"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line)}
+footer h3{font-size:18px}
+footer ul{margin:10px 0 0;padding-left:18px;font-size:14.5px;color:var(--muted);max-width:90ch}
+footer li{margin:6px 0}
+footer a{color:var(--accent)}
+</style>
+<footer class="band" id="sources">
+  <div class="in">
+    <h3>Sources and notes</h3>
+    <ul>
+      <li><a href="https://documents.worldbank.org/en/publication/documents-reports/documentdetail/099062824153516589">World Bank (2024), Drivers of Delays in Procurement of Infrastructure Projects</a>. Sample of 656 works contracts, 2013–2022: about 22% signed on time against the plan, about 28% more than 270 days late. The 50% shown as late by up to 270 days is the remainder of those two figures. The report notes its samples are not necessarily representative.</li>
+      <li>The five questions and the example answer formats follow the PRISM design. Answers, figures and prompts on this page are illustrative.</li>
+      <li>The "next" questions describe the long-term direction for discussion. They are not commitments or scheduled releases.</li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MARK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 21 19H3Z"/><path d="M12 3v16M7.5 11h9"/></svg>';
+
+/* waffle: 656 contracts, column by column */
+const groups=[{n:144,c:'a'},{n:328,c:'b'},{n:184,c:'c'}];
+const total=groups.reduce((a,g)=>a+g.n,0);
+const svg=$('#waffle');
+const drawW=()=>{
+  const W=svg.clientWidth||600;
+  const rows=W<480?20:16;
+  const cols=Math.ceil(total/rows);
+  const cell=W/cols, gap=Math.max(1.5,cell*.18), sz=cell-gap;
+  const H=rows*cell;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
+  let out='',i=0;
+  groups.forEach(g=>{for(let k=0;k<g.n;k++,i++){const c=Math.floor(i/rows),r=i%rows;out+=`<rect x="${(c*cell).toFixed(2)}" y="${(r*cell).toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}" rx="${(sz*.18).toFixed(2)}" class="${g.c}"/>`;}});
+  svg.innerHTML=out;
+  const sp=$('#wlab').children;let acc=0;
+  groups.forEach((g,j)=>{const colsG=(acc+g.n)/rows-acc/rows;sp[j].style.flex=String(colsG);acc+=g.n;});
+};
+const roW=new ResizeObserver(drawW);roW.observe(svg);
+
+/* problems */
+const P=[
+ {id:'guess',h:'Plans are built on guesswork',who:'Felt by procurement specialists and task team leaders when setting dates',today:'Dates are copied from the last project or set from experience. There is little to compare them against, so a plan looks fine until it fails.',cost:'Plans miss their dates: only about 22% of works contracts in the 2024 study were signed by the planned date.'},
+ {id:'scatter',h:'The evidence is scattered',who:'Felt by procurement specialists preparing and reviewing strategies',today:'What happened, how it was done and why it worked live in different records and documents. Specialists search them by hand, one project at a time.',cost:'Hours spent searching, and decisions that rest on what one person happens to remember.'},
+ {id:'lost',h:'Lessons get lost',who:'Felt by every new task team',today:'Lessons are written into completion reports when a project closes. The next team planning a similar package rarely finds or reads them.',cost:'The same mistakes repeat, such as inviting bids before the design is complete.'},
+ {id:'late',h:'Risks show up late',who:'Felt by task team leaders during implementation',today:'Slipping packages are often noticed at the next supervision mission. Outside events such as disasters, unrest or price jumps are not linked to the projects they affect.',cost:'By the time a problem is seen, the options are fewer, slower and more expensive.'},
+ {id:'defend',h:'Decisions are hard to defend, and nobody learns from them',who:'Felt by specialists signing off and managers reviewing',today:'Memos are written from scratch with sources untracked. What actually happened is rarely compared with what was planned.',cost:'No clear evidence trail behind a decision, and the next plan is no better than the last.'}
+];
+$('#plist').innerHTML=P.map(p=>`<div class="prow" id="p-${p.id}"><div><h3>${p.h}</h3><p class="who">${p.who}</p></div><div><p>${p.today}</p></div><div class="cost"><p>${p.cost}</p></div></div>`).join('');
+const pname=Object.fromEntries(P.map(p=>[p.id,p.h]));
+
+/* five questions */
+const T={d:'<span class="tag t-d">Data</span>',m:'<span class="tag t-m">Model</span>',a:'<span class="tag t-a">AI</span>',x:'<span class="tag t-x">Missing</span>'};
+const Q=[
+ {k:'l',q:'What did others learn?',st:'Strategy',when:'While shaping the procurement strategy, before methods and packages are fixed',who:'Procurement specialist and task team leader',solves:['lost','scatter'],uses:'Completion reports, IEG evaluations and other project documents for similar procurements',ans:'Lessons from similar procurements',lines:[T.a+'Design was incomplete when bids were invited. This led to four variation orders and about nine months of delay.',T.d+'Source: completion report of a comparable road project, with paragraph and page.',T.d+'Two more lessons from similar packages in the same region, each cited.']},
+ {k:'h',q:'How long will this take?',st:'Plan',when:'While setting dates for each activity in the procurement plan',who:'Procurement specialist and task team leader',solves:['guess'],uses:'Past procurement notices and contract awards for comparable packages',ans:'Timeline for bid evaluation',lines:[T.d+'41 similar packages: median 74 days; 80% finished within 118 days.',T.m+'Estimate for this package: 80 to 110 days, shown beside the simple benchmark.',T.a+'Your plan allows 45 days, which is tighter than 9 in 10 similar packages.']},
+ {k:'w',q:'What could go wrong?',st:'Strategy to Plan',when:'While choosing the approach and packaging, and again before the plan is agreed',who:'Procurement specialist and task team leader',solves:['late','guess'],uses:'Re-bids, cancellations and delays recorded for comparable procurements',ans:'Risk flags, each linked to evidence',lines:[T.d+'6 of 23 similar works packages in the region had to be re-bid.',T.a+'Main reason in the records: too few qualified bidders.',T.x+'Award records are missing for part of the period, and the flag says so.']},
+ {k:'r',q:'Is this plan realistic?',st:'Plan',when:'When the procurement plan is reviewed and agreed',who:'Procurement specialist',solves:['guess','defend'],uses:'Comparable durations, review thresholds and the plan\'s own dates',ans:'Row-by-row plan check',lines:[T.d+'Row 4: contract signature planned 30 days after bid opening; similar packages took 95 to 160 days.',T.d+'Row 6: market approach left blank.',T.a+'Each finding can be accepted, edited or rejected, and the choice is recorded.']},
+ {k:'t',q:'Is it on track?',st:'Market to Contract',when:'Continuously, from the notice until the contract is signed',who:'Task team leader and procurement specialist',solves:['late','defend'],uses:'Procurement notices, status report ratings and comparable durations',ans:'Warning with an owner and next step',lines:[T.d+'Package G-04: evaluation open for 112 days, longer than 9 in 10 similar packages.',T.d+'The procurement notice was re-issued once.',T.a+'Suggested next step: ask the implementing agency for a revised evaluation date.'],
+  sig:['A tender stays open longer than 9 in 10 similar ones','A notice is re-issued','A project\'s status rating drops']}
+];
+const pos={l:'p-l',h:'p-h',w:'p-w',r:'p-r',t:'p-t'};
+const rail=$('#rail');
+Q.forEach((q,i)=>{const b=document.createElement('button');b.type='button';b.className='pin '+pos[q.k];b.id='q-'+q.k;b.dataset.i=i;
+  b.innerHTML=`<b>${q.q}</b><small>${q.st}</small>`+(q.sig?`<ul class="sig">${q.sig.map(s=>`<li>${s}</li>`).join('')}</ul>`:'');
+  rail.appendChild(b);});
+let cur=1;
+const show=(i,focus)=>{
+  cur=Math.max(0,Math.min(Q.length-1,i));const q=Q[cur];
+  rail.querySelectorAll('.pin').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===cur)));
+  $('#pane').innerHTML=`<div class="${reduce?'':'fade'}"><h3>${q.q}</h3><dl class="meta"><dt>Asked by</dt><dd>${q.who}</dd><dt>When</dt><dd>${q.when}</dd><dt>Solves</dt><dd>${q.solves.map(s=>pname[s]).join('; ')}</dd><dt>PRISM uses</dt><dd>${q.uses}</dd></dl><div class="ctl"><button type="button" class="btn" id="qp" ${cur===0?'disabled':''}>Previous question</button><button type="button" class="btn" id="qn" ${cur===Q.length-1?'disabled':''}>Next question</button></div></div><div class="ans ${reduce?'':'fade'}"><p class="lbl"><span>What the answer looks like</span><em>Illustrative</em></p><p style="font-weight:600;margin-top:2px">${q.ans}</p><ul>${q.lines.map(l=>`<li>${l}</li>`).join('')}</ul></div>`;
+  $('#qp').onclick=()=>show(cur-1);$('#qn').onclick=()=>show(cur+1);
+  if(focus)document.getElementById('q-'+q.k).focus();
+};
+rail.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b)show(+b.dataset.i);});
+rail.addEventListener('keydown',e=>{if(!e.target.closest('.pin'))return;if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();show(cur+1,true);}if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();show(cur-1,true);}});
+show(1);
+
+/* today -> next */
+const G=[['How long will this take?','What could change the timeline, and by how much?'],['What could go wrong?','What is changing around my project, and does it matter?'],['What did others learn?','Which lesson applies to the decision I am making right now?'],['Is this plan realistic?','What is the best plan, given everything we know?'],['Is it on track?','Is the work really happening, and what should I do about it?']];
+$('#grow').innerHTML=G.map(([a,b])=>`<tr><td>${a}</td><td class="ar" aria-hidden="true">→</td><td>${b}</td></tr>`).join('');
+
+/* question bank */
+const B=[
+ ['Look ahead',[['What outside events could affect my project, and how much?','For example: a disaster, unrest or a flood season near a project site, linked to the packages it could delay.'],['Which of my packages are most likely to slip, and why?','For example: a works package whose evaluation stage usually runs long in this region.'],['Will the market respond?','For example: similar tenders drew only two bids, so outreach is widened before the notice goes out.']]],
+ ['Plan smarter',[['What is the best way to package and sequence this work?','For example: land clearance contracted before the main works are tendered.'],['Which procurement approach has worked best for projects like this?','For example: how often each selection method finished on time for similar consulting assignments.'],['Does every planned activity fit the project\'s objective?','For example: an activity in a railway plan that has nothing to do with rail.']]],
+ ['Challenge the numbers',[['Is this cost estimate reasonable?','For example: the estimate sits well above the range of similar contracts.'],['Why does our estimate differ from the evidence?','For example: the model and the team are far apart, and each gap becomes feedback that improves the next estimate.'],['Where is the advice based on thin or missing data?','For example: only three comparable packages exist for this country and sector.']]],
+ ['Verify',[['Does reported progress match what is happening on the ground?','For example: satellite images show less work than the progress report claims.'],['Has anything changed in the contract that changes its risk?','For example: an amendment extends completion by 90 days.'],['Are there warning signs worth a closer look?','For example: unusual bidding patterns. Flags go to a named person; PRISM never accuses.']]],
+ ['Decide and act',[['What are my options, and what does each cost?','For example: re-bid, extend or change scope, each with an estimate of time and cost.'],['Something just changed: what should we do next?','For example: a delayed package now blocks two others, so the sequence is re-planned.'],['Can you draft a first version from what we already know?','For example: terms of reference for a survey, with lessons from similar surveys built in.']]],
+ ['See the whole picture',[['Across the portfolio, where should we focus this week?','For example: the ten packages with the most days at risk.'],['Which problems keep repeating?','For example: evaluation delays that recur across countries or sectors.']]],
+ ['Learn',[['Did our decision work, and what should the next team know?','For example: planned against actual, with the lesson recorded for the next similar package.']]]
+];
+$('#bank').innerHTML=B.map(([t,qs])=>`<div class="theme"><h4>${t}</h4><ul>${qs.map(([q,e])=>`<li><b>${q}</b><span>${e}</span></li>`).join('')}</ul></div>`).join('');
+
+/* PRISM asks */
+const A=[['Three similar tenders failed at this stage. Want to see why?','Raised while the bidding document is prepared'],['This date is tighter than 9 in 10 comparable packages. Adjust it?','Raised while the procurement plan is drafted'],['Something has changed near two of your packages. Review the impact?','Raised when an outside event is linked to a project'],['Your estimate is well above similar contracts. Check the assumptions?','Raised when a cost estimate is entered']];
+$('#asks').innerHTML=A.map(([m,s])=>`<div class="msg"><span class="mk" aria-hidden="true">${MARK}</span><div><p>${m}</p><small>${s}</small></div></div>`).join('');
+}
+</script>
+</body>
+</html>
