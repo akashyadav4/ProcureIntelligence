@@ -127,6 +127,9 @@ Nothing here installs or starts an AI model, and nothing downloads one. Every mo
 the admin app under **Settings, Models**: the answer model, the search (embedding) model, the check models and, if you have one, the
 **Decision model endpoint**. Without a decision model endpoint the backend checks evidence by word overlap instead.
 
+To use the company's model gateway instead, set its login, addresses and model names in `backend/.env` (the block at the end of
+`.env.example`) and flip **Model source** to **Company gateway** on the same page. See `backend/docs/gateway.md`.
+
 ## First time in the admin app
 
 Same as with the scripts:

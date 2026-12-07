@@ -16,7 +16,7 @@ from datetime import date
 from typing import Any, Callable
 
 from procintel.answering import answer, retrieve
-from procintel.core import embed, intake, llm, paths, shared_state
+from procintel.core import embed, gateway, intake, llm, paths, shared_state
 from procintel.ingestion import chunk
 from procintel.jobs import handlers, retention, worker as jobs_worker
 from procintel.learning import feedback_review
@@ -75,6 +75,24 @@ def _embed_guard(column: str, what: str) -> Callable[[Any], None]:
     return check
 
 
+def _source_guard(v: Any) -> None:
+    """The model source is custom or gateway. Search vectors are tied to one embedding model: a switch that would change
+    it while vectors are stored is refused (same reason as the embedding settings)."""
+    text = "" if v in (None, "") else str(v).strip().lower()
+    if text not in ("", "custom", "gateway"):
+        raise ValueError("choose custom or gateway")
+    if (text or "custom") == gateway.mode():
+        return   # no change: nothing to protect (a saved profile or a restart sets the same source again)
+    if text == "gateway" and gateway.missing():
+        raise ValueError(gateway.status_text())
+    target = (gateway.role_model("EMBED") if text == "gateway" else os.environ.get("PROCINTEL_EMBED_MODEL")) or ""
+    stored = _stored_vectors("model")
+    if stored and stored != {target}:
+        raise ValueError(f"the stored passage vectors were made with {', '.join(sorted(stored))}; the {text or 'custom'} source would use "
+                         f"{target or 'no embedding model'}, which would make search poor until every passage is embedded again. Use the same "
+                         "embedding model on both sides (PROCINTEL_GATEWAY_EMBED_MODEL in .env), or embed again from the Jobs page first")
+
+
 def _env_int(name: str) -> tuple[Callable[[], Any], Callable[[Any], None]]:
     get, put = _env(name)
     return get, (lambda v: put("" if v in (None, "") else str(v)))
@@ -86,6 +104,13 @@ def _attr(module, name: str) -> tuple[Callable[[], Any], Callable[[Any], None]]:
 
 def _settings() -> list[Setting]:
     out = [
+        Setting("model_source", "Model source", "Models", "str", gateway.mode, _env("PROCINTEL_MODEL_SOURCE")[1],
+                "custom: the models, endpoints and keys on this page. gateway: every model comes from the company gateway, set in "
+                ".env only (PROCINTEL_GATEWAY_*); the fields below are then not used.", guard=_source_guard, default="custom"),
+        Setting("gateway_status", "Company gateway", "Models", "str", gateway.status_text, None,
+                "What .env provides for gateway mode (names only, never values)."),
+        *[Setting(f"gateway_{r.lower()}_model", f"Gateway {r.lower()} model", "Models", "str",
+                  (lambda r=r: gateway.role_model(r) or ""), None, f"PROCINTEL_GATEWAY_{r}_MODEL in .env.") for r in gateway.ROLES],
         Setting("llm_model", "Answer model", "Models", "str", *_env("PROCINTEL_LLM_MODEL"),
                 "LiteLLM model string, e.g. openai/saluki-27b. Empty: answers are quoted sentences."),
         Setting("llm_api_base", "Answer model endpoint", "Models", "url", *_env("PROCINTEL_LLM_API_BASE"),

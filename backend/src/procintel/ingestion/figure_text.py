@@ -19,6 +19,8 @@ import os
 
 import requests
 
+from procintel.core import gateway
+
 PROMPT = ("This figure is from a World Bank project report. In two sentences say what kind of figure it is "
           "(chart, map, photo, diagram, table image), what it is about according to its title and labels, and its "
           "overall shape or content. Use only what is printed or visible. Do not state numbers, years or "
@@ -27,10 +29,14 @@ TIMEOUT = 300
 
 
 def configured() -> bool:
+    if gateway.active():   # the company gateway's vision model (.env)
+        return bool(gateway.role_model("VISION") and not gateway.missing())
     return bool(os.environ.get("PROCINTEL_VISION_MODEL") and os.environ.get("PROCINTEL_VISION_API_BASE"))
 
 
 def model_name() -> str:
+    if gateway.active():
+        return gateway.role_model("VISION") or ""
     return os.environ.get("PROCINTEL_VISION_MODEL", "")
 
 
@@ -43,6 +49,8 @@ def describe(png: bytes, caption: str | None = None) -> str:
             "messages": [{"role": "user", "content": [
                 {"type": "text", "text": text},
                 {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(png).decode()}}]}]}
+    if gateway.active():
+        return (gateway.chat_json(body, model_name())["choices"][0]["message"]["content"] or "").strip()
     key = os.environ.get("PROCINTEL_VISION_API_KEY", "local")
     r = requests.post(os.environ["PROCINTEL_VISION_API_BASE"].rstrip("/") + "/chat/completions", json=body,
                       headers={"Authorization": f"Bearer {key}"}, timeout=TIMEOUT)

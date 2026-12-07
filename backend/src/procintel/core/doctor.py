@@ -145,6 +145,11 @@ def _has_key(prefix: str, model: str) -> bool:
 
 
 def check_models(profile: str, offline: bool) -> list[Check]:
+    from procintel.core import gateway
+    if gateway.active():   # the models come from the company gateway (.env), not from the admin page
+        gone = gateway.missing()
+        return [Check("company gateway", FAIL if gone else OK, gateway.status_text(),
+                      "set " + ", ".join(gone) + " in .env" if gone else "")]
     out = []
     for label, prefix, required in MODEL_ROLES:
         model, base = env(f"{prefix}_MODEL"), env(f"{prefix}_API_BASE")
