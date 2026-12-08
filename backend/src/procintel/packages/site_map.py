@@ -73,7 +73,8 @@ DEFAULTS = {"PROCINTEL_MAP_STREET": ("https://tile.openstreetmap.org/{z}/{x}/{y}
 
 
 def _env(name: str, default: str = "") -> str:
-    return (os.environ.get(name) or default).strip()
+    v = os.environ.get(name)          # set but empty switches the layer off; unset uses the default
+    return (default if v is None else v).strip()
 
 
 def _tile(prefix: str, extra: dict) -> dict:
