@@ -59,8 +59,8 @@ the street and satellite layers, and the sources behind them. `asOf` (YYYY-MM-DD
 `includeSatellite=true` adds the latest usable satellite scene captured on or before the date.
 
 **Today's data:** the project data holds no site coordinates yet. The stage and timeline are real; sites and activities are SAMPLE data for the packages in
-`sample_sites.json`, and any other package gets one point at its country's capital (`precision: "country"`). Tile addresses are set in the environment
-(`PROCINTEL_MAP_STREET_URL`, `PROCINTEL_MAP_SATELLITE_URL`) and are empty by default.
+`sample_sites.json`, and any other package gets one point at its country's capital (`precision: "country"`). Tiles default to OpenStreetMap (streets) and Esri World Imagery
+(satellite); change them with `PROCINTEL_MAP_STREET_URL` and `PROCINTEL_MAP_SATELLITE_URL`.
 
 **Who:** planner (the bearer token works).
 **Errors:** 400 bad or future `asOf`; 404 no such package; 503 the package store cannot answer.

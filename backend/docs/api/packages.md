@@ -263,9 +263,9 @@ latitude), `activities`, `layers` (`baseMap`, `satellite`) and `sources`. The fu
 - The project data holds no site coordinates. A package listed in `sample_sites.json` (SAMPLE data, e.g. `P181295/SB-HCC-458890-CS-CDS`) gets sample sites,
   activities, sources and a sample satellite scene. Any other package gets one point at its country's capital (`precision: "country"`, from the World Bank
   country API), no activities, and `snapshotStatus: "available"`; a package with no place at all gets `partial` and empty lists.
-- Tile addresses are not built in (nothing is fetched from an outside service): set `PROCINTEL_MAP_STREET_URL` (+ `_ATTRIBUTION`, `_MAXZOOM`) and
-  `PROCINTEL_MAP_SATELLITE_URL` (may contain `{captured}`) in `.env`. Empty street URL gives `tileUrlTemplate: null`; empty satellite URL with a scene gives
-  `satellite.status: "unavailable"`, `reason: "provider_unavailable"`.
+- Tiles: the browser fetches them from a public tile service (only tile numbers go out, none of our data). Defaults: OpenStreetMap streets and Esri World Imagery
+  satellite. Change them in `.env`: `PROCINTEL_MAP_STREET_URL`, `_ATTRIBUTION`, `_MAXZOOM` and `PROCINTEL_MAP_SATELLITE_URL` (may contain `{captured}`), `_ATTRIBUTION`,
+  `_MAXZOOM`. The Esri tiles are one current mosaic, not a dated scene: `capturedOn` and `coverage` come from the sample data, not from the imagery.
 - Example answers are not shown here: they depend on the sample data and tile settings; NOT CALLED against a live backend.
 
 ## `GET /packages/{package_id}/timeline` — stages with planned, actual and predicted days

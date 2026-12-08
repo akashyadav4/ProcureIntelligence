@@ -30,7 +30,10 @@ def test_sample_package_has_sites_activities_and_history(monkeypatch):
 def test_satellite_rules(monkeypatch):
     monkeypatch.delenv("PROCINTEL_MAP_SATELLITE_URL", raising=False)
     assert snap(sat=False)["layers"]["satellite"]["status"] == "not_requested"
+    assert snap(sat=True)["layers"]["satellite"]["status"] == "available"        # default Esri tiles
+    monkeypatch.setenv("PROCINTEL_MAP_SATELLITE_URL", "")
     assert snap(sat=True)["layers"]["satellite"]["reason"] == "provider_unavailable"
+    assert snap()["layers"]["baseMap"]["tileUrlTemplate"].startswith("https://tile.openstreetmap.org/")
     assert snap(date(2026, 6, 20), sat=True)["layers"]["satellite"]["reason"] == "no_usable_scene"
     monkeypatch.setenv("PROCINTEL_MAP_SATELLITE_URL", "https://t/{captured}/{z}/{x}/{y}.png")
     sat = snap(sat=True)["layers"]["satellite"]

@@ -6,10 +6,10 @@ What is real and what is sample:
                        sample sites and activities; any other package gets one point at its country's capital (table project_place,
                        procintel.monitoring.places), precision "country", and no activities. Replace load_sample() with a real source later.
   satellite scenes     sample only (sample_sites.json). No imagery provider is built in.
-  tiles                street and satellite tile addresses come from the environment, empty by default, so nothing is fetched from an
-                       outside service unless set: PROCINTEL_MAP_STREET_URL, PROCINTEL_MAP_STREET_ATTRIBUTION, PROCINTEL_MAP_STREET_MAXZOOM,
-                       PROCINTEL_MAP_SATELLITE_URL (may contain {captured}, the scene date), PROCINTEL_MAP_SATELLITE_ATTRIBUTION,
-                       PROCINTEL_MAP_SATELLITE_MAXZOOM.
+  tiles                the browser fetches map tiles from a public tile service (only tile numbers go out, none of our data). Defaults:
+                       OpenStreetMap streets and Esri World Imagery satellite. Change them in .env: PROCINTEL_MAP_STREET_URL / _ATTRIBUTION /
+                       _MAXZOOM and PROCINTEL_MAP_SATELLITE_URL (may contain {captured}) / _ATTRIBUTION / _MAXZOOM. The Esri tiles are one
+                       current mosaic, not a dated scene: the scene's capturedOn comes from the sample data, not from the imagery.
 
 A past snapshot uses what was recorded on or before the chosen day (sources and activities carry their recorded date); progress shows only
 when reported on or before it; an activity's status is worked out from its dates as of that day.
@@ -67,13 +67,19 @@ def _stage(base: dict, day: date) -> dict:
     return {"code": code, "effectiveOn": on.isoformat() if on else None, "sourceIds": [RECORD]}
 
 
+DEFAULTS = {"PROCINTEL_MAP_STREET": ("https://tile.openstreetmap.org/{z}/{x}/{y}.png", "© OpenStreetMap contributors", "19"),
+            "PROCINTEL_MAP_SATELLITE": ("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                                        "Imagery © Esri, Maxar, Earthstar Geographics", "19")}
+
+
 def _env(name: str, default: str = "") -> str:
     return (os.environ.get(name) or default).strip()
 
 
 def _tile(prefix: str, extra: dict) -> dict:
-    return {"tileUrlTemplate": _env(prefix + "_URL") or None, "attribution": _env(prefix + "_ATTRIBUTION") or None,
-            "maxZoom": int(_env(prefix + "_MAXZOOM", "19") or 19), **extra}
+    url, attribution, zoom = DEFAULTS[prefix]
+    return {"tileUrlTemplate": _env(prefix + "_URL", url) or None, "attribution": _env(prefix + "_ATTRIBUTION", attribution) or None,
+            "maxZoom": int(_env(prefix + "_MAXZOOM", zoom) or zoom), **extra}
 
 
 def _boxes(geoms: list[dict]) -> list[tuple[float, float, float, float]]:
@@ -142,7 +148,7 @@ def snapshot(package_id: str, base: dict, as_of: date | None, include_satellite:
         boxes = _boxes(geoms)
         scenes = [s for s in (data or {}).get("satellite", []) if _d(s["capturedOn"]) and _d(s["capturedOn"]) <= day
                   and any(_overlap(b, c) for b in boxes for c in _boxes([s["coverage"]]))]
-        template = _env("PROCINTEL_MAP_SATELLITE_URL")
+        template = _env("PROCINTEL_MAP_SATELLITE_URL", DEFAULTS["PROCINTEL_MAP_SATELLITE"][0])
         if not boxes:
             sat = {"status": "unavailable", "layer": None, "reason": "no_mapped_locations"}
         elif not scenes:
