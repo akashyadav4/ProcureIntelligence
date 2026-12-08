@@ -10312,6 +10312,88 @@
         ]
       }
     },
+    "/v1/packages/{package_id}/map": {
+      "get": {
+        "description": "One snapshot for the package map: the stage, the sites (GeoJSON, longitude then latitude), the activities with their own outlines,\nthe street and satellite layers, and the sources behind them. `asOf` (YYYY-MM-DD, today or earlier) gives the state on that day; leave it out for the latest.\n`includeSatellite=true` adds the latest usable satellite scene captured on or before the date.\n\n**Today's data:** the project data holds no site coordinates yet. The stage and timeline are real; sites and activities are SAMPLE data for the packages in\n`sample_sites.json`, and any other package gets one point at its country's capital (`precision: \"country\"`). Tile addresses are set in the environment\n(`PROCINTEL_MAP_STREET_URL`, `PROCINTEL_MAP_SATELLITE_URL`) and are empty by default.\n\n**Who:** planner (the bearer token works).\n**Errors:** 400 bad or future `asOf`; 404 no such package; 503 the package store cannot answer.\n\nFull guide: docs/api/packages.md",
+        "operationId": "packages_get_package_map",
+        "parameters": [
+          {
+            "description": "The package id; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Date YYYY-MM-DD, today or earlier; omit for the latest state",
+            "in": "query",
+            "name": "asOf",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date YYYY-MM-DD, today or earlier; omit for the latest state",
+              "title": "Asof"
+            }
+          },
+          {
+            "description": "True when the satellite layer is on",
+            "in": "query",
+            "name": "includeSatellite",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "True when the satellite layer is on",
+              "title": "Includesatellite",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Invalid asOf"
+          },
+          "404": {
+            "description": "No such package"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Store unavailable"
+          }
+        },
+        "summary": "Get the map snapshot of a package",
+        "tags": [
+          "packages"
+        ]
+      }
+    },
     "/v1/packages/{package_id}/plan-check": {
       "post": {
         "description": "Reviews a procurement plan **you provide** for one package against the checklist (`GET /plan-checks`: scope clarity, cost\nestimate, funding, schedule, procurement approach, responsibilities) and returns Pass, Flag or Not checkable for each, with a short\nreason and the evidence.\n\nSend the plan as a multipart form: a `file` (any of the accepted formats) or its text in `text`. A plan is for a whole project and can\nhold hundreds of packages, so the package is found in it by its activity reference (the part of the id after the slash), then the\nnumber inside it, then its description; a small plan is read whole. `locatedBy` says how. `checks` is an optional comma-separated list\nof check ids to run only those.\n\nHow to read the result: **Pass** is clearly met and always has evidence (words found in the plan, or a comparison with past packages);\n**Flag** means the information is there but falls short or looks unrealistic; **Not checkable** means the plan does not contain what is\nneeded. Missing facts are listed in `missing`. Nothing is stored. The result is an aid: the Bank procurement specialist decides.\nThe plan text is sent to the configured language model (Settings, Models).\n\n**Who:** planner (the bearer token works). Takes tens of seconds: the facts are extracted, then each check is judged.\n**Errors:** 400 no plan, unsupported or unreadable file, or an unknown check id; 404 no such package; 413 file too large; 503 no language model.\n\nFull guide: docs/api/plan-check.md",

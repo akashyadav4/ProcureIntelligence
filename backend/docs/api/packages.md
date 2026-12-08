@@ -238,6 +238,36 @@ Status codes: **200** with empty lists when a check finds nothing (from the test
 plan PRISM can read, or the latest plan has no row for the package (from the code, not called). **503** when no language model is configured (from the code, not
 called). The package id contains a slash: put it in the path as it is, spaces as `%20`.
 
+## `GET /packages/{package_id}/map` — the map snapshot of a package
+
+<!-- api:generated GET /packages/{package_id}/map -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id; it contains a slash |
+| `asOf` | query | string or null | no | Date YYYY-MM-DD, today or earlier; omit for the latest state |
+| `includeSatellite` | query | boolean | no, default `False` | True when the satellite layer is on |
+
+<!-- /api:generated -->
+
+**Who:** planner (the bearer token works). **Errors:** 400 bad or future `asOf`; 404 no such package; 503 the package store cannot answer.
+
+One snapshot for the package map: `packageId`, `projectId`, `asOf`, `mode` (`latest` or `as_of`), `snapshotStatus` (`available`, `partial`,
+`unavailable`), `stage` (`code`, `effectiveOn`, `sourceIds`), `timeline` (`startDate`, `endDate`), `sites` (GeoJSON FeatureCollection, longitude then
+latitude), `activities`, `layers` (`baseMap`, `satellite`) and `sources`. The full contract is the team's "Package map API" note; the shapes follow it.
+
+**What is real and what is sample today** (VERIFIED from the code, `procintel/packages/site_map.py`):
+- `stage` and `timeline` are real, derived from the package's tender, award and contract-end dates as of the chosen day.
+- The project data holds no site coordinates. A package listed in `sample_sites.json` (SAMPLE data, e.g. `P181295/SB-HCC-458890-CS-CDS`) gets sample sites,
+  activities, sources and a sample satellite scene. Any other package gets one point at its country's capital (`precision: "country"`, from the World Bank
+  country API), no activities, and `snapshotStatus: "available"`; a package with no place at all gets `partial` and empty lists.
+- Tile addresses are not built in (nothing is fetched from an outside service): set `PROCINTEL_MAP_STREET_URL` (+ `_ATTRIBUTION`, `_MAXZOOM`) and
+  `PROCINTEL_MAP_SATELLITE_URL` (may contain `{captured}`) in `.env`. Empty street URL gives `tileUrlTemplate: null`; empty satellite URL with a scene gives
+  `satellite.status: "unavailable"`, `reason: "provider_unavailable"`.
+- Example answers are not shown here: they depend on the sample data and tile settings; NOT CALLED against a live backend.
+
 ## `GET /packages/{package_id}/timeline` — stages with planned, actual and predicted days
 
 <!-- api:generated GET /packages/{package_id}/timeline -->
