@@ -1,0 +1,31 @@
+{
+  "_note": "SAMPLE DATA, not real locations: the project data holds no site coordinates yet. Keyed by package id; replace by a real source later (see procintel.packages.site_map).",
+  "P181295/SB-HCC-458890-CS-CDS": {
+    "sources": [
+      {"id": "plan-v1", "label": "Sample: approved school extension plan", "url": null, "recordedAt": "2026-06-10T10:30:00Z"},
+      {"id": "progress-1", "label": "Sample: site progress report", "url": null, "recordedAt": "2026-10-02T09:00:00Z"}
+    ],
+    "sites": [
+      {"type": "Feature", "id": "site-1",
+       "properties": {"name": "East School", "kind": "site", "precision": "mapped", "sourceIds": ["plan-v1"]},
+       "geometry": {"type": "Polygon", "coordinates": [[[159.950, -9.440], [159.952, -9.440], [159.952, -9.438], [159.950, -9.438], [159.950, -9.440]]]}},
+      {"type": "Feature", "id": "route-1",
+       "properties": {"name": "Access road", "kind": "route", "precision": "mapped", "sourceIds": ["plan-v1"]},
+       "geometry": {"type": "LineString", "coordinates": [[159.940, -9.445], [159.946, -9.442], [159.950, -9.439]]}}
+    ],
+    "activities": [
+      {"id": "activity-1", "name": "Build classroom extension", "siteIds": ["site-1"],
+       "geometry": {"type": "Polygon", "coordinates": [[[159.951, -9.4395], [159.9515, -9.4395], [159.9515, -9.439], [159.951, -9.439], [159.951, -9.4395]]]},
+       "plannedStartOn": "2026-07-15", "plannedEndOn": "2026-09-15", "actualStartOn": "2026-07-28", "actualEndOn": null,
+       "progress": {"completed": 40, "total": 100, "unit": "percent", "reportedOn": "2026-10-02", "sourceIds": ["progress-1"]},
+       "recordedAt": "2026-06-10", "sourceIds": ["plan-v1"]},
+      {"id": "activity-2", "name": "Upgrade access road", "siteIds": ["route-1"], "geometry": null,
+       "plannedStartOn": "2026-11-01", "plannedEndOn": "2027-01-31", "actualStartOn": null, "actualEndOn": null,
+       "progress": null, "recordedAt": "2026-06-10", "sourceIds": ["plan-v1"]}
+    ],
+    "satellite": [
+      {"id": "scene-2026-06-24", "capturedOn": "2026-06-24",
+       "coverage": {"type": "Polygon", "coordinates": [[[159.94, -9.45], [159.97, -9.45], [159.97, -9.42], [159.94, -9.42], [159.94, -9.45]]]}}
+    ]
+  }
+}

@@ -4,6 +4,7 @@
     POST /packages/{package_id}/plan-check     review a plan you provide for the package against the checklist
     GET /plan-checks                           the checklist
     GET /packages/{package_id}/risks-and-lessons    its risks and lessons, each citing the record or passage it rests on
+    GET /packages/{package_id}/map             the map snapshot: stage, sites, activities, layers, sources (sample sites for now)
     GET /packages/{package_id}/timeline        the stages with planned, actual and predicted days
     GET /packages/{package_id}/actions         what to do before the plan is finalized: blank plan fields, lessons that apply, and actions
 
@@ -18,7 +19,7 @@ from fastapi.responses import JSONResponse
 
 from procintel.api.routes.assess import assessment
 from procintel.api.state import state
-from procintel.packages import actions, catalog, lessons, stage_timeline
+from procintel.packages import actions, catalog, lessons, site_map, stage_timeline
 from procintel.packages.plan_source import PlanUnavailable
 from procintel.plancheck import config as plan_config, reader as plan_reader, run as plan_run
 from procintel.plancheck.schemas import ChecklistResponse, PlanCheckResult
@@ -50,6 +51,38 @@ def get_risks_lessons(package_id: str = Path(description="The package id, as the
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=409)
     return out if out else JSONResponse({"error": "no such package"}, status_code=404)
+
+
+@router.get("/packages/{package_id:path}/map", summary="Get the map snapshot of a package",
+            description="""One snapshot for the package map: the stage, the sites (GeoJSON, longitude then latitude), the activities with their own outlines,
+the street and satellite layers, and the sources behind them. `asOf` (YYYY-MM-DD, today or earlier) gives the state on that day; leave it out for the latest.
+`includeSatellite=true` adds the latest usable satellite scene captured on or before the date.
+
+**Today's data:** the project data holds no site coordinates yet. The stage and timeline are real; sites and activities are SAMPLE data for the packages in
+`sample_sites.json`, and any other package gets one point at its country's capital (`precision: "country"`). Tiles default to OpenStreetMap (streets) and Esri World Imagery
+(satellite); change them with `PROCINTEL_MAP_STREET_URL` and `PROCINTEL_MAP_SATELLITE_URL`.
+
+**Who:** planner (the bearer token works).
+**Errors:** 400 bad or future `asOf`; 404 no such package; 503 the package store cannot answer.
+
+Full guide: docs/api/packages.md""",
+            responses={400: {"description": "Invalid asOf"}, 404: {"description": "No such package"}, 503: {"description": "Store unavailable"}})
+def get_package_map(package_id: str = Path(description="The package id; it contains a slash"),
+                    asOf: str | None = Query(None, description="Date YYYY-MM-DD, today or earlier; omit for the latest state"),
+                    includeSatellite: bool = Query(False, description="True when the satellite layer is on")):
+    from procintel.monitoring import places, views
+    try:
+        day = site_map.parse_as_of(asOf)
+    except site_map.BadDate as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    try:
+        base = views.package(package_id)
+        if base is None:
+            return NO_SUCH
+        where = places.of_projects([base["projectId"]]).get(base["projectId"], [])
+        return site_map.snapshot(package_id, base, day, includeSatellite, places=where)
+    except Exception:
+        return JSONResponse({"error": "the package store cannot answer now"}, status_code=503)
 
 
 @router.get("/packages/{package_id:path}/timeline", response_model=PackageStageTimeline, summary="Get stage timeline of a package",
