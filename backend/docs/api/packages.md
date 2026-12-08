@@ -267,10 +267,10 @@ latitude), `activities`, `layers` (`baseMap`, `satellite`) and `sources`. The fu
   satellite. Change them in `.env`: `PROCINTEL_MAP_STREET_URL`, `_ATTRIBUTION`, `_MAXZOOM` and `PROCINTEL_MAP_SATELLITE_URL` (may contain `{captured}`), `_ATTRIBUTION`,
   `_MAXZOOM`. The Esri tiles are one current mosaic, not a dated scene: `capturedOn` and `coverage` come from the sample data, not from the imagery.
 
-### Example answers (called on a running backend with test data, 2026-12-08; long coordinate lists shortened to )
+### Example answers (called on a running backend with test data, 2026-12-08; long coordinate lists shortened to `[...]`)
 
-**A package with no sample sites** (). The location is the country's capital, not the package's
-site, so  is . There is no activity and no satellite scene over a single point:
+**A package with no sample sites** (`GET /packages/P163035/KE-CORE-436863-GO-RFQ/map?includeSatellite=true`). The location is the country's capital, not the package's
+site, so `precision` is `country`. There is no activity and no satellite scene over a single point:
 
 ```json
 {
@@ -345,7 +345,7 @@ site, so  is . There is no activity and no satellite scene over a single point:
 }
 ```
 
-**The sample package, latest state** (). The stage comes from the package's real dates; every
+**The sample package, latest state** (`GET /packages/P181295/SB-HCC-458890-CS-CDS/map?includeSatellite=true`). The stage comes from the package's real dates; every
 site, activity, progress figure and the satellite scene is SAMPLE data (the sources are labelled "Sample:"):
 
 ```json
@@ -498,19 +498,19 @@ site, activity, progress figure and the satellite scene is SAMPLE data (the sour
 }
 ```
 
-With  the same package shows both activities as , no progress, and only the  source; with  (before that plan was
-recorded) it returns  with no sites. A date before the package has any record returns , stage .
+With `asOf=2026-06-30` the same package shows both activities as `planned`, no progress, and only the `plan-v1` source; with `asOf=2026-06-01` (before that plan was
+recorded) it returns `snapshotStatus: "partial"` with no sites. A date before the package has any record returns `unavailable`, stage `unknown`.
 
 ### Sample data in this endpoint (replace before relying on it)
 
 | Part of the answer | Where it comes from today |
 | --- | --- |
-| ,  | real: the package's tender, award and contract-end dates |
+| `stage`, `timeline` | real: the package's tender, award and contract-end dates |
 | Capital-city point for packages without sample sites | real country data (World Bank country API), but a country-level pin, not the package's site |
-| Sites, routes, activities, progress, their dates,  and  sources | SAMPLE, , only for  |
-| Satellite  and  | SAMPLE (same file); the imagery itself is Esri's current mosaic, not that dated scene |
+| Sites, routes, activities, progress, their dates, `plan-v1` and `progress-1` sources | SAMPLE: `procintel/packages/sample_sites.json`, only for `P181295/SB-HCC-458890-CS-CDS` |
+| Satellite `capturedOn` and `coverage` | SAMPLE (same file); the imagery itself is Esri's current mosaic, not that dated scene |
 | Street tiles | OpenStreetMap (public service; only tile numbers leave the machine) |
-|  stage, source permissions | not built: no cancellation record and no per-source permissions exist yet |
+| `cancelled` stage, source permissions | not built: no cancellation record and no per-source permissions exist yet |
 
 
 ## `GET /packages/{package_id}/timeline` — stages with planned, actual and predicted days
