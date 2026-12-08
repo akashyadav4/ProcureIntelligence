@@ -63,3 +63,9 @@ def test_dates_are_checked():
         site_map.parse_as_of("2999-01-01")
     with pytest.raises(site_map.BadDate):
         site_map.parse_as_of("nope")
+
+
+def test_a_day_before_the_package_has_any_record_is_unavailable():
+    s = snap(date(2020, 1, 1))
+    assert s["snapshotStatus"] == "unavailable" and s["stage"]["code"] == "unknown"
+    assert s["sites"]["features"] == [] and s["activities"] == [] and s["timeline"]["startDate"] == "2026-06-10"

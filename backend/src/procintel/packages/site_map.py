@@ -162,10 +162,17 @@ def snapshot(package_id: str, base: dict, as_of: date | None, include_satellite:
                 "id": s["id"], **_tile("PROCINTEL_MAP_SATELLITE", {}), "tileUrlTemplate": template.replace("{captured}", s["capturedOn"]),
                 "capturedOn": s["capturedOn"], "coverage": s["coverage"]}}
     dates = [d for d in [_d(base.get("tenderStart")), _d(base.get("awardDate")), _d(base.get("contractEnd"))]
-             + [_d(s["recordedAt"]) for s in sources] if d and d <= today]
+             + [_d(s["recordedAt"]) for s in (data or {}).get("sources", [])] if d and d <= today]
     status = "available" if (features and (data or places)) else "partial"
+    start = min(dates) if dates else None
+    if start and day < start:       # before anything is known about the package: no history to show
+        status, features, activities = "unavailable", [], []
+        sources = [s for s in sources if s["id"] == RECORD]
+        sat = {"status": "unavailable" if include_satellite else "not_requested", "layer": None,
+               "reason": "no_mapped_locations" if include_satellite else None}
+    stage = _stage(base, day) if status != "unavailable" else {"code": "unknown", "effectiveOn": None, "sourceIds": []}
     return {"packageId": package_id, "projectId": base["projectId"], "asOf": day.isoformat(), "mode": "as_of" if as_of else "latest",
-            "snapshotStatus": status, "stage": _stage(base, day),
-            "timeline": {"startDate": min(dates).isoformat() if dates else None, "endDate": today.isoformat()},
+            "snapshotStatus": status, "stage": stage,
+            "timeline": {"startDate": start.isoformat() if start else None, "endDate": today.isoformat()},
             "sites": {"type": "FeatureCollection", "features": features}, "activities": activities,
             "layers": {"baseMap": street, "satellite": sat}, "sources": sources}

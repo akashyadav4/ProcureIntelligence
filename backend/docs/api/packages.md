@@ -266,7 +266,252 @@ latitude), `activities`, `layers` (`baseMap`, `satellite`) and `sources`. The fu
 - Tiles: the browser fetches them from a public tile service (only tile numbers go out, none of our data). Defaults: OpenStreetMap streets and Esri World Imagery
   satellite. Change them in `.env`: `PROCINTEL_MAP_STREET_URL`, `_ATTRIBUTION`, `_MAXZOOM` and `PROCINTEL_MAP_SATELLITE_URL` (may contain `{captured}`), `_ATTRIBUTION`,
   `_MAXZOOM`. The Esri tiles are one current mosaic, not a dated scene: `capturedOn` and `coverage` come from the sample data, not from the imagery.
-- Example answers are not shown here: they depend on the sample data and tile settings; NOT CALLED against a live backend.
+
+### Example answers (called on a running backend with test data, 2026-12-08; long coordinate lists shortened to )
+
+**A package with no sample sites** (). The location is the country's capital, not the package's
+site, so  is . There is no activity and no satellite scene over a single point:
+
+```json
+{
+ "packageId": "P163035/KE-CORE-436863-GO-RFQ",
+ "projectId": "P163035",
+ "asOf": "2026-12-08",
+ "mode": "latest",
+ "snapshotStatus": "available",
+ "stage": {
+  "code": "completed",
+  "effectiveOn": "2025-07-14",
+  "sourceIds": [
+   "package-record"
+  ]
+ },
+ "timeline": {
+  "startDate": "2024-08-18",
+  "endDate": "2026-12-08"
+ },
+ "sites": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "country-1",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      36.8126,
+      -1.27975
+     ]
+    },
+    "properties": {
+     "name": "Nairobi, Kenya",
+     "kind": "site",
+     "precision": "country",
+     "sourceIds": [
+      "place-1"
+     ]
+    }
+   }
+  ]
+ },
+ "activities": [],
+ "layers": {
+  "baseMap": {
+   "id": "street",
+   "tileUrlTemplate": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   "attribution": "\u00a9 OpenStreetMap contributors",
+   "maxZoom": 19
+  },
+  "satellite": {
+   "status": "unavailable",
+   "layer": null,
+   "reason": "no_usable_scene"
+  }
+ },
+ "sources": [
+  {
+   "id": "package-record",
+   "label": "World Bank procurement record of the package",
+   "url": null,
+   "recordedAt": null
+  },
+  {
+   "id": "place-1",
+   "label": "World Bank country API: capital city",
+   "url": null,
+   "recordedAt": null
+  }
+ ]
+}
+```
+
+**The sample package, latest state** (). The stage comes from the package's real dates; every
+site, activity, progress figure and the satellite scene is SAMPLE data (the sources are labelled "Sample:"):
+
+```json
+{
+ "packageId": "P181295/SB-HCC-458890-CS-CDS",
+ "projectId": "P181295",
+ "asOf": "2026-12-08",
+ "mode": "latest",
+ "snapshotStatus": "available",
+ "stage": {
+  "code": "bidding",
+  "effectiveOn": "2025-04-18",
+  "sourceIds": [
+   "package-record"
+  ]
+ },
+ "timeline": {
+  "startDate": "2025-04-18",
+  "endDate": "2026-12-08"
+ },
+ "sites": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "site-1",
+    "properties": {
+     "name": "East School",
+     "kind": "site",
+     "precision": "mapped",
+     "sourceIds": [
+      "plan-v1"
+     ]
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": "[...]"
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "route-1",
+    "properties": {
+     "name": "Access road",
+     "kind": "route",
+     "precision": "mapped",
+     "sourceIds": [
+      "plan-v1"
+     ]
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": "[...]"
+    }
+   }
+  ]
+ },
+ "activities": [
+  {
+   "id": "activity-1",
+   "name": "Build classroom extension",
+   "siteIds": [
+    "site-1"
+   ],
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": "[...]"
+   },
+   "status": "in_progress",
+   "statusOn": "2026-07-28",
+   "plannedStartOn": "2026-07-15",
+   "plannedEndOn": "2026-09-15",
+   "actualStartOn": "2026-07-28",
+   "actualEndOn": null,
+   "progress": {
+    "completed": 40,
+    "total": 100,
+    "unit": "percent",
+    "reportedOn": "2026-10-02",
+    "sourceIds": [
+     "progress-1"
+    ]
+   },
+   "sourceIds": [
+    "plan-v1"
+   ]
+  },
+  {
+   "id": "activity-2",
+   "name": "Upgrade access road",
+   "siteIds": [
+    "route-1"
+   ],
+   "geometry": null,
+   "status": "planned",
+   "statusOn": "2026-11-01",
+   "plannedStartOn": "2026-11-01",
+   "plannedEndOn": "2027-01-31",
+   "actualStartOn": null,
+   "actualEndOn": null,
+   "progress": null,
+   "sourceIds": [
+    "plan-v1"
+   ]
+  }
+ ],
+ "layers": {
+  "baseMap": {
+   "id": "street",
+   "tileUrlTemplate": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   "attribution": "\u00a9 OpenStreetMap contributors",
+   "maxZoom": 19
+  },
+  "satellite": {
+   "status": "available",
+   "reason": null,
+   "layer": {
+    "id": "scene-2026-06-24",
+    "tileUrlTemplate": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "attribution": "Imagery \u00a9 Esri, Maxar, Earthstar Geographics",
+    "maxZoom": 19,
+    "capturedOn": "2026-06-24",
+    "coverage": {
+     "type": "Polygon",
+     "coordinates": "[...]"
+    }
+   }
+  }
+ },
+ "sources": [
+  {
+   "id": "package-record",
+   "label": "World Bank procurement record of the package",
+   "url": null,
+   "recordedAt": null
+  },
+  {
+   "id": "plan-v1",
+   "label": "Sample: approved school extension plan",
+   "url": null,
+   "recordedAt": "2026-06-10T10:30:00Z"
+  },
+  {
+   "id": "progress-1",
+   "label": "Sample: site progress report",
+   "url": null,
+   "recordedAt": "2026-10-02T09:00:00Z"
+  }
+ ]
+}
+```
+
+With  the same package shows both activities as , no progress, and only the  source; with  (before that plan was
+recorded) it returns  with no sites. A date before the package has any record returns , stage .
+
+### Sample data in this endpoint (replace before relying on it)
+
+| Part of the answer | Where it comes from today |
+| --- | --- |
+| ,  | real: the package's tender, award and contract-end dates |
+| Capital-city point for packages without sample sites | real country data (World Bank country API), but a country-level pin, not the package's site |
+| Sites, routes, activities, progress, their dates,  and  sources | SAMPLE, , only for  |
+| Satellite  and  | SAMPLE (same file); the imagery itself is Esri's current mosaic, not that dated scene |
+| Street tiles | OpenStreetMap (public service; only tile numbers leave the machine) |
+|  stage, source permissions | not built: no cancellation record and no per-source permissions exist yet |
+
 
 ## `GET /packages/{package_id}/timeline` — stages with planned, actual and predicted days
 
