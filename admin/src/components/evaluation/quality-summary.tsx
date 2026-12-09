@@ -45,14 +45,14 @@ export function QualitySummary({ data }: { data: EvaluationResponse }) {
   });
   if (!rows.length) return <p className="text-sm text-ink-muted">Nothing measured yet.</p>;
   return (
-    <dl className="divide-y divide-line border-y border-line">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-4">
       {rows.map((r) => (
-        <div key={r.label} className="grid grid-cols-1 gap-x-8 gap-y-1 py-5 sm:grid-cols-[minmax(0,16rem)_7rem_minmax(0,1fr)] sm:items-baseline">
-          <dt className="font-semibold">{r.label}</dt>
-          <dd className="font-mono text-2xl text-brand-strong">{r.value}</dd>
-          <dd className="text-sm text-ink-muted">
+        <div key={r.label} className="cf-card p-4">
+          <dt className="text-ink-muted">{r.label}</dt>
+          <dd className="mt-1 text-3xl font-semibold tabular-nums text-foreground">{r.value}</dd>
+          <dd className="mt-2 text-xs text-ink-muted">
             {r.detail}
-            {r.when && <span className="block text-xs">Measured {localTime(r.when.includes("UTC") ? r.when : toRunTime(r.when))}.</span>}
+            {r.when && <span className="mt-1 block">Measured {localTime(r.when.includes("UTC") ? r.when : toRunTime(r.when))}.</span>}
           </dd>
         </div>
       ))}

@@ -92,17 +92,17 @@ function medians(a: EvalRun | null, b: EvalRun): string {
 
 function Side({ rows, left, right, footer }: { rows: Row[]; left: string; right: string; footer?: string }) {
   return (
-    <table className="w-full text-left text-xs">
-      <thead className="text-ink-muted"><tr><th className="py-1">Measure</th><th>{left}</th><th>{right}</th><th>Change</th></tr></thead>
+    <table className="w-full text-left text-[13px]">
+      <thead className="bg-subtle text-xs text-ink-muted"><tr><th className="px-3 py-2 font-medium">Measure</th><th className="px-3 py-2 font-medium">{left}</th><th className="px-3 py-2 font-medium">{right}</th><th className="px-3 py-2 font-medium">Change</th></tr></thead>
       <tbody>
         {rows.map(([label, a, b]) => {
           const d = a != null && b != null ? b - a : null;
           return (
             <tr key={label} className="border-t border-line">
-              <td className="py-1">{label}</td>
-              <td className="tabular-nums">{pct(a)}</td>
-              <td className="tabular-nums">{pct(b)}</td>
-              <td className="tabular-nums">
+              <td className="px-3 py-2">{label}</td>
+              <td className="px-3 py-2 tabular-nums">{pct(a)}</td>
+              <td className="px-3 py-2 tabular-nums">{pct(b)}</td>
+              <td className="px-3 py-2 tabular-nums">
                 {d == null ? "–" : Math.abs(d) < 0.005 ? "same" : `${d > 0 ? "▲ +" : "▼ "}${Math.round(d * 100)} pts`}
               </td>
             </tr>
@@ -116,7 +116,7 @@ function Side({ rows, left, right, footer }: { rows: Row[]; left: string; right:
 
 function Card({ title, status, children }: { title: string; status: string; children: React.ReactNode }) {
   return (
-    <article className="rounded-xl border border-line bg-surface p-4 text-sm">
+    <article className="cf-card overflow-hidden p-4 text-sm">
       <header className="mb-2 flex items-baseline gap-2"><h3 className="font-semibold">{title}</h3><span className="text-xs text-ink-muted">{status}</span></header>
       {children}
     </article>
@@ -127,5 +127,5 @@ function Card({ title, status, children }: { title: string; status: string; chil
 function Btn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   const { user } = useAuth();
   if (!hasRole(user?.role, "admin")) return null;
-  return <Button variant="outline" size="xs" className="border-line" onClick={onClick}>{children}</Button>;
+  return <Button variant="outline" size="xs" className="cf-btn border-line" onClick={onClick}>{children}</Button>;
 }

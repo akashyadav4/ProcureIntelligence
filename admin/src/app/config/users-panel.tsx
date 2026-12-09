@@ -34,7 +34,7 @@ export function Users() {
   return (
     <section>
       <h2 className="mb-4 text-xl font-semibold">Accounts</h2>
-      <div className="space-y-3 rounded-lg border border-line bg-surface p-5 text-xs">
+      <div className="space-y-3 cf-card p-5 text-xs">
         <p className="text-ink-muted">Administrators sign in to this portal; a planner account cannot sign in here. A change signs the person out.</p>
         {msg && <p role="status" className="text-sm font-medium">{msg}</p>}
         {requests.length > 0 && <Requests requests={requests} apply={apply} />}
@@ -118,7 +118,7 @@ function PermissionLevels() {
     <div className="mt-6 space-y-3 rounded-lg border border-dashed border-line p-5 text-xs opacity-60" aria-disabled="true">
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-semibold">Permission levels</h3>
-        <span className="rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-muted">Planned</span>
+        <span className="cf-btn rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-muted">Planned</span>
       </div>
       <p className="text-ink-muted">
         Each document gets a level at intake and each user a clearance; search, the chat, assessments, exports and shared links

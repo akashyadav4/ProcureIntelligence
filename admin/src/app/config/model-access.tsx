@@ -60,7 +60,7 @@ export function ModelAccess({ settings, onSettings }: { settings: ConfigSetting[
   }
 
   return (
-    <section className="space-y-5 rounded-lg border border-line bg-surface p-5">
+    <section className="space-y-5 cf-card p-5">
       <SourceSwitch settings={settings} onSettings={onSettings} />
 
       {source === "gateway" ? (
@@ -100,7 +100,7 @@ export function ModelAccess({ settings, onSettings }: { settings: ConfigSetting[
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void saveProfile(); }}>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Cloud: GPT-5"
             className="w-full max-w-xs rounded-md border border-line bg-surface px-3 py-1.5 text-sm outline-none focus:border-brand-2" />
-          <button type="submit" disabled={!name.trim()} className="rounded-md border border-line px-3 py-1.5 text-xs disabled:opacity-40">
+          <button type="submit" disabled={!name.trim()} className="cf-btn rounded-md border border-line px-3 py-1.5 text-xs disabled:opacity-40">
             Save the current answer model
           </button>
           <span className="text-xs text-ink-muted">(set its name, address and options in the cards below first)</span>

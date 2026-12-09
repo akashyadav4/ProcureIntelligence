@@ -147,3 +147,9 @@ h3 {
 /* Tab strips that scroll sideways on a phone: no visible scrollbar, the strip still scrolls by touch. */
 .tabs-scroll { scrollbar-width: none; }
 .tabs-scroll::-webkit-scrollbar { display: none; }
+
+/* Cloudflare-style surfaces and buttons used by the Quality and Settings screens: a card is a white panel held by a 1px ring,
+   not a border plus radius on every element; a plain button is white with the same ring and goes grey on hover. */
+.cf-card { background: var(--surface); border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.04); min-width: 0; }
+.cf-btn { background: var(--surface); font-weight: 500; transition: background-color 0.12s; }
+.cf-btn:hover:not(:disabled) { background: var(--subtle); }

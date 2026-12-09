@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { api } from "@/lib/api/client";
 import type { CompareResponse, ConfigProfile, ConfigSetting, RetrievalMetrics } from "@/lib/api/types";
 import { FeedbackReview } from "@/components/evaluation/feedback-review";
@@ -27,7 +28,7 @@ export function ConfigView() {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [comparison, setComparison] = useState<CompareResponse | null>(null);
-  const [section, setSection] = useState("accounts");
+  const section = useSelectedLayoutSegment() ?? "accounts";   // the sidebar picks the section: /config is Accounts, /config/models is Models and so on
   const [bgTab, setBgTab] = useState<"jobs" | "settings">("jobs");   // Background work: recent jobs, or its settings
   const [open, setOpen] = useState<Record<string, boolean>>({});   // settings whose technical detail is shown
 
@@ -107,19 +108,7 @@ export function ConfigView() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-10 md:grid-cols-[200px_minmax(0,1fr)]">
-      <nav className="md:sticky md:top-24 md:self-start" aria-label="Settings sections">
-        <ul className="tabs-scroll flex gap-1 overflow-x-auto md:flex-col">
-          {sections.map((x) => (
-            <li key={x.id}>
-              <button type="button" onClick={() => setSection(x.id)} aria-current={current === x.id ? "page" : undefined}
-                className={`w-full whitespace-nowrap rounded-md px-3 py-2 text-left text-sm transition-colors ${current === x.id ? "bg-subtle font-semibold text-foreground" : "text-ink-muted hover:text-foreground"}`}>
-                {x.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <div className="max-w-4xl">
       <div className="min-w-0 space-y-6">
         {status && <p className="text-sm text-ink-muted">{status}</p>}
         {current === "accounts" && <Users />}
@@ -139,12 +128,12 @@ export function ConfigView() {
           const showItems = !tabbed || bgTab === "settings";
           return (
             <div key={group} className="space-y-6">
-              <h2 className="text-xl font-semibold">{group}</h2>
+              <h2 className="text-lg font-semibold">{group}</h2>
               {tabbed && (
                 <div role="tablist" aria-label={group} className="flex gap-1 overflow-x-auto tabs-scroll border-b border-line">
                   {([["jobs", "Recent jobs"], ["settings", `Settings (${items.length})`]] as const).map(([id, text]) => (
                     <button key={id} type="button" role="tab" aria-selected={bgTab === id} onClick={() => setBgTab(id)}
-                      className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${bgTab === id ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground"}`}>
+                      className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${bgTab === id ? "border-brand-2 font-medium" : "border-transparent text-ink-muted hover:text-foreground"}`}>
                       {text}{id === "settings" && pending.length > 0 ? " · unsaved" : ""}
                     </button>
                   ))}
@@ -157,7 +146,7 @@ export function ConfigView() {
                 const err = errors[x.key];
                 const dirty = changed.includes(x.key);
                 return (
-                  <section key={x.key} className="overflow-hidden rounded-lg border border-line bg-surface">
+                  <section key={x.key} className="cf-card overflow-hidden">
                     <div className="space-y-3 p-5">
                       <div>
                         <div className="flex items-center gap-1.5">
@@ -196,14 +185,14 @@ export function ConfigView() {
                 );
               })}
               {showItems && pending.length > 0 && (
-                <section className="space-y-3 rounded-lg border border-line p-5">
+                <section className="cf-card space-y-3 p-5">
                   <div>
                     <p className="font-semibold">Check before saving</p>
                     <p className="mt-1 text-sm text-ink-muted">Measure search quality on the evaluation questions with the {pending.length} unsaved change{pending.length > 1 ? "s" : ""}, or try them until the next restart without saving.</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={busy} onClick={check}>Check search quality</button>
-                    <button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={busy} onClick={() => apply(false)}>Try without saving</button>
+                    <button type="button" className="cf-btn rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={busy} onClick={check}>Check search quality</button>
+                    <button type="button" className="cf-btn rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={busy} onClick={() => apply(false)}>Try without saving</button>
                   </div>
                   {comparison && <Comparison c={comparison} />}
                 </section>
@@ -285,7 +274,7 @@ function Profiles({
   return (
     <section>
       <h2 className="mb-3 text-lg font-semibold">Profiles</h2>
-      <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      <div className="cf-card space-y-3 p-4">
         <p className="text-xs text-ink-muted">A profile stores every editable setting as it is now, so a tested setup can be restored in one step.</p>
         {profiles.length === 0 ? (
           <p className="text-sm text-ink-muted">No saved profiles.</p>
@@ -331,7 +320,7 @@ function Profiles({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <button className="rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={disabled || !name.trim()}>
+          <button className="cf-btn rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={disabled || !name.trim()}>
             Save current
           </button>
         </form>

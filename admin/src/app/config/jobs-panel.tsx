@@ -67,7 +67,7 @@ export function Jobs() {
   return (
     <section>
       <h2 className="mb-3 text-lg font-semibold">Background jobs</h2>
-      <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
+      <div className="space-y-3 cf-card p-4">
         <p className="text-xs text-ink-muted">
           {data.waitsForModels
             ? `A job waits only while a user's request uses a model it needs, and starts ${data.runAfterIdleSeconds} s after that model is free${data.modelsFreeSeconds != null ? ` (free for ${data.modelsFreeSeconds} s now)` : ""}.`
@@ -79,7 +79,7 @@ export function Jobs() {
         </p>
         <div className="flex flex-wrap gap-2">
           {Object.entries(JOB_LABELS).map(([kind, label]) => (
-            <button key={kind} className="rounded-md border border-line px-2 py-1 text-xs" onClick={() => queue(kind)}>
+            <button key={kind} className="cf-btn rounded-md border border-line px-2 py-1 text-xs" onClick={() => queue(kind)}>
               Queue: {label}
             </button>
           ))}
@@ -93,7 +93,7 @@ export function Jobs() {
               <li key={j.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5">
                 <span className="font-medium">{label(j.kind)}</span>
                 <span className={`text-xs ${j.status === "failed" ? "text-risk-high" : "text-ink-muted"}`}>{j.status}</span>
-                {j.priority !== "normal" && <span className="rounded border border-line px-1 text-xs text-ink-muted">{j.priority}</span>}
+                {j.priority !== "normal" && <span className="cf-btn rounded border border-line px-1 text-xs text-ink-muted">{j.priority}</span>}
                 <span className="text-xs text-ink-muted">{new Date(j.finished_at ?? j.created_at).toLocaleString()}</span>
                 <span className="w-full text-xs text-ink-muted">{jobSummary(j)}</span>
               </li>
