@@ -21,12 +21,18 @@ const NAV: Group[] = [
   { label: "Pipeline", icon: Workflow, roles: ["admin"], items: [
     { href: "/pipeline", label: "Connectors" }, { href: "/pipeline/events", label: "Event log" }, { href: "/pipeline/rules", label: "Rules" },
     { href: "/pipeline/upload", label: "Upload" }, { href: "/pipeline/debug", label: "Debugging" }] },
-  { label: "Quality", icon: ChartLine, roles: ["admin"], items: [{ href: "/evaluation", label: "Quality" }] },
-  { label: "Settings", icon: Settings, roles: ["admin"], items: [{ href: "/config", label: "Settings" }] },
+  { label: "Quality", icon: ChartLine, roles: ["admin"], items: [
+    { href: "/evaluation", label: "Overview" }, { href: "/evaluation/comparisons", label: "Comparisons" },
+    { href: "/evaluation/model", label: "Prediction model" }] },
+  { label: "Settings", icon: Settings, roles: ["admin"], items: [
+    { href: "/config", label: "Accounts" }, { href: "/config/models", label: "Models" },
+    { href: "/config/background-work", label: "Background work" }, { href: "/config/search", label: "Search" },
+    { href: "/config/answer-checks", label: "Answer checks" }, { href: "/config/assessment", label: "Assessment" },
+    { href: "/config/passages", label: "Passages" }] },
 ];
 
-// A group's root page is only active on itself; every other page is active on its own path and below it.
-const ROOTS = ["/data", "/pipeline"];
+// A group's root page ("/data", "/pipeline", "/evaluation", "/config") is active only on itself; any other page on its own path and below it.
+const ROOTS = ["/data", "/pipeline", "/evaluation", "/config"];
 const here = (path: string, href: string) => (ROOTS.includes(href) ? path === href : path === href || path.startsWith(href + "/"));
 
 function SideNav({ role, onGo }: { role: Role; onGo: () => void }) {

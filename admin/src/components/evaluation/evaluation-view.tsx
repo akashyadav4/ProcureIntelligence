@@ -17,7 +17,9 @@ import { RunsTable } from "./runs-table";
 // evaluation set. Set to true to bring it back.
 const SHOW_LABELLING = false;
 
-export function EvaluationView() {
+/** One screen of the Quality area: the overview (headline numbers, the chart over time, every run), the comparisons of candidate
+ * changes with what is live, or the prediction model. Each has its own page and sidebar entry. */
+export function EvaluationView({ part = "overview" }: { part?: "overview" | "comparisons" | "model" }) {
   const [data, setData] = useState<EvaluationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -44,49 +46,45 @@ export function EvaluationView() {
   if (error) return <p className="text-sm text-risk-high">{error}</p>;
   if (!data) return <p className="text-sm text-ink-muted">Loading…</p>;
   return (
-    <div className="space-y-10">
-      <QualitySummary data={data} />
-      {admin && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Button variant="outline" size="sm" className="border-line" onClick={() => run(false)}>Measure search again</Button>
-          <Button variant="outline" size="sm" className="border-line" onClick={() => run(true)}>Measure everything again (about 10 minutes)</Button>
-          {jobId && <JobStatus key={jobId} id={jobId} onDone={load} />}
-          {note && <span className="text-ink-muted">{note}</span>}
-        </div>
-      )}
-      {/* Closed by default; feedback to review is in Settings. */}
-      <details className="border-t border-line pt-6">
-        <summary className="cursor-pointer text-sm text-ink-muted">Details for engineers: every run, experiments, model retrains</summary>
-        <div className="mt-6 space-y-10">
+    <div className="space-y-6">
+      {part === "overview" && (
+        <>
+          <QualitySummary data={data} />
+          {admin && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Button variant="outline" size="sm" className="cf-btn border-line" onClick={() => run(false)}>Measure search again</Button>
+              <Button size="sm" onClick={() => run(true)}>Measure everything again (about 10 minutes)</Button>
+              {jobId && <JobStatus key={jobId} id={jobId} onDone={load} />}
+              {note && <span className="text-ink-muted">{note}</span>}
+            </div>
+          )}
           <Section title="Quality over time">
-            <p className="mb-2 text-xs text-ink-muted">
+            <p className="mb-3 text-xs text-ink-muted">
               Each run scores the evaluation questions (eval/questions.jsonl): search against judged passages, answers for
               support by their cited passages, and trap questions that must be refused. Dashed lines: a change made between
               runs (hover a run to see which).
             </p>
             <QualityChart runs={data.quality} />
-            <details className="mt-3">
-              <summary className="cursor-pointer text-xs text-ink-muted">Every run as a table ({data.quality.length})</summary>
-              <div className="mt-2"><RunsTable runs={data.quality} /></div>
-            </details>
           </Section>
-          <Section title="Comparisons"><ComparisonsView data={data.comparisons} onChanged={load} /></Section>
-          <Section title="Prediction model"><ModelsView data={data.models} /></Section>
-          {SHOW_LABELLING && <Section title="Labelling queue"><Labelling /></Section>}
-        </div>
-      </details>
+          <Section title={`Every run (${data.quality.length})`} flush><RunsTable runs={data.quality} /></Section>
+        </>
+      )}
+      {part === "comparisons" && <Section title="Comparisons"><ComparisonsView data={data.comparisons} onChanged={load} /></Section>}
+      {part === "model" && <Section title="Prediction model"><ModelsView data={data.models} /></Section>}
+      {/* Feedback to review is in Settings. */}
+      {SHOW_LABELLING && part === "overview" && <Section title="Labelling queue"><Labelling /></Section>}
     </div>
   );
 }
 
-function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+function Section({ title, action, flush, children }: { title: string; action?: React.ReactNode; flush?: boolean; children: React.ReactNode }) {
   return (
-    <section>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">{title}</h2>
+    <section className="cf-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <h2 className="text-sm font-semibold">{title}</h2>
         {action}
       </div>
-      {children}
+      <div className={flush ? "" : "p-4"}>{children}</div>
     </section>
   );
 }

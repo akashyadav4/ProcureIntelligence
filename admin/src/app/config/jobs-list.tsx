@@ -52,8 +52,8 @@ export function JobsList() {
                       {(j.status === "pending" || j.status === "running") && (
                         <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                           {j.hold || (j.not_before && new Date(`${j.not_before}Z`) > new Date())
-                            ? <button type="button" className="rounded border border-line px-2 py-0.5" onClick={() => void act(api.resumeJob(j.id))}>{j.hold ? "Resume" : "Run now"}</button>
-                            : <button type="button" className="rounded border border-line px-2 py-0.5" onClick={() => void act(api.pauseJob(j.id))}>Pause</button>}
+                            ? <button type="button" className="cf-btn rounded border border-line px-2 py-0.5" onClick={() => void act(api.resumeJob(j.id))}>{j.hold ? "Resume" : "Run now"}</button>
+                            : <button type="button" className="cf-btn rounded border border-line px-2 py-0.5" onClick={() => void act(api.pauseJob(j.id))}>Pause</button>}
                           <select aria-label={`Run ${jobLabel(j.kind)} later`} className="rounded border border-line bg-surface px-1 py-0.5" value=""
                             onChange={(e) => e.target.value && void act(api.laterJob(j.id, e.target.value as "30m"))}>
                             <option value="">Run later…</option>
