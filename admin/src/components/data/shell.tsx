@@ -1,23 +1,12 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth";
 import type { DataOverview } from "@/lib/api/data";
 import { cn } from "@/lib/utils";
 import { IntakeSwitch } from "./intake-switch";
 import { POLL_MS, useOverview } from "./use-overview";
 
-const TABS = [
-  { href: "/data", label: "Flow" },
-  { href: "/data/model", label: "Data model" },
-  { href: "/data/target", label: "Target" },
-  { href: "/data/sources", label: "Sources and contract" },
-  { href: "/data/activity", label: "Activity" },
-  { href: "/data/coverage", label: "Coverage" },
-  { href: "/data/api", label: "API" },
-];
 
 type Ctx = { data: DataOverview | null; error: string | null; refresh: () => void };
 const DataCtx = createContext<Ctx>({ data: null, error: null, refresh: () => {} });
@@ -36,26 +25,19 @@ export const useData = () => useContext(DataCtx);
 export function DataShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const admin = user?.role === "admin";
-  const path = usePathname();
   const { data, error, errorKind, updatedAt, refresh } = useOverview(admin);
   const status = STATUS[errorKind];
   return (
     <DataCtx.Provider value={{ data, error, refresh }}>
       {admin && <IntakeSwitch className="mb-4" />}
-      {admin && <nav className="flex flex-wrap items-center gap-1 border-b border-line text-sm">
-        {TABS.map((t) => (
-          <Link key={t.href} href={t.href}
-            className={cn("-mb-px border-b-2 px-3 py-2", path === t.href ? "border-brand font-medium" : "border-transparent text-ink-muted hover:text-foreground")}>
-            {t.label}
-          </Link>
-        ))}
-        <span className="ml-auto flex items-center gap-1.5 pb-1 text-xs text-ink-muted" title={`refreshes every ${POLL_MS / 1000} s while this tab is open`}>
+      {admin && (
+        <p className="mb-2 flex items-center justify-end gap-1.5 text-xs text-ink-muted" title={`refreshes every ${POLL_MS / 1000} s while this page is open`}>
           <span className={cn("size-2 rounded-full", error ? status.dot : "animate-pulse bg-risk-low")} aria-hidden />
           {error ? status.text : updatedAt ? `live · ${updatedAt.toLocaleTimeString()}` : "connecting…"}
-        </span>
-      </nav>}
+        </p>
+      )}
       {admin && error && <p className={cn("mt-3 text-sm", errorKind === "no-data" ? "text-ink-muted" : "text-risk-high")}>{error}</p>}
-      <div className="mt-6">{children}</div>
+      <div className="mt-4">{children}</div>
     </DataCtx.Provider>
   );
 }
