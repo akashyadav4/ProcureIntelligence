@@ -2,12 +2,12 @@
 """Run PRISM on your own computer with one Python file: no PowerShell or shell script, no containers, nothing downloaded except
 packages. For a computer where the install scripts are not allowed to run (a company policy). Windows, macOS and Linux.
 
-    python scripts/run.py setup        once: Python packages for the backend, then npm install and build for the admin app and the frontend
-    python scripts/run.py up           start the backend, the admin app and the frontend, and wait until the API answers
-    python scripts/run.py status       what is running
-    python scripts/run.py logs [api|admin|frontend]
-    python scripts/run.py password     show the admin login again
-    python scripts/run.py down         stop everything
+    python run.py setup        once: Python packages for the backend, then npm install and build for the admin app and the frontend
+    python run.py up           start the backend, the admin app and the frontend, and wait until the API answers
+    python run.py status       what is running
+    python run.py logs [api|admin|frontend]
+    python run.py password     show the admin login again
+    python run.py down         stop everything
 
 Needs Python 3.13 (this file may be run by any Python 3 to start; it makes the backend's environment with 3.13) and Node.js 20.9 or later.
 No AI model is installed or started here, and nothing is downloaded but packages: every model, the decision model included, is an
@@ -23,7 +23,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 BACKEND = ROOT / "backend"
 NATIVE = ROOT / ".native"
 RUN, LOGS = NATIVE / "run", NATIVE / "logs"
@@ -193,7 +193,7 @@ def build_web(d, npm):
 def cmd_setup():
     if sys.version_info[:2] != (3, 13) and not venv_python():
         stop(f"Python 3.13 is needed for the backend (this is {sys.version_info[0]}.{sys.version_info[1]}). Run this file with Python 3.13, "
-             "for example: py -3.13 scripts/run.py setup")
+             "for example: py -3.13 run.py setup")
     if not venv_python():
         if run([sys.executable, "-m", "venv", BACKEND / ".venv"]) != 0:
             stop("Could not create the virtual environment.")
@@ -207,13 +207,13 @@ def cmd_setup():
     print("Building the admin app and the frontend (several minutes)...")
     build_web("admin", npm)
     build_web("frontend", npm)
-    print("Setup done. Next: python scripts/run.py up")
+    print("Setup done. Next: python run.py up")
 
 
 def cmd_up():
     vpy = venv_python()
     if not vpy:
-        stop("Run setup first: python scripts/run.py setup")
+        stop("Run setup first: python run.py setup")
     for d in ("admin", "frontend"):
         if not (ROOT / d / ".next" / "standalone" / "server.js").exists():
             stop(f"The {d} app is not built: run setup first.")
@@ -260,8 +260,8 @@ def cmd_password():
     print("      (For a quick first try, set 'Reports to load first' to 20 in Settings before this.)")
     print("   4. Open the app and start using it.\n")
     print(" LATER   (in the PRISM folder)")
-    print("   Stop:              python scripts/run.py down")
-    print("   Start again:       python scripts/run.py up")
+    print("   Stop:              python run.py down")
+    print("   Start again:       python run.py up")
     print(f" The password is also saved in {ENV_FILE} (the PROCINTEL_ADMIN_PASSWORD line). Keep it private.")
     print("=" * 62)
 
@@ -300,7 +300,7 @@ def main(argv):
         for n in ("frontend", "admin", "api"):
             stop_named(n)
     else:
-        stop("usage: python scripts/run.py setup | up | status | logs [api|admin|frontend] | password | down")
+        stop("usage: python run.py setup | up | status | logs [api|admin|frontend] | password | down")
 
 
 if __name__ == "__main__":
