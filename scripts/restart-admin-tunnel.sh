@@ -42,7 +42,12 @@ done
 
 echo "3/4 pointing the admin site at it and redeploying"
 mkdir -p "$DEPLOY"
-rsync -a --delete --exclude node_modules --exclude .next --exclude .env.local --exclude .vercel "$ROOT/admin/" "$DEPLOY/"
+# Copy the admin app from the repo when this runs from the repo. Run from the watchdog's installed copy (no repo beside it, and macOS keeps
+# background jobs out of ~/Documents), it redeploys the copy made last time.
+if [ -r "$ROOT/admin/package.json" ]; then
+  rsync -a --delete --exclude node_modules --exclude .next --exclude .env.local --exclude .vercel "$ROOT/admin/" "$DEPLOY/"
+fi
+[ -f "$DEPLOY/package.json" ] || { echo "No copy of the admin app in $DEPLOY: run scripts/restart-admin-tunnel.sh once from the repo first."; exit 1; }
 cd "$DEPLOY" || exit 1
 [ -f .vercel/project.json ] || npx --yes vercel@latest link --yes --project "$PROJECT" > /dev/null 2>&1
 # Overwrite in place: the Vercel CLI refuses "env rm" without a person approving it, which would leave the old address.

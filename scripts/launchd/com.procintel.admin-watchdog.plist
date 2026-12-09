@@ -4,7 +4,7 @@
 <dict>
   <key>Label</key><string>com.procintel.admin-watchdog</string>
   <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>__ROOT__/scripts/admin-tunnel-watchdog.sh</string></array>
+  <array><string>/bin/bash</string><string>__BIN__/admin-tunnel-watchdog.sh</string></array>
   <key>RunAtLoad</key><true/>
   <key>StartInterval</key><integer>120</integer>
   <key>StandardOutPath</key><string>__HOME__/.procintel-demo/admin-watchdog.out</string>
