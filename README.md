@@ -7,7 +7,7 @@ projects, and what to watch out for. Every answer points to the record it came f
 
 ## Run it on your computer
 
-One Python file starts everything: the backend, the admin page and the app. It works the same on Windows, macOS and Linux, including a
+One Python file, `run.py` in the top folder next to the two install scripts, starts everything: the backend, the admin page and the app. It works the same on Windows, macOS and Linux, including a
 company computer where shell scripts are blocked, because it is plain Python and downloads nothing but packages.
 
 **1. Install two free programs (once).** Skip any you already have.
@@ -19,8 +19,8 @@ company computer where shell scripts are blocked, because it is plain Python and
 Open a terminal in the project folder and run:
 
 ```sh
-python scripts/run.py setup     # once, a few minutes: installs the packages and builds the pages
-python scripts/run.py up        # starts everything and waits until it answers
+python run.py setup     # once, a few minutes: installs the packages and builds the pages
+python run.py up        # starts everything and waits until it answers
 ```
 
 (If `python` is not found, try `python3`, or on Windows `py`.) The other commands: `status` (what is running), `logs` (where the output
@@ -41,7 +41,7 @@ irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/insta
 ```
 
 It puts everything in a folder called `prism` in your home folder and starts it, using the shell scripts `scripts/native.sh` and `scripts\native.ps1`
-(similar steps to `run.py`, and they also start a local decision model). Typing the steps yourself instead: [scripts/manual.md](scripts/manual.md).
+(the same steps as `run.py`). Typing the steps yourself instead: [scripts/manual.md](scripts/manual.md).
 
 **What you will see:** lines of progress scroll by while it downloads and sets things up. That is normal. If something you need is
 missing, it says what to install and stops; install it and run the same line again. When it is finished, the last thing in the terminal
@@ -59,7 +59,7 @@ is a box with your **admin username and password**, like this:
 **Copy the username and password before you close the window.** You will need them in step 3.
 
 **3. Copy your login, then open PRISM.** When it is done, the terminal prints a box with your admin **username and password**. Copy them
-now. (Lost them? Run `python scripts/run.py password`, or look in the file `backend/.env` (`prism/backend/.env` if you used the one-line
+now. (Lost them? Run `python run.py password`, or look in the file `backend/.env` (`prism/backend/.env` if you used the one-line
 installer), on the line `PROCINTEL_ADMIN_PASSWORD=`.)
 
 - Admin page: http://localhost:3100. Sign in with that username and password.
@@ -73,8 +73,8 @@ installer), on the line `PROCINTEL_ADMIN_PASSWORD=`.)
 
 That is all. To try it quickly first, set **Reports to load first** to 20 in **Settings** before you switch data intake on.
 
-**Stop it:** open a terminal in the project folder and run `python scripts/run.py down`.
-**Start it again:** `python scripts/run.py up`. Your data stays. (If you used the one-line installer, the project folder is `prism`, and
+**Stop it:** open a terminal in the project folder and run `python run.py down`.
+**Start it again:** `python run.py up`. Your data stays. (If you used the one-line installer, the project folder is `prism`, and
 `scripts/native.sh down` / `scripts/native.sh up --full` do the same; Windows: `scripts\native.ps1 down` / `up -Full`.)
 
 **Something went wrong, or you want the details?** [scripts/README.md](scripts/README.md) explains every step and message.
