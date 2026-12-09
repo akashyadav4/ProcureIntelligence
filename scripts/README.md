@@ -113,3 +113,7 @@ Windows, send the message it printed.
 | Admin app | 3100 | `PRISM_ADMIN_PORT` |
 | Frontend | 3000 | `PRISM_FRONTEND_PORT` |
 | Decision model | 8092 | `PRISM_LAYA_PORT` |
+
+## The public admin site (Vercel and a Cloudflare tunnel)
+
+`scripts/restart-admin-tunnel.sh` (macOS or Linux) opens a free Cloudflare quick tunnel to the backend on port 8000, points the Vercel project `procintel-admin` at the new address, redeploys it and checks it, in about two minutes. Run it when the site shows 502 or 530: the tunnel address changes every time the tunnel restarts, and the site only knows the address it was given. It needs `cloudflared`, Node, `rsync` and a Vercel login on that computer.
