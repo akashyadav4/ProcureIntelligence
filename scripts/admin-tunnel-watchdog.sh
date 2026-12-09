@@ -2,11 +2,11 @@
 # Check the public admin site and, when it cannot reach the backend (502, 530, no answer), bring the pieces back and restart the tunnel.
 #   scripts/admin-tunnel-watchdog.sh             check once; repair if needed
 #   scripts/admin-tunnel-watchdog.sh --dry-run   say what it would do, change nothing
-# Meant to run every few minutes from launchd (scripts/install-admin-watchdog.sh sets that up). Each run:
+# Meant to run every 2 minutes from launchd (scripts/install-admin-watchdog.sh sets that up). Each run:
 #   1. asks the site's backend route; 401 or 200 means all is well and nothing else happens
 #   2. if this Mac has no internet (just woke up, wifi not back yet) it stops: a repair needs the network, and the next run retries
-#   3. if the backend on :8000 is down, starts Colima and the procintel-api container, then waits for it
-#   4. runs scripts/restart-admin-tunnel.sh (a new tunnel address, the Vercel setting updated, the site redeployed)
+#   3. if the backend on :8000 is down, starts Colima and the procintel-api container, then waits for it, and looks at the site again
+#   4. only if the site is still down: runs scripts/restart-admin-tunnel.sh (a new tunnel address, the Vercel setting updated, the site redeployed)
 # A repair runs at most once every 10 minutes, and never two at once. Everything it does is written to ~/.procintel-demo/admin-watchdog.log.
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,13 +33,17 @@ mkdir "$LOCK" 2>/dev/null || { say "another repair is running"; exit 0; }
 trap 'rmdir "$LOCK"' EXIT
 date +%s > "$STAMP"
 
-if [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" != 200 ]; then
+up() { [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200 ]; }
+if ! up; then
   say "backend on :8000 is down; starting Colima and the container"
   colima status > /dev/null 2>&1 || colima start >> "$LOG" 2>&1
   docker start procintel-api >> "$LOG" 2>&1
-  for i in $(seq 1 30); do [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200 ] && break; sleep 3; done
+  for i in $(seq 1 30); do up && break; sleep 3; done
 fi
-if [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" != 200 ]; then say "the backend still does not answer on :8000; giving up this run"; exit 1; fi
+up || { say "the backend still does not answer on :8000; giving up this run"; exit 1; }
+# the tunnel may be fine and only the backend was down: look again before a restart that redeploys the site
+code=$(curl -s -m 25 -o /dev/null -w '%{http_code}' "$SITE/api/backend/auth/me")
+if [ "$code" = 401 ] || [ "$code" = 200 ]; then say "back to normal after starting the backend"; exit 0; fi
 
 say "restarting the tunnel and redeploying the admin site"
 bash "$ROOT/scripts/restart-admin-tunnel.sh" >> "$LOG" 2>&1 && say "repaired" || say "the repair failed; see above"

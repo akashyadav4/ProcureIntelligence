@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install (or remove) the admin-site watchdog as a macOS LaunchAgent: it runs at login and every 5 minutes, and after the Mac wakes.
+# Install (or remove) the admin-site watchdog as a macOS LaunchAgent: it runs at login and every 2 minutes, and after the Mac wakes.
 #   scripts/install-admin-watchdog.sh            install and start
 #   scripts/install-admin-watchdog.sh --remove   stop and remove
 # It writes one file, ~/Library/LaunchAgents/com.procintel.admin-watchdog.plist, and needs no sudo. A Mac that is asleep runs nothing:
@@ -13,4 +13,4 @@ mkdir -p "$HOME/Library/LaunchAgents" "$HOME/.procintel-demo"
 sed -e "s|__ROOT__|$ROOT|g" -e "s|__HOME__|$HOME|g" "$ROOT/scripts/launchd/$NAME.plist" > "$DEST"
 plutil -lint "$DEST" > /dev/null
 launchctl bootstrap "$DOMAIN" "$DEST"
-echo "installed: checks the admin site every 5 minutes. Log: $HOME/.procintel-demo/admin-watchdog.log"
+echo "installed: checks the admin site every 2 minutes. Log: $HOME/.procintel-demo/admin-watchdog.log"
