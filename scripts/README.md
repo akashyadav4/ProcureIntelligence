@@ -113,3 +113,9 @@ Windows, send the message it printed.
 | Admin app | 3100 | `PRISM_ADMIN_PORT` |
 | Frontend | 3000 | `PRISM_FRONTEND_PORT` |
 | Decision model | 8092 | `PRISM_LAYA_PORT` |
+
+## The public admin site (Vercel and a Cloudflare tunnel)
+
+`scripts/restart-admin-tunnel.sh` (macOS or Linux) opens a free Cloudflare quick tunnel to the backend on port 8000, points the Vercel project `procintel-admin` at the new address, redeploys it and checks it, in about two minutes. Run it when the site shows 502 or 530: the tunnel address changes every time the tunnel restarts, and the site only knows the address it was given. It needs `cloudflared`, Node, `rsync` and a Vercel login on that computer.
+
+`scripts/install-admin-watchdog.sh` (macOS) installs a LaunchAgent that runs `scripts/admin-tunnel-watchdog.sh` at login and every 2 minutes. It asks the site's backend route; on a 502, a 530 or no answer it starts Colima and the `procintel-api` container if they are down and runs `restart-admin-tunnel.sh`, at most once every 10 minutes, and only when the Mac has internet. A Mac that is asleep runs nothing, so the site is down until it wakes; the first run after waking repairs it. Log: `~/.procintel-demo/admin-watchdog.log`. Remove it with `scripts/install-admin-watchdog.sh --remove`.
