@@ -7,29 +7,41 @@ projects, and what to watch out for. Every answer points to the record it came f
 
 ## Run it on your computer
 
+One Python file starts everything: the backend, the admin page and the app. It works the same on Windows, macOS and Linux, including a
+company computer where shell scripts are blocked, because it is plain Python and downloads nothing but packages.
+
 **1. Install two free programs (once).** Skip any you already have.
 
 - Python 3.13: https://www.python.org/downloads/
 - Node.js (the "LTS" version): https://nodejs.org
 
-**2. Copy one line, paste it in a terminal, press Enter.**
+**2. Get the project and start it.** Download it from GitHub (the green **Code** button, then **Download ZIP**) and unzip it, or clone it.
+Open a terminal in the project folder and run:
 
-Mac or Linux (open the Terminal app):
+```sh
+python scripts/run.py setup     # once, a few minutes: installs the packages and builds the pages
+python scripts/run.py up        # starts everything and waits until it answers
+```
+
+(If `python` is not found, try `python3`, or on Windows `py`.) The other commands: `status` (what is running), `logs` (where the output
+goes), `password` (show your admin login again) and `down` (stop everything). Nothing else is needed: no Docker, no Git, no installer.
+No AI model is installed: you enter them in the admin page, step 4 below. For the company's model gateway, see
+[backend/docs/gateway.md](backend/docs/gateway.md).
+
+*Prefer one line that does all of that on a fresh computer?* Mac or Linux (Terminal app):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.sh | bash
 ```
 
-Windows (open PowerShell):
+Windows (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.ps1 | iex
 ```
 
-The first time it takes a few minutes. It puts everything in a folder called `prism` in your home folder and starts it. Nothing else
-is needed: no Docker, no Git.
-
-Scripts not allowed on your computer? With Python 3.13 and Node installed, run `python scripts/run.py setup` and then `python scripts/run.py up` from the project folder, or type the steps yourself: [scripts/manual.md](scripts/manual.md).
+It puts everything in a folder called `prism` in your home folder and starts it, using the shell scripts `scripts/native.sh` and `scripts\native.ps1`
+(similar steps to `run.py`, and they also start a local decision model). Typing the steps yourself instead: [scripts/manual.md](scripts/manual.md).
 
 **What you will see:** lines of progress scroll by while it downloads and sets things up. That is normal. If something you need is
 missing, it says what to install and stops; install it and run the same line again. When it is finished, the last thing in the terminal
@@ -47,8 +59,8 @@ is a box with your **admin username and password**, like this:
 **Copy the username and password before you close the window.** You will need them in step 3.
 
 **3. Copy your login, then open PRISM.** When it is done, the terminal prints a box with your admin **username and password**. Copy them
-now. (Lost them? They are also in the file `prism/backend/.env`, on the line `PROCINTEL_ADMIN_PASSWORD=`, or run
-`scripts/native.sh password` in the `prism` folder; Windows: `scripts\native.ps1 password`.)
+now. (Lost them? Run `python scripts/run.py password`, or look in the file `backend/.env` (`prism/backend/.env` if you used the one-line
+installer), on the line `PROCINTEL_ADMIN_PASSWORD=`.)
 
 - Admin page: http://localhost:3100. Sign in with that username and password.
 - The app itself: http://localhost:3000
@@ -61,12 +73,13 @@ now. (Lost them? They are also in the file `prism/backend/.env`, on the line `PR
 
 That is all. To try it quickly first, set **Reports to load first** to 20 in **Settings** before you switch data intake on.
 
-**Stop it:** open a terminal in the `prism` folder and run `scripts/native.sh down` (Windows: `scripts\native.ps1 down`).
-**Start it again:** `scripts/native.sh up --full` (Windows: `scripts\native.ps1 up -Full`). Your data stays.
+**Stop it:** open a terminal in the project folder and run `python scripts/run.py down`.
+**Start it again:** `python scripts/run.py up`. Your data stays. (If you used the one-line installer, the project folder is `prism`, and
+`scripts/native.sh down` / `scripts/native.sh up --full` do the same; Windows: `scripts\native.ps1 down` / `up -Full`.)
 
 **Something went wrong, or you want the details?** [scripts/README.md](scripts/README.md) explains every step and message.
 **Docker instead?** [scripts/docker.md](scripts/docker.md).
-**Scripts not allowed on your computer?** [scripts/manual.md](scripts/manual.md) has the few commands to type by hand.
+**Not even Python scripts allowed?** [scripts/manual.md](scripts/manual.md) has the few commands to type by hand.
 
 ## What is in this repository
 
