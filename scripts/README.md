@@ -102,7 +102,7 @@ Windows, send the message it printed.
 | File or folder | What it is |
 |---|---|
 | `backend/.env` | Copied from `backend/.env.stack.example` with a generated admin password and API token. Settings for the model APIs can go here too. Git-ignored: keep it private |
-| `.native/` | Downloads (`bin/`, `models/`), process ids (`run/`), logs (`logs/`). Git-ignored |
+| `.native/` | Process ids (`run/`), logs (`logs/`) and the HTTP cache. No AI model is downloaded here. Git-ignored |
 | `backend/data/` | The DuckDB data files. Delete the folder to start from nothing |
 
 ## Ports

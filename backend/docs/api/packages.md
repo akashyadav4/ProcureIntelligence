@@ -261,52 +261,138 @@ latitude), `activities`, `layers` (`baseMap`, `satellite`) and `sources`. The fu
 **What is real and what is sample today** (VERIFIED from the code, `procintel/packages/site_map.py`):
 - `stage` and `timeline` are real, derived from the package's tender, award and contract-end dates as of the chosen day.
 - The project data holds no site coordinates. A package listed in `sample_sites.json` (SAMPLE data, e.g. `P181295/SB-HCC-458890-CS-CDS`) gets sample sites,
-  activities, sources and a sample satellite scene. Any other package gets one point at its country's capital (`precision: "country"`, from the World Bank
-  country API), no activities, and `snapshotStatus: "available"`; a package with no place at all gets `partial` and empty lists.
+  activities, sources and a sample satellite scene.
+- Any other package gets **one point, the most precise place of its project** (never a list; `properties.scope` is `project`: it is where the project works,
+  not where the package is). The points come from one table, `project_place`, filled from several public sources, and the most precise wins:
+  1. `place`: a populated place, and `region`: an administrative region (its centre point), from the World Bank's IATI files (one per country, public, no key;
+     `procintel.monitoring.iati_places`). They are approximate, never a surveyed site. When a project lists several places of the same level, the point is their
+     **centre** and `properties.basis` says so ("centre of 11 places"), with the names in `name`.
+  2. `country`: the capital city, from the World Bank Country API (`procintel.monitoring.places`), for a project with nothing more precise. A place within about 15 km
+     of the capital counts as the capital (many projects list only that), so it is labelled `country`, not `place`.
+  `properties.precision` says which it is; `sources` names where it came from. A package with no place at all gets `partial` and empty lists.
 - Tiles: the browser fetches them from a public tile service (only tile numbers go out, none of our data). Defaults: OpenStreetMap streets and Esri World Imagery
   satellite. Change them in `.env`: `PROCINTEL_MAP_STREET_URL`, `_ATTRIBUTION`, `_MAXZOOM` and `PROCINTEL_MAP_SATELLITE_URL` (may contain `{captured}`), `_ATTRIBUTION`,
   `_MAXZOOM`. The Esri tiles are one current mosaic, not a dated scene: `capturedOn` and `coverage` come from the sample data, not from the imagery.
 
-### Example answers (called on a running backend with test data, 2026-12-08; long coordinate lists shortened to `[...]`)
+### Example answers (called on a running backend with a copy of the real data, 2026-12-09; long coordinate lists shortened to `[...]`)
 
-**A package with no sample sites** (`GET /packages/P163035/KE-CORE-436863-GO-RFQ/map?includeSatellite=true`). The location is the country's capital, not the package's
-site, so `precision` is `country`. There is no activity and no satellite scene over a single point:
+**A package whose project lists several places** (`GET /packages/P144534/DB.G.15-01/2015-ISD/11/map`): the project has 11 populated places in Türkiye in the IATI
+file, so the one point is their centre, labelled `place` with the `basis`:
 
 ```json
 {
- "packageId": "P163035/KE-CORE-436863-GO-RFQ",
- "projectId": "P163035",
- "asOf": "2026-12-08",
+ "packageId": "P144534/DB.G.15-01/2015-ISD/11",
+ "projectId": "P144534",
+ "asOf": "2026-12-09",
  "mode": "latest",
  "snapshotStatus": "available",
  "stage": {
-  "code": "completed",
-  "effectiveOn": "2025-07-14",
+  "code": "bidding",
+  "effectiveOn": "2016-06-07",
   "sourceIds": [
    "package-record"
   ]
  },
  "timeline": {
-  "startDate": "2024-08-18",
-  "endDate": "2026-12-08"
+  "startDate": "2016-06-07",
+  "endDate": "2026-12-09"
  },
  "sites": {
   "type": "FeatureCollection",
   "features": [
    {
     "type": "Feature",
-    "id": "country-1",
+    "id": "point-1",
     "geometry": {
      "type": "Point",
      "coordinates": [
-      36.8126,
-      -1.27975
+      29.174274454545454,
+      39.84346245454546
      ]
     },
     "properties": {
-     "name": "Nairobi, Kenya",
+     "name": "Centre of 11 places: Atasehir, Kad\u0131k\u00f6y, Karabaglar and 8 more",
+     "kind": "site",
+     "precision": "place",
+     "scope": "project",
+     "sourceIds": [
+      "place-1"
+     ],
+     "basis": "centre of 11 places"
+    }
+   }
+  ]
+ },
+ "activities": [],
+ "layers": {
+  "baseMap": {
+   "id": "street",
+   "tileUrlTemplate": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   "attribution": "\u00a9 OpenStreetMap contributors",
+   "maxZoom": 19
+  },
+  "satellite": {
+   "status": "not_requested",
+   "layer": null,
+   "reason": null
+  }
+ },
+ "sources": [
+  {
+   "id": "package-record",
+   "label": "World Bank procurement record of the package",
+   "url": null,
+   "recordedAt": null
+  },
+  {
+   "id": "place-1",
+   "label": "IATI WB-TR \u00b7 GeoNames 0006947637 and 10 more",
+   "url": null,
+   "recordedAt": null
+  }
+ ]
+}
+```
+
+**A package with only the capital** (`GET /packages/P145482/(IUL) 438/PRIV/2013/7/map?includeSatellite=true`; spaces and brackets in the id must be URL-encoded): nothing more
+precise is known, so the point is the capital and `precision` is `country`. There is no activity, and no satellite scene over a single point:
+
+```json
+{
+ "packageId": "P145482/(IUL) 438/PRIV/2013/7",
+ "projectId": "P145482",
+ "asOf": "2026-12-09",
+ "mode": "latest",
+ "snapshotStatus": "available",
+ "stage": {
+  "code": "bidding",
+  "effectiveOn": "2013-06-17",
+  "sourceIds": [
+   "package-record"
+  ]
+ },
+ "timeline": {
+  "startDate": "2013-06-17",
+  "endDate": "2026-12-09"
+ },
+ "sites": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "point-1",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.5109,
+      4.1742
+     ]
+    },
+    "properties": {
+     "name": "Male, Maldives",
      "kind": "site",
      "precision": "country",
+     "scope": "project",
      "sourceIds": [
       "place-1"
      ]
@@ -345,168 +431,17 @@ site, so `precision` is `country`. There is no activity and no satellite scene o
 }
 ```
 
-**The sample package, latest state** (`GET /packages/P181295/SB-HCC-458890-CS-CDS/map?includeSatellite=true`). The stage comes from the package's real dates; every
-site, activity, progress figure and the satellite scene is SAMPLE data (the sources are labelled "Sample:"):
-
-```json
-{
- "packageId": "P181295/SB-HCC-458890-CS-CDS",
- "projectId": "P181295",
- "asOf": "2026-12-08",
- "mode": "latest",
- "snapshotStatus": "available",
- "stage": {
-  "code": "bidding",
-  "effectiveOn": "2025-04-18",
-  "sourceIds": [
-   "package-record"
-  ]
- },
- "timeline": {
-  "startDate": "2025-04-18",
-  "endDate": "2026-12-08"
- },
- "sites": {
-  "type": "FeatureCollection",
-  "features": [
-   {
-    "type": "Feature",
-    "id": "site-1",
-    "properties": {
-     "name": "East School",
-     "kind": "site",
-     "precision": "mapped",
-     "sourceIds": [
-      "plan-v1"
-     ]
-    },
-    "geometry": {
-     "type": "Polygon",
-     "coordinates": "[...]"
-    }
-   },
-   {
-    "type": "Feature",
-    "id": "route-1",
-    "properties": {
-     "name": "Access road",
-     "kind": "route",
-     "precision": "mapped",
-     "sourceIds": [
-      "plan-v1"
-     ]
-    },
-    "geometry": {
-     "type": "LineString",
-     "coordinates": "[...]"
-    }
-   }
-  ]
- },
- "activities": [
-  {
-   "id": "activity-1",
-   "name": "Build classroom extension",
-   "siteIds": [
-    "site-1"
-   ],
-   "geometry": {
-    "type": "Polygon",
-    "coordinates": "[...]"
-   },
-   "status": "in_progress",
-   "statusOn": "2026-07-28",
-   "plannedStartOn": "2026-07-15",
-   "plannedEndOn": "2026-09-15",
-   "actualStartOn": "2026-07-28",
-   "actualEndOn": null,
-   "progress": {
-    "completed": 40,
-    "total": 100,
-    "unit": "percent",
-    "reportedOn": "2026-10-02",
-    "sourceIds": [
-     "progress-1"
-    ]
-   },
-   "sourceIds": [
-    "plan-v1"
-   ]
-  },
-  {
-   "id": "activity-2",
-   "name": "Upgrade access road",
-   "siteIds": [
-    "route-1"
-   ],
-   "geometry": null,
-   "status": "planned",
-   "statusOn": "2026-11-01",
-   "plannedStartOn": "2026-11-01",
-   "plannedEndOn": "2027-01-31",
-   "actualStartOn": null,
-   "actualEndOn": null,
-   "progress": null,
-   "sourceIds": [
-    "plan-v1"
-   ]
-  }
- ],
- "layers": {
-  "baseMap": {
-   "id": "street",
-   "tileUrlTemplate": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-   "attribution": "\u00a9 OpenStreetMap contributors",
-   "maxZoom": 19
-  },
-  "satellite": {
-   "status": "available",
-   "reason": null,
-   "layer": {
-    "id": "scene-2026-06-24",
-    "tileUrlTemplate": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    "attribution": "Imagery \u00a9 Esri, Maxar, Earthstar Geographics",
-    "maxZoom": 19,
-    "capturedOn": "2026-06-24",
-    "coverage": {
-     "type": "Polygon",
-     "coordinates": "[...]"
-    }
-   }
-  }
- },
- "sources": [
-  {
-   "id": "package-record",
-   "label": "World Bank procurement record of the package",
-   "url": null,
-   "recordedAt": null
-  },
-  {
-   "id": "plan-v1",
-   "label": "Sample: approved school extension plan",
-   "url": null,
-   "recordedAt": "2026-06-10T10:30:00Z"
-  },
-  {
-   "id": "progress-1",
-   "label": "Sample: site progress report",
-   "url": null,
-   "recordedAt": "2026-10-02T09:00:00Z"
-  }
- ]
-}
-```
-
-With `asOf=2026-06-30` the same package shows both activities as `planned`, no progress, and only the `plan-v1` source; with `asOf=2026-06-01` (before that plan was
-recorded) it returns `snapshotStatus: "partial"` with no sites. A date before the package has any record returns `unavailable`, stage `unknown`.
+**The sample package** (`P181295/SB-HCC-458890-CS-CDS`): its sites, activities, progress and satellite scene are SAMPLE data. With `asOf=2026-06-30` both activities
+show as `planned`, no progress, and only the `plan-v1` source; with `asOf=2026-06-01` (before that plan was recorded) it returns `snapshotStatus: "partial"` with no
+sites. A date before the package has any record returns `unavailable`, stage `unknown`.
 
 ### Sample data in this endpoint (replace before relying on it)
 
 | Part of the answer | Where it comes from today |
 | --- | --- |
 | `stage`, `timeline` | real: the package's tender, award and contract-end dates |
-| Capital-city point for packages without sample sites | real country data (World Bank country API), but a country-level pin, not the package's site |
+| The one point of a package without sample sites: a place or region of its project (centre when several) | real, from the World Bank IATI files: approximate, project level, not the package's site. Covers part of the projects (on a copy of the demo data: 78 of 157 tracked projects have such points) |
+| The capital-city point, for a project with nothing more precise | real country data (World Bank Country API), a country-level pin |
 | Sites, routes, activities, progress, their dates, `plan-v1` and `progress-1` sources | SAMPLE: `procintel/packages/sample_sites.json`, only for `P181295/SB-HCC-458890-CS-CDS` |
 | Satellite `capturedOn` and `coverage` | SAMPLE (same file); the imagery itself is Esri's current mosaic, not that dated scene |
 | Street tiles | OpenStreetMap (public service; only tile numbers leave the machine) |

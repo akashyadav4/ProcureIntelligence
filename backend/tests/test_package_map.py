@@ -40,11 +40,19 @@ def test_satellite_rules(monkeypatch):
     assert sat["status"] == "available" and sat["layer"]["capturedOn"] == "2026-06-24" and "2026-06-24" in sat["layer"]["tileUrlTemplate"]
 
 
-def test_other_package_falls_back_to_the_capital_point_or_nothing():
-    place = {"level": "country", "place": "Nairobi, Kenya", "lat": -1.27, "lon": 36.8, "source": "World Bank country API: capital city"}
-    s = snap(pid="P1/X", places=[place])
-    f = s["sites"]["features"][0]
-    assert f["geometry"]["coordinates"] == [36.8, -1.27] and f["properties"]["precision"] == "country" and s["activities"] == []
+def test_other_package_gets_one_point_the_most_precise_one_or_nothing():
+    cap = {"level": "country", "place": "Nairobi, Kenya", "lat": -1.27, "lon": 36.8, "source": "World Bank country API: capital city"}
+    one = {"level": "place", "place": "Dadale", "lat": -8.12, "lon": 159.12, "source": "IATI WB-SB \u00b7 GeoNames 1"}
+    reg = {"level": "region", "place": "Malaita Province", "lat": -9.0, "lon": 161.0, "source": "IATI WB-SB \u00b7 GeoNames 2"}
+    s = snap(pid="P1/X", places=[one, reg, cap])
+    f = s["sites"]["features"]
+    assert len(f) == 1 and f[0]["properties"]["precision"] == "place" and f[0]["geometry"]["coordinates"] == [159.12, -8.12]
+    assert f[0]["properties"]["scope"] == "project" and "basis" not in f[0]["properties"] and s["activities"] == []
+    assert [x["id"] for x in s["sources"]] == ["package-record", "place-1"] and s["sources"][1]["label"] == one["source"]
+    two = snap(pid="P1/X", places=[reg, {**reg, "place": "Temotu Province", "lat": -11.0, "lon": 165.0}, cap])["sites"]["features"]
+    assert len(two) == 1 and two[0]["properties"]["basis"] == "centre of 2 regions"
+    assert two[0]["geometry"]["coordinates"] == [163.0, -10.0] and two[0]["properties"]["name"].startswith("Centre of 2 regions")
+    assert snap(pid="P1/X", places=[cap])["sites"]["features"][0]["properties"]["precision"] == "country"
     empty = snap(pid="P1/X", sat=True)
     assert empty["snapshotStatus"] == "partial" and empty["sites"]["features"] == []
     assert empty["layers"]["satellite"]["reason"] == "no_mapped_locations"
