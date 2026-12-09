@@ -70,9 +70,9 @@ def get_freshness() -> dict:
 
 @router.get("/monitoring/map",
     summary="Map the projects with active procurement",
-    description="""Returns the same projects as the project list, with their places for a map (country level today).
+    description="""Returns the same projects as the project list, with the one place that stands for each on a map: the most precise the project has (a populated place or region from the World Bank IATI files, else the country's capital).
 
-Returns `points` (`projectId`, `name`, `countryCode`, `active`, `warnings`, `places`), `unplaced` (projects with no place) and `scope`.
+Returns `points` (`projectId`, `name`, `countryCode`, `active`, `warnings`, `places`, a list of at most one place with `level`, `place`, `lat`, `lon`, `source` and `count`), `unplaced` (projects with no place) and `scope`.
 
 **Who:** planner (the bearer token works).
 
@@ -84,12 +84,13 @@ Full guide: docs/api/monitoring.md""",
 )
 def get_map(request: Request, scope: str = Query(
         "ongoing", description="`ongoing` maps every project with active packages; `watched` only the caller's watch-list.")) -> dict:
-    """The projects of get_projects with their places for the map (country level today: see procintel.monitoring.places)."""
+    """The projects of get_projects with their places for the map (one place per project: see procintel.monitoring.places.best)."""
     from procintel.monitoring import places
     rows = get_projects(request, scope)["projects"]
     where = places.of_projects([p["projectId"] for p in rows])
     points = [{"projectId": p["projectId"], "name": p["name"], "countryCode": p["countryCode"],
-               "active": p["packages"]["active"], "warnings": p["packagesWithWarnings"], "places": where.get(p["projectId"], [])}
+               "active": p["packages"]["active"], "warnings": p["packagesWithWarnings"],
+               "places": [b] if (b := places.best(where.get(p["projectId"], []))) else []}
               for p in rows]
     return {"points": points, "unplaced": [p["projectId"] for p in points if not p["places"]], "scope": scope}
 

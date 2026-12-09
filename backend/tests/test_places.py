@@ -24,3 +24,20 @@ def test_projects_are_pinned_at_their_countrys_capital_and_regional_ones_are_rep
     assert list(got) == ["P1"]
     assert [(p["level"], p["place"]) for p in got["P1"]] == [("site", "Kisumu bridge"), ("country", "Nairobi, Kenya")]
     assert got["P1"][1]["lat"] == -1.27975 and got["P1"][0]["chunkId"] == "d:4"   # other sources' rows are kept
+
+
+def test_best_is_one_place_the_most_precise_or_the_centre_of_equals():
+    rows = [{"level": "region", "place": "A", "lat": -1.0, "lon": 30.0, "source": "s", "chunkId": None},
+            {"level": "region", "place": "B", "lat": -3.0, "lon": 34.0, "source": "s", "chunkId": None},
+            {"level": "country", "place": "Capital", "lat": 0.0, "lon": 0.0, "source": "c", "chunkId": None}]
+    b = places.best(rows)
+    assert (b["lat"], b["lon"], b["count"], b["level"]) == (-2.0, 32.0, 2, "region") and b["place"] == "Centre of 2 regions: A, B"
+    assert places.best(rows[2:])["place"] == "Capital" and places.best(rows[:1])["count"] == 1 and places.best([]) is None
+
+
+def test_a_place_that_is_the_capital_itself_is_not_called_more_precise():
+    cap = {"level": "country", "place": "Honiara, Solomon Islands", "lat": -9.43, "lon": 159.95, "source": "c", "chunkId": None}
+    near = {"level": "place", "place": "Honiara", "lat": -9.43333, "lon": 159.95, "source": "IATI", "chunkId": None}
+    far = {"level": "place", "place": "Dadale", "lat": -8.12, "lon": 159.12, "source": "IATI", "chunkId": None}
+    assert places.best([near, cap])["level"] == "country"                     # only the capital: it stays country level
+    assert places.best([near, far, cap])["level"] == "place"                  # something else too: the places stand

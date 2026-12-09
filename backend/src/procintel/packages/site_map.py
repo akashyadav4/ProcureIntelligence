@@ -2,9 +2,12 @@
 
 What is real and what is sample:
   stage and timeline   real: derived from the package's own dates (tender start, award, contract end) as of the chosen day.
-  sites, activities    the project data holds no site coordinates yet. A package listed in sample_sites.json (SAMPLE data) gets its
-                       sample sites and activities; any other package gets one point at its country's capital (table project_place,
-                       procintel.monitoring.places), precision "country", and no activities. Replace load_sample() with a real source later.
+  sites, activities    the project data holds no site coordinates. A package listed in sample_sites.json (SAMPLE data) gets its sample
+                       sites and activities. Any other package gets ONE point, the most precise place of its PROJECT (table project_place,
+                       procintel.monitoring.places.best): from the World Bank's IATI files, an approximate point of a populated place
+                       or a region (procintel.monitoring.iati_places; precision "place" or "region"; several places of the same level
+                       give their centre, properties.basis says so), else the country's capital (precision "country"). The feature has
+                       properties.scope "project": it is where the project works, not where the package is. No activities. Replace load_sample() with a real source later.
   satellite scenes     sample only (sample_sites.json). No imagery provider is built in.
   tiles                the browser fetches map tiles from a public tile service (only tile numbers go out, none of our data). Defaults:
                        OpenStreetMap streets and Esri World Imagery satellite. Change them in .env: PROCINTEL_MAP_STREET_URL / _ATTRIBUTION /
@@ -136,9 +139,13 @@ def snapshot(package_id: str, base: dict, as_of: date | None, include_satellite:
                                "plannedEndOn": a.get("plannedEndOn"), "actualStartOn": started["actualStartOn"],
                                "actualEndOn": started["actualEndOn"], "progress": prog, "sourceIds": a["sourceIds"]})
     elif places:
-        p = places[0]
-        features = [{"type": "Feature", "id": "country-1", "geometry": {"type": "Point", "coordinates": [p["lon"], p["lat"]]},
-                     "properties": {"name": p["place"], "kind": "site", "precision": p["level"], "sourceIds": ["place-1"]}}]
+        # ONE point, the most precise the project has (procintel.monitoring.places.best): where the project works, not the package
+        from procintel.monitoring import places as _places
+        p = _places.best(places)
+        props = {"name": p["place"], "kind": "site", "precision": p["level"], "scope": "project", "sourceIds": ["place-1"]}
+        if p["count"] > 1:
+            props["basis"] = f"centre of {p['count']} {p['level']}s"
+        features = [{"type": "Feature", "id": "point-1", "geometry": {"type": "Point", "coordinates": [p["lon"], p["lat"]]}, "properties": props}]
         sources.append({"id": "place-1", "label": p["source"], "url": None, "recordedAt": None})
     if not features:
         note = "no mapped location"

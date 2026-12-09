@@ -7,12 +7,15 @@ the award-date fill, everything before the reload. Adding an action = one functi
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Callable
 
 import pandas as pd
 
 from procintel.core import db
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -167,9 +170,15 @@ def rebuild_firms(keys, events, ctx):
 
 
 def place_projects(keys, events, ctx):
-    """Pin new and changed projects on the map (country level: procintel.monitoring.places)."""
-    from procintel.monitoring import places
+    """Pin projects on the map: the capital of their country (procintel.monitoring.places) and, where the World Bank's IATI file for
+    the country lists them, their places and regions (procintel.monitoring.iati_places). The IATI part is best effort: a
+    registry or file that cannot be read leaves the earlier rows and does not fail the action."""
+    from procintel.monitoring import iati_places, places
     places.build()
+    try:
+        iati_places.build()
+    except Exception as e:
+        log.warning("IATI places not updated: %s", e)
     return []
 
 
@@ -297,7 +306,7 @@ ACTIONS: dict[str, Action] = {a.name: a for a in [
            ("Data.updated", "Package.award_changed"), light=True),
     Action("rebuild_firms", "Merge supplier firm ids of the same firm (procintel.ingestion.entities)", rebuild_firms,
            ("Data.updated",)),
-    Action("place_projects", "Pin projects on the map by country (procintel.monitoring.places)", place_projects),
+    Action("place_projects", "Pin projects on the map: country capital, plus places and regions from the IATI files (procintel.monitoring.places, iati_places)", place_projects),
     Action("read_tables", "Read the tables of new reports from their PDFs (procintel.ingestion.doc_tables)", read_tables,
            ("Data.updated",)),
     Action("read_figures", "Find and describe the figures of new reports (procintel.ingestion.doc_figures)", read_figures,
