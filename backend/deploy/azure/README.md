@@ -145,3 +145,7 @@ Docker Desktop on macOS may refuse to mount a folder under `~/Documents` (permis
 * **Key Vault:** operations (small).
 * **Networking:** outbound data transfer; in `private` mode the VNet and private DNS zone.
 * **Databricks** (if enabled): the SQL warehouse time of each sync, billed by Databricks.
+
+## GitHub Actions template
+
+`github-workflow.example.yml` is a template for deploying this with GitHub Actions (OpenID Connect login, no Azure secret in GitHub). It is not active: its header lists the steps to copy it to `.github/workflows/` and fill it in when you deploy for real. It has not been run against a real subscription.
