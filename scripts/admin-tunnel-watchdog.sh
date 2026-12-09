@@ -7,9 +7,10 @@
 #   2. if this Mac has no internet (just woke up, wifi not back yet) it stops: a repair needs the network, and the next run retries
 #   3. if the backend on :8000 is down, starts Colima and the procintel-api container, then waits for it, and looks at the site again
 #   4. only if the site is still down: runs scripts/restart-admin-tunnel.sh (a new tunnel address, the Vercel setting updated, the site redeployed)
+# (Installed by launchd it runs from a copy in ~/.procintel-demo/bin: macOS does not let background jobs read ~/Documents.)
 # A repair runs at most once every 10 minutes, and never two at once. Everything it does is written to ~/.procintel-demo/admin-watchdog.log.
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+HERE="$(cd "$(dirname "$0")" && pwd)"   # the folder this script runs from: scripts/ in the repo, or ~/.procintel-demo/bin when installed
 RUN="${PROCINTEL_RUN_DIR:-$HOME/.procintel-demo}"; mkdir -p "$RUN"
 SITE="${PROCINTEL_ADMIN_SITE:-https://procintel-admin.vercel.app}"
 LOG="$RUN/admin-watchdog.log"; LOCK="$RUN/admin-watchdog.lock"; STAMP="$RUN/admin-watchdog.last-repair"
@@ -25,7 +26,7 @@ if ! curl -s -m 8 -o /dev/null https://1.1.1.1 && ! curl -s -m 8 -o /dev/null ht
 fi
 if [ -f "$STAMP" ] && [ $(( $(date +%s) - $(cat "$STAMP") )) -lt 600 ]; then say "repaired less than 10 minutes ago; waiting"; exit 0; fi
 if [ "$DRY" = 1 ]; then
-  echo "DRY RUN: would start Colima and procintel-api if :8000 is down, then run $ROOT/scripts/restart-admin-tunnel.sh"
+  echo "DRY RUN: would start Colima and procintel-api if :8000 is down, then run $HERE/restart-admin-tunnel.sh"
   [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200 ] && echo "(the backend on :8000 is up)" || echo "(the backend on :8000 is DOWN)"
   exit 0
 fi
@@ -46,4 +47,4 @@ code=$(curl -s -m 25 -o /dev/null -w '%{http_code}' "$SITE/api/backend/auth/me")
 if [ "$code" = 401 ] || [ "$code" = 200 ]; then say "back to normal after starting the backend"; exit 0; fi
 
 say "restarting the tunnel and redeploying the admin site"
-bash "$ROOT/scripts/restart-admin-tunnel.sh" >> "$LOG" 2>&1 && say "repaired" || say "the repair failed; see above"
+bash "$HERE/restart-admin-tunnel.sh" >> "$LOG" 2>&1 && say "repaired" || say "the repair failed; see above"
