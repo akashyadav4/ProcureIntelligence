@@ -15,8 +15,8 @@ export function RunsTable({ runs }: { runs: EvalRun[] }) {
           </tr>
         </thead>
         <tbody>
-          {[...runs].reverse().map((r) => (
-            <tr key={r.time} className="border-t border-line align-top">
+          {[...runs].reverse().map((r, i) => (
+            <tr key={`${r.time}-${i}`} className="border-t border-line align-top">
               <td className="py-1 pr-2 whitespace-nowrap">{localTime(r.time)}</td>
               {MEASURES.map((m) => <td key={m.key} className="pr-2 tabular-nums">{pct(m.value(r))}</td>)}
               <td className="pr-2 tabular-nums">{r.median_seconds ?? "–"}</td>

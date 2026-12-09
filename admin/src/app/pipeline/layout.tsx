@@ -1,5 +1,3 @@
-import { PipelineTabs } from "@/components/pipeline/tabs";
-
 /** The admin pipeline area (each page checks the role, so the page segment always renders): where data comes from, what changed, and what the rules do with it. */
 export default function PipelineLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,7 +7,6 @@ export default function PipelineLayout({ children }: { children: React.ReactNode
         Each source is read on its interval; only what changed is processed, by the rules. The weekly refresh still
         rebuilds everything as a reconciliation.
       </p>
-      <PipelineTabs />
       <div className="mt-6">{children}</div>
     </div>
   );

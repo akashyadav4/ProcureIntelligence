@@ -19,7 +19,7 @@ export default function Welcome() {
     <div className="mx-auto grid grid-cols-1 max-w-5xl gap-10 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
       <section className="min-w-0 space-y-6">
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-2">Procurement Intelligence · administration</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-strong">Procurement Intelligence · administration</p>
           <h1 className="text-3xl font-semibold tracking-tight text-balance text-brand-strong">
             Run the platform behind the planners&apos; answers
           </h1>
