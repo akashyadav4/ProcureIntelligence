@@ -5,11 +5,11 @@ import { Background, ControlButton, Controls, Handle, MarkerType, Position, Reac
 import "@xyflow/react/dist/style.css";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { dataApi, type TargetArchitecture, type TargetEdge, type TargetNode } from "@/lib/api/data";
 import { cn } from "@/lib/utils";
 import { useAppTheme, useFullScreen, useSavedLayout } from "./diagram";
 import { ArrowForm, CardForm, newId } from "./target-editor";
+import { PopupCanvas } from "./node-popup";
 
 const LAYOUT_KEY = "procintel.dataTargetLayout.v2";
 const COL_W = 250;
@@ -143,8 +143,7 @@ export function TargetView() {
   if (!data) return <p className="text-sm text-ink-muted">Loading the target architecture…</p>;
 
   const name = (id: string) => shownNodes.find((x) => x.id === id)?.label ?? id;
-  const part = picked?.kind === "node" ? shownNodes.find((n) => n.id === picked.id) ?? null : null;
-  const arrow = picked?.kind === "edge" ? shownEdges.find((e) => edgeId(e) === picked.id) ?? null : null;
+  const part = picked?.kind === "node" ? shownNodes.find((n) => n.id === picked.id) ?? null : null;   // the picked card: Add card puts the new one in its column
   const counts = { have: 0, partial: 0, missing: 0 } as Record<string, number>;
   shownNodes.forEach((n) => { counts[n.status] = (counts[n.status] ?? 0) + 1; });
 
@@ -194,7 +193,6 @@ export function TargetView() {
           </span>
         ))}
         <span>of {shownNodes.length} parts</span>
-        {!data.intakeOn && <span className="text-risk-high">· intake is off: sources and connectors paused</span>}
         {view.hasMoved && (
           <button type="button" onClick={view.reset} className="rounded-md border border-line px-2 py-0.5 hover:bg-subtle">Reset layout</button>
         )}
@@ -222,47 +220,49 @@ export function TargetView() {
           until you press Save.
         </p>
       )}
-      <div className={cn("grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]", full && "min-h-0 flex-1")}>
-        <div className={cn("min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "h-full" : "h-[760px]")}>
-          <ReactFlow key={full ? "full" : "inline"} nodes={view.nodes} edges={edges} onNodesChange={view.onNodesChange}
-            nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.04 }} colorMode={theme} nodesConnectable={editing} nodesDraggable
-            onConnect={connect} deleteKeyCode={null}
-            onNodeClick={(_, n) => { if (n.type === "part") setPicked({ kind: "node", id: n.id }); }}
-            onEdgeClick={(_, e) => setPicked({ kind: "edge", id: e.id })}
-            onPaneClick={() => setPicked(null)} minZoom={0.1}>
-            <Background gap={24} size={1} />
-            <Controls showInteractive={false} showFitView={false}>
-              <ControlButton onClick={() => setFull(!full)} title={full ? "Close full screen (Esc)" : "Full screen"}
-                             aria-label={full ? "Close full screen" : "Show the diagram full screen"}>
-                {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-              </ControlButton>
-            </Controls>
-          </ReactFlow>
-        </div>
-        <Card className={cn("gap-3 py-4", full ? "min-h-0 overflow-y-auto" : "max-h-[760px] overflow-y-auto")}>
-          <CardHeader className="px-4">
-            <CardTitle className="text-sm">
-              {part ? (editing ? "Edit card" : part.label) : arrow ? (editing ? "Edit arrow" : "Arrow") : data.about.title ?? "The end state"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 px-4 text-xs">
-            {part && editing && (
-              <CardForm key={part.id} n={part} data={data} arrows={shownEdges.filter((e) => e.from === part.id || e.to === part.id).length}
+      <details className="rounded-lg border border-line bg-surface px-3 py-2 text-xs">
+        <summary className="cursor-pointer font-medium">{data.about.title ?? "The end state"}: outcomes, stakeholders and how to read the map</summary>
+        <div className="mt-3"><About data={data} /></div>
+      </details>
+      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(520px,calc(100dvh-18rem))]")} hover={!editing} content={(id, kind) => {
+          if (kind === "node") {
+            const part = shownNodes.find((n) => n.id === id);
+            if (!part) return null;
+            return editing ? {
+              title: "Edit card",
+              body: <CardForm key={part.id} n={part} data={data} arrows={shownEdges.filter((e) => e.from === part.id || e.to === part.id).length}
                 onChange={(n) => patch((d) => ({ ...d, nodes: d.nodes.map((x) => (x.id === n.id ? n : x)) }))}
                 onDelete={() => { patch((d) => ({ ...d, nodes: d.nodes.filter((x) => x.id !== part.id),
-                                                  edges: d.edges.filter((e) => e.from !== part.id && e.to !== part.id) })); setPicked(null); }} />
-            )}
-            {part && !editing && <PartDetail n={part} data={data} />}
-            {arrow && editing && (
-              <ArrowForm key={edgeId(arrow)} e={arrow} name={name}
-                onChange={(e) => patch((d) => ({ ...d, edges: d.edges.map((x) => (edgeId(x) === edgeId(e) ? e : x)) }))}
-                onDelete={() => { patch((d) => ({ ...d, edges: d.edges.filter((x) => edgeId(x) !== edgeId(arrow)) })); setPicked(null); }} />
-            )}
-            {arrow && !editing && <p>{name(arrow.from)} → {name(arrow.to)}{arrow.label ? ` (${arrow.label})` : ""}</p>}
-            {!part && !arrow && <About data={data} />}
-          </CardContent>
-        </Card>
-      </div>
+                                                  edges: d.edges.filter((e) => e.from !== part.id && e.to !== part.id) })); setPicked(null); }} />,
+            } : { title: part.label, body: <PartDetail n={part} data={data} /> };
+          }
+          const arrow = shownEdges.find((e) => edgeId(e) === id);
+          if (!arrow) return null;
+          return editing ? {
+            title: "Edit arrow",
+            body: <ArrowForm key={edgeId(arrow)} e={arrow} name={name}
+              onChange={(e) => patch((d) => ({ ...d, edges: d.edges.map((x) => (edgeId(x) === edgeId(e) ? e : x)) }))}
+              onDelete={() => { patch((d) => ({ ...d, edges: d.edges.filter((x) => edgeId(x) !== edgeId(arrow)) })); setPicked(null); }} />,
+          } : { title: "Arrow", body: <p>{name(arrow.from)} → {name(arrow.to)}{arrow.label ? ` (${arrow.label})` : ""}</p> };
+        }}>
+        {(pop) => (
+        <ReactFlow key={full ? "full" : "inline"} nodes={view.nodes} edges={edges} onNodesChange={view.onNodesChange}
+          nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.04 }} colorMode={theme} nodesConnectable={editing} nodesDraggable
+          onConnect={connect} deleteKeyCode={null} minZoom={0.1}
+          onNodeMouseEnter={(e, n) => { if (n.type === "part") pop.onNodeMouseEnter(e, n); }} onNodeMouseLeave={pop.onNodeMouseLeave}
+          onNodeClick={(e, n) => { if (n.type === "part") { setPicked({ kind: "node", id: n.id }); pop.onNodeClick(e, n); } }}
+          onEdgeClick={(e, ed) => { setPicked({ kind: "edge", id: ed.id }); pop.onEdgeClick(e, ed); }}
+          onPaneClick={() => { setPicked(null); pop.close(); }} onNodeDragStart={pop.onNodeDragStart}>
+          <Background gap={24} size={1} />
+          <Controls showInteractive={false} showFitView={false}>
+            <ControlButton onClick={() => setFull(!full)} title={full ? "Close full screen (Esc)" : "Full screen"}
+                           aria-label={full ? "Close full screen" : "Show the diagram full screen"}>
+              {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            </ControlButton>
+          </Controls>
+        </ReactFlow>
+        )}
+      </PopupCanvas>
     </div>
   );
 }

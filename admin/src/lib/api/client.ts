@@ -92,7 +92,7 @@ export class ApiError extends Error {
 
 export const problemKind = (e: unknown): ProblemKind => (e instanceof ApiError ? e.kind : "other");
 
-const NO_DATA = "No data yet. Switch data intake on (the switch at the top of the Data layer page) to build it from the World Bank sources.";
+const NO_DATA = "No data yet. Switch data intake on (Pipeline, Connectors) to build it from the World Bank sources.";
 const UNREACHABLE = "Can't reach the backend. Check that it is running, and that API_URL (the tunnel address, if you use a tunnel) points to it and is up.";
 
 /** The meaning of a failed answer, or null when it is neither case above (the caller then shows the plain message). */

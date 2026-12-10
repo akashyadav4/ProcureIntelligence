@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Background, ControlButton, Controls, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import "@xyflow/react/dist/style.css";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { DataOverview, FlowNode } from "@/lib/api/data";
+import { PopupCanvas } from "./node-popup";
 import { useAppTheme, useFullScreen, useSavedLayout } from "./diagram";
 import { HEALTH, StatusBadge, ago, healthOf } from "./status";
 
@@ -48,7 +48,6 @@ const NODE_TYPES = { layer: LayerNode, head: HeadNode };
 /** Every layer of the backend's data path, left to right, with each part's live status; arrows show how data moves
  * (dashed: not in use or not set up). Click a part for its details. */
 export function FlowView({ data }: { data: DataOverview }) {
-  const [picked, setPicked] = useState<string | null>(null);
   const [full, setFull] = useFullScreen();   // the map over the whole window; Esc closes it
   const theme = useAppTheme();
   const { nodes, edges } = useMemo(() => {
@@ -84,7 +83,6 @@ export function FlowView({ data }: { data: DataOverview }) {
 
   // cards the admin dragged keep their place through the live refreshes and page reloads (this browser only)
   const layout = useSavedLayout(LAYOUT_KEY, nodes);
-  const node = data.graph.nodes.find((n) => n.id === picked) ?? null;
   const counts = data.graph.nodes.reduce<Record<string, number>>((a, n) => ({ ...a, [n.status]: (a[n.status] ?? 0) + 1 }), {});
 
   return (
@@ -97,37 +95,27 @@ export function FlowView({ data }: { data: DataOverview }) {
         )}
         <span className="ml-auto">Source in use: <b className="text-foreground">{data.selectedSource}</b> · contract {data.contract.version}</span>
       </div>
-      <div className={cn("grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_300px]", full && "min-h-0 flex-1")}>
-        <div className={cn("min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "h-full" : "h-[680px]")}>
-          <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange} nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.08 }}
-            colorMode={theme} nodesConnectable={false} nodesDraggable
-            onNodeClick={(_, n) => { if (n.type === "layer") setPicked(n.id); }} onPaneClick={() => setPicked(null)} minZoom={0.3}>
-            <Background gap={24} size={1} />
-            {/* + and - zoom; the fit-view button is left out (the map fits on opening), full screen takes its place */}
-            <Controls showInteractive={false} showFitView={false}>
-              <ControlButton onClick={() => setFull(!full)} title={full ? "Close full screen (Esc)" : "Full screen"}
-                             aria-label={full ? "Close full screen" : "Show the map full screen"}>
-                {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-              </ControlButton>
-            </Controls>
-          </ReactFlow>
-        </div>
-        <Card className={cn("gap-3 py-4", full && "min-h-0 overflow-y-auto")}>
-          <CardHeader className="px-4">
-            <CardTitle className="text-sm">{node ? node.label : "Pick a part"}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 px-4 text-xs">
-            {node ? <NodeDetail node={node} data={data} /> : (
-              <p className="text-ink-muted">
-                Each box is one part of the data path, coloured by its live status. Data moves left to right: upstream
-                sources are read by the connectors into the local store; a data source (local, Parquet or Databricks)
-                is checked against the serving contract, and the sync copies it into the serving store the API reads.
-                Drag a card to move it; this browser remembers the layout (Reset layout puts it back).
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <p className="text-xs text-ink-muted">
+        Each box is one part of the data path, coloured by its live status; data moves left to right. Hover a box for what it is and how it
+        last ran; click to keep it open. Drag a box to move it: this browser remembers the layout.
+      </p>
+      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(520px,calc(100dvh-18rem))]")} content={(id) => { const n = data.graph.nodes.find((x) => x.id === id); return n ? { title: n.label, body: <NodeDetail node={n} data={data} /> } : null; }}>
+        {(pop) => (
+        <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange} nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.08 }}
+          colorMode={theme} nodesConnectable={false} nodesDraggable minZoom={0.3}
+          onNodeMouseEnter={(e, n) => { if (n.type === "layer") pop.onNodeMouseEnter(e, n); }} onNodeMouseLeave={pop.onNodeMouseLeave}
+          onNodeClick={(e, n) => { if (n.type === "layer") pop.onNodeClick(e, n); }} onPaneClick={pop.onPaneClick} onNodeDragStart={pop.onNodeDragStart}>
+          <Background gap={24} size={1} />
+          {/* + and - zoom; the fit-view button is left out (the map fits on opening), full screen takes its place */}
+          <Controls showInteractive={false} showFitView={false}>
+            <ControlButton onClick={() => setFull(!full)} title={full ? "Close full screen (Esc)" : "Full screen"}
+                           aria-label={full ? "Close full screen" : "Show the map full screen"}>
+              {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            </ControlButton>
+          </Controls>
+        </ReactFlow>
+        )}
+      </PopupCanvas>
     </div>
   );
 }

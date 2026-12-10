@@ -4,7 +4,6 @@ import { createContext, useContext } from "react";
 import { useAuth } from "@/components/auth";
 import type { DataOverview } from "@/lib/api/data";
 import { cn } from "@/lib/utils";
-import { IntakeSwitch } from "./intake-switch";
 import { POLL_MS, useOverview } from "./use-overview";
 
 
@@ -29,7 +28,6 @@ export function DataShell({ children }: { children: React.ReactNode }) {
   const status = STATUS[errorKind];
   return (
     <DataCtx.Provider value={{ data, error, refresh }}>
-      {admin && <IntakeSwitch className="mb-4" />}
       {admin && (
         <p className="mb-2 flex items-center justify-end gap-1.5 text-xs text-ink-muted" title={`refreshes every ${POLL_MS / 1000} s while this page is open`}>
           <span className={cn("size-2 rounded-full", error ? status.dot : "animate-pulse bg-risk-low")} aria-hidden />
