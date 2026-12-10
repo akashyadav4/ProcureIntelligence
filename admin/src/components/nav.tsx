@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api/client";
 import type { Role } from "@/lib/api/types";
-import { ChartLine, ChevronDown, Database, LogOut, Menu, Moon, Settings, Sun, Workflow, X } from "lucide-react";
+import { ChartLine, ChevronDown, Database, LogOut, Menu, Moon, MoreHorizontal, Settings, Sun, Workflow, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "./auth";
 
@@ -88,21 +88,86 @@ function SideNav({ role, onGo }: { role: Role; onGo: () => void }) {
   );
 }
 
-/** The app frame: a thin top bar (page menu button below lg, the product name, the user's menu) and, for an admin, a sidebar of
- * the pages that is always there from lg up and a slide-in drawer below it. The page content scrolls in the main area. */
-export function AppShell({ children }: { children: React.ReactNode }) {
+/** The signed-in user: the avatar and name, and a "···" button with the options (theme, sign out). In the sidebar it is the bottom row and the
+ * menu opens upwards; without a sidebar it sits in the top bar and opens downwards. */
+function Account({ where, dark, onTheme }: { where: "sidebar" | "bar"; dark: boolean; onTheme: () => void }) {
   const { user, refresh } = useAuth();
-  const [open, setOpen] = useState(false);         // the user's menu
-  const [drawer, setDrawer] = useState(false);     // the page menu below lg
-  const menu = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!open && !drawer) return;
-    const away = (e: MouseEvent) => { if (open && !menu.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setDrawer(false); } };
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [open, drawer]);
+  }, [open]);
+  if (!user) return null;
+  async function signOut() {
+    await api.logout().catch(() => null);
+    setOpen(false);
+    await refresh();
+  }
+  const menu = (
+    <div role="menu" className={`absolute z-50 w-56 max-w-[calc(100vw-1.5rem)] rounded-lg border border-line bg-surface p-1 shadow-[0_8px_24px_rgba(0,0,0,0.14)] ${where === "sidebar" ? "bottom-full left-0 mb-2" : "right-0 mt-1"}`}>
+      <div className="px-3 py-2 text-xs text-ink-muted">Signed in as <span className="font-medium text-foreground">{user.username}</span> · <span className="capitalize">{user.role}</span></div>
+      <button role="menuitem" onClick={() => { onTheme(); setOpen(false); }} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors hover:bg-subtle">
+        {dark ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />} {dark ? "Light theme" : "Dark theme"}
+      </button>
+      {user.mode === "local" ? (
+        <button role="menuitem" onClick={signOut} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors hover:bg-subtle">
+          <LogOut size={14} aria-hidden /> Sign out
+        </button>
+      ) : <p className="px-3 py-2 text-xs text-ink-muted">Signed in through your organisation.</p>}
+    </div>
+  );
+  const avatar = (
+    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold uppercase text-background" aria-hidden>
+      {user.username.slice(0, 2)}
+    </span>
+  );
+  if (where === "bar") {
+    return (
+      <div ref={box} className="relative shrink-0">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle">
+          {avatar}
+          <span className="hidden text-left leading-tight sm:block">
+            <span className="block text-sm">{user.username}</span>
+            <span className="block text-[11px] capitalize text-ink-muted">{user.role}</span>
+          </span>
+          <ChevronDown size={14} className="text-ink-muted" aria-hidden />
+        </button>
+        {open && menu}
+      </div>
+    );
+  }
+  return (
+    <div ref={box} className="relative flex items-center gap-2 border-t border-line px-1 pt-2">
+      {avatar}
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-sm">{user.username}</span>
+        <span className="block text-[11px] capitalize text-ink-muted">{user.role}</span>
+      </span>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Account options"
+        className="grid size-8 place-items-center rounded-md text-ink-muted transition-colors hover:bg-subtle hover:text-foreground">
+        <MoreHorizontal size={16} aria-hidden />
+      </button>
+      {open && menu}
+    </div>
+  );
+}
+
+/** The app frame: a thin top bar (the page menu button below lg and the product name) and, for an admin, a sidebar of the pages that is always
+ * there from lg up and a slide-in drawer below it, with the signed-in user at its bottom. The page content scrolls in the main area. */
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [drawer, setDrawer] = useState(false);     // the page menu below lg
+  useEffect(() => {
+    if (!drawer) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawer(false); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [drawer]);
   const [dark, setDark] = useState(false);
   useEffect(() => {   // the theme chosen before, in this browser
     let saved: string | null = null;
@@ -114,11 +179,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.theme = next ? "dark" : "light";
     try { localStorage.setItem("procintel.theme", next ? "dark" : "light"); } catch { /* storage blocked */ }
     setDark(next);
-  }
-  async function signOut() {
-    await api.logout().catch(() => null);
-    setOpen(false);
-    await refresh();
   }
   const sidebar = user?.role === "admin";
   return (
@@ -138,42 +198,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="truncate text-sm font-semibold">Procurement Intelligence</span>
         </Link>
         <span className="flex-1" />
-        {user && (
-          <div ref={menu} className="relative shrink-0">
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
-              className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle">
-              <span className="grid size-7 place-items-center rounded-full bg-foreground text-[11px] font-semibold uppercase text-background" aria-hidden>
-                {user.username.slice(0, 2)}
-              </span>
-              <span className="hidden text-left leading-tight sm:block">
-                <span className="block text-sm">{user.username}</span>
-                <span className="block text-[11px] capitalize text-ink-muted">{user.role}</span>
-              </span>
-              <ChevronDown size={14} className="text-ink-muted" aria-hidden />
-            </button>
-            {open && (
-              <div role="menu" className="absolute right-0 z-50 mt-1 w-56 max-w-[calc(100vw-1.5rem)] rounded-lg border border-line bg-surface p-1 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-                <div className="px-3 py-2 text-xs text-ink-muted">Signed in as <span className="font-medium text-foreground">{user.username}</span> · <span className="capitalize">{user.role}</span></div>
-                <button role="menuitem" onClick={toggleTheme} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors hover:bg-subtle">
-                  {dark ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />} {dark ? "Light theme" : "Dark theme"}
-                </button>
-                {user.mode === "local" ? (
-                  <button role="menuitem" onClick={signOut} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors hover:bg-subtle">
-                    <LogOut size={14} aria-hidden /> Sign out
-                  </button>
-                ) : <p className="px-3 py-2 text-xs text-ink-muted">Signed in through your organisation.</p>}
-              </div>
-            )}
-          </div>
-        )}
+        {user && !sidebar && <Account where="bar" dark={dark} onTheme={toggleTheme} />}
       </header>
       <div className="flex flex-1 items-start">
         {sidebar && (
           <>
             {drawer && <div className="fixed inset-0 top-12 z-40 bg-black/40 lg:hidden" onClick={() => setDrawer(false)} aria-hidden />}
             <aside id="page-drawer"
-              className={`fixed bottom-0 left-0 top-12 z-50 w-64 max-w-[85vw] overflow-y-auto border-r border-line bg-surface px-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pt-3 transition-transform lg:sticky lg:z-30 lg:block lg:h-[calc(100dvh-3rem)] lg:w-60 lg:max-w-none lg:translate-x-0 lg:shrink-0 print:hidden ${drawer ? "translate-x-0" : "-translate-x-full"}`}>
-              {user && <SideNav role={user.role} onGo={() => setDrawer(false)} />}
+              className={`fixed bottom-0 left-0 top-12 z-50 flex w-64 max-w-[85vw] flex-col overflow-hidden border-r border-line bg-surface pl-[max(0.5rem,env(safe-area-inset-left))] pr-2 pt-3 transition-transform lg:sticky lg:z-30 lg:block lg:h-[calc(100dvh-3rem)] lg:w-60 lg:max-w-none lg:translate-x-0 lg:shrink-0 print:hidden ${drawer ? "translate-x-0" : "-translate-x-full"}`}>
+              <div className="flex h-full min-h-0 flex-col">
+                <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+                  {user && <SideNav role={user.role} onGo={() => setDrawer(false)} />}
+                </div>
+                <div className="pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                  <Account where="sidebar" dark={dark} onTheme={toggleTheme} />
+                </div>
+              </div>
             </aside>
           </>
         )}
