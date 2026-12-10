@@ -4,16 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Background, ControlButton, Controls, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { dataApi, type DataModel, type ModelReference, type ModelTable } from "@/lib/api/data";
 import { cn } from "@/lib/utils";
 import { useAppTheme, useFullScreen, useSavedLayout } from "./diagram";
+import { PopupCanvas } from "./node-popup";
 
-const LAYOUT_KEY = "procintel.dataModelLayout.v1";
+const LAYOUT_KEY = "procintel.dataModelLayout.v2";   // v2: the wider spacing (an older saved layout would keep the cards close)
 const REFRESH_MS = 30000;   // row and orphan counts change only when data comes in
 const TOPICS = ["country", "projects", "procurement", "documents", "passages", "checks"];   // left to right
-const COL_W = 280;
-const GAP = 24;
+const COL_W = 520;     // between columns: wide, so the lines between tables can be followed
+const GAP = 90;        // between cards in a column
 
 // one colour per kind of table (docs/data/data-model.md), drawn as the card's left edge and its label
 const KIND_STYLE: Record<string, { edge: string; text: string; label: string }> = {
@@ -66,7 +66,6 @@ const NODE_TYPES = { table: TableNode, topic: TopicNode };
 export function ModelView() {
   const [model, setModel] = useState<DataModel | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
   const [full, setFull] = useFullScreen();
   const theme = useAppTheme();
   const load = useCallback(() => dataApi.model().then((m) => { setModel(m); setError(null); }).catch((e) => setError((e as Error).message)), []);
@@ -112,7 +111,6 @@ export function ModelView() {
 
   if (error && !model) return <p className="text-sm text-risk-high">{error}</p>;
   if (!model) return <p className="text-sm text-ink-muted">Loading the data model…</p>;
-  const table = model.tables.find((t) => t.name === picked) ?? null;
   const totalOrphans = model.references.reduce((a, r) => a + (r.orphans ?? 0), 0);
 
   return (
@@ -130,34 +128,27 @@ export function ModelView() {
         )}
         <span className="ml-auto">contract {model.version} · measured on {model.source}</span>
       </div>
-      <div className={cn("grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_320px]", full && "min-h-0 flex-1")}>
-        <div className={cn("min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "h-full" : "h-[720px]")}>
-          <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange}
-            nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.06 }} colorMode={theme} nodesConnectable={false} nodesDraggable
-            onNodeClick={(_, n) => { if (n.type === "table") setPicked(n.id); }} onPaneClick={() => setPicked(null)} minZoom={0.2}>
-            <Background gap={24} size={1} />
-            <Controls showInteractive={false} showFitView={false}>
-              <ControlButton onClick={() => setFull(!full)} title={full ? "Close full screen (Esc)" : "Full screen"}
-                             aria-label={full ? "Close full screen" : "Show the diagram full screen"}>
-                {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-              </ControlButton>
-            </Controls>
-          </ReactFlow>
-        </div>
-        <Card className={cn("gap-3 py-4", full && "min-h-0 overflow-y-auto")}>
-          <CardHeader className="px-4"><CardTitle className="font-mono text-sm">{table ? table.name : "Pick a table"}</CardTitle></CardHeader>
-          <CardContent className="space-y-3 px-4 text-xs">
-            {table ? <TableDetail t={table} model={model} /> : (
-              <p className="text-ink-muted">
-                Every table the backend serves, from the serving contract, measured on the live data. The colour says
-                what kind of table it is; lines are references between tables, red where rows point at nothing.
-                Click a table for its columns, what builds it and what it becomes in the target data model
-                (docs/data/data-model.md). Drag cards to rearrange; this browser remembers the layout.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <p className="text-xs text-ink-muted">
+        Every table the backend serves, from the serving contract, measured on the live data. The colour says what kind of table it is; lines
+        are references between tables, red where rows point at nothing. Hover a table for its columns, what builds it and what it becomes in the
+        target data model (docs/data/data-model.md); click to keep it open. Drag cards to rearrange: this browser remembers the layout.
+      </p>
+      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(520px,calc(100dvh-18rem))]")} content={(id) => { const t = model.tables.find((x) => x.name === id); return t ? { title: <span className="font-mono">{t.name}</span>, body: <TableDetail t={t} model={model} /> } : null; }}>
+        {(pop) => (
+        <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange}
+          nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.06 }} colorMode={theme} nodesConnectable={false} nodesDraggable minZoom={0.15}
+          onNodeMouseEnter={(e, n) => { if (n.type === "table") pop.onNodeMouseEnter(e, n); }} onNodeMouseLeave={pop.onNodeMouseLeave}
+          onNodeClick={(e, n) => { if (n.type === "table") pop.onNodeClick(e, n); }} onPaneClick={pop.onPaneClick} onNodeDragStart={pop.onNodeDragStart}>
+          <Background gap={24} size={1} />
+          <Controls showInteractive={false} showFitView={false}>
+            <ControlButton onClick={() => setFull(!full)} title={full ? "Close full screen (Esc)" : "Full screen"}
+                           aria-label={full ? "Close full screen" : "Show the diagram full screen"}>
+              {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            </ControlButton>
+          </Controls>
+        </ReactFlow>
+        )}
+      </PopupCanvas>
     </div>
   );
 }

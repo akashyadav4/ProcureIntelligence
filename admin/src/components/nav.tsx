@@ -37,33 +37,50 @@ const here = (path: string, href: string) => (ROOTS.includes(href) ? path === hr
 
 function SideNav({ role, onGo }: { role: Role; onGo: () => void }) {
   const path = usePathname();
+  const groups = NAV.filter((g) => g.roles.includes(role));
+  const active = groups.find((g) => g.items.some((i) => here(path, i.href)))?.label ?? null;
+  // Only the group the current page is in is unfolded. A click on a group's name folds or unfolds it (several can be open); moving to a page in
+  // another group folds what was unfolded by hand, so the menu stays short.
+  const [state, setState] = useState<{ at: string | null; open: Record<string, boolean> }>({ at: active, open: {} });
+  if (state.at !== active) setState({ at: active, open: {} });
+  const isOpen = (label: string) => state.open[label] ?? label === active;
+  const toggle = (label: string) => setState((st) => ({ ...st, open: { ...st.open, [label]: !(st.open[label] ?? label === active) } }));
   return (
     <nav aria-label="Pages" className="flex flex-col gap-0.5 text-sm">
-      {NAV.filter((g) => g.roles.includes(role)).map((g) => {
+      {groups.map((g) => {
         const Icon = g.icon;
         if (g.items.length === 1) {
           const on = here(path, g.items[0].href);
           return (
             <Link key={g.label} href={g.items[0].href} onClick={onGo} aria-current={on ? "page" : undefined}
-              className={`mt-3 flex min-h-9 items-center gap-2 rounded-md px-2 transition-colors first:mt-0 ${on ? "bg-brand-soft font-medium text-brand-strong" : "hover:bg-subtle"}`}>
+              className={`mt-1 flex min-h-9 items-center gap-2 rounded-md px-2 transition-colors first:mt-0 ${on ? "bg-brand-soft font-medium text-brand-strong" : "hover:bg-subtle"}`}>
               <Icon size={16} strokeWidth={1.75} aria-hidden /> {g.label}
             </Link>
           );
         }
+        const open = isOpen(g.label);
+        const id = `nav-${g.label.replace(/\s+/g, "-").toLowerCase()}`;
         return (
-          <div key={g.label} className="mt-3 first:mt-0">
-            <p className="flex items-center gap-2 px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-              <Icon size={14} strokeWidth={1.75} aria-hidden /> {g.label}
-            </p>
-            {g.items.map((i) => {
-              const on = here(path, i.href);
-              return (
-                <Link key={i.href} href={i.href} onClick={onGo} aria-current={on ? "page" : undefined}
-                  className={`flex min-h-9 items-center rounded-md py-1 pl-8 pr-2 transition-colors ${on ? "bg-brand-soft font-medium text-brand-strong" : "text-ink-muted hover:bg-subtle hover:text-foreground"}`}>
-                  {i.label}
-                </Link>
-              );
-            })}
+          <div key={g.label} className="mt-1 first:mt-0">
+            <button type="button" onClick={() => toggle(g.label)} aria-expanded={open} aria-controls={id}
+              className={`flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-subtle ${g.label === active ? "font-medium text-foreground" : "text-ink-muted"}`}>
+              <Icon size={16} strokeWidth={1.75} aria-hidden />
+              <span className="flex-1">{g.label}</span>
+              <ChevronDown size={14} aria-hidden className={`transition-transform ${open ? "" : "-rotate-90"}`} />
+            </button>
+            {open && (
+              <div id={id} className="mt-0.5">
+                {g.items.map((i) => {
+                  const on = here(path, i.href);
+                  return (
+                    <Link key={i.href} href={i.href} onClick={onGo} aria-current={on ? "page" : undefined}
+                      className={`flex min-h-9 items-center rounded-md py-1 pl-8 pr-2 transition-colors ${on ? "bg-brand-soft font-medium text-brand-strong" : "text-ink-muted hover:bg-subtle hover:text-foreground"}`}>
+                      {i.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
       })}
