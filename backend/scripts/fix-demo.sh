@@ -96,4 +96,4 @@ echo; echo "Fixing what is broken..."
 fix_all
 health
 [ "$FAILS" = 0 ] && { echo; echo "${G}Ready: $SITE${N}"; exit 0; }
-echo; echo "${R}Still not all good.${N} Run it again; if it fails the same way, send Claude the table above."; exit 1
+echo; echo "${R}Still not all good.${N} Run it again; if it fails the same way, send the table above to whoever maintains this."; exit 1
