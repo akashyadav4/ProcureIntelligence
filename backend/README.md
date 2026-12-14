@@ -190,12 +190,11 @@ package  ──► statistics of comparable packages + gradient-boosted trees �
   servers are not enabled"); `scripts/databricks_mcp_server.py` is a bridge that offers a schema's table functions as
   the same read-only tools (named `<catalog>__<schema>__<function>`), run on a SQL warehouse with the arguments bound
   as parameters. Run it as a local server with `"pass_env": ["PROCINTEL_DATABRICKS"]` so it gets the token.
-- **The engine as an MCP server:** `python -m procintel.mcp_server` lets an assistant (Claude Code, Claude Desktop,
-  any MCP client) call `assess_package`, `ask_evidence`, `get_passage` and `list_options`. It is a client of the
+- **The engine as an MCP server:** `python -m procintel.mcp_server` lets an assistant (any MCP client) call `assess_package`, `ask_evidence`, `get_passage` and `list_options`. It is a client of the
   backend API, so sign-in and the guardrails apply: set `PROCINTEL_MCP_USER` and `PROCINTEL_MCP_PASSWORD` (a planner
   account) and, if the backend is elsewhere, `PROCINTEL_MCP_API`. Every tool is read-only and answers keep their
-  citations (sentence `citations` are the numbers `n` of the citation list). For Claude Code:
-  `claude mcp add procintel --env PYTHONPATH=src --env PROCINTEL_MCP_USER=... --env PROCINTEL_MCP_PASSWORD=... -- .venv/bin/python -m procintel.mcp_server`
+  citations (sentence `citations` are the numbers `n` of the citation list). The command to register with a client is:
+  `.venv/bin/python -m procintel.mcp_server` with the environment variables `PYTHONPATH=src`, `PROCINTEL_MCP_USER` and `PROCINTEL_MCP_PASSWORD`
   (run from the project folder); `--http PORT` serves it over Streamable HTTP instead.
 
 ## Evaluation (summary of [eval/report.md](eval/report.md))

@@ -103,7 +103,7 @@ _No parameters and no request body._
 
 *(called)*
 ```json
-{"on": false, "by": "admin (via Claude)", "at": "2026-11-11T23:09:03+00:00",
+{"on": false, "by": "admin", "at": "2026-11-11T23:09:03+00:00",
  "reason": "user: no data intake or processing for now",
  "held": [{"id": "44dacbe28ea0", "kind": "detect_changes", "reason": "scheduled: every 1:00:00"}]}
 ```

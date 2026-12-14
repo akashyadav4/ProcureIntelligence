@@ -1,6 +1,6 @@
 # Pipeline overview: from any source to the planner's screen
 
-Status as of 2026-10-27. This is the plain-text version of the pipeline diagram that used to live only as a Claude
+Status as of 2026-10-27. This is the plain-text version of the pipeline diagram that used to live only as a separate
 page ("Procurement Intelligence Pipeline", 2026-10-25); the statuses are updated to what is built. The detailed
 design is `docs/event-pipeline-design.md`, the deployment mapping is in `docs/proposal.md` §2.
 

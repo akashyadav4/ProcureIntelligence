@@ -1,4 +1,4 @@
-"""The engine as an MCP server: an assistant (Claude, Copilot, any MCP client) can assess a package, ask the evidence and
+"""The engine as an MCP server: an assistant (any MCP client) can assess a package, ask the evidence and
 read a cited passage, and gets the engine's checked, cited output rather than raw documents.
 
 It is a thin client of the backend API, so sign-in, the guardrails and the feedback log all apply as for the website:
@@ -15,7 +15,7 @@ Tools (all read-only; none changes data):
                    checked against the passage it cites; a question the reports do not cover is refused
   get_passage      a cited passage in full, by the id a citation gives
 
-    python -m procintel.mcp_server               # stdio (Claude Desktop, Claude Code: "command" in the client's config)
+    python -m procintel.mcp_server               # stdio ("command" in the client's config)
     python -m procintel.mcp_server --http 8090   # Streamable HTTP on 127.0.0.1:8090/mcp
 """
 from __future__ import annotations

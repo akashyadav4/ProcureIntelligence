@@ -15,8 +15,6 @@ Thumbs.db
 *.pem
 *.key
 
-# Personal Claude Code settings
-.claude/settings.local.json
 
 # no-Docker run: downloads, pids and logs (scripts/native.sh)
 .native/
