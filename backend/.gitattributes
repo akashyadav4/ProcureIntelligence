@@ -1,0 +1,5 @@
+# these run on Linux (WSL, containers) even when checked out on Windows: keep LF line endings
+*.sh text eol=lf
+.env*.example text eol=lf
+compose*.yaml text eol=lf
+Dockerfile text eol=lf

@@ -52,7 +52,7 @@ export function Prompts() {
   return (
     <section>
       <h2 className="mb-3 text-lg font-semibold">Prompts</h2>
-      <div className="space-y-2 rounded-xl border border-line bg-surface p-4">
+      <div className="space-y-2 cf-card p-4">
         <p className="text-xs text-ink-muted">
           What each model is told. An edit is saved as a new version; prompts used in answering are first compared with
           the active version on sample questions.
@@ -69,7 +69,7 @@ export function Prompts() {
                   <textarea className="h-40 w-full rounded-md border border-line bg-surface p-2 font-mono text-xs" value={draft} onChange={(e) => setDraft(e.target.value)} />
                   <div className="flex flex-wrap gap-2">
                     <input className="flex-1 rounded-md border border-line bg-surface px-2 py-1 text-xs" placeholder="What changed (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-                    <button className="rounded-md border border-line px-2 py-1 text-xs" onClick={() => save(p)}>
+                    <button className="cf-btn rounded-md border border-line px-2 py-1 text-xs" onClick={() => save(p)}>
                       Save as new version
                     </button>
                   </div>

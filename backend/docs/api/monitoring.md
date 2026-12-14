@@ -65,8 +65,9 @@ forecast and stay out of the statistics. The limits are the status rules (admin,
 <!-- /api:generated -->
 
 For a map. Answer `{"points": [...], "unplaced": [...], "scope": "ongoing"}`; each point has `projectId`, `name`,
-`countryCode`, `active`, `warnings` and `places` (country level today). `unplaced` lists projects with no place (empty at
-the time of writing).
+`countryCode`, `active`, `warnings` and `places`: a list of **at most one** place, the most precise the project has (`level` `place`, `region` or `country`; `place` is the
+name, `lat`, `lon`, `source`, and `count`, how many places the point is the centre of). Sources and rules are in [the package map](packages.md#get-packagespackage_idmap--the-map-snapshot-of-a-package):
+the World Bank IATI files first, the country's capital as the fallback. `unplaced` lists projects with no place at all (regional and multi-country projects).
 
 ## `GET /monitoring/projects/{project_id}` — one project with its packages
 

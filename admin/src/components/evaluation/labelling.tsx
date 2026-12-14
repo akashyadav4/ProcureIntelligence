@@ -37,13 +37,13 @@ export function Labelling() {
         {q.judge.items.length === 0 ? <p className="text-xs text-ink-muted">Nothing left to check.</p> : (
           <ul className="space-y-2">
             {q.judge.items.slice(0, 3).map((it) => (
-              <li key={it.qid + it.chunkId} className="rounded-xl border border-line bg-surface p-3 text-sm">
+              <li key={it.qid + it.chunkId} className="cf-card p-3 text-sm">
                 <p className="text-xs text-ink-muted">{it.qid} · {it.question}</p>
                 <blockquote className="my-2 border-l-2 border-line pl-3 text-xs">{it.passage ?? "(passage no longer in the index)"}</blockquote>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-ink-muted">Judge: {it.judge ? "relevant" : "not relevant"}. You:</span>
-                  <button className="rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelJudgment(it.qid, it.chunkId, true))}>relevant</button>
-                  <button className="rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelJudgment(it.qid, it.chunkId, false))}>not relevant</button>
+                  <button className="cf-btn rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelJudgment(it.qid, it.chunkId, true))}>relevant</button>
+                  <button className="cf-btn rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelJudgment(it.qid, it.chunkId, false))}>not relevant</button>
                 </div>
               </li>
             ))}
@@ -60,15 +60,15 @@ export function Labelling() {
         {q.sentences.items.length === 0 ? <p className="text-xs text-ink-muted">Nothing left to decide.</p> : (
           <ul className="space-y-2">
             {q.sentences.items.slice(0, 3).map((it) => (
-              <li key={it.key} className="rounded-xl border border-line bg-surface p-3 text-sm">
+              <li key={it.key} className="cf-card p-3 text-sm">
                 <p className="font-medium">{it.sentence}</p>
                 {Object.entries(it.passages).map(([id, text]) => (
                   <blockquote key={id} className="my-2 border-l-2 border-line pl-3 text-xs"><span className="font-mono text-ink-muted">{id}</span> {text}</blockquote>
                 ))}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-ink-muted">Answer model: {it.answerModel ? "supported" : "not"} · independent judge: {it.independent ? "supported" : "not"}. You:</span>
-                  <button className="rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelSentence(it.key, true))}>supported</button>
-                  <button className="rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelSentence(it.key, false))}>not supported</button>
+                  <button className="cf-btn rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelSentence(it.key, true))}>supported</button>
+                  <button className="cf-btn rounded-md border border-line px-2 py-1" onClick={() => apply(api.labelSentence(it.key, false))}>not supported</button>
                 </div>
               </li>
             ))}
@@ -80,7 +80,7 @@ export function Labelling() {
         <p className="mb-2 text-xs text-ink-muted">Refused or rated not useful. Add one to the evaluation set as answerable (the reports should answer it) or as a trap (the system should refuse it).</p>
         {note && <p className="mb-2 text-xs text-ink-muted">{note}</p>}
         {q.questions.length === 0 ? <p className="text-xs text-ink-muted">None yet.</p> : (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface text-sm">
+          <ul className="divide-y divide-line cf-card text-sm">
             {q.questions.map((it) => (
               <li key={it.kind + it.question} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2">
                 <span className="min-w-0 flex-1 basis-64">{it.question}</span>

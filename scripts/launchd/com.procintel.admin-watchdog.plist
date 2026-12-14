@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.procintel.admin-watchdog</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>__BIN__/admin-tunnel-watchdog.sh</string></array>
+  <!-- the repair starts the tunnel (cloudflared); without this launchd kills it as soon as the script exits -->
+  <key>AbandonProcessGroup</key><true/>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>120</integer>
+  <key>StandardOutPath</key><string>__HOME__/.procintel-demo/admin-watchdog.out</string>
+  <key>StandardErrorPath</key><string>__HOME__/.procintel-demo/admin-watchdog.out</string>
+</dict>
+</plist>

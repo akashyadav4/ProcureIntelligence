@@ -1,0 +1,191 @@
+# TEMPLATE, NOT ACTIVE. This file sits outside .github/workflows on purpose, so GitHub does not run or list it.
+# To use it for a real deployment to Azure:
+#   1. copy it to .github/workflows/azure-deploy.yml
+#   2. set the repository variables and the "azure-prod" environment secrets listed below
+#   3. copy main.parameters.example.json to main.parameters.json and fill in the non-secret parameters (commit it WITHOUT secrets)
+#   4. pin every action below to a full commit SHA, or at least check its version (see the last note in this header)
+#   5. adjust anything that no longer fits (names, region, trigger, the image build) and run it once by hand
+# Not yet run against a real Azure subscription.
+#
+# Deploy the PRISM backend to Azure Container Apps.
+# Manual (workflow_dispatch) or on a version tag (v*). Never on a plain push.
+#
+# AUTH: OpenID Connect (federated credential). No Azure secret is stored in GitHub.
+# Repository (or environment) VARIABLES, not secrets:
+#   AZURE_CLIENT_ID        app registration / user-assigned identity client id that holds the federated credential
+#   AZURE_TENANT_ID        Entra tenant id
+#   AZURE_SUBSCRIPTION_ID  subscription id
+#   AZURE_RESOURCE_GROUP   the resource group to deploy into (created if missing)
+#   AZURE_LOCATION         region for `az group create` (only used when the group does not exist)
+# The identity needs Contributor AND (because the template creates role assignments) Role Based Access Control Administrator
+# or Owner on the resource group. Federated credential subject: repo:<owner>/<repo>:environment:<environment> (or :ref:refs/tags/v* ).
+#
+# SECRETS (GitHub Actions secrets of the "azure-prod" environment): these are the application secrets the template stores in
+# Key Vault; the template overwrites them on every deploy, so they must be supplied each time:
+#   PROCINTEL_DB_PASSWORD  PROCINTEL_ADMIN_PASSWORD  PROCINTEL_API_TOKEN (may be empty)  PROCINTEL_LLM_API_KEY
+#   PROCINTEL_EMBED_API_KEY  PROCINTEL_QDRANT_API_KEY (may be empty)  PROCINTEL_DATABRICKS_TOKEN (may be empty)
+# Non-secret parameters come from the parameters file in the repo (default backend/deploy/azure/main.parameters.json; copy
+# main.parameters.example.json and commit it WITHOUT secrets).
+#
+# Action versions below are major tags recalled from memory; they were NOT looked up online. Pin each to a full commit SHA
+# (or verify the tag) before relying on this in production.
+
+name: azure-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      parameters_file:
+        description: Parameters file in the repo
+        default: backend/deploy/azure/main.parameters.json
+        required: true
+      image_tag:
+        description: Image tag to build and deploy (empty = first 12 characters of the commit SHA)
+        required: false
+        default: ''
+      run_seed:
+        description: Run the seed job (one-off data load) after deploying
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']
+
+permissions:
+  id-token: write   # OIDC token for azure/login
+  contents: read
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: azure-prod
+    timeout-minutes: 90
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      PARAMS: ${{ inputs.parameters_file || 'backend/deploy/azure/main.parameters.json' }}
+      TAG_INPUT: ${{ inputs.image_tag }}
+      RUN_SEED: ${{ inputs.run_seed || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Settle the image tag and read the parameters file
+        run: |
+          set -euo pipefail
+          test -f "$PARAMS" || { echo "parameters file $PARAMS not found"; exit 1; }
+          TAG="${TAG_INPUT:-}"
+          if [ -z "$TAG" ]; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then TAG="$GITHUB_REF_NAME"; else TAG="${GITHUB_SHA::12}"; fi
+          fi
+          IMAGE_NAME="$(jq -r '.parameters.imageName.value // "procintel-api"' "$PARAMS")"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "IMAGE_NAME=$IMAGE_NAME" >> "$GITHUB_ENV"
+          echo "image: $IMAGE_NAME:$TAG"
+
+      - name: Resource group
+        run: |
+          set -euo pipefail
+          az group create --name "$RG" --location "${{ vars.AZURE_LOCATION }}" --output none
+
+      # The apps need an image that already exists, so the first deployment creates everything except the apps.
+      - name: Deploy infrastructure (registry, database, vault, storage, environment)
+        env:
+          S_DB: ${{ secrets.PROCINTEL_DB_PASSWORD }}
+          S_ADMIN: ${{ secrets.PROCINTEL_ADMIN_PASSWORD }}
+          S_TOKEN: ${{ secrets.PROCINTEL_API_TOKEN }}
+          S_LLM: ${{ secrets.PROCINTEL_LLM_API_KEY }}
+          S_EMBED: ${{ secrets.PROCINTEL_EMBED_API_KEY }}
+          S_QDRANT: ${{ secrets.PROCINTEL_QDRANT_API_KEY }}
+          S_DBX: ${{ secrets.PROCINTEL_DATABRICKS_TOKEN }}
+        run: |
+          set -euo pipefail
+          ACR="$(az deployment group create --resource-group "$RG" --name "infra-$GITHUB_RUN_ID" \
+            --template-file backend/deploy/azure/main.bicep --parameters "@$PARAMS" \
+            --parameters deployApps=false imageTag="$TAG" \
+              dbPassword="$S_DB" adminPassword="$S_ADMIN" apiToken="$S_TOKEN" llmApiKey="$S_LLM" \
+              embedApiKey="$S_EMBED" qdrantApiKey="$S_QDRANT" databricksToken="$S_DBX" \
+            --query properties.outputs.registryName.value --output tsv)"
+          test -n "$ACR"
+          echo "ACR=$ACR" >> "$GITHUB_ENV"
+
+      - name: Build and push the image (az acr build)
+        run: |
+          set -euo pipefail
+          az acr build --registry "$ACR" --image "$IMAGE_NAME:$TAG" backend
+
+      # Offline settings check inside the freshly built image, azure profile. Fails the deploy when it fails.
+      # Secret values are placeholders: offline mode checks that settings are present and well formed, it opens no connection.
+      - name: Doctor (offline, azure profile) inside the new image
+        run: |
+          set -euo pipefail
+          az acr login --name "$ACR"
+          P() { jq -r --arg k "$1" --arg d "${2:-}" '.parameters[$k].value // $d' "$PARAMS"; }
+          docker run --rm \
+            -e PROCINTEL_DATA_DIR=/data \
+            -e "PROCINTEL_DB_URL=postgresql://u:placeholder@db.example.postgres.database.azure.com:5432/procintel?sslmode=require" \
+            -e PROCINTEL_VECTOR_URL=https://qdrant.internal.example \
+            -e PROCINTEL_JOBS=external -e PROCINTEL_DOCS=off -e PROCINTEL_COOKIE_SECURE=1 -e PROCINTEL_AUTH=local \
+            -e "PROCINTEL_ADMIN_USER=$(P adminUser admin)" -e PROCINTEL_ADMIN_PASSWORD=placeholder \
+            -e PROCINTEL_API_TOKEN=placeholder-placeholder-placeholder-0000 \
+            -e "PROCINTEL_LLM_MODEL=$(P llmModel)" -e "PROCINTEL_LLM_API_BASE=$(P llmApiBase)" -e PROCINTEL_LLM_API_KEY=placeholder \
+            -e "PROCINTEL_EMBED_MODEL=$(P embedModel)" -e "PROCINTEL_EMBED_API_BASE=$(P embedApiBase)" -e PROCINTEL_EMBED_API_KEY=placeholder \
+            -e "PROCINTEL_EMBED_DIM=$(P embedDim 256)" \
+            "$ACR.azurecr.io/$IMAGE_NAME:$TAG" \
+            python -m procintel.core.doctor --profile azure --offline
+
+      - name: Deploy the full template (apps and seed job)
+        id: full
+        env:
+          S_DB: ${{ secrets.PROCINTEL_DB_PASSWORD }}
+          S_ADMIN: ${{ secrets.PROCINTEL_ADMIN_PASSWORD }}
+          S_TOKEN: ${{ secrets.PROCINTEL_API_TOKEN }}
+          S_LLM: ${{ secrets.PROCINTEL_LLM_API_KEY }}
+          S_EMBED: ${{ secrets.PROCINTEL_EMBED_API_KEY }}
+          S_QDRANT: ${{ secrets.PROCINTEL_QDRANT_API_KEY }}
+          S_DBX: ${{ secrets.PROCINTEL_DATABRICKS_TOKEN }}
+        run: |
+          set -euo pipefail
+          az deployment group create --resource-group "$RG" --name "apps-$GITHUB_RUN_ID" \
+            --template-file backend/deploy/azure/main.bicep --parameters "@$PARAMS" \
+            --parameters deployApps=true imageTag="$TAG" \
+              dbPassword="$S_DB" adminPassword="$S_ADMIN" apiToken="$S_TOKEN" llmApiKey="$S_LLM" \
+              embedApiKey="$S_EMBED" qdrantApiKey="$S_QDRANT" databricksToken="$S_DBX" \
+            --query properties.outputs --output json > outputs.json
+          echo "api_url=$(jq -r .apiUrl.value outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "seed_job=$(jq -r .seedJobName.value outputs.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Seed job (optional, one-off data load)
+        if: env.RUN_SEED == 'true'
+        run: |
+          set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt extension.dynamic_install_allow_preview=true >/dev/null
+          JOB="${{ steps.full.outputs.seed_job }}"
+          EXEC="$(az containerapp job start --name "$JOB" --resource-group "$RG" --query name --output tsv)"
+          echo "started $EXEC"
+          for i in $(seq 1 120); do
+            S="$(az containerapp job execution show --name "$JOB" --resource-group "$RG" --job-execution-name "$EXEC" --query properties.status --output tsv)"
+            echo "[$i] $S"
+            case "$S" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped|Degraded) echo "seed job ended: $S"; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "seed job still running after 60 minutes"; exit 1
+
+      - name: Smoke test GET /v1/health
+        run: |
+          set -euo pipefail
+          URL="${{ steps.full.outputs.api_url }}"
+          test -n "$URL"
+          curl --fail --silent --show-error --retry 20 --retry-delay 15 --retry-all-errors --max-time 20 "$URL/v1/health"
+          echo
+          echo "deployed $IMAGE_NAME:$TAG to $URL"

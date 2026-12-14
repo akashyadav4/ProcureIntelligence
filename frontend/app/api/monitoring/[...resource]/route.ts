@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { apiToken, apiUrl } from "@/lib/server-config";
 import { sampleRoads } from "../sample-roads";
 
-const monitoringBackend = "https://procintel-demo.vercel.app/api/backend";
 const recordsBackend = "https://procintel-admin.vercel.app/api/backend";
 const headers = { "Cache-Control": "no-store" };
 
@@ -30,20 +30,20 @@ export async function GET(
   }
 
   let endpoint: string;
-  let backend = monitoringBackend;
+  let fallbackBackend: string | undefined;
   if (resource.length === 1 && resource[0] === "projects") {
     endpoint = "/v1/projects?limit=200&offset=0";
   } else if (resource.length === 3 && resource[0] === "projects" && /^P\d{6}$/.test(resource[1]) && resource[2] === "package-timelines") {
     endpoint = "/v1/projects/" + resource[1] + "/package-timelines?planned=true";
   } else if (resource.length === 2 && resource[0] === "projects" && /^P\d{6}$/.test(resource[1])) {
-    backend = recordsBackend;
+    fallbackBackend = recordsBackend;
     endpoint = "/v1/projects/" + resource[1] + "?include=packages";
   } else if (isMap || (resource.length === 1 && ["package", "package-detail", "risks-and-lessons", "actions", "timeline"].includes(resource[0]))) {
     if (!id || id.length > 512 || !/^P\d{6}\/[^\x00-\x1f\x7f]+$/.test(id)) {
       return errorResponse(400, "Check the package ID.");
     }
     const packagePath = "/v1/packages/" + encodeURIComponent(id);
-    backend = recordsBackend;
+    fallbackBackend = recordsBackend;
     if (isMap) {
       const asOf = query.get("asOf");
       const includeSatellite = query.get("includeSatellite");
@@ -72,12 +72,12 @@ export async function GET(
     return errorResponse(404, "The monitoring API could not find this endpoint.");
   }
 
-  const token = process.env.PROCINTEL_MONITORING_TOKEN;
+  const token = apiToken();
   if (!token) return errorResponse(503, "The PRISM server needs a monitoring API token.");
 
   try {
     const timeout = AbortSignal.timeout(["actions", "timeline"].includes(resource[0]) || resource[2] === "package-timelines" ? 90_000 : 20_000);
-    const response = await fetch(backend + endpoint, {
+    const response = await fetch(apiUrl(fallbackBackend) + endpoint, {
       headers: { Accept: "application/json", Authorization: "Bearer " + token },
       cache: "no-store",
       redirect: "error",

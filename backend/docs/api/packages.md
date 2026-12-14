@@ -238,6 +238,216 @@ Status codes: **200** with empty lists when a check finds nothing (from the test
 plan PRISM can read, or the latest plan has no row for the package (from the code, not called). **503** when no language model is configured (from the code, not
 called). The package id contains a slash: put it in the path as it is, spaces as `%20`.
 
+## `GET /packages/{package_id}/map` — the map snapshot of a package
+
+<!-- api:generated GET /packages/{package_id}/map -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id; it contains a slash |
+| `asOf` | query | string or null | no | Date YYYY-MM-DD, today or earlier; omit for the latest state |
+| `includeSatellite` | query | boolean | no, default `False` | True when the satellite layer is on |
+
+<!-- /api:generated -->
+
+**Who:** planner (the bearer token works). **Errors:** 400 bad or future `asOf`; 404 no such package; 503 the package store cannot answer.
+
+One snapshot for the package map: `packageId`, `projectId`, `asOf`, `mode` (`latest` or `as_of`), `snapshotStatus` (`available`, `partial`,
+`unavailable`), `stage` (`code`, `effectiveOn`, `sourceIds`), `timeline` (`startDate`, `endDate`), `sites` (GeoJSON FeatureCollection, longitude then
+latitude), `activities`, `layers` (`baseMap`, `satellite`) and `sources`. The full contract is the team's "Package map API" note; the shapes follow it.
+
+**What is real and what is sample today** (VERIFIED from the code, `procintel/packages/site_map.py`):
+- `stage` and `timeline` are real, derived from the package's tender, award and contract-end dates as of the chosen day.
+- The project data holds no site coordinates. A package listed in `sample_sites.json` (SAMPLE data, e.g. `P181295/SB-HCC-458890-CS-CDS`) gets sample sites,
+  activities, sources and a sample satellite scene.
+- Any other package gets **one point, the most precise place of its project** (never a list; `properties.scope` is `project`: it is where the project works,
+  not where the package is). The points come from one table, `project_place`, filled from several public sources, and the most precise wins:
+  1. `place`: a populated place, and `region`: an administrative region (its centre point), from the World Bank's IATI files (one per country, public, no key;
+     `procintel.monitoring.iati_places`). They are approximate, never a surveyed site. When a project lists several places of the same level, the point is their
+     **centre** and `properties.basis` says so ("centre of 11 places"), with the names in `name`.
+  2. `country`: the capital city, from the World Bank Country API (`procintel.monitoring.places`), for a project with nothing more precise. A place within about 15 km
+     of the capital counts as the capital (many projects list only that), so it is labelled `country`, not `place`.
+  `properties.precision` says which it is; `sources` names where it came from. A package with no place at all gets `partial` and empty lists.
+- Tiles: the browser fetches them from a public tile service (only tile numbers go out, none of our data). Defaults: OpenStreetMap streets and Esri World Imagery
+  satellite. Change them in `.env`: `PROCINTEL_MAP_STREET_URL`, `_ATTRIBUTION`, `_MAXZOOM` and `PROCINTEL_MAP_SATELLITE_URL` (may contain `{captured}`), `_ATTRIBUTION`,
+  `_MAXZOOM`. The Esri tiles are one current mosaic, not a dated scene: `capturedOn` and `coverage` come from the sample data, not from the imagery.
+
+### Example answers (called on a running backend with a copy of the real data, 2026-12-09; long coordinate lists shortened to `[...]`)
+
+**A package whose project lists several places** (`GET /packages/P144534/DB.G.15-01/2015-ISD/11/map`): the project has 11 populated places in Türkiye in the IATI
+file, so the one point is their centre, labelled `place` with the `basis`:
+
+```json
+{
+ "packageId": "P144534/DB.G.15-01/2015-ISD/11",
+ "projectId": "P144534",
+ "asOf": "2026-12-09",
+ "mode": "latest",
+ "snapshotStatus": "available",
+ "stage": {
+  "code": "bidding",
+  "effectiveOn": "2016-06-07",
+  "sourceIds": [
+   "package-record"
+  ]
+ },
+ "timeline": {
+  "startDate": "2016-06-07",
+  "endDate": "2026-12-09"
+ },
+ "sites": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "point-1",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      29.174274454545454,
+      39.84346245454546
+     ]
+    },
+    "properties": {
+     "name": "Centre of 11 places: Atasehir, Kad\u0131k\u00f6y, Karabaglar and 8 more",
+     "kind": "site",
+     "precision": "place",
+     "scope": "project",
+     "sourceIds": [
+      "place-1"
+     ],
+     "basis": "centre of 11 places"
+    }
+   }
+  ]
+ },
+ "activities": [],
+ "layers": {
+  "baseMap": {
+   "id": "street",
+   "tileUrlTemplate": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   "attribution": "\u00a9 OpenStreetMap contributors",
+   "maxZoom": 19
+  },
+  "satellite": {
+   "status": "not_requested",
+   "layer": null,
+   "reason": null
+  }
+ },
+ "sources": [
+  {
+   "id": "package-record",
+   "label": "World Bank procurement record of the package",
+   "url": null,
+   "recordedAt": null
+  },
+  {
+   "id": "place-1",
+   "label": "IATI WB-TR \u00b7 GeoNames 0006947637 and 10 more",
+   "url": null,
+   "recordedAt": null
+  }
+ ]
+}
+```
+
+**A package with only the capital** (`GET /packages/P145482/(IUL) 438/PRIV/2013/7/map?includeSatellite=true`; spaces and brackets in the id must be URL-encoded): nothing more
+precise is known, so the point is the capital and `precision` is `country`. There is no activity, and no satellite scene over a single point:
+
+```json
+{
+ "packageId": "P145482/(IUL) 438/PRIV/2013/7",
+ "projectId": "P145482",
+ "asOf": "2026-12-09",
+ "mode": "latest",
+ "snapshotStatus": "available",
+ "stage": {
+  "code": "bidding",
+  "effectiveOn": "2013-06-17",
+  "sourceIds": [
+   "package-record"
+  ]
+ },
+ "timeline": {
+  "startDate": "2013-06-17",
+  "endDate": "2026-12-09"
+ },
+ "sites": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "point-1",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.5109,
+      4.1742
+     ]
+    },
+    "properties": {
+     "name": "Male, Maldives",
+     "kind": "site",
+     "precision": "country",
+     "scope": "project",
+     "sourceIds": [
+      "place-1"
+     ]
+    }
+   }
+  ]
+ },
+ "activities": [],
+ "layers": {
+  "baseMap": {
+   "id": "street",
+   "tileUrlTemplate": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   "attribution": "\u00a9 OpenStreetMap contributors",
+   "maxZoom": 19
+  },
+  "satellite": {
+   "status": "unavailable",
+   "layer": null,
+   "reason": "no_usable_scene"
+  }
+ },
+ "sources": [
+  {
+   "id": "package-record",
+   "label": "World Bank procurement record of the package",
+   "url": null,
+   "recordedAt": null
+  },
+  {
+   "id": "place-1",
+   "label": "World Bank country API: capital city",
+   "url": null,
+   "recordedAt": null
+  }
+ ]
+}
+```
+
+**The sample package** (`P181295/SB-HCC-458890-CS-CDS`): its sites, activities, progress and satellite scene are SAMPLE data. With `asOf=2026-06-30` both activities
+show as `planned`, no progress, and only the `plan-v1` source; with `asOf=2026-06-01` (before that plan was recorded) it returns `snapshotStatus: "partial"` with no
+sites. A date before the package has any record returns `unavailable`, stage `unknown`.
+
+### Sample data in this endpoint (replace before relying on it)
+
+| Part of the answer | Where it comes from today |
+| --- | --- |
+| `stage`, `timeline` | real: the package's tender, award and contract-end dates |
+| The one point of a package without sample sites: a place or region of its project (centre when several) | real, from the World Bank IATI files: approximate, project level, not the package's site. Covers part of the projects (on a copy of the demo data: 78 of 157 tracked projects have such points) |
+| The capital-city point, for a project with nothing more precise | real country data (World Bank Country API), a country-level pin |
+| Sites, routes, activities, progress, their dates, `plan-v1` and `progress-1` sources | SAMPLE: `procintel/packages/sample_sites.json`, only for `P181295/SB-HCC-458890-CS-CDS` |
+| Satellite `capturedOn` and `coverage` | SAMPLE (same file); the imagery itself is Esri's current mosaic, not that dated scene |
+| Street tiles | OpenStreetMap (public service; only tile numbers leave the machine) |
+| `cancelled` stage, source permissions | not built: no cancellation record and no per-source permissions exist yet |
+
+
 ## `GET /packages/{package_id}/timeline` — stages with planned, actual and predicted days
 
 <!-- api:generated GET /packages/{package_id}/timeline -->

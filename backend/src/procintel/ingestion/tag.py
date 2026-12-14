@@ -77,7 +77,9 @@ def build(db_path: Path = DB_PATH) -> int:
             print(f"  {i}/{len(todo)}  {time.time() - t0:.0f}s")
     if rows:
         flush()
-    gone = con.execute("DELETE FROM chunk_tag WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk) RETURNING 1").fetchall()
+    # counted first, then deleted: the DuckDB postgres extension cannot run DELETE ... RETURNING on a Postgres table
+    gone = con.execute("SELECT 1 FROM chunk_tag WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk)").fetchall()
+    con.execute("DELETE FROM chunk_tag WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk)")
     dist = con.execute("SELECT tag, count(*), round(avg(confidence), 2) FROM chunk_tag WHERE model = ? GROUP BY 1 ORDER BY 2 DESC", [m]).fetchall()
     print(f"chunk_tag: done in {time.time() - t0:.0f}s; {len(gone)} stale removed; {len(failed)} failed (untagged)")
     for cid, err in failed[:10]:

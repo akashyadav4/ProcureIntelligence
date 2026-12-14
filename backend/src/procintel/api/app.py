@@ -14,6 +14,7 @@ import os
 import time
 from contextlib import asynccontextmanager
 
+import duckdb
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,7 +23,7 @@ from fastapi.responses import JSONResponse
 from procintel.api import background, config, metrics, model_keys, model_profiles, security, tags
 from procintel.core import shared_state
 from procintel.api.routes import ROUTERS
-from procintel.api.state import state
+from procintel.api.state import NoDataYet, state
 from procintel.auth import service
 from procintel.auth import store as auth_store
 
@@ -46,7 +47,10 @@ async def lifespan(_: FastAPI):
         print(f"auth: {n} reviewer account(s) are planners now (the reviewer role was dropped)")
     if admin := service.ensure_first_admin():  # no accounts yet: the admin named in the environment
         print(f"auth: created the first admin account {admin!r}")
-    state()  # build the index before the first request rather than during it
+    try:
+        state()  # build the index before the first request rather than during it
+    except NoDataYet as e:   # a new install: the API starts, and answers 503 for what needs data until the first build
+        print(f"data: {e}")
     background.start()
     yield
     background.stop()
@@ -104,6 +108,25 @@ def create_app() -> FastAPI:
         # 400 like the mock routes; the client only checks res.ok
         errors = [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
         return JSONResponse({"error": "invalid request", "detail": errors}, status_code=400)
+
+    def no_data(exc: Exception) -> JSONResponse:
+        from procintel.core import intake
+        return JSONResponse({"error": "no data yet: switch data intake on (admin portal, Data page) to build it from the World Bank sources",
+                             "intakeOn": intake.is_on()}, status_code=503, headers={"Retry-After": "60"})
+
+    @api.exception_handler(NoDataYet)
+    async def no_data_yet(_: Request, exc: NoDataYet) -> JSONResponse:
+        return no_data(exc)
+
+    async def missing_data(_: Request, exc: Exception) -> JSONResponse:
+        # a table that does not exist (Postgres) or a database file that does not exist (DuckDB) on an install with no data yet
+        from procintel.core import intake
+        if intake.has_data():   # data exists: this is a real fault, not an empty install
+            raise exc
+        return no_data(exc)
+
+    for kind in (duckdb.CatalogException, duckdb.IOException):
+        api.add_exception_handler(kind, missing_data)
 
     for router, role in ROUTERS:
         deps = [Depends(security.require(role))] if role else []

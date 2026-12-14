@@ -150,7 +150,7 @@ or this page).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `role` | path | string | yes | Model role: llm (answers), judge (checks) or batch (background work). |
+| `role` | path | string | yes | Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings). |
 
 **Request body** (`application/json`)
 
@@ -165,7 +165,7 @@ or this page).
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `role` | path | string | yes | Model role: llm (answers), judge (checks) or batch (background work). |
+| `role` | path | string | yes | Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings). |
 
 <!-- /api:generated -->
 
@@ -256,7 +256,7 @@ _No parameters and no request body._
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `role` | one of `llm`, `judge`, `batch` | no | llm tests the answer model, judge the model that checks answers, batch the model for background work. |
+| `role` | one of `llm`, `judge`, `batch`, `embed` | no | llm tests the answer model, judge the model that checks answers, batch the model for background work, embed the embedding model. |
 
 <!-- /api:generated -->
 

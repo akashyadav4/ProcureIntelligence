@@ -182,3 +182,23 @@ test("loads a package map without caching and forwards its date and satellite ch
   assert.equal((await requestSample("map", query.toString())).status, 400);
   assert.equal(fetch.mock.callCount(), 1);
 });
+
+test("uses the configured backend for both monitoring and package map requests", async (context) => {
+  const savedUrl = process.env.PROCINTEL_API_URL;
+  const savedToken = process.env.PROCINTEL_MONITORING_TOKEN;
+  context.after(() => {
+    if (savedUrl === undefined) delete process.env.PROCINTEL_API_URL;
+    else process.env.PROCINTEL_API_URL = savedUrl;
+    if (savedToken === undefined) delete process.env.PROCINTEL_MONITORING_TOKEN;
+    else process.env.PROCINTEL_MONITORING_TOKEN = savedToken;
+  });
+  process.env.PROCINTEL_API_URL = "http://127.0.0.1:8100/";
+  process.env.PROCINTEL_MONITORING_TOKEN = "test-token";
+  const fetch = context.mock.method(globalThis, "fetch", async () => Response.json({}));
+  assert.equal((await requestSample("projects")).status, 200);
+  assert.equal((await requestSample("map", "id=P176429%2FCWSIP%2FS14")).status, 200);
+  assert.deepEqual(fetch.mock.calls.map(({ arguments: [url] }) => url), [
+    "http://127.0.0.1:8100/v1/projects?limit=200&offset=0",
+    "http://127.0.0.1:8100/v1/packages/P176429%2FCWSIP%2FS14/map",
+  ]);
+});

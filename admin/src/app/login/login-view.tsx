@@ -8,37 +8,21 @@ import { landingFor, useAuth } from "@/components/auth";
 
 export const field = "w-full rounded-md border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand";
 
-const PORTAL = {
-  planner: { title: "Planner sign-in", lead: "For planners: Assess, the planning workspace, Ask and Insights." },
-  admin: { title: "Administrator sign-in", lead: "For running the platform: the data pipeline, models, accounts and settings." },
-};
-
-/** A sign-in page: each admits only its roles (the backend refuses the others, procintel.auth.service.PORTALS) and
- * points to the other one. */
-export function SignInPage({ portal }: { portal: "planner" | "admin" }) {
-  const other = portal === "planner" ? "admin" : "planner";
+/** The administrator sign-in page (the backend admits only admin accounts through this portal, procintel.auth.service.PORTALS). */
+export function SignInPage({ portal }: { portal: "admin" }) {
   return (
     <div className="mx-auto mt-10 max-w-sm space-y-6">
       <div>
         <Link href="/welcome" className="text-xs text-ink-muted underline underline-offset-2">← Procurement Intelligence</Link>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight">{PORTAL[portal].title}</h1>
-        <p className="mt-1 text-sm text-ink-muted">{PORTAL[portal].lead}</p>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight">Administrator sign-in</h1>
+        <p className="mt-1 text-sm text-ink-muted">For running the platform: the data pipeline, models, accounts and settings.</p>
       </div>
       <LoginView portal={portal} />
-      <div className="space-y-1 text-center text-sm text-ink-muted">
-        {portal === "planner" && (
-          <p>No account yet? <Link href="/signup" className="font-medium text-brand underline underline-offset-2">Request access</Link></p>
-        )}
-        <p>
-          {portal === "planner" ? "Running the platform? " : "Planning procurement? "}
-          <Link href={`/login/${other}`} className="underline underline-offset-2">{PORTAL[other].title}</Link>
-        </p>
-      </div>
     </div>
   );
 }
 
-export function LoginView({ portal }: { portal: "planner" | "admin" }) {
+export function LoginView({ portal }: { portal: "admin" }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +38,7 @@ export function LoginView({ portal }: { portal: "planner" | "admin" }) {
       const r = await api.login(username, password, portal);
       if ("error" in r) return setError(r.error);
       const user = await refresh();
-      router.replace(landingFor(new URLSearchParams(window.location.search).get("next"), user?.role ?? "planner"));
+      router.replace(landingFor(new URLSearchParams(window.location.search).get("next"), user?.role ?? "admin"));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -76,9 +60,6 @@ export function LoginView({ portal }: { portal: "planner" | "admin" }) {
       <button type="submit" disabled={busy} className="w-full rounded-md bg-brand px-3 py-2 text-sm font-medium text-on-brand disabled:opacity-50">
         {busy ? "Signing in…" : "Sign in"}
       </button>
-      <p className="text-center text-xs text-ink-muted">
-        <Link className="underline" href="/data-handling">How your data is handled</Link>
-      </p>
     </form>
   );
 }

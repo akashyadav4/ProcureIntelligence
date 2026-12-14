@@ -2,8 +2,8 @@
 
 Each setting is either an environment variable that the code reads on every call (model names, endpoints) or a module
 constant read on every call (thresholds, retrieval sizes), so a change applies to the next request without a restart.
-Settings that cannot change safely at runtime are listed read-only with the steps they need: the embedding model and
-dimensions must match the stored passage vectors, so changing them means `python -m procintel.core.embed` and a restart.
+The embedding model and its dimensions must match the stored passage vectors, so they can be set only while no vectors are stored
+(before the first data build) or to the value the stored vectors were made with; otherwise changing them means embedding again.
 
 API keys are never listed or editable here. Saved overrides live in data/config.json and are applied at startup.
 """
@@ -16,7 +16,7 @@ from datetime import date
 from typing import Any, Callable
 
 from procintel.answering import answer, retrieve
-from procintel.core import embed, llm, paths, shared_state
+from procintel.core import embed, gateway, intake, llm, paths, shared_state
 from procintel.ingestion import chunk
 from procintel.jobs import handlers, retention, worker as jobs_worker
 from procintel.learning import feedback_review
@@ -38,6 +38,7 @@ class Setting:
     min: float | None = None
     max: float | None = None
     default: Any = field(default=None)
+    guard: Callable[[Any], None] | None = None   # raises ValueError for a value that must not be applied now (checked before anything is applied)
 
 
 def _env(name: str) -> tuple[Callable[[], Any], Callable[[Any], None]]:
@@ -49,12 +50,67 @@ def _env(name: str) -> tuple[Callable[[], Any], Callable[[Any], None]]:
     return (lambda: os.environ.get(name) or ""), put
 
 
+def _stored_vectors(column: str) -> set[str]:
+    """The distinct models (or sizes) of the passage vectors already stored; empty when there are none or no table yet."""
+    from procintel.core import db
+    try:
+        con = db.connect(read_only=True)
+        try:
+            return {str(v) for (v,) in con.execute(f"SELECT DISTINCT {column} FROM chunk_vec").fetchall()}
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no database or no vectors yet: nothing to protect
+        return set()
+
+
+def _embed_guard(column: str, what: str) -> Callable[[Any], None]:
+    """An embedding setting may change only while it cannot orphan stored vectors: when none are stored, or when the new value
+    is the one they were made with (so a saved value is accepted again after a restart)."""
+    def check(v):
+        text = "" if v in (None, "") else str(v)
+        stored = _stored_vectors(column)
+        if stored and stored != {text}:
+            raise ValueError(f"the stored passage vectors were made with {what} {', '.join(sorted(stored))}; a different one would make search "
+                             "poor until every passage is embedded again. Change it in .env, then run a refresh from the Jobs page")
+    return check
+
+
+def _source_guard(v: Any) -> None:
+    """The model source is custom or gateway. Search vectors are tied to one embedding model: a switch that would change
+    it while vectors are stored is refused (same reason as the embedding settings)."""
+    text = "" if v in (None, "") else str(v).strip().lower()
+    if text not in ("", "custom", "gateway"):
+        raise ValueError("choose custom or gateway")
+    if (text or "custom") == gateway.mode():
+        return   # no change: nothing to protect (a saved profile or a restart sets the same source again)
+    if text == "gateway" and gateway.missing():
+        raise ValueError(gateway.status_text())
+    target = (gateway.role_model("EMBED") if text == "gateway" else os.environ.get("PROCINTEL_EMBED_MODEL")) or ""
+    stored = _stored_vectors("model")
+    if stored and stored != {target}:
+        raise ValueError(f"the stored passage vectors were made with {', '.join(sorted(stored))}; the {text or 'custom'} source would use "
+                         f"{target or 'no embedding model'}, which would make search poor until every passage is embedded again. Use the same "
+                         "embedding model on both sides (PROCINTEL_GATEWAY_EMBED_MODEL in .env), or embed again from the Jobs page first")
+
+
+def _env_int(name: str) -> tuple[Callable[[], Any], Callable[[Any], None]]:
+    get, put = _env(name)
+    return get, (lambda v: put("" if v in (None, "") else str(v)))
+
+
 def _attr(module, name: str) -> tuple[Callable[[], Any], Callable[[Any], None]]:
     return (lambda: getattr(module, name)), (lambda v: setattr(module, name, v))
 
 
 def _settings() -> list[Setting]:
     out = [
+        Setting("model_source", "Model source", "Models", "str", gateway.mode, _env("PROCINTEL_MODEL_SOURCE")[1],
+                "custom: the models, endpoints and keys on this page. gateway: every model comes from the company gateway, set in "
+                ".env only (PROCINTEL_GATEWAY_*); the fields below are then not used.", guard=_source_guard, default="custom"),
+        Setting("gateway_status", "Company gateway", "Models", "str", gateway.status_text, None,
+                "What .env provides for gateway mode (names only, never values)."),
+        *[Setting(f"gateway_{r.lower()}_model", f"Gateway {r.lower()} model", "Models", "str",
+                  (lambda r=r: gateway.role_model(r) or ""), None, f"PROCINTEL_GATEWAY_{r}_MODEL in .env.") for r in gateway.ROLES],
         Setting("llm_model", "Answer model", "Models", "str", *_env("PROCINTEL_LLM_MODEL"),
                 "LiteLLM model string, e.g. openai/saluki-27b. Empty: answers are quoted sentences."),
         Setting("llm_api_base", "Answer model endpoint", "Models", "url", *_env("PROCINTEL_LLM_API_BASE"),
@@ -81,11 +137,21 @@ def _settings() -> list[Setting]:
                 "JSON merged into the request body for that model. Empty: the answer model's, if it is the same model"),
         Setting("decide_api_base", "Decision model endpoint", "Models", "url", *_env("PROCINTEL_DECIDE_API_BASE"),
                 "llama-server with /v1/systemone. Empty: evidence and support are checked by word overlap."),
-        Setting("embed_model", "Embedding model", "Models", "str", lambda: embed.model_name() or "", None,
-                "Read-only here: stored passage vectors belong to one model. Change it in .env, run "
-                "`python -m procintel.core.embed`, restart the backend."),
-        Setting("embed_dim", "Embedding dimensions", "Models", "int", embed.dim, None,
-                "Read-only here, for the same reason as the embedding model."),
+        Setting("embed_model", "Embedding model", "Models", "str", lambda: embed.model_name() or "", _env("PROCINTEL_EMBED_MODEL")[1],
+                "LiteLLM model string, e.g. openai/embeddinggemma-2 (a server of your own, with its endpoint below) or "
+                "openai/text-embedding-3-small (hosted: save the provider's key above). Set it before the first data build; "
+                "once passages are embedded it can only change by embedding them again (.env, then a refresh). Empty: search by keywords only.",
+                guard=_embed_guard("model", "model")),
+        Setting("embed_api_base", "Embedding model endpoint", "Models", "url", *_env("PROCINTEL_EMBED_API_BASE"),
+                "OpenAI-compatible endpoint of the embedding model, e.g. http://127.0.0.1:8081/v1. Empty: the provider's own address. "
+                "The API key is the embedding key on this page."),
+        Setting("embed_dim", "Embedding dimensions", "Models", "int", embed.dim, _env_int("PROCINTEL_EMBED_DIM")[1],
+                "How many numbers describe a passage (default 256; EmbeddingGemma keeps its first 256). The model must return at least this many.",
+                16, 4096, guard=_embed_guard("dim", "dimensions")),
+        Setting("first_build_reports", "Reports to load first", "Background work", "int",
+                lambda: int(os.environ.get("PROCINTEL_FIRST_BUILD_ICRS") or intake.FIRST_BUILD_REPORTS), _env_int("PROCINTEL_FIRST_BUILD_ICRS")[1],
+                "How many of the newest completion reports the first data build loads (default 120). Only the first build uses it: "
+                "a small number such as 20 makes a quick first try. Set it before switching data intake on.", 1, 1000),
         Setting("search_k", "Passages retrieved per question", "Retrieval", "int", *_attr(answer, "SEARCH_K"),
                 "Candidates before the evidence check", 1, 50),
         Setting("pool", "Candidates per ranking before fusion", "Retrieval", "int", *_attr(retrieve, "POOL"),
@@ -208,6 +274,8 @@ def update(values: dict[str, Any], save: bool = False) -> dict[str, str]:
         else:
             try:
                 ready[k] = _coerce(s, v)
+                if s.guard:
+                    s.guard(ready[k])
             except (ValueError, TypeError) as e:
                 errors[k] = str(e) or "invalid value"
     if errors:

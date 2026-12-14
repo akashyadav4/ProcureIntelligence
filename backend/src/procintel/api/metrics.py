@@ -7,7 +7,10 @@ by the number of routes. A streamed answer (`/ask/stream`) is timed to the first
 from __future__ import annotations
 
 import os
-import resource
+try:
+    import resource   # not on Windows: the memory figure is then left out
+except ImportError:   # pragma: no cover - exercised on Windows only
+    resource = None
 import sys
 import threading
 import time
@@ -74,6 +77,8 @@ def rss_mb() -> float | None:
                     return round(int(line.split()[1]) / 1024, 1)
     except OSError:
         pass
+    if resource is None:
+        return None
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return round(peak / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
 

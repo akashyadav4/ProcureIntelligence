@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
-/* Colours follow the World Bank's own web design system ("The Loop", as worldbank.org's stylesheet defines it, read
-   2026-11-01): navy and blue for text and actions, its neutral greys, and its red / yellow / green states for risk.
-   Light by default, as the World Bank's sites are; dark only when chosen in the user menu (data-theme="dark"). No gradients, glows or coloured shadows. */
+/* Colours follow Cloudflare's open-source Kumo theme (oklch values from its theme-kumo.css, read 2026-12-08): a near-white canvas,
+   white cards with hairline borders, one blue for actions and links, orange only as an accent (focus of the active page, never text),
+   and Kumo's own green / amber / red for states. Light by default; dark when chosen in the user menu (data-theme="dark"). */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #181f25;        /* neutral-solid-90 */
+  --background: oklch(98.75% 0 0);
+  --foreground: oklch(21% 0.006 285.885);
   --surface: #ffffff;
-  --subtle: #f5f7f9;            /* neutral-solid-05 */
-  --line: #dae3eb;              /* neutral-solid-15 */
-  --ink-muted: #586e84;         /* neutral-solid-50 */
-  --brand: #004370;             /* blue-70: the Loop's primary */
-  --brand-strong: #002244;      /* brand dark blue */
-  --brand-2: #009fda;           /* brand blue */
-  --brand-soft: #e9f7fd;        /* blue-10 */
+  --subtle: oklch(96% 0 0);
+  --line: oklch(91% 0 0);
+  --ink-muted: oklch(52% 0 0);
+  --brand: oklch(57.72% 0.2324 260);
+  --brand-strong: oklch(42.4% 0.199 265.638);
+  --brand-2: #f6821f;
+  --brand-soft: oklch(96% 0.03 260);
   --on-brand: #ffffff;
-  --risk-high: #c91c25;         /* red-60 */
-  --risk-high-soft: #fdf2f2;    /* red-10 */
-  --risk-medium: #896001;       /* yellow-80 */
-  --risk-medium-soft: #fef3d7;  /* yellow-20 */
-  --risk-low: #2d7655;          /* pale green-60 */
-  --risk-low-soft: #e1f4eb;     /* pale green-10 */
+  --risk-high: oklch(50.5% 0.213 27.518);
+  --risk-high-soft: oklch(95.5% 0.025 17.7);
+  --risk-medium: oklch(50% 0.13 60);
+  --risk-medium-soft: oklch(96.5% 0.05 85);
+  --risk-low: oklch(43.2% 0.095 166.913);
+  --risk-low-soft: oklch(96.2% 0.043 156.7);
   /* chart series, fixed order */
-  --series-1: #004370;
-  --series-2: #df3416;
-  --series-3: #2d7655;
-  --series-4: #b27c00;
-  --series-5: #009fda;
-  --series-6: #586e84;
+  --series-1: oklch(57.72% 0.2324 260);
+  --series-2: oklch(63.7% 0.237 25.331);
+  --series-3: oklch(59.6% 0.145 163.225);
+  --series-4: oklch(73.9% 0.177 58.2);
+  --series-5: oklch(68.5% 0.169 237.323);
+  --series-6: oklch(55.6% 0 0);
   /* shadcn/ui theme names, mapped onto the colours above (components in src/components/ui) */
   --primary: var(--brand);
   --primary-foreground: var(--on-brand);
@@ -45,35 +45,35 @@
   --popover-foreground: var(--foreground);
   --border: var(--line);
   --input: var(--line);
-  --ring: var(--brand-2);
+  --ring: var(--brand);
   --radius: 0.5rem;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0c0f12;
-  --foreground: #e7edf3;
-  --surface: #12171c;
-  --subtle: #181f25;
-  --line: #252e37;
-  --ink-muted: #8a9db1;
-  --brand: #169af3;
-  --brand-strong: #7fd8ff;
-  --brand-2: #47c4eb;
-  --brand-soft: #053657;
+  --background: oklch(10% 0 0);
+  --foreground: oklch(97% 0 0);
+  --surface: oklch(17% 0 0);
+  --subtle: oklch(22% 0 0);
+  --line: oklch(26.9% 0 0);
+  --ink-muted: oklch(70.8% 0 0);
+  --brand: oklch(57.72% 0.2324 260);
+  --brand-strong: oklch(70.7% 0.165 254.624);
+  --brand-2: #f6821f;
+  --brand-soft: oklch(26% 0.08 260);
   --on-brand: #ffffff;
-  --risk-high: #ec747a;
-  --risk-high-soft: #3a1416;
-  --risk-medium: #fed881;
-  --risk-medium-soft: #3b2c08;
-  --risk-low: #59c090;
-  --risk-low-soft: #10291d;
-  --series-1: #169af3;
-  --series-2: #f17f6a;
-  --series-3: #59c090;
-  --series-4: #fed881;
-  --series-5: #7fd8ff;
-  --series-6: #8a9db1;
+  --risk-high: oklch(70.4% 0.191 22.216);
+  --risk-high-soft: oklch(25% 0.06 25);
+  --risk-medium: oklch(75% 0.183 55.934);
+  --risk-medium-soft: oklch(26% 0.06 70);
+  --risk-low: oklch(80% 0.15 163);
+  --risk-low-soft: oklch(25% 0.05 160);
+  --series-1: oklch(70.7% 0.165 254.624);
+  --series-2: oklch(70.4% 0.191 22.216);
+  --series-3: oklch(76.5% 0.177 163.223);
+  --series-4: oklch(75% 0.183 55.934);
+  --series-5: oklch(78% 0.13 237);
+  --series-6: oklch(70.8% 0 0);
 }
 
 @theme inline {
@@ -115,14 +115,14 @@
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);
   --radius-2xl: var(--radius);
-  --font-sans: var(--font-open-sans);
-  --font-mono: var(--font-roboto-mono);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* Primary actions are solid navy (the Loop's primary), with white text, in both themes. */
@@ -140,10 +140,16 @@ h3 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand-2);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
 /* Tab strips that scroll sideways on a phone: no visible scrollbar, the strip still scrolls by touch. */
 .tabs-scroll { scrollbar-width: none; }
 .tabs-scroll::-webkit-scrollbar { display: none; }
+
+/* Cloudflare-style surfaces and buttons used by the Quality and Settings screens: a card is a white panel held by a 1px ring,
+   not a border plus radius on every element; a plain button is white with the same ring and goes grey on hover. */
+.cf-card { background: var(--surface); border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.04); min-width: 0; }
+.cf-btn { background: var(--surface); font-weight: 500; transition: background-color 0.12s; }
+.cf-btn:hover:not(:disabled) { background: var(--subtle); }

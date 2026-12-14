@@ -14,6 +14,7 @@ def test_reload_swaps_state_and_is_refused_from_other_hosts(monkeypatch):
             self.retriever = type("R", (), {"records": [1, 2, 3]})()
     monkeypatch.setattr(api_state, "State", Fake)
     monkeypatch.setattr(api_state, "_state", None)
+    monkeypatch.setattr(api_state, "_has_documents", lambda p: True)   # the fake needs no database; an empty install is tested in test_intake_first_build
     first = api_state.state()
     assert api_state.state() is first and len(built) == 1          # built once, then reused
     api_state.reload_state()

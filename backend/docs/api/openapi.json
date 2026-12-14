@@ -2095,11 +2095,12 @@
         "properties": {
           "role": {
             "default": "llm",
-            "description": "llm tests the answer model, judge the model that checks answers, batch the model for background work.",
+            "description": "llm tests the answer model, judge the model that checks answers, batch the model for background work, embed the embedding model.",
             "enum": [
               "llm",
               "judge",
-              "batch"
+              "batch",
+              "embed"
             ],
             "title": "Role",
             "type": "string"
@@ -6077,7 +6078,7 @@
     },
     "/v1/config/keys": {
       "get": {
-        "description": "**Who:** admin. No input.\n\nReturns `keys`: per model role (`llm`, `judge`, `batch`) whether an API key is set and where it comes from (this page or the environment).\nThe key itself is never returned.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
+        "description": "**Who:** admin. No input.\n\nReturns `keys`: per model role (`llm`, `judge`, `batch`, `embed`) whether an API key is set and where it comes from (this page or the environment).\nThe key itself is never returned.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/config.md",
         "operationId": "config_get_keys",
         "responses": {
           "200": {
@@ -6105,12 +6106,12 @@
         "operationId": "config_delete_key",
         "parameters": [
           {
-            "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+            "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
             "in": "path",
             "name": "role",
             "required": true,
             "schema": {
-              "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+              "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
               "title": "Role",
               "type": "string"
             }
@@ -6149,16 +6150,16 @@
         ]
       },
       "put": {
-        "description": "**Who:** admin. The key is write-only: it is never shown again.\n\n`role` is the model role (`llm` answers, `judge` checks, `batch` background work); `value` is the key (8 to 512 characters).\nThe next call to that model uses it. Returns the updated `keys` status.\n\n**Errors:** 400 unknown role or invalid key.\n\nFull guide: docs/api/config.md",
+        "description": "**Who:** admin. The key is write-only: it is never shown again.\n\n`role` is the model role (`llm` answers, `judge` checks, `batch` background work, `embed` embeddings); `value` is the key (8 to 512 characters).\nThe next call to that model uses it. Returns the updated `keys` status.\n\n**Errors:** 400 unknown role or invalid key.\n\nFull guide: docs/api/config.md",
         "operationId": "config_put_key",
         "parameters": [
           {
-            "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+            "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
             "in": "path",
             "name": "role",
             "required": true,
             "schema": {
-              "description": "Model role: llm (answers), judge (checks) or batch (background work).",
+              "description": "Model role: llm (answers), judge (checks), batch (background work) or embed (embeddings).",
               "title": "Role",
               "type": "string"
             }
@@ -6378,7 +6379,7 @@
     },
     "/v1/config/model-test": {
       "post": {
-        "description": "**Who:** admin. Sends one short question to the model of the chosen `role` (`llm`, `judge` or `batch`) as it is set now.\n\nReturns `ok`, `model`, `address`, `seconds` and the `reply` (or an `error` with any key replaced).\nA failed call still returns 200 with `ok: false`; it is the result, not a server error.\n\n**Errors:** 422 for an unknown role.\n\nFull guide: docs/api/config.md",
+        "description": "**Who:** admin. Sends one short question to the model of the chosen `role` (`llm`, `judge` or `batch`) as it is set now; for `embed` it embeds one short sentence and the `reply` states the size of the vector.\n\nReturns `ok`, `model`, `address`, `seconds` and the `reply` (or an `error` with any key replaced).\nA failed call still returns 200 with `ok: false`; it is the result, not a server error.\n\n**Errors:** 422 for an unknown role.\n\nFull guide: docs/api/config.md",
         "operationId": "config_post_model_test",
         "requestBody": {
           "content": {
@@ -7314,7 +7315,7 @@
         ]
       },
       "post": {
-        "description": "Switches all data intake off, or back on. While it is off, syncs and other intake jobs are held.\n\nSend `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake).\n**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\n**Errors:** 403 not allowed.\n\nFull guide: docs/api/data.md",
+        "description": "Switches all data intake off, or back on. While it is off, syncs and other intake jobs are held.\n\nSend `on` (true or false) and an optional `reason`. Returns the new intake state (see GET /data/intake). Switching on before a full\nbuild has finished also queues the full data build; its job id is `firstBuildJob` (null when nothing was queued).\n**Who:** admin. Accepted from a signed-in admin or an administrative client address (PROCINTEL_ADMIN_CLIENTS).\n\n**Errors:** 403 not allowed.\n\nFull guide: docs/api/data.md",
         "operationId": "data_post_intake",
         "requestBody": {
           "content": {
@@ -9857,7 +9858,7 @@
     },
     "/v1/monitoring/map": {
       "get": {
-        "description": "Returns the same projects as the project list, with their places for a map (country level today).\n\nReturns `points` (`projectId`, `name`, `countryCode`, `active`, `warnings`, `places`), `unplaced` (projects with no place) and `scope`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `scope` is `ongoing` or `watched`, as in the project list.\n\n**Errors:** none expected.\n\nFull guide: docs/api/monitoring.md",
+        "description": "Returns the same projects as the project list, with the one place that stands for each on a map: the most precise the project has (a populated place or region from the World Bank IATI files, else the country's capital).\n\nReturns `points` (`projectId`, `name`, `countryCode`, `active`, `warnings`, `places`, a list of at most one place with `level`, `place`, `lat`, `lon`, `source` and `count`), `unplaced` (projects with no place) and `scope`.\n\n**Who:** planner (the bearer token works).\n\n**Inputs:** `scope` is `ongoing` or `watched`, as in the project list.\n\n**Errors:** none expected.\n\nFull guide: docs/api/monitoring.md",
         "operationId": "monitoring_get_map",
         "parameters": [
           {
@@ -10306,6 +10307,88 @@
           }
         },
         "summary": "Get actions before a plan is finalized",
+        "tags": [
+          "packages"
+        ]
+      }
+    },
+    "/v1/packages/{package_id}/map": {
+      "get": {
+        "description": "One snapshot for the package map: the stage, the sites (GeoJSON, longitude then latitude), the activities with their own outlines,\nthe street and satellite layers, and the sources behind them. `asOf` (YYYY-MM-DD, today or earlier) gives the state on that day; leave it out for the latest.\n`includeSatellite=true` adds the latest usable satellite scene captured on or before the date.\n\n**Today's data:** the project data holds no site coordinates yet. The stage and timeline are real; sites and activities are SAMPLE data for the packages in\n`sample_sites.json`, and any other package gets ONE point, the most precise place of its project (`precision` `place`, `region` or `country`; several places of one level give their centre and `properties.basis` says so; `properties.scope` is `project`). The places come from the World Bank IATI files and the Country API (capital city). Tiles default to OpenStreetMap (streets) and Esri World Imagery\n(satellite); change them with `PROCINTEL_MAP_STREET_URL` and `PROCINTEL_MAP_SATELLITE_URL`.\n\n**Who:** planner (the bearer token works).\n**Errors:** 400 bad or future `asOf`; 404 no such package; 503 the package store cannot answer.\n\nFull guide: docs/api/packages.md",
+        "operationId": "packages_get_package_map",
+        "parameters": [
+          {
+            "description": "The package id; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Date YYYY-MM-DD, today or earlier; omit for the latest state",
+            "in": "query",
+            "name": "asOf",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date YYYY-MM-DD, today or earlier; omit for the latest state",
+              "title": "Asof"
+            }
+          },
+          {
+            "description": "True when the satellite layer is on",
+            "in": "query",
+            "name": "includeSatellite",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "True when the satellite layer is on",
+              "title": "Includesatellite",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Invalid asOf"
+          },
+          "404": {
+            "description": "No such package"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Store unavailable"
+          }
+        },
+        "summary": "Get the map snapshot of a package",
         "tags": [
           "packages"
         ]

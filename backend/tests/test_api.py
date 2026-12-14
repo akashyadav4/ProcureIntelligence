@@ -96,7 +96,7 @@ def saved_config(tmp_path, monkeypatch):
 
 def test_config_lists_settings_and_hides_keys(client):
     keys = {s["key"]: s for s in client.get("/config").json()["settings"]}
-    assert keys["search_k"]["editable"] and not keys["embed_model"]["editable"]
+    assert keys["search_k"]["editable"] and keys["embed_model"]["editable"] and keys["embed_api_base"]["editable"]   # until vectors are stored (tests/test_embed_settings.py)
     assert not any("key" in k.split("_")[-1] and k != "search_k" for k in keys)  # no API keys exposed
     assert "api_key" not in str(keys)
 
@@ -111,7 +111,7 @@ def test_config_update_applies_live_and_saves(client, saved_config):
 def test_config_rejects_invalid_values_and_applies_nothing(client, saved_config):
     from procintel.answering import answer
     before = answer.SEARCH_K
-    for body in [{"search_k": 0}, {"search_k": "lots"}, {"embed_model": "x"}, {"nope": 1},
+    for body in [{"search_k": 0}, {"search_k": "lots"}, {"embed_dim": 2}, {"nope": 1},
                  {"llm_api_base": "ftp://x"}, {"llm_extra_body": "{not json"}, {"search_k": 7, "decide_min": 5}]:
         r = client.put("/config", json={"values": body})
         assert r.status_code == 400, body

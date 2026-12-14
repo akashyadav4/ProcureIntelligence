@@ -23,7 +23,7 @@ from pathlib import Path
 import duckdb
 import numpy as np
 
-from procintel.core import db, paths
+from procintel.core import db, gateway, paths
 
 DB_PATH = paths.DB_PATH
 BATCH = 64
@@ -36,6 +36,8 @@ _PROMPTS = {
 
 
 def model_name() -> str | None:
+    if gateway.active():   # the company gateway's embedding model (.env)
+        return gateway.role_model("EMBED")
     return os.environ.get("PROCINTEL_EMBED_MODEL") or None
 
 
@@ -65,19 +67,32 @@ def embed(texts: list[str]) -> np.ndarray:
     m = model_name()
     if m is None:
         raise RuntimeError("PROCINTEL_EMBED_MODEL is not set")
-    import litellm  # imported lazily: slow to import, not needed when embeddings are off
-
     from procintel.core import busy
     out = []
-    base = os.environ.get("PROCINTEL_EMBED_API_BASE")
+    if gateway.active():
+        with busy.user_call(m):
+            for i in range(0, len(texts), BATCH):
+                out.extend(gateway.embed(texts[i:i + BATCH], m, dim()))
+        return _unit(out, len(texts))
+    import litellm  # imported lazily: slow to import, not needed when embeddings are off
+
+    base = os.environ.get("PROCINTEL_EMBED_API_BASE") or None
+    key = os.environ.get("PROCINTEL_EMBED_API_KEY") or None
+    if not base:   # a hosted model (openai/text-embedding-3-small): its provider's key saved on the Settings page, else this role's own
+        from procintel.core import provider_keys
+        key = provider_keys.get(provider_keys.provider_of(m, None)) or key
     with busy.user_call(busy.endpoint(m, base)):   # a user's search marks the embedding model busy (not a job's)
         for i in range(0, len(texts), BATCH):
             resp = litellm.embedding(model=m, input=texts[i:i + BATCH], api_base=base,
-                                     api_key=os.environ.get("PROCINTEL_EMBED_API_KEY") or "local")
+                                     api_key=key or "local")
             out.extend(d["embedding"] for d in sorted(resp.data, key=lambda d: d["index"]))
+    return _unit(out, len(texts))
+
+
+def _unit(out: list, n: int) -> np.ndarray:
     v = np.asarray(out, dtype=np.float32)
-    if v.shape[0] != len(texts):
-        raise RuntimeError(f"embedding server returned {v.shape[0]} vectors for {len(texts)} texts")
+    if v.shape[0] != n:
+        raise RuntimeError(f"embedding server returned {v.shape[0]} vectors for {n} texts")
     if v.shape[1] < dim():
         raise RuntimeError(f"model returns {v.shape[1]} dimensions, fewer than PROCINTEL_EMBED_DIM={dim()}")
     v = v[:, :dim()]
@@ -110,7 +125,9 @@ def build(db_path: Path = DB_PATH) -> int:
         con.executemany("INSERT INTO chunk_vec (chunk_id, model, dim, text_hash, vec) VALUES (?, ?, ?, ?, ?)",
                         [(cid, m, d, h, v.tolist()) for (cid, _, _, h), v in zip(part, vecs)])
         print(f"  {i + len(part)}/{len(todo)}  {time.time() - t0:.0f}s")
-    gone = con.execute("DELETE FROM chunk_vec WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk) RETURNING 1").fetchall()
+    # counted first, then deleted: the DuckDB postgres extension cannot run DELETE ... RETURNING on a Postgres table
+    gone = con.execute("SELECT 1 FROM chunk_vec WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk)").fetchall()
+    con.execute("DELETE FROM chunk_vec WHERE chunk_id NOT IN (SELECT chunk_id FROM chunk)")
     n = con.execute("SELECT count(*) FROM chunk_vec WHERE model = ? AND dim = ?", [m, d]).fetchone()[0]
     print(f"chunk_vec: {n} vectors for {m}; {len(gone)} stale removed; {time.time() - t0:.0f}s")
     con.close()
