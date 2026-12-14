@@ -2,23 +2,25 @@ import { z } from "zod";
 
 const date = z.iso.date().nullable();
 const days = z.number().finite().nonnegative().nullable();
+export const procurementTimelineSchema = z.object({
+  packageId: z.string(), projectId: z.string(), asOf: z.iso.date(), status: z.string(), contractEnded: z.boolean(),
+  plan: z.object({ docId: z.string(), date, url: z.string().nullable(), locatedBy: z.string().nullable() }).nullable(),
+  stages: z.array(z.object({
+    key: z.string(), label: z.string(), status: z.string(), plannedDays: days, actualDays: days,
+    predictedDays: days, start: date, end: date, note: z.string().nullable(),
+  })),
+  milestones: z.array(z.object({ key: z.string(), label: z.string(), plannedDate: date, actualDate: date, predictedDate: date.optional() })),
+  caveats: z.array(z.string()),
+});
+
 export const projectTimelinesSchema = z.object({
   projectId: z.string(),
   count: z.number().int().nonnegative(),
-  packages: z.array(z.object({
-    packageId: z.string(), projectId: z.string(), asOf: z.iso.date(), status: z.string(), contractEnded: z.boolean(),
-    plan: z.object({ docId: z.string(), date, url: z.string().nullable(), locatedBy: z.string() }).nullable(),
-    stages: z.array(z.object({
-      key: z.string(), label: z.string(), status: z.string(), plannedDays: days, actualDays: days,
-      predictedDays: days, start: date, end: date, note: z.string().nullable(),
-    })),
-    milestones: z.array(z.object({ key: z.string(), label: z.string(), plannedDate: date, actualDate: date })),
-    caveats: z.array(z.string()),
-  })),
+  packages: z.array(procurementTimelineSchema),
 });
 
 export type ProjectTimelines = z.infer<typeof projectTimelinesSchema>;
-export type ProcurementTimeline = ProjectTimelines["packages"][number];
+export type ProcurementTimeline = z.infer<typeof procurementTimelineSchema>;
 export type TimelineStage = ProcurementTimeline["stages"][number];
 export type TimelineMilestone = ProcurementTimeline["milestones"][number];
 
@@ -61,17 +63,21 @@ type MilestonePrediction = { date: string; steps: PredictionStep[] };
 export function milestonePredictions(timeline: Pick<ProcurementTimeline, "stages" | "milestones" | "contractEnded">) {
   const predictions: Record<string, MilestonePrediction> = {};
   if (timeline.contractEnded) return predictions;
-  const actual = (key: string) => timeline.milestones.find((item) => item.key === key)?.actualDate;
+  for (const { key, actualDate, predictedDate } of timeline.milestones) {
+    if (!actualDate && predictedDate) predictions[key] = { date: predictedDate, steps: [] };
+  }
+  const milestone = (key: string) => timeline.milestones.find((item) => item.key === key);
   const derive = (key: string, stageKey: string, start: string | null | undefined, steps: PredictionStep[] = []) => {
+    const target = milestone(key);
     const stage = timeline.stages.find((item) => item.key === stageKey);
-    if (actual(key) || !start || !stage || stage.status === "completed" || stage.predictedDays === null) return;
+    if (target?.actualDate || target?.predictedDate !== undefined || !start || !stage || stage.status === "completed" || stage.predictedDays === null) return;
     const end = new Date(Date.parse(start) + stage.predictedDays * 86_400_000);
     if (!Number.isFinite(end.getTime())) return;
     const date = end.toISOString().slice(0, 10);
     predictions[key] = { date, steps: [...steps, { start, days: stage.predictedDays, end: date, stage: stage.label }] };
   };
-  derive("signing", "tender_to_signing", actual("notice"));
-  derive("completion", "signing_to_completion", actual("signing") || predictions.signing?.date, predictions.signing?.steps);
+  derive("signing", "tender_to_signing", milestone("notice")?.actualDate);
+  derive("completion", "signing_to_completion", milestone("signing")?.actualDate || predictions.signing?.date, predictions.signing?.steps);
   return predictions;
 }
 

@@ -1,15 +1,16 @@
 "use client";
 
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Plus, RefreshCw } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Map as MapIcon, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { MonitoringState, PackageMonitoringTimeline, SourceValue } from "../monitoring/monitoring-detail";
 import { PackageRisksAndLessons, type PackageEvidence } from "./package-risks-and-lessons";
-import { ProjectPackageTimeline } from "./package-timeline";
-import { projectTimelinesSchema, summarizeSchedule, type ProjectTimelines } from "./package-timeline-data";
+import { ProcurementTimelineView } from "./package-timeline";
+import { summarizeSchedule, type ProcurementTimeline } from "./package-timeline-data";
 import { PackageNextSteps } from "./package-next-steps";
 import { PackagePlan } from "./package-plan";
+import { PackageMap } from "./package-map";
 import { PackageComparables, summarizeComparables } from "./package-comparables";
 import { formatDate, stageLabel, type PackageRecord, type ProjectDocument } from "../monitoring/monitoring-data";
 import { packageTabs, packageTabLabels, type PackageTab } from "../pixie/companion-navigation";
@@ -24,6 +25,7 @@ const tabIcons = {
   plan: FileText,
   "next-steps": ListChecks,
   timeline: CalendarDays,
+  map: MapIcon,
   comparables: Layers3,
   lessons: BookOpen,
 };
@@ -45,7 +47,7 @@ function OverviewRow({ label, link, onOpen, children }: {
   </div>;
 }
 
-export function PackageDetail({ details, isSample, monitoring, view, onViewChange, onEdit, editor, timelineRequest, actionsRequest, comparablesRequest, evidenceRequest, projectTimelineRequest, documents, followed, onToggleFollow, onRefresh }: {
+export function PackageDetail({ details, isSample, monitoring, view, onViewChange, onEdit, editor, timelineRequest, actionsRequest, comparablesRequest, evidenceRequest, procurementTimelineRequest, documents, followed, onToggleFollow, onRefresh }: {
   details: { id: string; name: string; category: string; method: string; tenderDate: string };
   isSample: boolean;
   monitoring?: PackageRecord;
@@ -57,7 +59,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
   onEdit?: () => void;
   editor?: ReactNode;
   timelineRequest?: RequestData<PackageTimeline>;
-  projectTimelineRequest?: RequestData<ProjectTimelines>;
+  procurementTimelineRequest?: RequestData<ProcurementTimeline>;
   documents?: ProjectDocument[];
   actionsRequest?: RequestData<PackageActions>;
   comparablesRequest?: RequestData<PackageComparablesData>;
@@ -83,17 +85,14 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
   const missingFields = monitoring ? [] : draftMissingFields(details);
   const timeline = packageTimelineSchema.safeParse(timelineRequest?.data);
   const timelineMilestones = timeline.data?.packageId === details.id ? timeline.data.milestones : undefined;
-  const projectTimelines = view === "overview" || view === "plan"
-    ? projectTimelinesSchema.safeParse(projectTimelineRequest?.data).data : undefined;
-  const projectTimeline = monitoring && projectTimelines?.projectId === monitoring.projectId
-    ? projectTimelines.packages.find((record) => record.packageId === details.id && record.projectId === monitoring.projectId)
-    : undefined;
-  const schedule = view === "overview" && projectTimeline ? summarizeSchedule(projectTimeline) : undefined;
+  const procurementTimeline = procurementTimelineRequest?.data;
+  const schedule = view === "overview" && procurementTimeline ? summarizeSchedule(procurementTimeline) : undefined;
   const nextMilestone = schedule?.nextMilestone ?? timelineMilestones?.[0] ?? (!monitoring && !timelineRequest
     ? { label: "Publish tender", plannedDate: details.tenderDate || null } : undefined);
-  const timelineLoading = [projectTimelineRequest, timelineRequest].some((request) => request && !request.data && !request.error);
+  const timelineLoading = [procurementTimelineRequest, timelineRequest].some((request) => request && !request.data && !request.error);
   const { gaps, verifyCount } = packageNextStepCounts(missingFields, checked?.summary);
   const actionCount = checked?.summary.actionCount ?? 0;
+  const unavailableFields = checked?.review.unavailable_fields.length ?? 0;
   const reviewStatus = checking ? "Checking the procurement plan…" : "Plan review unavailable";
   const comparables = summarizeComparables(comparablesRequest
     ? comparablesRequest.data?.packageId === details.id ? comparablesRequest.data.comparables : undefined
@@ -144,11 +143,11 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
                 {nextMilestone ? <>
                   <strong>{nextMilestone.label}</strong>
                   <p>{nextMilestone.plannedDate ? <time dateTime={nextMilestone.plannedDate}>{formatDate(nextMilestone.plannedDate)}</time> : "Date not scheduled"}</p>
-                </> : <p>{timelineLoading ? "Loading milestones…" : projectTimeline ? "No upcoming milestone reported" : "Milestone not available"}</p>}
+                </> : <p>{timelineLoading ? "Loading milestones…" : procurementTimeline ? "No upcoming milestone reported" : "Milestone not available"}</p>}
               </OverviewRow>
               <OverviewRow label="Missing fields" link="Review fields" onOpen={() => openTab("next-steps")}>
                 {gaps.length ? <><strong>{gaps.length} missing</strong><p>{gaps.join(", ")}</p></>
-                  : <p>{checked || (!actionsRequest && !monitoring) ? "No missing fields found" : reviewStatus}</p>}
+                  : <p>{unavailableFields > 0 ? "Some plan fields could not be checked." : checked || (!actionsRequest && !monitoring) ? "No missing fields found" : reviewStatus}</p>}
               </OverviewRow>
               <OverviewRow label="Actions" link="View Next Steps" onOpen={() => openTab("next-steps")}>
                 {checked ? <>
@@ -190,9 +189,9 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
         </Tabs.Content>
         <Tabs.Content value="plan" className="package-view">
           <PackagePlan
-            plan={projectTimeline?.plan}
+            plan={procurementTimeline?.plan}
             documents={documents}
-            request={projectTimelineRequest}
+            request={procurementTimelineRequest}
           />
         </Tabs.Content>
         <Tabs.Content value="next-steps" className="package-view">
@@ -201,7 +200,10 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
             onEdit={onEdit} editor={editor} onViewLessons={() => openTab("lessons")} />
         </Tabs.Content>
         <Tabs.Content value="timeline" className="package-view">
-          {projectTimelineRequest && monitoring ? <ProjectPackageTimeline request={projectTimelineRequest} packageId={details.id} projectId={monitoring.projectId} /> : timelineRequest ? <>
+          {procurementTimelineRequest ? (
+            procurementTimeline ? <ProcurementTimelineView timeline={procurementTimeline} />
+              : <MonitoringState resource="timeline" retry={procurementTimelineRequest.retry} error={procurementTimelineRequest.error} />
+          ) : timelineRequest ? <>
             <h2>Planned milestones</h2>
             {timelineMilestones ? <>
               {isSample && <p>Illustrative schedule for this sample package.</p>}
@@ -222,6 +224,9 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
             </li>)}
           </ol>
           </>}
+        </Tabs.Content>
+        <Tabs.Content value="map" className="package-view">
+          {view === "map" && <PackageMap packageId={details.id} />}
         </Tabs.Content>
         <Tabs.Content value="comparables" className="package-view">
           <h2>Comparable packages</h2>

@@ -1,14 +1,12 @@
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { formatDate, sourceUrl } from "../monitoring/monitoring-data";
-import { MonitoringState } from "../monitoring/monitoring-detail";
-import { milestoneDateScale, milestonePredictions, milestoneProgress, projectTimelinesSchema, stageTiming, timelineStageName, type ProcurementTimeline, type ProjectTimelines } from "./package-timeline-data";
-import type { useMonitoring } from "../monitoring/use-monitoring";
+import { milestoneDateScale, milestonePredictions, milestoneProgress, stageTiming, timelineStageName, type ProcurementTimeline } from "./package-timeline-data";
 
 const series = [
   { key: "plannedDate", label: "Planned", kind: "planned" },
   { key: "actualDate", label: "Actual", kind: "actual" },
-  { key: "prediction", label: "Derived prediction", kind: "predicted" },
+  { key: "prediction", label: "Predicted", kind: "predicted" },
 ] as const;
 
 function currentDate() {
@@ -25,7 +23,7 @@ function subscribeToDate(listener: () => void) {
   };
 }
 
-function TimelineContent({ timeline }: { timeline: ProcurementTimeline }) {
+export function ProcurementTimelineView({ timeline }: { timeline: ProcurementTimeline }) {
   const today = useSyncExternalStore(subscribeToDate, currentDate, () => timeline.asOf);
   const timedStages = timeline.stages.map((stage) => stageTiming(stage, today, timeline.contractEnded));
   const delayedStages = timedStages.filter(({ delayDays }) => delayDays > 0);
@@ -79,7 +77,7 @@ function TimelineContent({ timeline }: { timeline: ProcurementTimeline }) {
             </summary>
             <div className="timeline-milestone-detail">
               <dl>{rowSeries.map(({ key, label }) => <div key={key}><dt>{label}</dt><dd>{milestone[key] ? <time dateTime={milestone[key]}>{formatDate(milestone[key])}</time> : "—"}</dd></div>)}</dl>
-              {prediction && <div className="timeline-prediction-calculation"><strong>Prediction calculation</strong>
+              {prediction && prediction.steps.length > 0 && <div className="timeline-prediction-calculation"><strong>Prediction calculation</strong>
                 <ol>{prediction.steps.map((step) => <li key={step.stage}>{formatDate(step.start)} + {step.days} predicted days = {formatDate(step.end)}<span>{step.stage}</span></li>)}</ol>
                 <p>{prediction.steps.length > 1 ? "This estimate starts from the actual tender notice date and includes the predicted signing date." : "This estimate starts from a recorded actual date."}</p>
               </div>}
@@ -88,7 +86,7 @@ function TimelineContent({ timeline }: { timeline: ProcurementTimeline }) {
           </details></li>;
         })}
       </ul> : <p>No milestones are available.</p>}
-      <p className="timeline-chart-note">Select a milestone to see its dates and calculation. A dash means the date is unavailable.</p>
+      <p className="timeline-chart-note">Select a milestone to see its dates. A dash means the date is unavailable.</p>
     </section>
     {(timeline.caveats.length > 0 || dateConflicts.length > 0) && <section className="timeline-notes" aria-label="Timeline checks">
       <h3>Timeline checks</h3><ul>
@@ -97,20 +95,6 @@ function TimelineContent({ timeline }: { timeline: ProcurementTimeline }) {
       </ul>
     </section>}
     <p className="timeline-source">Source data as of {formatDate(timeline.asOf)}.</p>
-    {timeline.plan && <p className="timeline-source">Plan dated {formatDate(timeline.plan.date)} · {timeline.plan.locatedBy} · Document {timeline.plan.docId}</p>}
+    {timeline.plan && <p className="timeline-source">Plan dated {formatDate(timeline.plan.date)}{timeline.plan.locatedBy && " · " + timeline.plan.locatedBy} · Document {timeline.plan.docId}</p>}
   </div>;
-}
-
-export function ProjectPackageTimeline({ request, packageId, projectId }: {
-  request: ReturnType<typeof useMonitoring<ProjectTimelines>>;
-  packageId: string;
-  projectId: string;
-}) {
-  const parsed = projectTimelinesSchema.safeParse(request.data);
-  const project = parsed.data?.projectId === projectId ? parsed.data : undefined;
-  const timeline = project?.packages.find((record) => record.packageId === packageId && record.projectId === projectId);
-  if (!project) return <MonitoringState resource="project timelines" retry={request.retry}
-    error={request.error ?? (request.data ? "Could not read the timelines for this project." : undefined)} />;
-  if (!timeline) return <><h2>Procurement timeline</h2><p>The procurement plan has no timeline for this package.</p></>;
-  return <TimelineContent key={packageId} timeline={timeline} />;
 }

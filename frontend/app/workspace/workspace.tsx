@@ -31,7 +31,7 @@ import { PackageDetail } from "./packages/package-detail";
 import { draftMissingFields, packageNextStepCounts, readPackageActions, type PackageActions, type PackageComparablesData, type PackageReviewSummary, type PackageTimeline } from "./packages/package-review-data";
 import { AttentionRows, FullAttentionList } from "./home/home-attention-list";
 import { attentionUrl, rankAttentionPackages, readAttentionFilters } from "./home/home-attention-data";
-import { projectTimelinesSchema, type ProjectTimelines } from "./packages/package-timeline-data";
+import { procurementTimelineSchema, projectTimelinesSchema, type ProcurementTimeline, type ProjectTimelines } from "./packages/package-timeline-data";
 import { HomeTenderOutlook } from "./home/home-tender-outlook";
 import { milestoneWeeks, nextPlannedMilestone, trackedPlan, type TrackedPlan, type TrackedSchedule } from "./home/home-tender-data";
 import type { PackageEvidence } from "./packages/package-risks-and-lessons";
@@ -513,7 +513,6 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
   const savedProjectInfo = project?.catalog?.projectId === project?.reference ? project?.catalog : undefined;
   const linkedReference = project?.monitoring ? project.reference : null;
   const monitoredProject = useMonitoring<ProjectRecord>(linkedReference ? "/projects/" + encodeURIComponent(linkedReference) + "?include=packages" : null);
-  const projectTimelines = useMonitoring<ProjectTimelines>(linkedReference ? projectTimelinesPath(linkedReference) : null, 95_000);
   const projectRecord = linkedReference && isProjectRecord(monitoredProject.data, linkedReference) ? monitoredProject.data : undefined;
   const procurement = projectRecord?.procurement;
   const documentList = projectRecord?.documents;
@@ -533,7 +532,11 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
   const packageDetails = activePackage ?? (packageRecord && monitoringPackageDetails(packageRecord));
   const followedPackage = project?.followedPackages?.find(({ id }) => id === packageId);
   const packageEvidence = useMonitoring<PackageEvidence>(evidenceQuery ? "/risks-and-lessons?" + evidenceQuery : null);
-  const packageTimeline = useMonitoring<PackageTimeline>(sampleQuery ? "/timeline?" + sampleQuery : null);
+  const sampleTimeline = useMonitoring<PackageTimeline>(sampleQuery ? "/timeline?" + sampleQuery : null);
+  const timelineRequest = useMonitoring<ProcurementTimeline>(monitoredPackageId ? "/timeline?" + new URLSearchParams({ id: monitoredPackageId }) : null, 95_000);
+  const { data: timeline } = procurementTimelineSchema.safeParse(timelineRequest.data);
+  const packageTimeline = timeline?.packageId === monitoredPackageId && timeline?.projectId === linkedReference ? timeline : undefined;
+  const packageTimelineError = timelineRequest.error ?? (timelineRequest.data && !packageTimeline ? "Could not read the timeline for this package." : undefined);
   const packageActions = usePackageReview(evidenceQuery, followedPackage ? project?.id : undefined, packageId, setError);
   const packageComparables = useMonitoring<PackageComparablesData>(sampleRoads ? "/comparables?id=roads" : null);
   const view = searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
@@ -650,10 +653,7 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
     const { id, name, category } = packageDetails;
     const checked = evidenceQuery ? readPackageActions(id, packageActions.data) : undefined;
     const review = evidenceQuery && checked ? { query: evidenceQuery, ...checked.summary } : undefined;
-    const plans = monitoredPackageId ? projectTimelinesSchema.safeParse(projectTimelines.data).data : undefined;
-    const timeline = plans?.projectId === project.reference
-      ? plans.packages.find(({ packageId, projectId }) => packageId === id && projectId === project.reference) : undefined;
-    const plan = timeline ? trackedPlan(timeline) : undefined;
+    const plan = packageTimeline?.packageId === id ? trackedPlan(packageTimeline) : undefined;
     try {
       save((current) => {
         const entry = current.find((item) => item.id === project.id);
@@ -1012,14 +1012,16 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
           </Link>}
           {activePackage && <PackageDetail key={activePackage.id} details={activePackage}
             isSample={!!project?.sample} view={packageTab} onViewChange={changePackageTab}
-            timelineRequest={sampleRoads ? packageTimeline : undefined} actionsRequest={sampleRoads ? packageActions : undefined}
+            timelineRequest={sampleRoads ? sampleTimeline : undefined} actionsRequest={sampleRoads ? packageActions : undefined}
             comparablesRequest={sampleRoads ? packageComparables : undefined} evidenceRequest={sampleRoads ? packageEvidence : undefined}
             followed={!!followedPackage} onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps}
             onEdit={() => setForm(activePackage)} editor={editing?.id === activePackage.id ? packageEditor : undefined} />}
           {monitoredPackageId && (packageRecord
             ? <PackageDetail key={packageRecord.packageId} details={monitoringPackageDetails(packageRecord)}
                 isSample={false} monitoring={packageRecord} followed={!!followedPackage}
-                onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps} projectTimelineRequest={projectTimelines} documents={documents} actionsRequest={packageActions} evidenceRequest={packageEvidence} view={packageTab} onViewChange={changePackageTab} />
+                onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps}
+                procurementTimelineRequest={{ data: packageTimeline, error: packageTimelineError, retry: timelineRequest.retry }}
+                documents={documents} actionsRequest={packageActions} evidenceRequest={packageEvidence} view={packageTab} onViewChange={changePackageTab} />
             : <MonitoringState resource="package" retry={monitoredPackage.retry}
                 error={monitoredPackage.error ?? (monitoredPackage.data ? "The monitoring API returned an unreadable package." : undefined)} />
           )}
