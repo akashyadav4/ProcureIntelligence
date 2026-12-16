@@ -33,9 +33,13 @@ DB_PATH = paths.DB_PATH
 
 def snapshot(db_path: Path = DB_PATH) -> dict:
     """What the change log compares: document text hashes, notice ids, project statuses, sizes, model metrics."""
-    con = db.connect(db_path, read_only=True)
+    # The first build on a computer starts with no database file at all, and DuckDB cannot open a missing file read-only: there is
+    # nothing to compare yet, so the snapshot is empty.
+    con = db.connect(db_path, read_only=True) if db_path.exists() or db.backend() != "duckdb" else None
 
-    def rows(sql: str) -> list:   # a table the first build has not made yet counts as empty
+    def rows(sql: str) -> list:   # a file or a table the first build has not made yet counts as empty
+        if con is None:
+            return []
         try:
             return con.execute(sql).fetchall()
         except Exception:  # noqa: BLE001 - duckdb's catalog error: the table does not exist yet
@@ -47,7 +51,8 @@ def snapshot(db_path: Path = DB_PATH) -> dict:
         labelled = (rows("SELECT count(*) FROM package WHERE tender_to_award_days IS NOT NULL") or [(0,)])[0][0]
         chunks = (rows("SELECT count(*) FROM chunk") or [(0,)])[0][0]
     finally:
-        con.close()
+        if con is not None:
+            con.close()
     bundle = predict.load()
     return {"docs": docs, "notices": notices, "status": status, "labelled_packages": labelled, "chunks": chunks,
             "model": {k: v[0] for k, v in bundle["metrics"].items() if isinstance(v, tuple)} if bundle else {}}
