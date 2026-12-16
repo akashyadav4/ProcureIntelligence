@@ -2,8 +2,12 @@
 """Run PRISM on your own computer with one Python file: no PowerShell or shell script, no containers, nothing downloaded except
 packages. For a computer where the install scripts are not allowed to run (a company policy). Windows, macOS and Linux.
 
-    python run.py setup        once: Python packages for the backend, then npm install and build for the admin app and the frontend
+    python run.py setup        once: backend/.env from the example, Python packages for the backend, then npm install and build for the admin
+                               app and the frontend
     python run.py up           start the backend, the admin app and the frontend, and wait until the API answers
+    python run.py up --api-only    start only the API (no admin app, no frontend, no Node.js); "setup --api-only" skips the builds too
+    python run.py up --gateway     use the company AI gateway: it adds the empty PROCINTEL_GATEWAY_* lines to backend/.env, and stops and
+                               says what is still empty until they are filled in (the template is backend/.env.company.example)
     python run.py status       what is running
     python run.py logs [api|admin|frontend]
     python run.py password     show the admin login again
@@ -82,6 +86,40 @@ def init_env():
         shutil.copy(BACKEND / ".env.stack.example", ENV_FILE)
     set_if_empty("PROCINTEL_ADMIN_PASSWORD", secrets.token_hex(12))
     set_if_empty("PROCINTEL_API_TOKEN", secrets.token_hex(24))
+
+
+def set_key(key, value):
+    """Sets KEY in backend/.env, whatever it was, or adds the line."""
+    text = ENV_FILE.read_text(encoding="utf-8")
+    if re.search(rf"(?m)^{key}=", text):
+        text = re.sub(rf"(?m)^{key}=.*$", lambda _m: f"{key}={value}", text)
+    else:
+        text = text.rstrip("\n") + f"\n{key}={value}\n"
+    ENV_FILE.write_text(text, encoding="utf-8", newline="\n")
+
+
+def check_gateway(vpy):
+    """--gateway: the company AI gateway must be filled in. Adds the empty PROCINTEL_GATEWAY_* lines of backend/.env.company.example that
+    backend/.env lacks, sets PROCINTEL_MODEL_SOURCE=gateway, then asks the backend itself (procintel.core.gateway.missing) what is still
+    empty and stops with that list: names only, never values."""
+    template = BACKEND / ".env.company.example"
+    if not template.exists():
+        stop(f"{template} is missing, so the gateway settings cannot be listed.")
+    wanted = re.findall(r"(?m)^(PROCINTEL_GATEWAY_[A-Z_]+)=", template.read_text(encoding="utf-8"))
+    text = ENV_FILE.read_text(encoding="utf-8")
+    absent = [n for n in wanted if not re.search(rf"(?m)^{n}=", text)]
+    if absent:
+        ENV_FILE.write_text(text.rstrip("\n") + "\n\n# The company AI gateway (see .env.company.example)\n" + "".join(f"{n}=\n" for n in absent),
+                            encoding="utf-8", newline="\n")
+    set_key("PROCINTEL_MODEL_SOURCE", "gateway")
+    out = subprocess.run([vpy, "-c", "from procintel.core import gateway; print(chr(10).join(gateway.missing()))"], cwd=BACKEND,
+                         env=server_env(), capture_output=True, text=True)
+    if out.returncode != 0:
+        stop("Could not read the gateway settings: " + (out.stderr.strip().splitlines() or ["no answer"])[-1][:200])
+    if todo := [line for line in out.stdout.splitlines() if line.strip()]:
+        stop(f"The company AI gateway is not set up yet. Open {ENV_FILE}, fill in what is missing, save it and run this again:\n"
+             + "".join(f"  - {name} is empty\n" for name in todo)
+             + "(Ask whoever runs the gateway for the values, and keep them private. Models are the gateway's names for them.)")
 
 
 def server_env():
@@ -190,7 +228,12 @@ def build_web(d, npm):
 
 # ---- commands -----------------------------------------------------------------------------------------------------------------------
 
-def cmd_setup():
+def cmd_setup(api_only=False):
+    # The settings file is made here, so it is there to open and edit before the first up.
+    made = not ENV_FILE.exists()
+    init_env()
+    if made:
+        print(f"Made {ENV_FILE} from the example (the admin password and the API token are filled in).")
     if sys.version_info[:2] != (3, 13) and not venv_python():
         stop(f"Python 3.13 is needed for the backend (this is {sys.version_info[0]}.{sys.version_info[1]}). Run this file with Python 3.13, "
              "for example: py -3.13 run.py setup")
@@ -203,6 +246,9 @@ def cmd_setup():
     run([vpy, "-m", "pip", "install", "--quiet", "--upgrade", "pip"], env=env)
     if run([vpy, "-m", "pip", "install", "--quiet", "-r", BACKEND / "requirements.lock"], env=env) != 0:
         stop("pip install failed: see the messages above (a proxy? set HTTPS_PROXY; a package that must be built? note its name and tell the team).")
+    if api_only:
+        print("Setup done (the API only: the admin app and the frontend were not built). Next: python run.py up --api-only")
+        return
     _, npm = check_node()
     print("Building the admin app and the frontend (several minutes)...")
     build_web("admin", npm)
@@ -210,23 +256,29 @@ def cmd_setup():
     print("Setup done. Next: python run.py up")
 
 
-def cmd_up():
+def cmd_up(api_only=False, gateway=False):
+    """api_only: the API alone. The admin app and the frontend are not looked for or started, and Node.js is not needed."""
     vpy = venv_python()
     if not vpy:
-        stop("Run setup first: python run.py setup")
-    for d in ("admin", "frontend"):
-        if not (ROOT / d / ".next" / "standalone" / "server.js").exists():
-            stop(f"The {d} app is not built: run setup first.")
-    node, _ = check_node()
+        stop("Run setup first: python run.py setup" + (" --api-only" if api_only else ""))
+    node = None
+    if not api_only:
+        for d in ("admin", "frontend"):
+            if not (ROOT / d / ".next" / "standalone" / "server.js").exists():
+                stop(f"The {d} app is not built: run setup first.")
+        node, _ = check_node()
     init_env()
+    if gateway:
+        check_gateway(vpy)
     env = server_env()
     print("Starting:")
     start("api", [vpy, "-m", "uvicorn", "procintel.api.app:app", "--host", "127.0.0.1", "--port", API_PORT], BACKEND, env)
-    web = dict(env, HOSTNAME="127.0.0.1")
-    start("admin", [node, "server.js"], ROOT / "admin" / ".next" / "standalone",
-          dict(web, API_URL=f"http://127.0.0.1:{API_PORT}", PORT=ADMIN_PORT))
-    start("frontend", [node, "server.js"], ROOT / "frontend" / ".next" / "standalone",
-          dict(web, PROCINTEL_API_URL=f"http://127.0.0.1:{API_PORT}", PROCINTEL_MONITORING_TOKEN=env["PROCINTEL_API_TOKEN"], PORT=FRONTEND_PORT))
+    if not api_only:
+        web = dict(env, HOSTNAME="127.0.0.1")
+        start("admin", [node, "server.js"], ROOT / "admin" / ".next" / "standalone",
+              dict(web, API_URL=f"http://127.0.0.1:{API_PORT}", PORT=ADMIN_PORT))
+        start("frontend", [node, "server.js"], ROOT / "frontend" / ".next" / "standalone",
+              dict(web, PROCINTEL_API_URL=f"http://127.0.0.1:{API_PORT}", PROCINTEL_MONITORING_TOKEN=env["PROCINTEL_API_TOKEN"], PORT=FRONTEND_PORT))
     print("Waiting for the API", end="", flush=True)
     for _ in range(90):
         try:
@@ -239,13 +291,24 @@ def cmd_up():
         print()
         stop("The API did not answer in 3 minutes. See .native/logs/api.err.log")
     print(f"\nAPI is up:  http://127.0.0.1:{API_PORT}")
-    cmd_password()
+    cmd_password(api_only)
 
 
-def cmd_password():
+def cmd_password(api_only=False):
     if not ENV_FILE.exists():
         stop("Not set up yet: run up first.")
     v = read_env()
+    if api_only:
+        print("\n" + "=" * 62)
+        print(" PRISM API IS READY (no admin app, no frontend).\n")
+        print(f"   API          http://127.0.0.1:{API_PORT}   (health: /health)")
+        print(f"   Token        the PROCINTEL_API_TOKEN line of {ENV_FILE}, sent as: Authorization: Bearer <token>")
+        print(f"   AI models    {'the company gateway (PROCINTEL_GATEWAY_* in .env)' if v.get('PROCINTEL_MODEL_SOURCE') == 'gateway' else 'set in .env, or later in the admin app'}\n")
+        print(" LATER   (in the PRISM folder)")
+        print("   Stop:              python run.py down")
+        print("   Start again:       python run.py up --api-only")
+        print("=" * 62)
+        return
     print("\n" + "=" * 62)
     print(" PRISM IS READY.  Please copy this now:\n")
     print(f"   Admin page   http://127.0.0.1:{ADMIN_PORT}")
@@ -285,11 +348,13 @@ def cmd_logs(name):
 
 
 def main(argv):
+    flags = [a for a in argv if a.startswith("--")]
+    argv = [a for a in argv if not a.startswith("--")]
     command = argv[0] if argv else "up"
     if command == "setup":
-        cmd_setup()
+        cmd_setup(api_only="--api-only" in flags)
     elif command == "up":
-        cmd_up()
+        cmd_up(api_only="--api-only" in flags, gateway="--gateway" in flags)
     elif command == "password":
         cmd_password()
     elif command == "status":
@@ -300,7 +365,7 @@ def main(argv):
         for n in ("frontend", "admin", "api"):
             stop_named(n)
     else:
-        stop("usage: python run.py setup | up | status | logs [api|admin|frontend] | password | down")
+        stop("usage: python run.py setup [--api-only] | up [--api-only] [--gateway] | status | logs [api|admin|frontend] | password | down")
 
 
 if __name__ == "__main__":
