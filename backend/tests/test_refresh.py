@@ -22,3 +22,17 @@ def test_diff_of_identical_snapshots_is_empty():
     d = refresh.diff(s, s)
     assert not (d["documents_added"] or d["documents_changed"] or d["documents_removed"] or d["notices_added"]
                 or d["projects_status_changed"])
+
+
+def test_the_first_build_snapshots_a_database_that_does_not_exist_yet(tmp_path):
+    # A new computer has no database file, and DuckDB cannot open a missing file read-only (the refresh failed there).
+    s = refresh.snapshot(tmp_path / "not-there.duckdb")
+    assert (s["docs"], s["notices"], s["status"], s["labelled_packages"], s["chunks"]) == ({}, set(), {}, 0, 0)
+    assert not (tmp_path / "not-there.duckdb").exists()
+
+
+def test_a_snapshot_of_a_database_with_no_tables_yet_is_empty_too(tmp_path):
+    import duckdb
+    duckdb.connect(str(tmp_path / "new.duckdb")).close()
+    s = refresh.snapshot(tmp_path / "new.duckdb")
+    assert (s["docs"], s["notices"], s["status"], s["labelled_packages"], s["chunks"]) == ({}, set(), {}, 0, 0)
