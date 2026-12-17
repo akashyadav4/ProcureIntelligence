@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowUp, BookOpen, CalendarDays, FolderOpen, ListChecks, MessageSquare, Route, ShieldAlert, Square, Volume2 } from "lucide-react";
+import { ArrowUp, BookOpen, CalendarDays, FolderOpen, ListChecks, MessageSquare, Mic, Route, ShieldAlert, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
 import { PixieAvatar } from "./prism-companion";
 import type { AskSource } from "./ask-stream";
-import type { PixieSpeech } from "./pixie-voice";
+import { usePixieVoiceInput, type PixieSpeech } from "./pixie-voice";
 
 export type TenderTurn = { question: string; answer: string; sources?: AskSource[] };
 export type PendingTenderTurn = TenderTurn & { status: string; error?: string };
@@ -43,6 +43,12 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
   const chatBody = useRef<HTMLDivElement>(null);
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const empty = !turns.length && !pending;
+  // Dictation on the chat page fills the message box; the person still reviews and sends it.
+  const dictation = usePixieVoiceInput((text) => {
+    setDraft((current) => current.trim() ? `${current.trimEnd()} ${text}` : text);
+    messageInput.current?.focus();
+  });
+  const listening = dictation.starting || dictation.active || dictation.finishing;
   const suggestions = planning ? starters.map((starter) => ({ ...starter, prompt: starter.label })) : workspacePrompts;
   const answering = !!pending && !pending.error;
 
@@ -143,9 +149,15 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
               event.preventDefault();
               send(draft);
             } : undefined} />
-          {inline && <span className="chat-composer-hint">Shift + Enter for a new line</span>}
-          <Button type="submit" aria-label="Send message" disabled={!draft.trim() || answering}><ArrowUp aria-hidden="true" /></Button>
+          {inline ? <div className="chat-composer-bar">
+            <button type="button" className="chat-composer-mic" aria-pressed={listening} disabled={dictation.finishing}
+              aria-label={listening ? "Stop dictation" : "Dictate a message"} title={listening ? "Stop dictation" : "Dictate a message"}
+              onClick={dictation.toggle}><Mic size={18} aria-hidden="true" /></button>
+            <span className="chat-composer-hint" aria-live="polite">{dictation.status || "Shift + Enter for a new line"}</span>
+            <Button type="submit" aria-label="Send message" disabled={!draft.trim() || answering}><ArrowUp aria-hidden="true" /></Button>
+          </div> : <Button type="submit" aria-label="Send message" disabled={!draft.trim() || answering}><ArrowUp aria-hidden="true" /></Button>}
         </form>
+        {inline && <p className="chat-disclaimer">Pixie can make mistakes. Check the cited sources before you act.</p>}
         {inline && empty && <div className="chat-suggestions" role="group" aria-label="Suggested prompts">
           {suggestions.map(({ label, prompt, icon: Icon }) => <button type="button" key={label} onClick={() => {
             setDraft(prompt);
