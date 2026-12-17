@@ -1,40 +1,11 @@
-import { Folder, House, Sparkles, MessageSquare, MessagesSquare, SquarePen } from "lucide-react";
+import { MessageSquare, SquarePen } from "lucide-react";
 import Link from "next/link";
-import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 
 export type WorkspaceArea = "home" | "projects" | "chats";
 
 export function chatUrl(id?: string) {
   return "/workspace?view=chats" + (id ? "&chat=" + encodeURIComponent(id) : "");
-}
-
-const destinations = [
-  { id: "home", label: "Home", href: "/workspace?view=home", icon: House },
-  { id: "projects", label: "Projects", href: "/workspace", icon: Folder },
-  { id: "chats", label: "Chats", href: chatUrl(), icon: MessagesSquare },
-];
-
-export function WorkspaceLinks({ area, sidebarToggle, onShowPixie }: {
-  area: WorkspaceArea;
-  sidebarToggle?: { expanded: boolean; controls: string; trigger: Ref<HTMLButtonElement>; onClick: () => void };
-  onShowPixie?: () => void;
-}) {
-  return <nav className="workspace-links" aria-label="Workspace sections">
-    {destinations.map(({ id, label, href, icon: Icon }) => (
-      id === area && sidebarToggle
-        ? <button key={id} type="button" ref={sidebarToggle.trigger} aria-label={label} title={label} aria-current="page"
-            aria-expanded={sidebarToggle.expanded} aria-controls={sidebarToggle.controls} onClick={sidebarToggle.onClick}>
-            <Icon size={21} aria-hidden="true" />
-          </button>
-        : <Link key={id} href={href} aria-label={label} title={label} aria-current={id === area ? "page" : undefined}>
-            <Icon size={21} aria-hidden="true" />
-          </Link>
-    ))}
-    <div className="workspace-rail-footer">
-      {onShowPixie && <button type="button" data-show-pixie aria-label="Show Pixie" title="Show Pixie" onClick={onShowPixie}><Sparkles size={21} aria-hidden="true" /></button>}
-    </div>
-  </nav>;
 }
 
 export type HistoryItem = { id: string; title: string };

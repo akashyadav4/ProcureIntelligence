@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, House, Inbox, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Star, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, Inbox, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Sparkles, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
@@ -22,7 +22,7 @@ import { WorkspaceCompanion } from "./pixie/workspace-companion";
 import { packageTabLabels, packageTabs, packageTabUrl, projectUrl, resolveNavigation, type NavigationIntent, type PackageTab } from "./pixie/companion-navigation";
 import { saveChatTurn, updatePixiePreferences, usePixiePreferences, useWorkspaceChats, type PixiePreferences } from "./pixie/workspace-chats";
 import { usePixieSpeech, type PixieSpeech } from "./pixie/pixie-voice";
-import { ChatHistory, chatUrl, WorkspaceLinks, type HistoryItem, type WorkspaceArea } from "./navigation/workspace-navigation";
+import { ChatHistory, chatUrl, type HistoryItem, type WorkspaceArea } from "./navigation/workspace-navigation";
 import { WorkspaceSearch } from "./navigation/workspace-search";
 import { rememberWork, useRecentWork } from "./home/recent-work";
 import { workspaceKey as storageKey } from "./demo-account/demo-state";
@@ -32,8 +32,7 @@ import { draftMissingFields, packageNextStepCounts, readPackageActions, type Pac
 import { AttentionRows, FullAttentionList } from "./home/home-attention-list";
 import { attentionUrl, rankAttentionPackages, readAttentionFilters } from "./home/home-attention-data";
 import { procurementTimelineSchema, projectTimelinesSchema, type ProcurementTimeline, type ProjectTimelines } from "./packages/package-timeline-data";
-import { HomeTenderOutlook } from "./home/home-tender-outlook";
-import { milestoneWeeks, nextPlannedMilestone, trackedPlan, type TrackedPlan, type TrackedSchedule } from "./home/home-tender-data";
+import { nextPlannedMilestone, trackedPlan, type TrackedPlan, type TrackedSchedule } from "./home/home-tender-data";
 import type { PackageEvidence } from "./packages/package-risks-and-lessons";
 import type { TenderTurn } from "./pixie/tender-conversation";
 
@@ -197,7 +196,6 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
   today: Date;
   tracked: ReturnType<typeof useTrackedPackages>;
 }) {
-  const [selectedWeek, setSelectedWeek] = useState<number>();
   const firstDate = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   const { followed, uncheckedCount, pendingCount, failedCount, retry } = tracked;
   const attention = rankAttentionPackages(followed);
@@ -246,11 +244,7 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
   const upcoming = [...draftDates, ...linkedDates]
     .filter(({ date }) => Date.parse(date) >= firstDate)
     .sort((a, b) => a.date.localeCompare(b.date));
-  const weeks = milestoneWeeks(upcoming, firstDate);
-  const activeWeek = followed.length ? weeks.find(({ start }) => start === selectedWeek) : undefined;
-  const dateRows = activeWeek?.rows ?? upcoming;
-  const missingPlanDates = followed.filter(({ schedule }) => schedule?.kind === "missing")
-    .map(({ project, item }) => ({ name: item.name, projectName: project.name, href: homePackageUrl(project.id, item.id, "next-steps") }));
+  const dateRows = upcoming;
 
   return (
     <div className="workspace-width workspace-content workspace-home-content">
@@ -261,10 +255,6 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
         packageUrl={attentionPackageUrl} checks={attentionChecks} pending={uncheckedCount > 0} /> : <>
         <h1 className="workspace-home-greeting">{greeting}{profileName && `, ${profileName}`}.</h1>
         <div className="workspace-home-sections">
-          <HomeTenderOutlook weeks={weeks} trackedCount={followed.length}
-            missing={missingPlanDates} pending={followed.some(({ schedule }) => !schedule)}
-            unavailable={followed.filter(({ schedule }) => schedule?.kind === "unavailable").length}
-            selectedWeek={activeWeek?.start} onSelect={(start) => setSelectedWeek((current) => current === start ? undefined : start)} />
           <section className="workspace-home-section" aria-labelledby="home-attention" data-view="next-steps">
             <h2 id="home-attention">Packages that need your attention</h2>
             {attention.length > 0 ? <>
@@ -281,10 +271,8 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
           <section className="workspace-home-section" aria-labelledby="home-dates" data-view="timeline">
             <div className="workspace-tender-dates-heading">
               <h2 id="home-dates">Important dates</h2>
-              {activeWeek && <button type="button" onClick={() => setSelectedWeek(undefined)}>Show all dates</button>}
             </div>
             <div id="home-date-results">
-              {activeWeek && <p className="workspace-tender-filter" role="status">Tracked milestones · {activeWeek.label}</p>}
               {dateRows.length ? <ul className="workspace-home-list">
                 {dateRows.map(({ project, item, date, label, needsReview }) => {
                   const row = <>
@@ -303,7 +291,7 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
                     </li>
                   );
                 })}
-              </ul> : <p className="workspace-home-empty">{activeWeek ? "No tracked milestones planned for these dates." : "No upcoming dates on record."}</p>}
+              </ul> : <p className="workspace-home-empty">No upcoming dates on record.</p>}
             </div>
           </section>
           {continueWorking.length > 0 && <section className="workspace-home-section" aria-labelledby="home-continue">
@@ -483,7 +471,8 @@ function isCompactWorkspace() {
 
 type WorkspaceSidebar = Exclude<WorkspaceArea, "home">;
 
-function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, preferences, speech, collapsedSidebars, toggleSidebar }: {
+function WorkspaceScreen({ home, projects, profileName, projectId, navigate, chatId, preferences, speech, collapsedSidebars, toggleSidebar }: {
+  home: boolean;
   projects: Project[];
   profileName?: string;
   projectId: string | null;
@@ -539,8 +528,8 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
   const packageTimelineError = timelineRequest.error ?? (timelineRequest.data && !packageTimeline ? "Could not read the timeline for this package." : undefined);
   const packageActions = usePackageReview(evidenceQuery, followedPackage ? project?.id : undefined, packageId, setError);
   const packageComparables = useMonitoring<PackageComparablesData>(sampleRoads ? "/comparables?id=roads" : null);
-  const view = searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
-  const area: WorkspaceArea = !projectId && !searchParams.has("edit") && (view === "home" || view === "chats") ? view : "projects";
+  const view = home ? "home" : searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
+  const area: WorkspaceArea = home ? "home" : !projectId && !searchParams.has("edit") && (view === "home" || view === "chats") ? view : "projects";
   const showAllAttention = searchParams.get("attention") === "all";
   const sidebarCollapsed = area !== "home" && collapsedSidebars[area];
   const drawerOpen = compact && mobileNav;
@@ -856,22 +845,17 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
 
   return (
     <div className="workspace-shell" data-area={area} data-sidebar-collapsed={sidebarCollapsed}>
-      <WorkspaceLinks area={area} sidebarToggle={area === "home" ? undefined : {
-        expanded: compact ? drawerOpen : !sidebarCollapsed,
-        controls: compact ? "workspace-mobile-sidebar" : "workspace-sidebar",
-        trigger: railTrigger,
-        onClick: () => {
-          if (compact) setMobileNav((open) => !open);
-          else toggleSidebar(area);
-        },
-      }} onShowPixie={preferences.miniHidden ? () => {
-        updatePixiePreferences({ miniHidden: false });
-        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".prism-companion")?.focus());
-      } : undefined} />
       {navigation && <aside id="workspace-sidebar" aria-label={areaLabel} className="workspace-sidebar" hidden={sidebarCollapsed}>{navigation}</aside>}
       <main id="workspace-main" className="workspace-main" tabIndex={-1}>
-        <header className="workspace-topbar">
+        {/* Home has no top bar: the WBG Prism bar above already names it. */}
+        {area !== "home" && <header className="workspace-topbar">
           <div className="workspace-width workspace-topbar-inner">
+          {/* The WBG Prism bar carries Home, My Projects and Ask Prism, so the workspace has no icon rail;
+              this button shows or hides the projects or chats sidebar on wide screens. */}
+          {navigation && !compact && <button type="button" ref={railTrigger} className="workspace-sidebar-toggle"
+            aria-expanded={!sidebarCollapsed} aria-controls="workspace-sidebar" onClick={() => toggleSidebar(area)}
+            aria-label={sidebarCollapsed ? (area === "chats" ? "Show chat history" : "Show project navigation") : (area === "chats" ? "Hide chat history" : "Hide project navigation")}
+            title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}><PanelLeft size={20} aria-hidden="true" /></button>}
           {navigation && <Dialog.Root open={drawerOpen} onOpenChange={setMobileNav}>
             <Dialog.Trigger className="workspace-mobile-toggle" aria-controls={drawerOpen ? "workspace-mobile-sidebar" : undefined}
               aria-label={area === "chats" ? "Open chat history" : "Open project navigation"}><PanelLeft size={20} aria-hidden="true" /></Dialog.Trigger>
@@ -892,7 +876,6 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>}
-          {area === "home" && <span className="workspace-area-label"><House size={16} aria-hidden="true" /> {areaLabel}</span>}
           {area === "chats" && <span className="workspace-area-label"><MessagesSquare size={16} aria-hidden="true" /> {areaLabel}</span>}
           {area === "projects" && <>
             <Link href="/workspace"><Layers3 size={16} aria-hidden="true" /> {areaLabel}</Link>
@@ -903,8 +886,12 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
             {project && packageId && <><ChevronRight size={14} aria-hidden="true" /><span>Package</span></>}
           </>}
           <WorkspaceSearch projects={searchProjects} preview={homePreview ? { project: sampleProject, open: openSampleFromHome } : undefined} />
+          {preferences.miniHidden && <button type="button" className="workspace-show-pixie" data-show-pixie aria-label="Show Pixie" title="Show Pixie" onClick={() => {
+            updatePixiePreferences({ miniHidden: false });
+            requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".prism-companion")?.focus());
+          }}><Sparkles size={20} aria-hidden="true" /></button>}
           </div>
-        </header>
+        </header>}
         {tracked.loaders}
         {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} profileName={profileName} chats={[...savedChats, ...packageChats]} preview={homePreview}
           error={error} showAllAttention={showAllAttention} openSample={openSampleFromHome} />}
@@ -1143,10 +1130,12 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
   );
 }
 
-export function Workspace() {
+/** The workspace. `home` renders its Home screen, served at /workspace/home. */
+export function Workspace({ home = false }: { home?: boolean }) {
   const params = useSearchParams();
-  const projectId = params.get("project");
-  const href = params.size ? `/workspace?${params}` : "/workspace";
+  const projectId = home ? null : params.get("project");
+  const base = home ? "/workspace/home" : "/workspace";
+  const href = params.size ? `${base}?${params}` : base;
   const nextFocus = useRef<string | null>(null);
   const [collapsedSidebars, setCollapsedSidebars] = useState({ projects: false, chats: false });
   const demo = useDemoProfile();
@@ -1193,7 +1182,7 @@ export function Workspace() {
     </main>;
   }
 
-  return <WorkspaceScreen key={`${profileId ?? "guest"}/${projectId ?? "projects"}`} projects={projects} profileName={profileName} projectId={projectId} navigate={navigate} chatId={chatId} preferences={preferences} speech={speech}
+  return <WorkspaceScreen key={`${profileId ?? "guest"}/${home ? "home" : projectId ?? "projects"}`} home={home} projects={projects} profileName={profileName} projectId={projectId} navigate={navigate} chatId={chatId} preferences={preferences} speech={speech}
     collapsedSidebars={collapsedSidebars} toggleSidebar={(area) => {
       setCollapsedSidebars((current) => ({ ...current, [area]: !current[area] }));
     }} />;

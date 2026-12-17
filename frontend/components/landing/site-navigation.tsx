@@ -6,20 +6,20 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 
 const links = [
-  { id: "home", href: "/", label: "Home", Icon: House },
+  { id: "home", href: "/workspace/home", label: "Home", Icon: House },
   { id: "projects", href: "/workspace?view=all", label: "My Projects", Icon: FolderKanban },
   { id: "ask", href: "/workspace?view=chats", label: "Ask Prism", Icon: MessageSquareText },
 ];
 
-/* Which link the page belongs to: the landing page is Home, the workspace chats are
-   Ask Prism, and the rest of the workspace (projects, packages) is My Projects. */
+/* Which link the page belongs to: /workspace/home is Home, the workspace chats are
+   Ask Prism, and the rest of the workspace (projects, packages) is My Projects.
+   The landing page marks none; the logo leads back to it. */
 function useCurrent() {
   const pathname = usePathname();
   const view = useSearchParams().get("view");
-  if (pathname === "/") return "home";
+  if (pathname === "/workspace/home") return "home";
   if (pathname !== "/workspace") return null;
-  if (view === "chats") return "ask";
-  return view === "home" ? null : "projects";
+  return view === "chats" ? "ask" : "projects";
 }
 
 function Links({ onNavigate }: { onNavigate: () => void }) {

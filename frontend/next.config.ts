@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Home moved from /workspace?view=home to /workspace/home; old links still land there.
+  async redirects() {
+    return [{ source: "/workspace", has: [{ type: "query", key: "view", value: "home" }], destination: "/workspace/home", permanent: false }];
+  },
 };
 
 export default nextConfig;
