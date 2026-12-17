@@ -1,7 +1,7 @@
 .workspace-shell[data-area="chats"] > .workspace-main {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: calc(100dvh - var(--workspace-top, 0px));
   min-height: 0;
   background: var(--desk-surface);
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { prismDescription } from "@/components/hero/prism-intro";
 import "./globals.css";
+import "./theme.css";
 import "./landing.css";
 import "@/components/landing/hero-picker.css";
 

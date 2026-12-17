@@ -3,10 +3,10 @@ import { WbBar, WbFooter } from "@/components/wb-shell";
 import { SiteAccount } from "./site-account";
 import { SiteNavigation } from "./site-navigation";
 
-export function SiteHeader({ children }: { children?: ReactNode }) {
+export function SiteHeader({ children, skipTo = "#main" }: { children?: ReactNode; skipTo?: string }) {
   return (
     <div className="site-header">
-      <a className="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" href={skipTo}>Skip to content</a>
       <WbBar>
         <nav className="site-nav-menu-wrap" aria-label="Main navigation">
           <SiteNavigation />

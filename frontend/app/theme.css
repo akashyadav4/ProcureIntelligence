@@ -1,0 +1,76 @@
+/* WBG Nexus theme for the whole app: colours, spacing, radii and shadows from
+ * wbg-nexus-design-system.md (hex values read from a photograph of the file).
+ * Loaded after globals.css, so every page that reads the World Bank tokens
+ * (landing, workspace, Pixie, dialogs) picks up the Nexus values. */
+:root {
+  /* Primary brand */
+  --nx-primary: #0a4a91;
+  --nx-secondary: #00a5d7;
+  --nx-accent: #28c6f0;
+  --nx-highlight: #1b7ddd;
+  /* Neutrals */
+  --nx-white: #ffffff;
+  --nx-surface: #f2f4f7;
+  --nx-border: #d9e1e7;
+  --nx-text-soft: #4a5a68;
+  --nx-text-dark: #1f2a37;
+  /* Semantic */
+  --nx-success: #2ccb5c;
+  --nx-warning: #f5a623;
+  --nx-error: #ef4444;
+  --nx-info: #3b82f6;
+  /* Spacing */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .08);
+  --shadow-md: 0 4px 10px rgba(15, 23, 42, .12);
+  --shadow-lg: 0 8px 20px rgba(15, 23, 42, .14);
+  --shadow-xl: 0 12px 28px rgba(15, 23, 42, .16);
+  --shadow-2xl: 0 18px 42px rgba(15, 23, 42, .18);
+
+  /* The World Bank tokens the app reads, mapped onto Nexus. */
+  --wb-page: var(--nx-surface);
+  --wb-surface: var(--nx-white);
+  --wb-surface-2: #e6ebf1;
+  --wb-tint: #e7f1fb;
+  --wb-tint-hover: #f3f8fd;
+  --wb-line: var(--nx-border);
+  --wb-ink: var(--nx-text-dark);
+  --wb-ink-heading: var(--nx-text-dark);
+  --wb-ink-muted: var(--nx-text-soft);
+  --wb-primary: var(--nx-primary);
+  --wb-primary-hover: var(--nx-highlight);
+  --wb-primary-pressed: #083a73;
+  --wb-link-hover: var(--nx-highlight);
+  --wb-brand-blue: var(--nx-secondary);
+  --wb-bright: var(--nx-accent);
+  --wb-info-icon: var(--nx-info);
+  --wb-success-icon: var(--nx-success);
+  --wb-warning-icon: var(--nx-warning);
+  --wb-error-icon: var(--nx-error);
+  --wb-shadow-popover: var(--shadow-lg);
+  --wb-shadow-float: var(--shadow-md);
+  --wb-radius-xs: 4px;
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 8px;
+  --wb-radius-lg: 12px;
+}
+
+/* Nexus headings are 600 at every level. */
+:where(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
+
+/* The WBG Prism bar is the same on every page. On phones the brand, menu, bell
+   and profile share one row without wrapping. */
+.wb-bar-wordmark { font-weight: 600; white-space: nowrap; }
+@media (max-width: 30rem) {
+  .wb-bar { gap: .5rem; }
+  .wb-bar-brand { gap: .5rem; }
+  .wb-bar-logo { width: 104px; height: 20px; }
+  .wb-bar-wordmark { font-size: 1.0625rem; }
+  .site-account, .site-nav-action { gap: 0; }
+}
