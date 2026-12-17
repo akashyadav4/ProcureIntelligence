@@ -119,7 +119,7 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
       </header>}
       {inline && empty && <div className="chat-introduction">
         <span className="chat-introduction-mark" aria-hidden="true"><PrismMark /></span>
-        <h2>What would you like to review?</h2>
+        <h2>What would you like to do?</h2>
         <p>Ask Pixie about a procurement package or find evidence in World Bank reports.</p>
       </div>}
       <div className="tender-chat-body" ref={chatBody} tabIndex={inline && !empty ? 0 : undefined} hidden={inline && empty}>
