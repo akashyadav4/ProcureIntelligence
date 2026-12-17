@@ -1063,6 +1063,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
           )}
           {project && section === "packages" && (
             <section className="procurement-section" aria-labelledby="workspace-list-title">
+              {(projectRecord || project.packages.length > 0 || projectInfo) && <section className="project-overview" aria-label="Project overview">
               {(projectRecord || project.packages.length > 0) && <dl className="workspace-summary">
                 <div><dt><Layers3 size={16} aria-hidden="true" /> Packages</dt><dd>{allPackages.length}</dd></div>
                 {procurement ? <>
@@ -1074,6 +1075,19 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                     <dd>{nextTender ? <time dateTime={nextTender}>{formatDate(nextTender)}</time> : "Unscheduled"}</dd></div>
                 </>}
               </dl>}
+              {projectInfo && <dl className="workspace-project-facts">
+                <div><dt>Commitment</dt><dd>{formatUsd(projectInfo.commitmentUsd)}</dd></div>
+                <div><dt>Approved</dt><dd>{formatDate(projectInfo.approvedOn)}</dd></div>
+                <div><dt>Lending instrument</dt><dd>{projectInfo.lendingInstrument || "Not reported"}</dd></div>
+                {projectPackageCounts && <div><dt>Package status</dt><dd>
+                  <ul className="project-package-status" aria-label="Packages by status">
+                    {(["active", "finished", "stale", "replaced"] as const).map((status) => <li key={status} data-status={status}>
+                      {projectPackageCounts[status]} {status}
+                    </li>)}
+                  </ul>
+                </dd></div>}
+              </dl>}
+              </section>}
               <div className="workspace-toolbar">
                 <div><h2 id="workspace-list-title">Procurement plan</h2><p className="procurement-description">{linkedReference
                   ? "Review procurement stages and package records."
@@ -1147,17 +1161,6 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
               ) : !form && (!linkedReference || projectRecord) && <EmptyState title="No packages yet" icon={<ClipboardList size={25} aria-hidden="true" />}>
                 {projectRecord ? "The project API returned no packages." : "Add a package to record its procurement method and planned tender date."}
               </EmptyState>}
-              {projectInfo && <details className="monitoring-response">
-                <summary>Project details</summary>
-                <dl className="workspace-project-facts">
-                  <div><dt>Commitment</dt><dd>{formatUsd(projectInfo.commitmentUsd)}</dd></div>
-                  <div><dt>Approved</dt><dd>{formatDate(projectInfo.approvedOn)}</dd></div>
-                  <div><dt>Lending instrument</dt><dd>{projectInfo.lendingInstrument || "Not reported"}</dd></div>
-                  {projectPackageCounts && <div><dt>Package status</dt><dd>
-                    {projectPackageCounts.active} active · {projectPackageCounts.finished} finished · {projectPackageCounts.stale} stale · {projectPackageCounts.replaced} replaced
-                  </dd></div>}
-                </dl>
-              </details>}
               {projectRecord && <>
                 {projectRecord.isr != null && <details className="monitoring-response">
                   <summary>Implementation status report</summary><SourceValue value={projectRecord.isr} />

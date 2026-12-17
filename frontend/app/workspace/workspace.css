@@ -135,7 +135,7 @@
 .workspace-summary > div + div { border-inline-start: 1px solid var(--desk-border); }
 .workspace-summary dt { display: flex; align-items: center; gap: .375rem; color: var(--desk-muted); font-size: .75rem; }
 .workspace-summary dt svg { color: var(--desk-blue); }
-.workspace-summary dd { margin-top: .375rem; font-weight: 680; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.workspace-summary dd { margin-top: .375rem; font-weight: 500; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 
 .workspace-empty, .workspace-list, .workspace-form, .workspace-ledger { border: 1px solid var(--desk-border); border-radius: var(--desk-radius); background: var(--card); }
 .workspace-empty { display: grid; justify-items: center; gap: .5rem; padding: 3rem 1.25rem; text-align: center; }
@@ -387,10 +387,25 @@
 .project-card-open:hover .project-card-bottom { background: var(--desk-blue-soft); }
 .workspace-project-facts {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: .75rem 1rem; padding: .875rem 1rem; font-size: .8125rem;
+  gap: 1rem 1.5rem; padding: 1rem; font-size: .8125rem;
 }
+/* Project overview: the package counts and the project facts on one card. */
+.project-overview {
+  margin-bottom: 1.875rem; border: 1px solid var(--desk-border); border-radius: var(--desk-radius);
+  background: var(--desk-paper); box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.project-overview .workspace-summary { margin: 0; border: 0; border-radius: 0; }
+.project-overview .workspace-summary + .workspace-project-facts { border-top: 1px solid var(--desk-border); }
+.project-package-status { display: flex; flex-wrap: wrap; gap: .375rem; list-style: none; }
+.project-package-status li {
+  display: inline-flex; align-items: center; min-height: 1.5rem; padding-inline: .5rem;
+  border-radius: 999px; background: var(--desk-pressed); color: var(--desk-ink); font-size: .75rem; font-weight: 500;
+}
+.project-package-status [data-status="active"] { background: var(--desk-blue-soft); color: var(--desk-blue-strong); }
+.project-package-status [data-status="finished"] { background: #e3f4e9; color: #1f6b3a; }
+.project-package-status [data-status="stale"] { background: #fdf0e1; color: #8a4b0f; }
 .workspace-project-facts dt { color: var(--desk-muted); }
-.workspace-project-facts dd { margin-top: .1875rem; font-weight: 600; }
+.workspace-project-facts dd { margin-top: .25rem; color: var(--desk-ink); font-size: .875rem; font-weight: 400; }
 .project-action-menu { position: fixed; inset: auto; margin: 0; padding: .375rem; min-width: 12.5rem; border: 1px solid var(--desk-border); border-radius: 9px; box-shadow: 0 10px 24px -12px #092d5066; background: var(--desk-paper); color: var(--desk-ink); font-family: var(--font-prism); }
 .project-action-menu button { display: flex; align-items: center; gap: .625rem; width: 100%; min-height: 2.75rem; padding: .5rem .625rem; border-radius: 5px; cursor: pointer; text-align: left; font-size: .8125rem; }
 .project-action-menu button:hover { background: var(--desk-blue-soft); color: var(--desk-blue-strong); }
