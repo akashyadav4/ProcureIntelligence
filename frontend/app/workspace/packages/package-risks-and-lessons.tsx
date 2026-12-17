@@ -95,6 +95,13 @@ function sourceLabel(source: EvidenceSource) {
   return year ? "World Bank CPIA · " + year : "World Bank CPIA";
 }
 
+const levelOrder = ["high", "medium", "low"];
+
+function levelRank(level: string) {
+  const rank = levelOrder.indexOf(level.toLowerCase());
+  return rank === -1 ? levelOrder.length : rank;
+}
+
 function RiskList({ risks, caveats }: { risks: Risk[]; caveats: string[] }) {
   return <ul className="package-risk-list">
     {risks.map((risk) => {
@@ -158,7 +165,8 @@ export function PackageRisksAndLessons({ packageId, request, isSample }: {
   if (!evidence) return <MonitoringState resource="risks and lessons" retry={retry}
     error={error ?? (data ? "The project API returned unreadable risks and lessons." : undefined)} />;
 
-  const risks = evidence.risks.toSorted((a, b) => Number(b.cited) - Number(a.cited));
+  // Highest level first (high, medium, low, then anything else); cited signals first within a level.
+  const risks = evidence.risks.toSorted((a, b) => levelRank(a.level) - levelRank(b.level) || Number(b.cited) - Number(a.cited));
 
   return <div className="package-risk-evidence">
     <section aria-label="Risk signals">
