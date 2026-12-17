@@ -18,12 +18,6 @@
     background: var(--wb-report);
   }
 
-  .feature-lessons .demo-disclosure-body blockquote[data-selected="true"] {
-    color: var(--wb-report-ink);
-    background: var(--wb-report);
-    border-color: var(--wb-gold);
-  }
-
   .brief-citation.evidence-code[data-source="report"] {
     color: var(--wb-report-ink);
     background: var(--wb-report);

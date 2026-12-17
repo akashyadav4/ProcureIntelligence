@@ -1,42 +1,104 @@
 @import "tailwindcss";
+@import "@fontsource/open-sans/300.css";
+@import "@fontsource/open-sans/400.css";
+@import "@fontsource/open-sans/400-italic.css";
+@import "@fontsource/open-sans/600.css";
+@import "@fontsource/open-sans/700.css";
+@import "@fontsource/roboto-mono/400.css";
+@import "@fontsource/roboto-mono/500.css";
 
+/* Metric-matched fallback so text does not shift while Open Sans loads (DESIGN.md section 3). */
+@font-face {
+  font-family: "Open Sans Fallback";
+  src: local(Arial);
+  size-adjust: 105.22%;
+  ascent-override: 101.58%;
+  descent-override: 27.84%;
+}
+
+/* World Bank design tokens (DESIGN.md section 2). Light theme only. */
 :root {
   color-scheme: light;
+  --wb-page: #f5f7f9;
+  --wb-surface: #ffffff;
+  --wb-surface-2: #e7edf3;
+  --wb-tint: #e9f7fd;
+  --wb-tint-hover: #f6fcff;
+  --wb-line: #dae3eb;
+  --wb-line-strong: #586e84;
+  --wb-ink: #181f25;
+  --wb-ink-heading: #012740;
+  --wb-ink-muted: #4b5e71;
+  --wb-primary: #004370;
+  --wb-primary-hover: #00538a;
+  --wb-primary-pressed: #012740;
+  --wb-link-hover: #066db1;
+  --wb-focus: #b6490c;
+  --wb-focus-on-dark: #f5926c;
+  --wb-highlight: #fff1b8;
   --wb-navy: #002244;
-  --wb-cyan: #009fda;
-  --wb-blue: #006899;
-  --wb-pale-blue: #e5f5fb;
-  --wb-sky: #f3faff;
-  --wb-line: #c7deea;
+  --wb-brand-blue: #009fda;
+  --wb-bright: #169af3;
+  --wb-scrim: rgba(0, 13, 26, .57);
+  --wb-info-bg: #f6fcff;
+  --wb-info: #00538a;
+  --wb-info-icon: #0071bc;
+  --wb-success-bg: #f6fef0;
+  --wb-success: #388004;
+  --wb-warning-bg: #fef3d7;
+  --wb-warning: #473201;
+  --wb-warning-icon: #896001;
+  --wb-error-bg: #fdf2f2;
+  --wb-error: #9d161d;
+  --wb-error-icon: #c91c25;
+  --wb-neutral-bg: #e7edf3;
+  --wb-neutral: #3d4c5c;
+  --wb-shadow-popover: 0 5px 25px rgba(160, 158, 143, .25);
+  --wb-shadow-float: 0 1px 2px rgba(0, 34, 68, .12), 0 8px 24px rgba(0, 34, 68, .16);
+  --wb-radius-xs: 2px;
+  --wb-radius-sm: 4px;
+  --wb-radius-md: 8px;
+  --wb-radius-lg: 16px;
+  --wb-radius-pill: 32px;
+  --wb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --wb-bar-height: 56px;
+  --font-prism: "Open Sans", "Open Sans Fallback", "Helvetica Neue", Arial, sans-serif;
+  --font-prism-mono: "Roboto Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Legacy names used across the app, mapped onto the World Bank tokens. */
+  --wb-cyan: var(--wb-brand-blue);
+  --wb-blue: var(--wb-primary);
+  --wb-pale-blue: var(--wb-tint);
+  --wb-sky: var(--wb-tint-hover);
   --wb-gold: #fdb714;
-  --wb-report: #fff4d9;
-  --wb-report-ink: #68460b;
-  --background: #fff;
-  --foreground: var(--wb-navy);
-  --card: #fff;
-  --card-foreground: var(--foreground);
-  --primary: var(--wb-blue);
+  --wb-report: var(--wb-warning-bg);
+  --wb-report-ink: var(--wb-warning);
+  --background: var(--wb-page);
+  --foreground: var(--wb-ink);
+  --card: var(--wb-surface);
+  --card-foreground: var(--wb-ink);
+  --primary: var(--wb-primary);
   --primary-foreground: #fff;
   --secondary: var(--wb-navy);
   --secondary-foreground: #fff;
-  --muted: var(--wb-sky);
-  --muted-foreground: #36546b;
-  --accent: var(--wb-pale-blue);
-  --accent-foreground: var(--wb-navy);
+  --muted: var(--wb-surface-2);
+  --muted-foreground: var(--wb-ink-muted);
+  --accent: var(--wb-tint);
+  --accent-foreground: var(--wb-ink-heading);
   --border: var(--wb-line);
-  --ring: var(--wb-blue);
-  --warning: #fcf2d9;
-  --warning-foreground: #684b16;
-  --success: #eaf4ee;
-  --success-foreground: #285840;
-  --radius: .375rem;
-  --page-width: 77rem;
-  --gutter: clamp(1.25rem, 5vw, 4rem);
-  --font-prism: Arial, Helvetica, sans-serif;
+  --ring: var(--wb-focus);
+  --warning: var(--wb-warning-bg);
+  --warning-foreground: var(--wb-warning);
+  --success: var(--wb-success-bg);
+  --success-foreground: var(--wb-success);
+  --radius: var(--wb-radius-sm);
+  --page-width: 90rem;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
 }
 
 @theme inline {
   --font-sans: var(--font-prism);
+  --font-mono: var(--font-prism-mono);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -55,37 +117,101 @@
 }
 
 @layer base {
-  body { @apply bg-background font-sans text-foreground antialiased; }
-  h1, h2, h3 { @apply font-semibold; letter-spacing: -.025em; }
-  :focus-visible { @apply outline-2 outline-offset-4 outline-ring; }
-  ::selection { @apply bg-accent text-accent-foreground; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-background font-sans text-foreground antialiased; font-size: 1rem; line-height: 1.5; }
+  h1, h2, h3 { color: var(--wb-ink-heading); letter-spacing: 0; }
+  h1 { font-weight: 700; }
+  h2, h3 { font-weight: 600; }
+  a, button { touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--wb-focus); outline-offset: 2px; }
+  ::selection { background: var(--wb-tint); color: var(--wb-ink-heading); }
   svg { @apply shrink-0; }
+  code, kbd, .mono { font-family: var(--font-prism-mono); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  }
 }
 
 @layer components {
+  /* Buttons: 4px corners, 1px border, 14px 600, at least 44px tall (DESIGN.md section 5). */
   .ui-button {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors;
+    display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: .5rem;
+    padding: .625rem 1rem; border: 1px solid transparent; border-radius: var(--wb-radius-sm);
+    font-size: .875rem; line-height: 1.25rem; font-weight: 600; cursor: pointer; user-select: none;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   }
-  .ui-button[data-variant="default"] { @apply bg-primary text-primary-foreground hover:bg-accent-foreground; }
-  .ui-button[data-variant="secondary"] { @apply bg-secondary text-secondary-foreground hover:bg-secondary/85; }
-  .ui-button[data-variant="outline"] { @apply border border-border bg-card hover:bg-muted; }
+  .ui-button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(.98); transition: transform 120ms var(--wb-ease-out); }
+  .ui-button[data-variant="default"] { background: var(--wb-primary); border-color: var(--wb-primary); color: #fff; }
+  .ui-button[data-variant="secondary"] { background: var(--wb-navy); border-color: var(--wb-navy); color: #fff; }
+  .ui-button[data-variant="outline"] { background: var(--wb-surface); border-color: var(--wb-primary); color: var(--wb-primary); }
+  @media (hover: hover) {
+    .ui-button[data-variant="default"]:hover { background: var(--wb-primary-hover); border-color: var(--wb-primary-hover); }
+    .ui-button[data-variant="secondary"]:hover { background: var(--wb-primary-hover); border-color: var(--wb-primary-hover); }
+    .ui-button[data-variant="outline"]:hover { background: var(--wb-tint); }
+  }
+  .ui-button[data-variant="default"]:active { background: var(--wb-primary-pressed); }
+  .ui-button:disabled, .ui-button[aria-disabled="true"] {
+    background: var(--wb-surface-2); border-color: var(--wb-surface-2); color: var(--wb-ink-muted); cursor: default;
+  }
   .ui-button svg { @apply size-4; }
 
-  .ui-accordion-item { @apply border-t border-border last:border-b; }
+  .ui-accordion-item { border-top: 1px solid var(--wb-line); }
+  .ui-accordion-item:last-child { border-bottom: 1px solid var(--wb-line); }
   .ui-accordion-trigger {
-    @apply flex min-h-[4.5rem] w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-lg font-semibold hover:text-primary;
+    @apply flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left;
+    min-height: 3.5rem; color: var(--wb-ink-heading); font-size: 1.125rem; line-height: 1.5rem; font-weight: 600;
   }
-  .ui-accordion-trigger svg { @apply size-5 text-primary transition-transform; }
+  @media (hover: hover) { .ui-accordion-trigger:hover { color: var(--wb-primary); } }
+  .ui-accordion-trigger svg { @apply size-5; color: var(--wb-primary); }
   .ui-accordion-trigger[data-state="open"] svg { transform: rotate(45deg); }
-  .ui-accordion-content { @apply max-w-[62ch] pb-5 pr-7 text-muted-foreground; }
+  .ui-accordion-content { max-width: 65ch; padding: 0 1.75rem 1.25rem 0; color: var(--wb-ink); }
 
-  .ui-dialog-overlay { @apply fixed inset-0 z-20 bg-secondary/40; }
+  .ui-dialog-overlay { position: fixed; inset: 0; z-index: 20; background: var(--wb-scrim); }
   .ui-dialog {
-    @apply fixed left-1/2 top-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-1/2 rounded-lg bg-card p-6 shadow-xl;
+    @apply fixed left-1/2 top-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-1/2 p-6;
+    border: 1px solid var(--wb-line); border-radius: var(--wb-radius-md); background: var(--wb-surface);
+    box-shadow: var(--wb-shadow-popover);
   }
-  .ui-dialog h2 { @apply pr-8 text-2xl; }
-  .ui-dialog p { @apply mt-2 mb-5 text-muted-foreground; }
+  .ui-dialog h2 { padding-right: 2rem; font-size: 1.125rem; line-height: 1.5rem; }
+  .ui-dialog p { margin: .5rem 0 1.25rem; color: var(--wb-ink-muted); }
   .ui-dialog-close {
-    @apply absolute top-3 right-3 grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-muted;
+    @apply absolute top-3 right-3 grid size-11 cursor-pointer place-items-center;
+    border-radius: var(--wb-radius-sm);
   }
+  @media (hover: hover) { .ui-dialog-close:hover { background: var(--wb-tint-hover); } }
+
+  /* Shared World Bank shell: the navy bar that carries the logo, and the disclaimer footer. */
+  .wb-bar {
+    position: relative; z-index: 40; display: flex; align-items: center; gap: 1.5rem;
+    min-height: var(--wb-bar-height); padding-inline: var(--gutter); background: var(--wb-navy); color: #fff;
+  }
+  @media (min-width: 64rem) { .wb-bar { position: sticky; top: 0; } }
+  .wb-bar :focus-visible { outline-color: var(--wb-focus-on-dark); }
+  .wb-bar-brand { display: inline-flex; align-items: center; gap: 1.5rem; min-height: 2.75rem; color: #fff; text-decoration: none; }
+  .wb-bar-logo { display: block; width: 125px; height: 24px; }
+  .wb-bar-wordmark { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+  .wb-bar-divider { width: 1px; height: 1.5rem; background: rgba(255, 255, 255, .35); }
+  .wb-bar-context { color: rgba(255, 255, 255, .86); font-size: .875rem; line-height: 1.25rem; }
+  .wb-bar-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+  .wb-bar-link {
+    display: inline-flex; align-items: center; gap: .5rem; min-height: 2rem; padding: .25rem .75rem;
+    border: 1px solid #fff; border-radius: var(--wb-radius-sm); color: #fff; font-size: .875rem; font-weight: 600;
+    transition: background-color 120ms ease;
+  }
+  .wb-bar-link svg { width: 1rem; height: 1rem; }
+  @media (hover: hover) { .wb-bar-link:hover { background: var(--wb-primary-hover); } }
+  @media (max-width: 47.99rem) {
+    .wb-bar { gap: .75rem; }
+    .wb-bar-brand { gap: .75rem; }
+    .wb-bar-divider, .wb-bar-context { display: none; }
+  }
+
+  .wb-footer {
+    border-top: 1px solid var(--wb-line); background: var(--wb-page); color: var(--wb-ink-muted);
+    font-size: .8125rem; line-height: 1.25rem;
+  }
+  .wb-footer-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: 1rem var(--gutter); }
+  .wb-footer p { max-width: 80ch; }
+  .wb-footer a { color: var(--wb-primary); font-weight: 600; }
+  @media (hover: hover) { .wb-footer a:hover { color: var(--wb-link-hover); text-decoration: underline; } }
 }
