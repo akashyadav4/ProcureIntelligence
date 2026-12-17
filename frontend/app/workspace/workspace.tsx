@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, Inbox, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Sparkles, Star, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, BellRing, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, History, Inbox, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Sparkles, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
@@ -244,7 +244,13 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
   const upcoming = [...draftDates, ...linkedDates]
     .filter(({ date }) => Date.parse(date) >= firstDate)
     .sort((a, b) => a.date.localeCompare(b.date));
-  const dateRows = upcoming;
+  const dateRows = upcoming.slice(0, 6);
+  const todayLabel = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const stats = [
+    { label: "Tracked packages", value: followed.length },
+    { label: "Need attention", value: attention.length },
+    { label: "Upcoming dates", value: upcoming.length },
+  ];
 
   return (
     <div className="workspace-width workspace-content workspace-home-content">
@@ -253,10 +259,27 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
         projects={[...new Map(followed.map(({ project }) => [project.id, project])).values()]
           .sort((a, b) => a.name.localeCompare(b.name))}
         packageUrl={attentionPackageUrl} checks={attentionChecks} pending={uncheckedCount > 0} /> : <>
-        <h1 className="workspace-home-greeting">{greeting}{profileName && `, ${profileName}`}.</h1>
+        <header className="home-hero">
+          <div className="home-hero-text">
+            <p className="home-hero-date">{todayLabel}</p>
+            <h1 className="workspace-home-greeting">{greeting}{profileName && `, ${profileName}`}.</h1>
+            <p className="home-hero-lead">Your tracked packages, coming dates and recent work in one place.</p>
+            <div className="home-hero-actions">
+              <Button asChild><Link href="/workspace?view=chats"><Sparkles aria-hidden="true" /> Ask Pixie</Link></Button>
+              <Button asChild variant="outline"><Link href="/workspace?view=all"><FolderOpen aria-hidden="true" /> My projects</Link></Button>
+            </div>
+          </div>
+          <dl className="home-stats">
+            {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
+        </header>
         <div className="workspace-home-sections">
-          <section className="workspace-home-section" aria-labelledby="home-attention" data-view="next-steps">
-            <h2 id="home-attention">Packages that need your attention</h2>
+          <section className="workspace-home-section home-card home-card-wide" aria-labelledby="home-attention" data-view="next-steps">
+            <div className="home-card-heading">
+              <span className="home-card-icon" data-tone="alert"><BellRing size={18} aria-hidden="true" /></span>
+              <h2 id="home-attention">Packages that need your attention</h2>
+              {attention.length > 0 && <span className="home-card-count">{attention.length}</span>}
+            </div>
             {attention.length > 0 ? <>
               <AttentionRows rows={attention.slice(0, 3)} packageUrl={attentionPackageUrl} />
               {attention.length > 3 && <Link className="workspace-attention-link" href={`${attentionUrl()}#attention-list`}>
@@ -268,15 +291,20 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
             </div>}
             {attentionChecks}
           </section>
-          <section className="workspace-home-section" aria-labelledby="home-dates" data-view="timeline">
-            <div className="workspace-tender-dates-heading">
+          <section className="workspace-home-section home-card" aria-labelledby="home-dates" data-view="timeline">
+            <div className="home-card-heading">
+              <span className="home-card-icon"><CalendarDays size={18} aria-hidden="true" /></span>
               <h2 id="home-dates">Important dates</h2>
+              {upcoming.length > 0 && <span className="home-card-count">{upcoming.length}</span>}
             </div>
             <div id="home-date-results">
               {dateRows.length ? <ul className="workspace-home-list">
                 {dateRows.map(({ project, item, date, label, needsReview }) => {
                   const row = <>
-                    <time className="workspace-home-date" dateTime={date}>{formatDate(date)}</time>
+                    <time className="workspace-home-date" dateTime={date} aria-label={formatDate(date)}>
+                      <span>{new Date(date.slice(0, 10)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</span>
+                      {new Date(date.slice(0, 10)).getUTCDate()}
+                    </time>
                     <span className="workspace-home-package">
                       <strong>{item.name}</strong>
                       <span>{label} · {project.name}{needsReview && " · Open Next Steps"}</span>
@@ -294,8 +322,12 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
               </ul> : <p className="workspace-home-empty">No upcoming dates on record.</p>}
             </div>
           </section>
-          {continueWorking.length > 0 && <section className="workspace-home-section" aria-labelledby="home-continue">
-            <h2 id="home-continue">Continue working</h2>
+          <section className="workspace-home-section home-card" aria-labelledby="home-continue">
+            <div className="home-card-heading">
+              <span className="home-card-icon"><History size={18} aria-hidden="true" /></span>
+              <h2 id="home-continue">Continue working</h2>
+            </div>
+            {continueWorking.length > 0 ? <>
             <ul className="workspace-home-list">
               {continueWorking.map(({ title, detail, href }) => <li key={href}>
                 <Link className="workspace-home-row" href={href}>
@@ -307,7 +339,8 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
                 </Link>
               </li>)}
             </ul>
-          </section>}
+            </> : <p className="workspace-home-empty">Packages and chats you open appear here.</p>}
+          </section>
         </div>
       </>}
     </div>
@@ -929,7 +962,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
             </>}
             {project && packageId && <><ChevronRight size={14} aria-hidden="true" /><span>Package</span></>}
           </>}
-          <WorkspaceSearch projects={searchProjects} preview={homePreview ? { project: sampleProject, open: openSampleFromHome } : undefined} />
+          {area !== "chats" && <WorkspaceSearch projects={searchProjects} preview={homePreview ? { project: sampleProject, open: openSampleFromHome } : undefined} />}
           {preferences.miniHidden && <button type="button" className="workspace-show-pixie" data-show-pixie aria-label="Show Pixie" title="Show Pixie" onClick={() => {
             updatePixiePreferences({ miniHidden: false });
             requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".prism-companion")?.focus());

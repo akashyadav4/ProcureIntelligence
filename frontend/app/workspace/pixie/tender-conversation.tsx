@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUp, BookOpen, CalendarDays, FileText, FolderOpen, ListChecks, MessageSquare, Mic, Paperclip, Route, ShieldAlert, Square, Volume2, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUp, BookOpen, CalendarDays, Check, ChevronDown, FileText, FolderOpen, ListChecks, MessageSquare, Mic, Paperclip, Route, ShieldAlert, Sparkles, Square, Volume2, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
 import { PixieAvatar } from "./prism-companion";
@@ -35,6 +35,11 @@ function fileSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+const maxMessageLength = 1500;
+// The answer model's name as the chat page shows it. The model itself is set on the
+// server (PROCINTEL_LLM_MODEL); change this label to match it.
+const answerModel = "GPT-4o";
+
 const workspacePrompts = [
   { label: "Find lessons", prompt: "Find lessons from similar procurements.", icon: BookOpen },
   { label: "Review risks", prompt: "What risks should I check before issuing a tender?", icon: ShieldAlert },
@@ -65,6 +70,8 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
   const [documents, setDocuments] = useState<File[]>([]);
   const [documentNotice, setDocumentNotice] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [modelMenu, setModelMenu] = useState(false);
+  const used = Math.round(draft.length / maxMessageLength * 100);
 
   function attach(files: FileList | File[]) {
     const accepted = documentTypes.split(",");
@@ -204,7 +211,7 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
             </li>)}
           </ul>}
           <textarea ref={messageInput} aria-label="Message Pixie" placeholder={inline ? "Ask Pixie a question…" : "Ask a question or open a view…"}
-            value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} maxLength={1500}
+            value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} maxLength={maxMessageLength}
             onKeyDown={inline ? (event) => {
               if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
               event.preventDefault();
@@ -222,6 +229,24 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
               onClick={dictation.toggle}><Mic size={18} aria-hidden="true" /></button>
             <span className="chat-composer-hint" aria-live="polite">{dictation.status
               || (documents.length ? "Pixie does not read attached documents yet" : "Shift + Enter for a new line")}</span>
+            <span className="chat-composer-usage" title={`${draft.length} of ${maxMessageLength} characters`}
+              style={{ "--used": `${used}%` } as CSSProperties} data-near={used >= 90}>
+              <span className="sr-only">Message length: </span>{used}%<span className="chat-usage-ring" aria-hidden="true" />
+            </span>
+            <div className="chat-model" onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setModelMenu(false);
+            }} onKeyDown={(event) => {
+              if (event.key === "Escape" && modelMenu) { event.stopPropagation(); setModelMenu(false); }
+            }}>
+              <button type="button" className="chat-model-button" aria-expanded={modelMenu} aria-controls="chat-model-menu"
+                aria-label={`Answer model: ${answerModel}`} onClick={() => setModelMenu((open) => !open)}>
+                <Sparkles size={15} aria-hidden="true" />{answerModel}<ChevronDown size={15} aria-hidden="true" />
+              </button>
+              {modelMenu && <div id="chat-model-menu" className="chat-model-menu">
+                <p className="chat-model-option"><Check size={15} aria-hidden="true" />{answerModel}</p>
+                <p className="chat-model-note">The model is set on the PRISM server.</p>
+              </div>}
+            </div>
             <Button type="submit" aria-label="Send message" disabled={!draft.trim() || answering}><ArrowUp aria-hidden="true" /></Button>
           </div> : <Button type="submit" aria-label="Send message" disabled={!draft.trim() || answering}><ArrowUp aria-hidden="true" /></Button>}
         </form>
