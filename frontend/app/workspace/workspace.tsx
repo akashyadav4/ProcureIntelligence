@@ -806,6 +806,50 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
     if (reviewingChat) rememberWork({ kind: "chat", id: chatId });
   }, [chatId, reviewingChat]);
 
+  // /workspace?source=P123456&package=… opens a package from another project (a comparable package):
+  // it uses that project when it is in the workspace and otherwise adds it from the project catalog.
+  const sourceReference = searchParams.get("source");
+  const sourceOpening = useRef("");
+  useEffect(() => {
+    if (!sourceReference || !packageId || sourceOpening.current === sourceReference + packageId) return;
+    sourceOpening.current = sourceReference + packageId;
+    const packageHref = (id: string) => packageTabUrl(`${projectUrl(id)}&package=${encodeURIComponent(packageId)}`, packageTab);
+    const existing = readProjects(readStorage()).find((item) => item.reference === sourceReference && item.monitoring && !item.archived);
+    if (existing) {
+      router.replace(packageHref(existing.id));
+      return;
+    }
+    (async () => {
+      try {
+        const response = await fetch(`/api/monitoring/projects/${encodeURIComponent(sourceReference)}`);
+        const record: unknown = response.ok ? await response.json() : undefined;
+        if (!isProjectRecord(record as ProjectRecord | undefined, sourceReference)) throw new Error("unreadable project");
+        const source = record as ProjectRecord;
+        const catalog: CatalogProject = {
+          projectId: source.projectId, name: source.name, closingDate: source.closingDate, packages: source.procurement.packages,
+          country: source.country, commitmentUsd: source.commitmentUsd, approvedOn: source.approvedOn,
+          lendingInstrument: source.lendingInstrument, status: source.status, tracked: source.tracked,
+        };
+        if (!isCatalogProject(catalog)) throw new Error("unreadable project");
+        const id = crypto.randomUUID();
+        const name = catalog.name.trim();
+        const country = countryName(catalog.country.code) || catalog.country.name;
+        save((current) => {
+          const archived = current.find((item) => item.reference === sourceReference);
+          const linked: Project = archived
+            ? { ...archived, monitoring: true, catalog, archived: false, country: archived.country || country }
+            : { id, name, reference: sourceReference, country, monitoring: true, catalog, packages: [] };
+          return [linked, ...current.filter((item) => item.id !== archived?.id)];
+        });
+        const saved = readProjects(readStorage()).find((item) => item.reference === sourceReference);
+        setNotice(`${name} added to the workspace.`);
+        router.replace(packageHref(saved?.id ?? id));
+      } catch {
+        setError("Could not open this package. Try again later.");
+      }
+    })();
+  }, [sourceReference, packageId, packageTab, router]);
+
   const navigation = area !== "home" && <div className="workspace-nav">
     <p className="workspace-sidebar-title">{areaLabel}</p>
     {area === "chats" && <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} />}
