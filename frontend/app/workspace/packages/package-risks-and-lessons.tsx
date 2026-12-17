@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowUpRight, ChevronRight, FileText, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight, FileText, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { countryName, lifecycle, sourceUrl, stageFor } from "../monitoring/monitoring-data";
 import { MonitoringState } from "../monitoring/monitoring-detail";
@@ -103,11 +103,13 @@ function RiskList({ risks, caveats }: { risks: Risk[]; caveats: string[] }) {
       const label = sources.length === 1 ? sourceLabel(sources[0])
         : `${sources.length} ${examplePackages ? "example packages" : "evidence sources"}`;
 
-      return <li key={risk.id} className="package-risk-item">
-        <div className="package-risk-heading">
+      return <li key={risk.id} className="package-risk-item"><details className="package-disclosure">
+        <summary className="package-risk-heading">
           <h3>{risk.label}</h3>
           <span className="package-risk-level" data-level={risk.level}>{risk.level}</span>
-        </div>
+          <ChevronDown className="package-disclosure-icon" size={18} aria-hidden="true" />
+        </summary>
+        <div className="package-disclosure-body">
         <p className="package-evidence-meta">{[
           evidenceStage(risk.stage),
           risk.basis === "model" ? "Model estimate" : risk.basis === "statistic" ? "Historical statistic" : risk.basis,
@@ -139,7 +141,8 @@ function RiskList({ risks, caveats }: { risks: Risk[]; caveats: string[] }) {
             </>}
           </CitationPanel>}
         </div>}
-      </li>;
+        </div>
+      </details></li>;
     })}
   </ul>;
 }
@@ -170,10 +173,15 @@ export function PackageRisksAndLessons({ packageId, request, isSample }: {
         {evidence.lessons.map(({ text, stage, why, citation }) => {
           const url = sourceUrl(citation.url);
           const context = [countryName(citation.countryCode), citation.projectId, evidenceStage(stage)].filter(Boolean).join(" · ");
-          return <li className="package-lesson-item" key={citation.id}>
-            <h3>{citation.title}</h3>
+          return <li className="package-lesson-item" key={citation.id}><details className="package-disclosure">
+            <summary className="package-risk-heading">
+              <h3>{citation.title}</h3>
+              {stage && <span className="package-risk-level">{evidenceStage(stage)}</span>}
+              <ChevronDown className="package-disclosure-icon" size={18} aria-hidden="true" />
+            </summary>
+            <div className="package-disclosure-body">
             {context && <p className="package-evidence-meta">{context}</p>}
-            <p className="package-lesson-preview">{text}</p>
+            <p>{text}</p>
             <div className="package-citation-actions">
               <CitationPanel label="Cited passage" title={citation.title}
                 description={[citation.docType, citation.section].filter(Boolean).join(" · ") || "Source report"}>
@@ -189,7 +197,8 @@ export function PackageRisksAndLessons({ packageId, request, isSample }: {
                 </a>}
               </CitationPanel>
             </div>
-          </li>;
+            </div>
+          </details></li>;
         })}
       </ul> : <p>No lessons reported for this package.</p>}
     </section>
