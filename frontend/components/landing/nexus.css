@@ -1,0 +1,135 @@
+/* WBG Nexus design system on the landing page.
+ * Colours, type scale, spacing, radii and shadows from wbg-nexus-design-system.md
+ * (read from a photograph of the file, so hex values may need checking against it).
+ * Loaded last on the landing page, so it remaps the World Bank tokens the
+ * landing styles already use instead of rewriting each rule. */
+
+.prism-landing {
+  /* Primary brand */
+  --nx-primary: #0a4a91;
+  --nx-secondary: #00a5d7;
+  --nx-accent: #28c6f0;
+  --nx-highlight: #1b7ddd;
+  /* Neutrals */
+  --nx-white: #ffffff;
+  --nx-surface: #f2f4f7;
+  --nx-border: #d9e1e7;
+  --nx-text-soft: #4a5a68;
+  --nx-text-dark: #1f2a37;
+  /* Semantic */
+  --nx-success: #2ccb5c;
+  --nx-warning: #f5a623;
+  --nx-error: #ef4444;
+  --nx-info: #3b82f6;
+  /* Spacing */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .08);
+  --shadow-md: 0 4px 10px rgba(15, 23, 42, .12);
+  --shadow-lg: 0 8px 20px rgba(15, 23, 42, .14);
+  --shadow-xl: 0 12px 28px rgba(15, 23, 42, .16);
+  --shadow-2xl: 0 18px 42px rgba(15, 23, 42, .18);
+
+  /* The World Bank tokens the landing styles read, mapped onto Nexus. */
+  --wb-page: var(--nx-surface);
+  --wb-surface: var(--nx-white);
+  --wb-surface-2: #e6ebf1;
+  --wb-tint: #e7f1fb;
+  --wb-tint-hover: #f3f8fd;
+  --wb-line: var(--nx-border);
+  --wb-ink: var(--nx-text-dark);
+  --wb-ink-heading: var(--nx-text-dark);
+  --wb-ink-muted: var(--nx-text-soft);
+  --wb-primary: var(--nx-primary);
+  --wb-primary-hover: var(--nx-highlight);
+  --wb-primary-pressed: #083a73;
+  --wb-link-hover: var(--nx-highlight);
+  --wb-brand-blue: var(--nx-secondary);
+  --wb-bright: var(--nx-accent);
+  --wb-info-icon: var(--nx-info);
+  --wb-success-icon: var(--nx-success);
+  --wb-warning-icon: var(--nx-warning);
+  --wb-error-icon: var(--nx-error);
+  --wb-shadow-popover: var(--shadow-lg);
+  --wb-shadow-float: var(--shadow-md);
+  --wb-radius-xs: 4px;
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 8px;
+  --wb-radius-lg: 12px;
+  --landing-panel-shadow: var(--shadow-sm);
+}
+
+/* Type scale: display 64 / 56 / 48, H1 40, H2 32, H3 28, H4 24, H5 20, H6 18, all 600;
+   body 18 / 16 / 14 at 400; caption 12 / 500; overline 11 / 600. */
+.prism-landing :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
+.prism-landing .hero h1 { color: #fff; font-size: clamp(2.5rem, 1.6rem + 2.6vw, 4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.015em; }
+.prism-landing :is(.capabilities, .principles, .explore, .faq) h2,
+.prism-landing .feature-copy h2 { font-size: clamp(2rem, 1.6rem + 1.1vw, 2.5rem); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+.prism-landing .record-ticker h2 { font-size: clamp(2rem, 1.6rem + 1.1vw, 2.5rem); font-weight: 600; }
+.prism-landing .explore-heading h3 { font-size: clamp(1.25rem, 1.05rem + .6vw, 1.5rem); font-weight: 600; }
+.prism-landing .explore-title { font-size: clamp(1.125rem, 1rem + .3vw, 1.25rem); font-weight: 600; color: var(--wb-ink-heading); }
+.prism-landing .explore-tag { font-size: 11px; font-weight: 600; letter-spacing: .12em; color: var(--wb-ink-muted); }
+.prism-landing .hero-copy .hero-tagline { font-size: 1.25rem; font-weight: 600; line-height: 1.6rem; }
+.prism-landing .hero-copy p:not(.hero-tagline) { font-size: 1.125rem; line-height: 1.75rem; }
+.prism-landing .wb-bar-wordmark { font-weight: 600; }
+
+/* Links, buttons and cards pick up the Nexus primary, radii and shadows. */
+.prism-landing .hero-cta { border-radius: var(--wb-radius-sm); }
+.prism-landing .explore-thumb { border-radius: var(--wb-radius-lg); }
+.prism-landing .site-account-panel { border-radius: var(--wb-radius-lg); box-shadow: var(--shadow-xl); }
+
+/* The dark bands (bar, hero, ticker, closing) keep the World Bank navy #002244,
+   which the hero's painted light already blends into; Nexus has no dark token. */
+
+/* Display medium (56px) keeps the hero title to three lines beside the PRISM word. */
+/* Hero: the title on three set lines, the subtitle on one, the paragraph on two.
+   The copy column takes the wider share of the row so each line fits. */
+.prism-landing .hero h1 { max-width: none; font-size: clamp(2.25rem, 1.2rem + 2.4vw, 3.5rem); line-height: 1.1; }
+.prism-landing .hero-copy .hero-tagline { font-size: clamp(1.0625rem, .9rem + .35vw, 1.25rem); }
+.prism-landing .hero-copy p:not(.hero-tagline) { max-width: 66ch; font-size: clamp(1rem, .92rem + .2vw, 1.125rem); }
+@media (min-width: 64rem) {
+  .prism-landing { --hero-height: clamp(36rem, 80svh, 48rem); }
+  .prism-landing .hero { min-height: var(--hero-height); padding-block: clamp(4rem, 8vw, 6.5rem); }
+  .prism-landing .hero-inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+}
+@media (min-width: 48rem) {
+  .prism-landing .hero h1 span { display: block; }
+  .prism-landing .hero-copy .hero-tagline { white-space: nowrap; }
+}
+
+/* Phones: the brand, menu, bell and profile share one row without wrapping. */
+.prism-landing .wb-bar-wordmark { white-space: nowrap; }
+@media (max-width: 30rem) {
+  .prism-landing .wb-bar { gap: .5rem; }
+  .prism-landing .wb-bar-brand { gap: .5rem; }
+  .prism-landing .wb-bar-logo { width: 104px; height: 20px; }
+  .prism-landing .wb-bar-wordmark { font-size: 1.0625rem; }
+  .prism-landing .site-account { gap: 0; }
+  .prism-landing .site-nav-action { gap: 0; }
+}
+@media (max-width: 30rem) { .prism-landing .hero h1 { font-size: 2rem; } }
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .prism-landing .hero-inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); }
+}
+
+/* Breathing room between the hero's title, subtitle, paragraph and buttons. */
+.prism-landing .hero-copy .hero-tagline { margin-top: clamp(1.5rem, 1rem + 1.2vw, 2.25rem); }
+.prism-landing .hero-copy .hero-tagline + p { margin-top: clamp(1rem, .8rem + .5vw, 1.375rem); line-height: 1.7; }
+.prism-landing .hero-actions { margin-top: clamp(2rem, 1.4rem + 1.6vw, 3rem); }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .prism-landing .hero { padding-block: 4rem 2.5rem; }
+}
+
+/* "See Prism at each step of planning" sits close under the hero. */
+.prism-landing .capabilities { padding-top: clamp(2rem, 1.4rem + 1.8vw, 3rem); }
+
+/* On desktop the heading sits in the middle of the band the hero leaves free on the
+   first screen: (screen - bar - hero - heading line) / 2, never under 1rem. */
+@media (min-width: 64rem) {
+  .prism-landing .capabilities { padding-top: max(1rem, calc((100svh - var(--wb-bar-height) - var(--hero-height) - 3rem) / 2)); }
+}

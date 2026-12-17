@@ -1,18 +1,20 @@
 "use client";
 
-import { CalendarRange, FileText, Layers3, LibraryBig, Menu, X } from "lucide-react";
+import { FolderKanban, House, Menu, MessageSquareText, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
-const featureLinks = [
-  { id: "example", label: "Comparisons", Icon: Layers3 },
-  { id: "procurement-timeline", label: "Timelines", Icon: CalendarRange },
-  { id: "project-lessons", label: "Lessons", Icon: LibraryBig },
-  { id: "planning-brief", label: "Planning brief", Icon: FileText },
+const links = [
+  { href: "/", label: "Home", Icon: House },
+  { href: "/workspace?view=all", label: "My Projects", Icon: FolderKanban },
+  { href: "/workspace?view=chats", label: "Ask Prism", Icon: MessageSquareText },
 ];
 
 export function SiteNavigation() {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
   const ToggleIcon = open ? X : Menu;
 
   return (
@@ -39,11 +41,11 @@ export function SiteNavigation() {
         <ToggleIcon aria-hidden="true" />
       </button>
       <ul className="site-nav-features" id="site-nav-features" data-open={open}>
-        {featureLinks.map(({ id, label, Icon }) => (
-          <li key={id}>
-            <a href={`/#${id}`} onClick={() => setOpen(false)}>
+        {links.map(({ href, label, Icon }) => (
+          <li key={href}>
+            <Link href={href} aria-current={href === pathname ? "page" : undefined} onClick={() => setOpen(false)}>
               <Icon aria-hidden="true" /> {label}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

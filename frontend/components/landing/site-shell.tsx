@@ -1,40 +1,37 @@
-import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { PrismMark } from "@/components/prism-mark";
+import { WbBar, WbFooter } from "@/components/wb-shell";
+import { SiteAccount } from "./site-account";
 import { SiteNavigation } from "./site-navigation";
-
-function Brand() {
-  return <Link className="brand" href="/" aria-label="PRISM home"><PrismMark /> PRISM</Link>;
-}
 
 export function SiteHeader({ children }: { children?: ReactNode }) {
   return (
-    <header className="site-header">
+    <div className="site-header">
       <a className="skip-link" href="#main">Skip to content</a>
-      <nav className="wrap site-nav" aria-label="Main navigation">
-        <Brand />
-        <SiteNavigation />
+      <WbBar>
+        <nav className="site-nav-menu-wrap" aria-label="Main navigation">
+          <SiteNavigation />
+        </nav>
         <div className="site-nav-action">
-          {children ?? (
-            <Link className="site-nav-workspace" href="/workspace">
-              Workspace <ArrowUpRight aria-hidden="true" />
-            </Link>
-          )}
+          {children}
+          <SiteAccount />
         </div>
-      </nav>
-    </header>
+      </WbBar>
+    </div>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
-      <div className="wrap footer-inner">
-        <Brand />
-        <span>Procurement Risk, Intelligence &amp; Strategic Management</span>
-        <a href="#faq">FAQs <ArrowUpRight aria-hidden="true" /></a>
-      </div>
-    </footer>
+    <WbFooter>
+      <a href="#faq">Questions about Prism</a>
+      <p className="wb-footer-credit">
+        Photos from Wikimedia Commons:{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Construction_of_new_roads._Giriama_-_panoramio.jpg">new roads, Giriama</a> (Panoramio, CC BY 3.0);{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Construction_of_a_pedestrians_cross_way_at_Kenyatta_University.JPG">footbridge, Kenyatta University</a> (Stephenwanjau, CC BY-SA 3.0);{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Flyover_bridge_construction,_Port_Harcourt_Nigeria_02.jpg">flyover, Port Harcourt 02</a> and{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Flyover_bridge_construction,_Port_Harcourt_Nigeria_04.jpg">04</a> (Ossytony0107, CC BY-SA 4.0);{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Bridge_Construction_workers.jpg">bridge construction workers</a> (BABINLATA, CC BY-SA 4.0).
+      </p>
+    </WbFooter>
   );
 }
