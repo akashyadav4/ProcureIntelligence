@@ -1068,12 +1068,6 @@
   font-weight: 600; line-height: 1.15; letter-spacing: -.025em;
 }
 .home-hero-lead { max-width: 34rem; color: rgb(255 255 255 / .8); font-size: .9375rem; }
-.home-hero-actions { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.25rem; }
-.home-hero-actions .ui-button { border-radius: 999px; }
-.home-hero-actions .ui-button:not([data-variant="outline"]) { background: #fff; color: var(--desk-night); }
-.home-hero-actions .ui-button:not([data-variant="outline"]):hover { background: var(--desk-blue-soft); }
-.home-hero .home-hero-actions .ui-button[data-variant="outline"] { border-color: rgb(255 255 255 / .4); background: transparent; color: #fff; }
-.home-hero .home-hero-actions .ui-button[data-variant="outline"]:hover { background: rgb(255 255 255 / .12); }
 .home-stats { display: grid; grid-template-columns: repeat(3, minmax(6.5rem, auto)); gap: .625rem; }
 .home-stats > div {
   padding: .875rem 1rem; border: 1px solid rgb(255 255 255 / .16); border-radius: 14px;

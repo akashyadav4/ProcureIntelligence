@@ -264,10 +264,6 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
             <p className="home-hero-date">{todayLabel}</p>
             <h1 className="workspace-home-greeting">{greeting}{profileName && `, ${profileName}`}.</h1>
             <p className="home-hero-lead">Your tracked packages, coming dates and recent work in one place.</p>
-            <div className="home-hero-actions">
-              <Button asChild><Link href="/workspace?view=chats"><Sparkles aria-hidden="true" /> Ask Pixie</Link></Button>
-              <Button asChild variant="outline"><Link href="/workspace?view=all"><FolderOpen aria-hidden="true" /> My projects</Link></Button>
-            </div>
           </div>
           <dl className="home-stats">
             {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
