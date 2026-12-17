@@ -1,35 +1,24 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { HeroEvidence } from "./hero-evidence";
+import { PrismGather } from "./prism-gather";
 import "./hero.css";
 
 export function Hero() {
   return (
-    <section className="hero" aria-labelledby="hero-title" data-enter>
+    <section className="hero" aria-labelledby="hero-title">
       <div className="wrap hero-inner">
         <div className="hero-copy">
-          <Image
-            className="hero-world-bank"
-            src="/prism/world-bank-ddg.svg"
-            alt="World Bank Group, Development Data Group"
-            width={1715}
-            height={370}
-            unoptimized
-          />
-          <h1 id="hero-title">Procurement planning <span>with evidence.</span></h1>
-          <p>Compare past contracts, test a proposed timeline, and build a planning brief with sources you can check.</p>
+          <h1 id="hero-title">
+            <span>Procurement Risk,</span> <span>Intelligence &amp; Strategic</span> <span>Management</span>
+          </h1>
+          <p className="hero-tagline">Faster delivery, better decisions and institutional learning</p>
+          <p>World Bank procurement records and lessons learned, with every source cited and every decision reviewed by a named specialist.</p>
           <div className="hero-actions">
-            <Button asChild>
-              <Link href="/workspace">Open workspace <ArrowUpRight aria-hidden="true" /></Link>
-            </Button>
-            <a className="hero-example-link" href="#example">
-              Try the demo <ArrowDown aria-hidden="true" />
-            </a>
+            <Link className="hero-cta" href="/workspace">Open the workspace <ArrowUpRight aria-hidden="true" /></Link>
+            <a className="hero-cta hero-cta-ghost" href="#example">See how it works <ArrowDown aria-hidden="true" /></a>
           </div>
         </div>
-        <HeroEvidence />
+        <PrismGather />
       </div>
     </section>
   );
