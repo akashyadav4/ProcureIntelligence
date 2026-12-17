@@ -1092,35 +1092,29 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
           )}
           {project && section === "packages" && (
             <section className="procurement-section" aria-labelledby="workspace-list-title">
-              {(projectRecord || project.packages.length > 0 || projectInfo) && <section className="project-overview" aria-label="Project overview">
-              {(projectRecord || project.packages.length > 0) && <dl className="workspace-summary">
-                <div><dt><Layers3 size={16} aria-hidden="true" /> Packages</dt><dd>{allPackages.length}</dd></div>
-                {procurement ? <>
-                  <div><dt><ClipboardList size={16} aria-hidden="true" /> Active packages</dt><dd>{procurement.packages.active}</dd></div>
-                  <div><dt><CalendarDays size={16} aria-hidden="true" /> In tendering</dt><dd>{procurement.bidding}</dd></div>
-                </> : <>
-                  <div><dt><CircleAlert size={16} aria-hidden="true" /> Need details</dt><dd>{incomplete.length}</dd></div>
-                  <div><dt><CalendarDays size={16} aria-hidden="true" /> Earliest tender</dt>
-                    <dd>{nextTender ? <time dateTime={nextTender}>{formatDate(nextTender)}</time> : "Unscheduled"}</dd></div>
+              {(projectInfo || (!procurement && project.packages.length > 0)) && <section className="project-overview" aria-label="Project overview">
+              <dl className="workspace-project-facts">
+                {projectInfo && <>
+                  <div><dt>Commitment</dt><dd>{formatUsd(projectInfo.commitmentUsd)}</dd></div>
+                  <div><dt>Approved</dt><dd>{formatDate(projectInfo.approvedOn)}</dd></div>
+                  <div><dt>Lending instrument</dt><dd>{projectInfo.lendingInstrument || "Not reported"}</dd></div>
                 </>}
-              </dl>}
-              {projectInfo && <dl className="workspace-project-facts">
-                <div><dt>Commitment</dt><dd>{formatUsd(projectInfo.commitmentUsd)}</dd></div>
-                <div><dt>Approved</dt><dd>{formatDate(projectInfo.approvedOn)}</dd></div>
-                <div><dt>Lending instrument</dt><dd>{projectInfo.lendingInstrument || "Not reported"}</dd></div>
-                {projectPackageCounts && <div><dt>Package status</dt><dd>
+                {procurement
+                  ? <div><dt>In tendering</dt><dd>{procurement.bidding} {procurement.bidding === 1 ? "package" : "packages"}</dd></div>
+                  : project.packages.length > 0 && <div><dt>Earliest tender</dt>
+                    <dd>{nextTender ? <time dateTime={nextTender}>{formatDate(nextTender)}</time> : "Unscheduled"}</dd></div>}
+                {projectPackageCounts && <div className="project-facts-status"><dt>Package status</dt><dd>
                   <ul className="project-package-status" aria-label="Packages by status">
                     {(["active", "finished", "stale", "replaced"] as const).map((status) => <li key={status} data-status={status}>
                       {projectPackageCounts[status]} {status}
                     </li>)}
                   </ul>
                 </dd></div>}
-              </dl>}
+              </dl>
               </section>}
               <div className="workspace-toolbar">
-                <div><h2 id="workspace-list-title">Procurement plan</h2><p className="procurement-description">{linkedReference
-                  ? "Review procurement stages and package records."
-                  : "Shape each package. Plan the next step."}</p></div>
+                <div><h2 id="workspace-list-title">Procurement plan</h2>
+                  {!linkedReference && <p className="procurement-description">Shape each package. Plan the next step.</p>}</div>
                 <Button type="button" onClick={() => setForm("new")} disabled={form !== null}><Plus /> Add package</Button>
               </div>
               {packageEditor}
@@ -1170,14 +1164,14 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                           </span>
                         </span>
                         {monitoring ? <span className="workspace-package-stage">
-                          <strong className="package-source-term">{monitoring.status || "Status not reported"}</strong>
+                          <strong className="package-source-term package-status-pill" data-status={monitoring.status?.toLowerCase()}>{monitoring.status || "Status not reported"}</strong>
                           <small>{monitoring.phase ? <>Phase · <span className="package-source-term">{monitoring.phase}</span></> : "Phase not reported"}</small>
                         </span> : <span className={missing ? "workspace-missing" : "workspace-ready"}>
                           {missing ? <CircleAlert size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
                           {missing ? `Needs ${missing}` : "Details complete"}</span>}
                         <div className="workspace-package-actions">
-                          <Button asChild variant="outline" className="package-plan-action"><Link aria-label={`Open package ${item.name}`}
-                            href={`${projectUrl(project.id)}&package=${encodeURIComponent(item.id)}`}>Open package <ArrowRight size={15} aria-hidden="true" /></Link></Button>
+                          <Link className="package-open" aria-label={`Open package ${item.name}`} title="Open package"
+                            href={`${projectUrl(project.id)}&package=${encodeURIComponent(item.id)}`}><ArrowRight size={16} aria-hidden="true" /></Link>
                           {!monitoring && <Button type="button" variant="outline" className="package-edit-action" title={`Edit ${item.name}`} aria-label={`Edit ${item.name}`}
                             disabled={form !== null} onClick={() => setForm(item)}><Pencil size={15} aria-hidden="true" /></Button>}
                         </div>

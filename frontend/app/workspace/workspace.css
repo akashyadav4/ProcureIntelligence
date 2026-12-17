@@ -408,12 +408,14 @@
 .project-card-open:hover .project-card-bottom { background: var(--desk-blue-soft); }
 .project-card-open:hover .project-card-arrow { background: var(--desk-blue); color: #fff; transform: translateX(2px); }
 .workspace-project-facts {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 1rem 1.5rem; padding: 1rem; font-size: .8125rem;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1.25rem 2rem; padding: 1.25rem 1.5rem; font-size: .8125rem;
 }
+.project-facts-status { grid-column: 1 / -1; padding-top: 1rem; border-top: 1px solid var(--desk-border); }
+.project-facts-status dd { margin-top: .5rem; }
 /* Project overview: the package counts and the project facts on one card. */
 .project-overview {
-  margin-bottom: 1.875rem; border: 1px solid var(--desk-border); border-radius: var(--desk-radius);
+  margin-bottom: 2.25rem; border: 1px solid var(--desk-border); border-radius: 16px;
   background: var(--desk-paper); box-shadow: var(--shadow-sm); overflow: hidden;
 }
 .project-overview .workspace-summary { margin: 0; border: 0; border-radius: 0; }
@@ -543,14 +545,14 @@
 /* Procurement packages: aligned data and a single planning action. */
 .procurement-section .workspace-toolbar { margin-bottom: 1.25rem; align-items: center; }
 .procurement-description { margin-top: .375rem; color: var(--desk-muted); font-size: .875rem; }
-.procurement-section .workspace-ledger { border-radius: 14px; overflow: hidden; background: #fff; }
+.procurement-section .workspace-ledger { border-radius: 16px; overflow: hidden; background: var(--desk-paper); box-shadow: var(--shadow-sm); }
 .procurement-section .workspace-filters { gap: 1.5rem; padding: 0 1.25rem; background: #fff; border-radius: 0; }
 .procurement-section .workspace-filters button { position: relative; display: flex; align-items: center; gap: .5rem; padding: 1rem 0; border-radius: 0; background: transparent; color: var(--desk-muted); }
 .procurement-section .workspace-filters button[aria-pressed="true"] { color: var(--desk-blue-strong); background: transparent; }
 .procurement-section .workspace-filters button[aria-pressed="true"]::after { content: ""; position: absolute; bottom: -1px; inset-inline: 0; height: 2px; background: var(--desk-blue); }
 .procurement-section .workspace-filters button span { display: grid; place-items: center; min-width: 1.375rem; height: 1.25rem; margin: 0; padding-inline: .25rem; border-radius: 5px; background: #edf2f6; font-size: .6875rem; color: #4c6275; }
 .procurement-section .workspace-filters button[aria-pressed="true"] span { background: #e4f2f8; color: #005880; }
-.package-columns, .procurement-section .workspace-package { display: grid; grid-template-columns: minmax(12rem, 1.6fr) minmax(8rem, 1fr) 8rem 10rem 9rem; gap: 1rem; padding-inline: 1.25rem; }
+.package-columns, .procurement-section .workspace-package { display: grid; grid-template-columns: minmax(12rem, 1.6fr) minmax(8rem, 1fr) 8rem 9rem 3rem; gap: 1rem; padding-inline: 1.25rem; }
 .package-columns { padding-block: .75rem; background: #f8fafc; color: var(--desk-muted); font-size: .6875rem; font-weight: 550; border-bottom: 1px solid #e7edf2; }
 .procurement-section .workspace-package { min-height: 6.25rem; padding-block: 1.125rem; transition: background 180ms ease; }
 .procurement-section .workspace-package:hover { background: var(--desk-surface); }
@@ -559,7 +561,7 @@
 .procurement-section .workspace-package-icon { width: 2.5rem; height: 2.5rem; border-radius: 10px; background: var(--desk-shell); color: #446781; }
 .procurement-section .workspace-package-icon[data-category="Works"] { background: #edf1f7; color: #4d6586; }
 .procurement-section .workspace-package-icon[data-category="Goods"] { background: #eaf4f2; color: #3d756e; }
-.procurement-section .workspace-package-link { font-size: .875rem; line-height: 1.4; font-weight: 650; }
+.procurement-section .workspace-package-link { font-size: .875rem; line-height: 1.4; font-weight: 500; }
 .procurement-section .workspace-package p { margin-top: .3rem; font-size: .75rem; }
 .package-method { font-size: .8125rem; line-height: 1.5; color: var(--desk-muted); }
 .package-row-meta { display: block; margin-top: .125rem; color: var(--desk-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
@@ -572,7 +574,6 @@
 .procurement-section .workspace-missing { color: #89601a; }
 .procurement-section .workspace-ready svg, .procurement-section .workspace-missing svg { flex-shrink: 0; }
 .procurement-section .workspace-package-actions { grid-column: auto; grid-row: auto; gap: .25rem; flex-wrap: nowrap; }
-.procurement-section .package-plan-action { min-height: 2.75rem; padding-inline: .5rem; gap: .5rem; color: var(--desk-blue-strong); font-weight: 600; }
 .procurement-section .package-edit-action { min-width: 2.75rem; min-height: 2.75rem; padding: .625rem; color: var(--desk-muted); }
 .procurement-section .workspace-package-actions .ui-button:hover { background: var(--desk-blue-soft); color: var(--desk-blue-strong); }
 @media (max-width: 87rem) {
@@ -601,7 +602,24 @@
   .procurement-section .workspace-filters { padding-inline: 1rem; gap: 1.25rem; }
 }
 
-.procurement-section .package-plan-action, .procurement-section .package-edit-action { border-color: transparent; background: transparent; box-shadow: none; }
+.procurement-section .package-edit-action { border-color: transparent; background: transparent; box-shadow: none; }
+.package-open {
+  display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  border: 1px solid var(--desk-border); background: var(--desk-paper); color: var(--desk-blue);
+  transition: background-color .15s var(--wb-ease-out), color .15s var(--wb-ease-out), transform .15s var(--wb-ease-out);
+}
+.workspace-package:hover .package-open, .package-open:hover { border-color: var(--desk-blue); background: var(--desk-blue); color: #fff; transform: translateX(2px); }
+.package-open:focus-visible { outline: 2px solid var(--desk-blue); outline-offset: 2px; }
+.procurement-section .workspace-package-actions { justify-content: flex-end; }
+.procurement-section .workspace-package-stage .package-status-pill {
+  display: inline-flex; align-items: center; gap: .375rem; width: fit-content; padding: .125rem .625rem; border-radius: 999px;
+  background: var(--desk-pressed); color: var(--desk-ink); font-size: .75rem; font-weight: 500;
+}
+.package-status-pill::before { content: ""; width: .375rem; height: .375rem; border-radius: 50%; background: currentColor; }
+.package-status-pill[data-status="active"] { background: var(--desk-blue-soft); color: var(--desk-blue-strong); }
+.package-status-pill[data-status="completed"], .package-status-pill[data-status="finished"] { background: #e3f4e9; color: #1f6b3a; }
+.procurement-section .workspace-package-stage { display: grid; gap: .375rem; justify-items: start; }
+.procurement-section .workspace-package-stage small { color: var(--desk-muted); font-size: .75rem; }
 
 .package-detail { display: grid; gap: 1rem; align-items: start; }
 .package-detail-main { min-width: 0; }
