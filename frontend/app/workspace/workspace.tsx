@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, House, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Star, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, House, Inbox, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
@@ -982,23 +982,14 @@ function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, p
                   </div>}
                 </section>
               ) : (
-                <div className="project-gallery-onboarding">
-                  <div className="project-gallery-welcome">
-                    <span className="project-welcome-mark" aria-hidden="true"><PrismMark /></span>
-                    <h2>A place for every project.</h2>
-                    <p>Keep your procurement packages, plans, and conversations together.</p>
-                    <Button type="button" onClick={(event) => openProjectCatalog(event.currentTarget)}><Plus /> Add your first project</Button>
-                  </div>
-                  <div className="project-gallery-sample">
-                    <div className="project-sample-preview" aria-hidden="true"><FolderOpen size={22} /><strong>Rural roads improvement</strong>
-                      <span>Road rehabilitation works</span><span>Construction supervision</span><span>Road safety equipment</span>
-                    </div>
-                    <div><h2>See a project in action</h2><p>Explore three packages and try a planning conversation.</p>
-                      <Button variant="outline" type="button" onClick={() => {
-                        try { openSample(); setError(""); } catch { setError("Could not open the sample. Check your browser storage."); }
-                      }}>Try a sample plan <ArrowRight /></Button>
-                    </div>
-                  </div>
+                <div className="project-empty-state">
+                  <span className="project-empty-icon" aria-hidden="true"><Inbox size={22} /></span>
+                  <h2>No projects yet</h2>
+                  <p>There is nothing to display right now. Add your first project to get started.</p>
+                  <Button type="button" onClick={(event) => openProjectCatalog(event.currentTarget)}><Plus /> Add project</Button>
+                  <button className="project-sample-link" type="button" onClick={() => {
+                    try { openSample(); setError(""); } catch { setError("Could not open the sample. Check your browser storage."); }
+                  }}>Or explore a sample project <ArrowRight size={15} /></button>
                 </div>
               )}
               {latest && !projects.some((item) => item.sample) && <button className="project-sample-link" type="button" onClick={() => {

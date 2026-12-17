@@ -393,21 +393,23 @@
 .project-gallery-empty { display: grid; justify-items: center; gap: .875rem; padding: 5rem 1rem; text-align: center; }
 .project-gallery-empty > svg { color: var(--desk-blue); }
 .project-gallery-empty p { font-size: .875rem; color: var(--desk-muted); }
-.project-gallery-onboarding { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; padding-block: 1.5rem; align-items: center; }
-.project-gallery-welcome { max-width: 25rem; }
-.project-welcome-mark { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--desk-blue-soft); border-radius: 12px; margin-bottom: 1.5rem; }
-.workspace-main .project-gallery-welcome h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.03em; }
-.project-gallery-welcome p { color: var(--desk-muted); margin: 1rem 0 1.5rem; line-height: 1.65; font-size: .875rem; }
-.project-gallery-sample { background: var(--desk-shell); border-radius: 12px; padding: 1.25rem; }
-.project-sample-preview { display: grid; gap: .5rem; padding: 1rem; color: var(--desk-ink); background: var(--desk-paper); border: 1px solid var(--desk-border); border-radius: 8px; }
-.project-sample-preview > svg { color: var(--desk-blue); margin-bottom: .25rem; }
-.project-sample-preview > strong { font-size: .875rem; margin-bottom: .375rem; }
-.project-sample-preview > span { padding-block: .375rem; border-top: 1px solid var(--desk-border); font-size: .75rem; color: var(--desk-muted); }
-.project-gallery-sample > div:last-child { padding-top: 1.25rem; }
-.workspace-main .project-gallery-sample h2 { font-size: .9375rem; }
-.project-gallery-sample p { color: var(--desk-muted); font-size: .8125rem; margin: .5rem 0 1rem; }
 .project-sample-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: 1rem; color: var(--desk-blue); font-size: .8125rem; cursor: pointer; }
 .project-sample-link:hover { text-decoration: underline; }
+
+/* Projects view with nothing in it: one dashed panel with the next step. */
+.project-empty-state {
+  display: grid; justify-items: center; gap: .75rem;
+  margin-block: 1.5rem; padding: clamp(3rem, 8vw, 5.5rem) 1.5rem;
+  border: 1px dashed var(--desk-border); border-radius: var(--desk-radius);
+  background: var(--desk-paper); text-align: center;
+}
+.project-empty-icon {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: .25rem;
+  border-radius: 50%; background: var(--desk-shell); color: var(--desk-ink);
+}
+.workspace-main .project-empty-state h2 { font-size: 1.25rem; }
+.project-empty-state p { max-width: 22rem; color: var(--desk-muted); font-size: .9375rem; line-height: 1.6; margin-bottom: .5rem; }
+.project-empty-state .project-sample-link { margin-top: 0; font-size: .875rem; }
 .workspace-notice { margin-bottom: 1rem; border-radius: 6px; background: var(--desk-blue-soft); color: var(--desk-blue-strong); padding: .75rem 1rem; font-size: .8125rem; }
 
 .workspace-search-overlay { position: fixed; inset: 0; z-index: 60; background: #001c3880; }
@@ -448,7 +450,6 @@
   .project-gallery-search { width: 100%; }
   .project-gallery-search input { flex: 1; width: auto; }
   .project-sort { margin-left: 0; }
-  .project-gallery-onboarding { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: .5rem; }
 }
 .workspace-search-input:focus-within { box-shadow: inset 0 -2px var(--desk-blue); }
 .workspace-search-dialog .workspace-search-input input:focus-visible { outline: none; }
