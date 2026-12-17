@@ -204,6 +204,28 @@
   color: var(--desk-muted);
   opacity: 1;
 }
+.workspace-chat-thread .tender-composer[data-dragging="true"] {
+  border-style: dashed; border-color: var(--nx-secondary); background: color-mix(in srgb, var(--nx-accent) 6%, var(--desk-paper));
+}
+.chat-composer-attach {
+  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem;
+  border: 1px solid var(--desk-border); border-radius: 50%; color: var(--desk-ink); cursor: pointer;
+  transition: background-color .15s var(--wb-ease-out), border-color .15s var(--wb-ease-out);
+}
+.chat-composer-attach:hover { background: var(--desk-blue-soft); border-color: var(--desk-blue-soft); color: var(--desk-blue-strong); }
+.chat-documents { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; }
+.chat-documents li {
+  display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; min-height: 2.5rem;
+  padding: .25rem .25rem .25rem .75rem; border: 1px solid var(--desk-border); border-radius: 12px;
+  background: var(--desk-surface); font-size: .8125rem;
+}
+.chat-documents li > svg { flex: none; color: var(--desk-blue); }
+.chat-document-name { min-width: 0; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--desk-ink); }
+.chat-document-size { flex: none; color: var(--desk-muted); font-size: .75rem; }
+.chat-documents button {
+  display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 8px; color: var(--desk-muted); cursor: pointer;
+}
+.chat-documents button:hover { background: var(--desk-pressed); color: var(--desk-ink); }
 .chat-disclaimer { margin-top: .75rem; color: #9a5a17; font-size: .75rem; text-align: center; }
 
 .chat-suggestions {
