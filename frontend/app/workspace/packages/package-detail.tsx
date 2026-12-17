@@ -146,7 +146,6 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
             <section className="package-card" aria-labelledby="package-details-heading">
               <h2 className="package-overline" id="package-details-heading">Package details</h2>
               <dl className="package-facts">
-                <div><dt>Category</dt><dd>{details.category || "Not reported"}</dd></div>
                 <div><dt>Procurement method</dt><dd>{details.method || (monitoring ? "Not reported" : "Method needed")}</dd></div>
                 {monitoring ? <>
                   <div><dt>Status</dt><dd className="package-capitalize">{monitoring.status ?? "Not reported"}</dd></div>
@@ -205,7 +204,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
           {view === "map" && <PackageMap packageId={details.id} />}
         </Tabs.Content>
         <Tabs.Content value="comparables" className="package-view">
-          <h2>Comparable packages</h2>
+          <h2 className="sr-only">Comparable packages</h2>
           {comparablesRequest ? comparablesRequest.data?.packageId === details.id ? <>
             {isSample && <p>Illustrative records. These examples do not support a timeline estimate.</p>}
             <PackageComparables comparables={comparablesRequest.data.comparables} />
@@ -227,7 +226,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
               <li><strong>Confirm the scope early</strong><span>Resolve open questions on specifications or terms of reference before setting the tender date.</span></li>
             </ul>
           </> : <>
-            <h2>Risks and lessons</h2>
+            <h2 className="sr-only">Risks and lessons</h2>
             <p>Evidence is available for packages linked to the project catalog.</p>
           </>}
         </Tabs.Content>

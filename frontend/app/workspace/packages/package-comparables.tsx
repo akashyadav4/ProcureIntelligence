@@ -79,7 +79,7 @@ export function PackageComparables({ comparables }: { comparables: ComparablePac
             ].filter(Boolean).join(" · ")}</p>
             {reasons && <p><strong>Why it matches</strong> · {reasons}</p>}
           </div>
-          <span className="package-comparable-open" aria-hidden="true">Open package <ArrowRight size={15} /></span>
+          <span className="package-comparable-open" aria-hidden="true"><ArrowRight size={16} /></span>
         </li>;
       })}
     </ul>

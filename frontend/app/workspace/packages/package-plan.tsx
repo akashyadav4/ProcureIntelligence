@@ -78,7 +78,7 @@ export function PackagePlan({ plan, documents = [], request }: {
   return <section className="package-plan" aria-labelledby="package-plan-title">
     <header className="package-plan-header">
       <div>
-        <h2 id="package-plan-title">Procurement plan</h2>
+        <h2 id="package-plan-title" className="sr-only">Procurement plan</h2>
         {source.date && <p>Published <time dateTime={source.date}>{formatDate(source.date)}</time></p>}
         {source.title && !/^procurement plan$/i.test(source.title) && <p className="package-plan-source-title">{source.title}</p>}
       </div>

@@ -804,12 +804,14 @@
 .package-comparable-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .package-comparable-item:hover .package-comparable-link { color: var(--desk-blue-strong); }
 .package-comparable-open {
-  grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .375rem;
-  color: var(--desk-blue-strong); font-size: .8125rem; font-weight: 500;
+  position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  border: 1px solid var(--desk-border); border-radius: 50%; background: var(--desk-paper); color: var(--desk-blue);
+  transition: background-color .15s var(--wb-ease-out), color .15s var(--wb-ease-out), transform .15s var(--wb-ease-out);
 }
-.package-comparable-open svg { transition: transform .15s var(--wb-ease-out); }
-.package-comparable-item:hover .package-comparable-open svg { transform: translateX(2px); }
-@media (prefers-reduced-motion: reduce) { .package-comparable-item, .package-comparable-open svg { transition: none; } .package-comparable-item:hover { transform: none; } }
+.package-comparable-item { padding-bottom: 1.25rem; border-radius: 14px; }
+.package-comparable-context { padding-right: 3rem; }
+.package-comparable-item:hover .package-comparable-open { border-color: var(--desk-blue); background: var(--desk-blue); color: #fff; transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) { .package-comparable-item, .package-comparable-open { transition: none; } .package-comparable-item:hover { transform: none; } }
 .package-comparable-identity h3 { font-size: .9375rem; font-weight: 500; line-height: 1.45; }
 .package-comparable-identity p, .package-comparable-context p { margin-top: .125rem; font-size: .8125rem; }
 .package-comparable-identity .package-comparable-id { font-size: .75rem; font-variant-numeric: tabular-nums; }
@@ -1344,3 +1346,79 @@
 
 /* The WBG Prism bar stays at the top of the workspace at every width. */
 .workspace .wb-bar { position: sticky; top: 0; }
+
+/* Package page, modern pass: a pill tab bar above the views, each view's facts in
+   soft tiles and its repeated rows as rounded cards. The tab names the view, so
+   the views carry no visible title of their own. */
+.package-detail-main {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.package-detail-tabs {
+  display: flex; flex-wrap: wrap; gap: .25rem; width: fit-content; max-width: 100%;
+  margin-bottom: 1rem; padding: .3125rem; border: 1px solid var(--desk-border); border-radius: 14px;
+  background: var(--desk-shell);
+}
+.package-detail-tabs button {
+  min-height: 2.5rem; padding-inline: .875rem; border: 0; border-radius: 10px;
+  color: var(--desk-muted); font-size: .8125rem; font-weight: 500;
+  transition: background-color .15s var(--wb-ease-out), color .15s var(--wb-ease-out), box-shadow .15s var(--wb-ease-out);
+}
+.package-detail-tabs button:hover { background: rgb(255 255 255 / .7); color: var(--desk-ink); }
+.package-detail-tabs button[data-state="active"] {
+  background: var(--desk-paper); color: var(--desk-blue-strong); box-shadow: var(--shadow-sm);
+}
+.package-detail-tabs button:focus-visible { outline: 2px solid var(--desk-blue); outline-offset: 1px; }
+.package-view {
+  padding: clamp(1.125rem, 2.5vw, 1.75rem); border: 1px solid var(--desk-border); border-radius: 16px;
+  background: var(--desk-paper); box-shadow: var(--shadow-sm);
+}
+.package-view h2 { font-weight: 600; }
+.package-view h3, .package-steps-section h3 { font-size: .9375rem; font-weight: 600; }
+
+/* Plan */
+.package-plan-header { align-items: center; }
+.package-plan-header p { margin-top: 0; font-size: .8125rem; }
+.package-plan-source-title { margin-top: .25rem !important; color: var(--desk-ink) !important; font-size: .875rem !important; }
+
+/* Next Steps */
+.package-step-list { display: grid; gap: .5rem; }
+.package-step-list > li, .package-step-list > li:last-child { border: 0; }
+.package-step-row { border: 1px solid var(--desk-border); border-radius: 12px; background: var(--desk-paper); overflow: hidden; }
+.package-step-row > summary { padding-inline: 1rem; border-radius: 12px; }
+.package-step-row[open] { border-color: color-mix(in srgb, var(--desk-blue) 35%, var(--desk-border)); }
+.package-step-row[open] > summary { border-radius: 12px 12px 0 0; }
+.package-step-row-title { font-weight: 500; }
+.package-step-row-body { padding: .25rem 1rem 1.125rem; }
+.package-steps-section + .package-steps-section { margin-top: 2rem; }
+
+/* Timeline */
+.timeline-heading p { margin-top: 0; }
+.timeline-summary {
+  gap: .75rem; margin-block: 1rem 1.75rem; padding: 0; border: 0;
+}
+.timeline-summary > div { padding: .875rem 1rem; border-radius: 12px; background: var(--desk-surface); }
+.timeline-summary dd { font-weight: 500; }
+.timeline-plan-link {
+  display: inline-flex; align-items: center; gap: .375rem; min-height: 2.5rem; padding-inline: .875rem;
+  border: 1px solid var(--desk-border); border-radius: 999px; color: var(--desk-blue-strong); font-size: .8125rem; font-weight: 500;
+}
+.timeline-plan-link:hover { border-color: var(--desk-blue); background: var(--desk-blue-soft); }
+
+/* Map */
+.package-map-layout { margin-top: 0; gap: 1rem 1.25rem; }
+.package-map-frame { overflow: hidden; border-radius: 14px; }
+
+/* Comparables */
+.package-comparable-summary {
+  gap: .75rem; margin-block: 0 1rem; padding: 0; background: transparent;
+}
+.package-comparable-summary > * { flex: 1 1 10rem; padding: .875rem 1rem; border-radius: 12px; background: var(--desk-surface); }
+
+/* Risks and lessons sit directly under the tab bar */
+.package-view > .package-risks:first-child, .package-view > section:first-child { margin-top: 0; }
+
+@media (max-width: 40rem) {
+  .package-detail-tabs { width: 100%; }
+  .package-detail-tabs button { flex: 1 1 auto; padding-inline: .5rem; }
+  .timeline-summary { grid-template-columns: minmax(0, 1fr); }
+}

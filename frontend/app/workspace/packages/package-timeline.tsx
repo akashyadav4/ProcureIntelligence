@@ -40,7 +40,7 @@ export function ProcurementTimelineView({ timeline }: { timeline: ProcurementTim
 
   return <div className="procurement-timeline">
     <header className="timeline-heading">
-      <div><h2>Procurement timeline</h2><p>Actual through <time dateTime={today}>{formatDate(today)}</time> · {timeline.contractEnded ? "Contract ended" : timeline.status}</p></div>
+      <div><h2 className="sr-only">Procurement timeline</h2><p>Actual through <time dateTime={today}>{formatDate(today)}</time> · {timeline.contractEnded ? "Contract ended" : timeline.status}</p></div>
       {planUrl && <a className="timeline-plan-link" href={planUrl} target="_blank" rel="noreferrer">Procurement plan <ArrowUpRight size={15} aria-hidden="true" /></a>}
     </header>
     <dl className="timeline-summary">

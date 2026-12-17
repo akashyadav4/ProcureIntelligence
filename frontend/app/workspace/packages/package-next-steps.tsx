@@ -68,7 +68,7 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, isS
 
   return (
     <div className="package-next-steps">
-      <h2 className="package-steps-title">Next Steps</h2>
+      <h2 className="package-steps-title sr-only">Next Steps</h2>
       {isSample && review && <p className="package-step-sample">Illustrative recommendations for this sample package.</p>}
       {editor && <div className="package-step-editor">{editor}</div>}
       <section className="package-steps-section" aria-label="Missing details">
