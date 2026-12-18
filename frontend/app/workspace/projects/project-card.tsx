@@ -1,12 +1,12 @@
 "use client";
 
-import { Archive, ArrowRight, CalendarDays, MoreHorizontal, Pencil, Star, Undo2 } from "lucide-react";
+import { Archive, ArrowRight, CalendarDays, FolderOpen, MoreHorizontal, Pencil, Star, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { formatDate, type CatalogProject } from "../monitoring/monitoring-data";
 import { projectClosesSoon, type ProjectCardWork } from "./project-card-data";
 import type { Project } from "../workspace";
 
-const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const monthName = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 
 export function ProjectCard({ project, catalogProject, today, work, onPin, onArchive, onRename }: {
   project: Project;
@@ -65,6 +65,7 @@ export function ProjectCard({ project, catalogProject, today, work, onPin, onArc
       <Link href={`/workspace?project=${encodeURIComponent(project.id)}`} className="project-card-open"
         aria-labelledby={titleId} aria-describedby={status ? `${statusId} ${dateId}` : dateId}>
         <div className="project-card-header">
+          <span className="project-card-badge" aria-hidden="true"><FolderOpen size={18} /></span>
           <h2 id={titleId}>{project.name}</h2>
           {(location || project.pinned || project.sample) && <p className="project-card-location">
             {location && <span>{location}</span>}
@@ -78,21 +79,20 @@ export function ProjectCard({ project, catalogProject, today, work, onPin, onArc
         <div className="project-card-bottom">
           <div className="project-card-schedule" id={dateId}>
             {date ? <>
-              <time className="project-card-date" dateTime={date}>
-                <span className="sr-only">{formatDate(date)}</span>
-                <span aria-hidden="true">{shortDate.format(Date.parse(date))}</span>
-                <small aria-hidden="true">{date.slice(0, 4)}</small>
+              <time className="project-card-date" dateTime={date} aria-hidden="true">
+                <span>{monthName.format(Date.parse(date))}</span>
+                {new Date(Date.parse(date)).getUTCDate()}
               </time>
               <div className="project-card-date-detail">
-                {!showClosing && <span>Next planned milestone</span>}
                 <strong>{dateLabel}</strong>
+                <span>{showClosing ? "" : "Next milestone · "}{formatDate(date)}</span>
               </div>
             </> : <>
               <CalendarDays className="project-card-date-empty" size={20} aria-hidden="true" />
               <span>No upcoming date on record</span>
             </>}
           </div>
-          <ArrowRight className="project-card-arrow" size={17} aria-hidden="true" />
+          <span className="project-card-arrow" aria-hidden="true"><ArrowRight size={16} /></span>
         </div>
       </Link>
     </article>

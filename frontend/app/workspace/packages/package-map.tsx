@@ -109,8 +109,8 @@ export function PackageMap({ packageId }: { packageId: string }) {
     return () => window.clearTimeout(timeout);
   }, [date]);
 
-  if (!endpoint) return <section className="package-map"><h2>Package map</h2><p>No mapped locations for this package.</p></section>;
-  if (!current) return <section className="package-map"><h2>Package map</h2>
+  if (!endpoint) return <section className="package-map"><h2 className="sr-only">Package map</h2><p>No mapped locations for this package.</p></section>;
+  if (!current) return <section className="package-map"><h2 className="sr-only">Package map</h2>
     <MonitoringState resource="package map" retry={latest.retry} error={latest.error ?? (latest.data && "Could not read the map for this package.")} />
   </section>;
 
@@ -126,7 +126,7 @@ export function PackageMap({ packageId }: { packageId: string }) {
   return <section className="package-map" aria-label="Package map">
     <div className="package-map-toolbar">
       <div>
-        <h2>Package map</h2>
+        <h2 className="sr-only">Package map</h2>
         <p><time dateTime={selectedDate}>{formatDate(selectedDate)}</time>
           {snapshot ? " · " + (stageLabels[snapshot.stage.code] ?? "Stage unknown") : ""}</p>
       </div>

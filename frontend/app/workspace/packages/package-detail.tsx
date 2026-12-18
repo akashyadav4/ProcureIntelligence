@@ -11,11 +11,11 @@ import { summarizeSchedule, type ProcurementTimeline } from "./package-timeline-
 import { PackageNextSteps } from "./package-next-steps";
 import { PackagePlan } from "./package-plan";
 import { PackageMap } from "./package-map";
-import { PackageComparables, summarizeComparables } from "./package-comparables";
+import { PackageComparables } from "./package-comparables";
 import { formatDate, stageLabel, type PackageRecord, type ProjectDocument } from "../monitoring/monitoring-data";
 import { packageTabs, packageTabLabels, type PackageTab } from "../pixie/companion-navigation";
 
-import { draftMissingFields, packageNextStepCounts, packageTimelineSchema, readPackageActions, type PackageActions, type PackageComparablesData, type PackageTimeline } from "./package-review-data";
+import { draftMissingFields, packageTimelineSchema, readPackageActions, type PackageActions, type PackageComparablesData, type PackageTimeline } from "./package-review-data";
 import type { useMonitoring } from "../monitoring/use-monitoring";
 
 type RequestData<T extends object> = ReturnType<typeof useMonitoring<T>>;
@@ -32,19 +32,17 @@ const tabIcons = {
 
 const exampleComparables = ["Regional roads improvement", "District roads renewal"];
 
-function OverviewRow({ label, link, onOpen, children }: {
-  label: string;
-  link: string;
-  onOpen: () => void;
-  children: ReactNode;
-}) {
-  return <div>
-    <dt>{label}</dt>
-    <dd>
-      <div>{children}</div>
-      <button type="button" className="package-overview-link" onClick={onOpen}>{link} <ArrowRight size={15} aria-hidden="true" /></button>
-    </dd>
-  </div>;
+/** Whole days from today to a date (negative when the date has passed). */
+function daysFromToday(date: string) {
+  const today = new Date();
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((Date.parse(date) - start) / 86_400_000);
+}
+
+function relativeDay(days: number) {
+  if (days === 0) return "Today";
+  if (days > 0) return `In ${days} ${days === 1 ? "day" : "days"}`;
+  return `${-days} ${days === -1 ? "day" : "days"} past plan`;
 }
 
 export function PackageDetail({ details, isSample, monitoring, view, onViewChange, onEdit, editor, timelineRequest, actionsRequest, comparablesRequest, evidenceRequest, procurementTimelineRequest, documents, followed, onToggleFollow, onRefresh }: {
@@ -90,13 +88,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
   const nextMilestone = schedule?.nextMilestone ?? timelineMilestones?.[0] ?? (!monitoring && !timelineRequest
     ? { label: "Publish tender", plannedDate: details.tenderDate || null } : undefined);
   const timelineLoading = [procurementTimelineRequest, timelineRequest].some((request) => request && !request.data && !request.error);
-  const { gaps, verifyCount } = packageNextStepCounts(missingFields, checked?.summary);
-  const actionCount = checked?.summary.actionCount ?? 0;
-  const unavailableFields = checked?.review.unavailable_fields.length ?? 0;
-  const reviewStatus = checking ? "Checking the procurement plan…" : "Plan review unavailable";
-  const comparables = summarizeComparables(comparablesRequest
-    ? comparablesRequest.data?.packageId === details.id ? comparablesRequest.data.comparables : undefined
-    : monitoring?.comparables);
+  const nextDays = nextMilestone?.plannedDate ? daysFromToday(nextMilestone.plannedDate) : undefined;
   const milestones = details.category === "Consulting services"
     ? ["Prepare the terms of reference", "Issue the request for proposals", "Evaluate proposals", "Award the contract"]
     : ["Prepare the tender documents", "Publish the tender", "Close submissions", "Complete evaluation", "Award the contract"];
@@ -135,54 +127,37 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
           })}
         </Tabs.List>
         <Tabs.Content value="overview" className="package-view">
-          <section className="package-overview" aria-labelledby="package-review-summary">
-            <h2 id="package-review-summary">Review summary</h2>
-            {isSample && <p>Illustrative data for this sample package.</p>}
-            <dl>
-              <OverviewRow label="Next milestone" link="View timeline" onOpen={() => openTab("timeline")}>
+          <div className="package-overview">
+            {isSample && <p className="package-overview-note">Illustrative data for this sample package.</p>}
+            <section className="package-card package-next" aria-labelledby="package-next-milestone">
+              <div className="package-next-body">
+                <p className="package-overline" id="package-next-milestone">Next milestone</p>
                 {nextMilestone ? <>
-                  <strong>{nextMilestone.label}</strong>
-                  <p>{nextMilestone.plannedDate ? <time dateTime={nextMilestone.plannedDate}>{formatDate(nextMilestone.plannedDate)}</time> : "Date not scheduled"}</p>
-                </> : <p>{timelineLoading ? "Loading milestones…" : procurementTimeline ? "No upcoming milestone reported" : "Milestone not available"}</p>}
-              </OverviewRow>
-              <OverviewRow label="Missing fields" link="Review fields" onOpen={() => openTab("next-steps")}>
-                {gaps.length ? <><strong>{gaps.length} missing</strong><p>{gaps.join(", ")}</p></>
-                  : <p>{unavailableFields > 0 ? "Some plan fields could not be checked." : checked || (!actionsRequest && !monitoring) ? "No missing fields found" : reviewStatus}</p>}
-              </OverviewRow>
-              <OverviewRow label="Actions" link="View Next Steps" onOpen={() => openTab("next-steps")}>
-                {checked ? <>
-                  <strong>{actionCount} suggested {actionCount === 1 ? "action" : "actions"}{verifyCount > 0 ? ` · ${verifyCount} to verify` : ""}</strong>
-                  {checked.actions[0] && <p>{checked.actions[0].title}</p>}
-                </> : <p>{reviewStatus}</p>}
-              </OverviewRow>
-              <OverviewRow label="Delays" link="Review timing" onOpen={() => openTab("timeline")}>
-                {schedule?.delays.length ? <ul>
-                  {schedule.delays.map(({ key, label, plannedDate, days, kind }) => <li key={key}>
-                    <strong>{label}</strong> · Planned <time dateTime={plannedDate}>{formatDate(plannedDate)}</time>
-                    {kind === "forecast" ? " · Forecast risk: " : " · "}{days} {days === 1 ? "day" : "days"} {kind === "unconfirmed" ? "past plan. Actual date not recorded." : "late"}
-                  </li>)}
-                </ul> : <p>{timelineLoading ? "Checking milestone dates…" : schedule?.canCheckDelays ? "No delays in the available dates" : "Insufficient dates to check delays"}</p>}
-              </OverviewRow>
-              <OverviewRow label="Comparable packages" link="View comparable packages" onOpen={() => openTab("comparables")}>
-                {comparables ? <><strong>{comparables.total} found</strong><p>{comparables.durations.length} with usable tender-to-award dates</p></>
-                  : isSample && !comparablesRequest ? <><strong>{exampleComparables.length} examples</strong><p>0 with usable tender-to-award dates</p></>
-                    : <p>{comparablesRequest && !comparablesRequest.data && !comparablesRequest.error ? "Loading comparable packages…" : "Comparable packages unavailable"}</p>}
-              </OverviewRow>
-            </dl>
-          </section>
-          <h2>Package details</h2>
-          <dl className="package-facts">
-            <div><dt>Category</dt><dd>{details.category || "Not reported"}</dd></div>
-            <div><dt>Procurement method</dt><dd>{details.method || (monitoring ? "Not reported" : "Method needed")}</dd></div>
-            {monitoring ? <>
-              <div><dt>Source status</dt><dd>{monitoring.status ?? "Not reported"}</dd></div>
-              <div><dt>Source phase</dt><dd>{monitoring.phase ?? "Not reported"}</dd></div>
-              <div><dt>Package ID</dt><dd>{monitoring.packageId}</dd></div>
-              <div><dt>Age in days</dt><dd>{monitoring.ageDays ?? "Not reported"}</dd></div>
-              <div><dt>Project ID</dt><dd>{monitoring.projectId}</dd></div>
-              <div><dt>Project closing date</dt><dd>{formatDate(monitoring.closingDate)}</dd></div>
-            </> : <div><dt>Planned tender date</dt><dd>{date}</dd></div>}
-          </dl>
+                  <p className="package-next-title">{nextMilestone.label}</p>
+                  <p className="package-next-date">
+                    <CalendarDays size={16} aria-hidden="true" />
+                    {nextMilestone.plannedDate ? <time dateTime={nextMilestone.plannedDate}>{formatDate(nextMilestone.plannedDate)}</time> : "Date not scheduled"}
+                    {nextDays !== undefined && <span className="package-pill" data-tone={nextDays < 0 ? "late" : "upcoming"}>{relativeDay(nextDays)}</span>}
+                  </p>
+                </> : <p className="package-next-empty">{timelineLoading ? "Loading milestones…" : procurementTimeline ? "No upcoming milestone reported" : "Milestone not available"}</p>}
+              </div>
+              <button type="button" className="package-overview-link" onClick={() => openTab("timeline")}>View timeline <ArrowRight size={15} aria-hidden="true" /></button>
+            </section>
+            <section className="package-card" aria-labelledby="package-details-heading">
+              <h2 className="package-overline" id="package-details-heading">Package details</h2>
+              <dl className="package-facts">
+                <div><dt>Procurement method</dt><dd>{details.method || (monitoring ? "Not reported" : "Method needed")}</dd></div>
+                {monitoring ? <>
+                  <div><dt>Status</dt><dd className="package-capitalize">{monitoring.status ?? "Not reported"}</dd></div>
+                  <div><dt>Phase</dt><dd className="package-capitalize">{monitoring.phase ?? "Not reported"}</dd></div>
+                  <div><dt>Package ID</dt><dd className="package-mono">{monitoring.packageId}</dd></div>
+                  <div><dt>Age</dt><dd>{monitoring.ageDays != null ? `${monitoring.ageDays} days` : "Not reported"}</dd></div>
+                  <div><dt>Project ID</dt><dd className="package-mono">{monitoring.projectId}</dd></div>
+                  <div><dt>Project closing</dt><dd>{formatDate(monitoring.closingDate)}</dd></div>
+                </> : <div><dt>Planned tender date</dt><dd>{date}</dd></div>}
+              </dl>
+            </section>
+          </div>
           {monitoring?.isr != null && <details className="monitoring-response">
             <summary>Implementation status report</summary><SourceValue value={monitoring.isr} />
           </details>}
@@ -229,7 +204,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
           {view === "map" && <PackageMap packageId={details.id} />}
         </Tabs.Content>
         <Tabs.Content value="comparables" className="package-view">
-          <h2>Comparable packages</h2>
+          <h2 className="sr-only">Comparable packages</h2>
           {comparablesRequest ? comparablesRequest.data?.packageId === details.id ? <>
             {isSample && <p>Illustrative records. These examples do not support a timeline estimate.</p>}
             <PackageComparables comparables={comparablesRequest.data.comparables} />
@@ -251,7 +226,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
               <li><strong>Confirm the scope early</strong><span>Resolve open questions on specifications or terms of reference before setting the tender date.</span></li>
             </ul>
           </> : <>
-            <h2>Risks and lessons</h2>
+            <h2 className="sr-only">Risks and lessons</h2>
             <p>Evidence is available for packages linked to the project catalog.</p>
           </>}
         </Tabs.Content>

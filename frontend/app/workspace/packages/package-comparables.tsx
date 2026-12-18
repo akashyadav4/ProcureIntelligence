@@ -1,3 +1,5 @@
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { countryName, formatUsd, procurementMethod, type ComparablePackage } from "../monitoring/monitoring-data";
 
 function isComparable(record: ComparablePackage) {
@@ -55,7 +57,12 @@ export function PackageComparables({ comparables }: { comparables: ComparablePac
         const project = [record.projectName, countryName(record.countryCode)].filter(Boolean).join(" · ");
         return <li key={record.packageId} className="package-comparable-item">
           <div className="package-comparable-identity">
-            <h3>{record.description?.trim() || record.packageId}</h3>
+            <h3>
+              {/* The whole card opens the package; its project is added to the workspace if needed. */}
+              <Link className="package-comparable-link" href={`/workspace?source=${encodeURIComponent(record.projectId)}&package=${encodeURIComponent(record.packageId)}`}>
+                {record.description?.trim() || record.packageId}
+              </Link>
+            </h3>
             {project && <p>{project}</p>}
             <p className="package-comparable-id">{record.packageId}</p>
           </div>
@@ -72,6 +79,7 @@ export function PackageComparables({ comparables }: { comparables: ComparablePac
             ].filter(Boolean).join(" · ")}</p>
             {reasons && <p><strong>Why it matches</strong> · {reasons}</p>}
           </div>
+          <span className="package-comparable-open" aria-hidden="true"><ArrowRight size={16} /></span>
         </li>;
       })}
     </ul>
