@@ -82,16 +82,20 @@ def put_connector(name: Annotated[str, Path(description="Name of the source, as 
     "/pipeline/events",
     summary="List recent change events",
     description="""**Who:** admin. Batches of events, newest first, with the rules they fired, the jobs queued and the actions run.
+Background jobs are listed too (`jobs`, newest first): by default the running ones, the ones with an error and the full refreshes.
+Each has its `status`, its `error` (a refresh names the step it failed in), and `progress`: the step it is in now, a note such as a
+retry, and the steps it has finished.
 
 `type` filters by event type; `limit` is clamped to 1 to 100; `before` is a cursor (pass the `at` of the last batch you saw).
-The special type `errors` returns only failed source reads (`failedReads`).
+Special types: `errors` returns only failed source reads (`failedReads`) and failed jobs; `jobs` all jobs; `failed-jobs` jobs that
+failed or have an error; `refresh` the full refreshes. These return no batches. A filter by an event or entity type returns no jobs.
 
 **Errors:** 403 if the caller is not an admin.
 
 Full guide: docs/api/pipeline.md""",
 )
 def get_events(
-    type: Annotated[str | None, Query(description="Event type (for example Notice.added), an entity name (Notice) or errors for failed reads.")] = None,
+    type: Annotated[str | None, Query(description="Event type (for example Notice.added), an entity name (Notice), or errors, jobs, failed-jobs or refresh.")] = None,
     limit: Annotated[int, Query(description="Most batches to return; clamped to 1 to 100.")] = 20,
     before: Annotated[str | None, Query(description="Cursor: an ISO timestamp; only earlier events are returned.")] = None,
 ) -> dict:

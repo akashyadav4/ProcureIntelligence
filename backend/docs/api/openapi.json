@@ -5274,7 +5274,7 @@
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.7.0"
+    "version": "1.8.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -10802,11 +10802,11 @@
     },
     "/v1/pipeline/events": {
       "get": {
-        "description": "**Who:** admin. Batches of events, newest first, with the rules they fired, the jobs queued and the actions run.\n\n`type` filters by event type; `limit` is clamped to 1 to 100; `before` is a cursor (pass the `at` of the last batch you saw).\nThe special type `errors` returns only failed source reads (`failedReads`).\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/pipeline.md",
+        "description": "**Who:** admin. Batches of events, newest first, with the rules they fired, the jobs queued and the actions run.\nBackground jobs are listed too (`jobs`, newest first): by default the running ones, the ones with an error and the full refreshes.\nEach has its `status`, its `error` (a refresh names the step it failed in), and `progress`: the step it is in now, a note such as a\nretry, and the steps it has finished.\n\n`type` filters by event type; `limit` is clamped to 1 to 100; `before` is a cursor (pass the `at` of the last batch you saw).\nSpecial types: `errors` returns only failed source reads (`failedReads`) and failed jobs; `jobs` all jobs; `failed-jobs` jobs that\nfailed or have an error; `refresh` the full refreshes. These return no batches. A filter by an event or entity type returns no jobs.\n\n**Errors:** 403 if the caller is not an admin.\n\nFull guide: docs/api/pipeline.md",
         "operationId": "pipeline_get_events",
         "parameters": [
           {
-            "description": "Event type (for example Notice.added), an entity name (Notice) or errors for failed reads.",
+            "description": "Event type (for example Notice.added), an entity name (Notice), or errors, jobs, failed-jobs or refresh.",
             "in": "query",
             "name": "type",
             "required": false,
@@ -10819,7 +10819,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Event type (for example Notice.added), an entity name (Notice) or errors for failed reads.",
+              "description": "Event type (for example Notice.added), an entity name (Notice), or errors, jobs, failed-jobs or refresh.",
               "title": "Type"
             }
           },

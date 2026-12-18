@@ -21,6 +21,7 @@ from typing import Any, Iterator
 import requests
 
 from procintel.core import blob, paths
+from procintel.jobs import progress
 
 SEARCH = "https://search.worldbank.org/api"
 INDICATORS = "https://api.worldbank.org/v2"
@@ -57,10 +58,12 @@ class WBClient:
                 body = r.text if text else r.json()
                 if self.cache:
                     blob.store().put(blob_key, (body if text else json.dumps(body)).encode())
+                progress.note(None)   # a good request clears the note of a failed one
                 time.sleep(self.pause)
                 return body
             except (requests.RequestException, ValueError) as e:  # ValueError: bad JSON
                 last = e
+                progress.note(f"retrying {url.split('//')[-1]} (attempt {attempt + 1} of 4 failed: {type(e).__name__})")
                 time.sleep(1.5 * (attempt + 1))
         raise RuntimeError(f"GET failed after retries: {url} {params}") from last
 

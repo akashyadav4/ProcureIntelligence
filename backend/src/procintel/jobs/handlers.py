@@ -116,7 +116,7 @@ def refresh(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
         changes = refresh_mod.run(n_icrs=params.get("n_icrs", 120), fetch=params.get("fetch", True),
                                   db_path=ctx.get("db_path", predict.DB_PATH))
     except SystemExit as e:  # refresh signals failure with SystemExit, which must not end the worker thread
-        raise RuntimeError("refresh failed; see table refresh_log") from e
+        raise RuntimeError(f"refresh failed at {getattr(e, 'error', None) or 'an unknown step; see table refresh_log'}") from e
     yield {"step": "refreshed"}
     reload: Callable[[], Any] | None = ctx.get("reload")
     if reload:

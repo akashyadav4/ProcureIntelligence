@@ -37,7 +37,9 @@ _No parameters and no request body._
 ```
 
 - **`jobs`**: the 30 most recent, newest first. `result` and `cursor` are what the job produced and where it will resume (they differ by kind);
-  `error` is set when it failed; `attempts` counts retries.
+  `error` is set when it failed; `attempts` counts retries. `progress` is what the job is doing, null until it says something:
+  `current` (`name` and `since` of the step it is in, or the one it failed in), `note` (a short remark, for example `retrying ... (attempt 2 of 4
+  failed: ReadTimeout)`) and `steps` (the finished steps with their `seconds`).
 - **`kinds`**: every kind of job and its default priority. `lightKinds`: kinds that may run while users are active.
 - The rest is the worker's state: `workerOn` (is a worker running), `workerMode` (`thread` here: inside the API process),
   `idleSeconds` (how long the app has been idle) against `runAfterIdleSeconds` (how long idle before background work starts),

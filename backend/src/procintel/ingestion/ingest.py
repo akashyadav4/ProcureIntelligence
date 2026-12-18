@@ -13,7 +13,7 @@ import json
 import pandas as pd
 from bs4 import BeautifulSoup
 
-from procintel.core import db, paths
+from procintel.core import db, paths, scope
 from . import parse_notice as pn
 from procintel.ingestion.wb_client import ICR_TYPE, WBClient
 
@@ -93,8 +93,11 @@ def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
         print(f"keeping {len(documents)} existing documents")
     known = {d["doc_id"] for d in documents}
 
-    print(f"listing {n_icrs} ICRs ...")
-    for d in c.iter_documents(n_icrs, docty_exact=ICR_TYPE):
+    only = scope.projects()   # a limited data set: one listing for each chosen project (core/scope.py)
+    print(f"listing the ICRs of {', '.join(only)} ..." if only else f"listing {n_icrs} ICRs ...")
+    listed = ((d for pid in only for d in c.iter_documents(n_icrs, docty_exact=ICR_TYPE, projectid=pid)) if only
+              else c.iter_documents(n_icrs, docty_exact=ICR_TYPE))
+    for d in listed:
         pid = d.get("projectid")
         if not pid or not d.get("txturl") or d["id"] in known:
             continue
@@ -104,6 +107,8 @@ def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
             "title": d.get("display_title"), "pdf_url": d.get("pdfurl"), "txt_url": d["txturl"],
         })
 
+    # with a limit, the reports of other projects that were kept from an earlier build are dropped; an uploaded report (no txt_url) stays
+    documents = [d for d in documents if not d["txt_url"] or scope.covers(d["project_id"])]
     all_pids = sorted({p for d in documents for p in d["project_id"].split(",") if p})  # an ICR can cover several projects
     for i, pid in enumerate(all_pids, 1):
         _, ps = c.projects(rows=1, id=pid)

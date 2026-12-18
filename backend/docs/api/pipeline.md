@@ -99,14 +99,14 @@ caller is a signed-in admin or an administrative client address. *(From the code
 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
-| `type` | query | string or null | no | Event type (for example Notice.added), an entity name (Notice) or errors for failed reads. |
+| `type` | query | string or null | no | Event type (for example Notice.added), an entity name (Notice), or errors, jobs, failed-jobs or refresh. |
 | `limit` | query | integer | no, default `20` | Most batches to return; clamped to 1 to 100. |
 | `before` | query | string or null | no | Cursor: an ISO timestamp; only earlier events are returned. |
 
 <!-- /api:generated -->
 
 Batches of events, newest first, with the rules they fired and the actions run. `type` filters by event type (an exact type such as `Notice.added`, or an entity name such as `Notice`, which matches
-all its events; the special value `errors` returns only the failed reads, no batches), `limit` is clamped to 1 to 100 (default 20), and `before` is a cursor: an ISO timestamp, and only events
+all its events; the special values `errors` (the failed reads and the failed jobs), `jobs` (every job), `failed-jobs` and `refresh` (the full refreshes) return no batches), `limit` is clamped to 1 to 100 (default 20), and `before` is a cursor: an ISO timestamp, and only events
 detected **earlier** than it are returned; pass the `at` of the last batch you saw to get the next page. *(called)*
 Shortened:
 
@@ -121,6 +121,21 @@ Shortened:
 
 `more` says whether older batches exist. **`failedReads`** lists recent source reads that failed (30 here): a source that
 stops working shows up here before anywhere else. On this server the Databricks-backed source (`McpRecord`) is failing.
+
+**`jobs`** lists background jobs in the same log (the example above shows none): by default the running ones, the ones with an
+error and the full refreshes, newest first. A refresh that failed names the step it failed in (`error`); `progress` shows the step a running job is in
+(`current`), a short `note` such as a request being retried, and the steps already done with their seconds (`steps`). A job that failed stays in
+the step it failed in. The Event log page re-reads every 5 seconds while a job runs, with the poll header, so this does not hold background jobs back.
+
+*(from the code; not called)* One entry of `jobs`, shortened:
+
+```json
+{"job": "b4d917132021", "kind": "refresh", "status": "failed", "reason": "first data build", "at": "2026-12-17T14:02:11Z",
+ "finishedAt": "2026-12-17T14:09:40Z", "attempts": 3,
+ "error": "RuntimeError: refresh failed at ingest (fresh listings, keep existing ICRs): RuntimeError: GET failed after retries: ...",
+ "progress": {"steps": [], "current": {"name": "ingest (fresh listings, keep existing ICRs)", "since": "2026-12-17T14:02:12Z"},
+              "note": "retrying search.worldbank.org/api/v3/wds (attempt 2 of 4 failed: ReadTimeout)"}}
+```
 
 ## Rules
 

@@ -175,14 +175,19 @@ def documents_from_db() -> dict[str, dict]:
 def documents_from_source(ctx: dict) -> tuple[dict[str, dict], bool]:
     """The completion reports in the documents listing, newest first, until every tracked report has been seen (a
     window: absence there is not a removal)."""
+    from procintel.core import scope
     from procintel.ingestion.wb_client import ICR_TYPE, WBClient
     client, tracked = WBClient(fresh_listings=True), set(ctx.get("tracked") or [])
     docs: list[dict] = []
-    for page in range(DOCUMENT_MAX_PAGES):
-        _, batch = client.documents(rows=DOCUMENT_PAGE, offset=page * DOCUMENT_PAGE, docty_exact=ICR_TYPE)
-        docs += batch
-        if not batch or tracked <= {d["id"] for d in docs}:
-            break
+    if only := scope.projects():   # a limited data set (core/scope.py): the report listing of each chosen project, nothing else
+        for pid in only:
+            docs += client.documents(rows=DOCUMENT_PAGE, docty_exact=ICR_TYPE, projectid=pid)[1]
+    else:
+        for page in range(DOCUMENT_MAX_PAGES):
+            _, batch = client.documents(rows=DOCUMENT_PAGE, offset=page * DOCUMENT_PAGE, docty_exact=ICR_TYPE)
+            docs += batch
+            if not batch or tracked <= {d["id"] for d in docs}:
+                break
     out = {}
     for i, d in enumerate(docs):
         # a report is in scope when it is among the newest DOCUMENT_SCOPE or already tracked: reading on until every

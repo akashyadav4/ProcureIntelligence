@@ -55,7 +55,10 @@ export function jobState(j: Job, q?: Queue | null): { text: string; tone: "muted
     return { text: `Waiting for a quiet moment: starts after ${q.runAfterIdleSeconds - q.idleSeconds} more s without requests`, tone: "muted" };
   }
   if (j.status === "running" && j.stop) return { text: "Pausing after its current step", tone: "muted" };
-  if (j.status === "running") return { text: `Running for ${mins(j.started_at ?? j.created_at)}`, tone: "muted" };
+  if (j.status === "running") {
+    const now = j.progress?.current;   // the step it is in, and a note such as a retry
+    return { text: `Running for ${mins(j.started_at ?? j.created_at)}${now ? `: ${now.name}${j.progress?.note ? ` (${j.progress.note})` : ""}` : ""}`, tone: "muted" };
+  }
   if (j.status === "done") return { text: `Done in ${mins(j.started_at ?? j.created_at, j.finished_at)}`, tone: "ok" };
   return { text: `Failed: ${j.error ?? "no reason given"}`, tone: "bad" };
 }

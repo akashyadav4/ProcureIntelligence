@@ -16,7 +16,7 @@ from datetime import date
 from typing import Any, Callable
 
 from procintel.answering import answer, retrieve
-from procintel.core import embed, gateway, intake, llm, paths, shared_state
+from procintel.core import embed, gateway, intake, llm, paths, scope, shared_state
 from procintel.ingestion import chunk
 from procintel.jobs import handlers, retention, worker as jobs_worker
 from procintel.learning import feedback_review
@@ -152,6 +152,10 @@ def _settings() -> list[Setting]:
                 lambda: int(os.environ.get("PROCINTEL_FIRST_BUILD_ICRS") or intake.FIRST_BUILD_REPORTS), _env_int("PROCINTEL_FIRST_BUILD_ICRS")[1],
                 "How many of the newest completion reports the first data build loads (default 120). Only the first build uses it: "
                 "a small number such as 20 makes a quick first try. Set it before switching data intake on.", 1, 1000),
+        Setting("only_projects", "Only these projects", "Background work", "str", *_env(scope.ENV),
+                "Project ids separated by commas, for example P133195. Empty: no limit. With ids, the data build loads only the "
+                "completion reports of those projects (a small test data set), and the notices, contract awards and country "
+                "indicators follow from them. Set it before switching data intake on; a bad id is refused.", guard=scope.check),
         Setting("search_k", "Passages retrieved per question", "Retrieval", "int", *_attr(answer, "SEARCH_K"),
                 "Candidates before the evidence check", 1, 50),
         Setting("pool", "Candidates per ranking before fusion", "Retrieval", "int", *_attr(retrieve, "POOL"),

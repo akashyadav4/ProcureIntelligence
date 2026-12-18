@@ -272,3 +272,67 @@ def test_contract_award_fetch_retries_a_dropped_connection(monkeypatch):
     calls.clear()
     with pytest.raises(requests.ConnectionError):                       # still failing after four tries: the read fails
         contract_awards.fetch("project_id='P1'", get=lambda url, params, timeout: (_ for _ in ()).throw(requests.ConnectionError("x")))
+
+
+def test_a_source_whose_table_is_not_built_yet_waits_instead_of_failing(tmp_path, monkeypatch):
+    import duckdb
+    from procintel.pipeline import connectors
+    monkeypatch.setattr(paths, "PIPELINE_DB", tmp_path / "pipeline.duckdb")
+    monkeypatch.setattr(jobs_store, "DB_PATH", tmp_path / "jobs.duckdb")
+
+    def not_built():
+        raise duckdb.CatalogException("Catalog Error: Table with name contract_award does not exist!\nDid you mean x?")
+    types = {"Award": entities.EntityType("Award", timedelta(hours=1), ["v"], lambda ctx: ({}, False), not_built, "awards")}
+    monkeypatch.setattr(entities, "ENTITY_TYPES", types)
+    out = _run(detect.detect_steps({"force": True}, None, {}))
+    assert out["events"] == {}                                                  # the job finished: it did not crash
+    award = next(c for c in connectors.status() if c["name"] == "Award")
+    assert award["lastError"] is None and award["failures"] == 0               # a note, not a failed read: no back-off
+    assert award["lastSuccess"]["note"] == "waiting for the first data build (table contract_award is not built yet)"
+
+
+def test_the_event_log_lists_jobs_and_a_refresh_failure_names_its_step(tmp_path, monkeypatch):
+    import duckdb
+    from procintel.pipeline import eventlog
+    monkeypatch.setattr(paths, "PIPELINE_DB", tmp_path / "pipeline.duckdb")
+    jobs_db, main = tmp_path / "jobs.duckdb", tmp_path / "main.duckdb"
+    refresh = jobs_store.enqueue("refresh", "first build", db_path=jobs_db)
+    jobs_store.next_pending(jobs_db)
+    jobs_store.fail(refresh, "RuntimeError: refresh failed; see table refresh_log", jobs_db)   # the old generic message
+    quiet = jobs_store.enqueue("drift_check", "scheduled", db_path=jobs_db)                      # pending, no error
+    con = duckdb.connect(str(main))
+    con.execute("CREATE TABLE refresh_log AS SELECT TIMESTAMP '2026-12-17 10:00:00' AS finished_at, 'failed' AS status, "
+                "'ingest (fresh listings, keep existing ICRs): RuntimeError: GET failed after retries: x' AS error")
+    con.close()
+
+    def jobs(filter=None):
+        return eventlog.batches(filter, jobs_db=jobs_db, main_db=main)
+    [shown] = jobs()["jobs"]                                                    # by default: running, with an error, full refreshes
+    assert shown["job"] == refresh and shown["kind"] == "refresh"
+    assert shown["error"].startswith("ingest (fresh listings, keep existing ICRs): RuntimeError: GET failed")   # from refresh_log
+    assert {j["job"] for j in jobs("jobs")["jobs"]} == {refresh, quiet} and jobs("jobs")["batches"] == []
+    assert [j["job"] for j in jobs("failed-jobs")["jobs"]] == [refresh]
+    assert [j["job"] for j in jobs("refresh")["jobs"]] == [refresh]
+    assert [j["job"] for j in jobs("errors")["jobs"]] == [refresh]              # errors now include failed jobs
+    assert jobs("Notice")["jobs"] == []                                         # a filter by entity shows no jobs
+    # a job that has its own, specific error keeps it
+    jobs_store.fail(refresh, "RuntimeError: refresh failed at ingest (fresh listings, keep existing ICRs): x", jobs_db)
+    assert jobs()["jobs"][0]["error"].endswith(": x")
+
+
+def test_a_limited_data_set_lists_the_reports_of_the_chosen_projects_only(monkeypatch):
+    import procintel.ingestion.wb_client as wb
+    calls = []
+
+    class Client:
+        def __init__(self, **kw): pass
+        def documents(self, rows, offset=0, **filters):
+            calls.append(filters)
+            pid = filters["projectid"]
+            return 1, [{"id": f"d-{pid}", "projectid": pid, "docty": "ICR", "docdt": "2020-01-01", "display_title": "t",
+                        "pdfurl": "p", "txturl": "u"}]
+    monkeypatch.setattr(wb, "WBClient", Client)
+    monkeypatch.setenv("PROCINTEL_ONLY_PROJECTS", "P111111, p222222")
+    out, complete = entities.documents_from_source({})
+    assert sorted(out) == ["d-P111111", "d-P222222"] and complete is False
+    assert [c["projectid"] for c in calls] == ["P111111", "P222222"]            # one listing per project, nothing else

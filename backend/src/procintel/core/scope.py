@@ -1,0 +1,43 @@
+"""The "only these projects" limit: a small test data set made of a few chosen World Bank projects.
+
+PROCINTEL_ONLY_PROJECTS holds project ids separated by commas (for example P133195,P160911). Empty (the default) means no limit: the
+newest completion reports are loaded as before. With ids, the data build lists the completion report of each chosen project and drops
+the reports of every other project; reports uploaded by a person (no source address) are kept. The notices, contract awards and
+country indicators follow from the projects in the project table, so they are limited too.
+"""
+from __future__ import annotations
+
+import os
+import re
+
+ENV = "PROCINTEL_ONLY_PROJECTS"
+PROJECT_ID = re.compile(r"^P\d{6}$")
+
+
+def parse(text: str | None) -> list[str]:
+    """The ids in a text separated by commas, semicolons or spaces, in upper case, once each, in order. Does not judge them."""
+    found: list[str] = []
+    for part in re.split(r"[,;\s]+", text or ""):
+        part = part.strip().upper()
+        if part and part not in found:
+            found.append(part)
+    return found
+
+
+def projects() -> list[str]:
+    """The chosen projects; empty when there is no limit."""
+    return parse(os.environ.get(ENV))
+
+
+def check(value) -> None:
+    """Raises ValueError, in words for the person, when a project id is not of the form P and six digits."""
+    bad = [p for p in parse(value if isinstance(value, str) else "") if not PROJECT_ID.match(p)]
+    if bad:
+        raise ValueError(f"A project id is the letter P and six digits, for example P133195. Not understood: {', '.join(bad)}.")
+
+
+def covers(project_id: str | None) -> bool:
+    """True when a report of this project belongs to the data set: always without a limit; with one, when it names a chosen project
+    (a completion report can name several projects, separated by commas)."""
+    only = projects()
+    return not only or any(p in only for p in parse(project_id))
