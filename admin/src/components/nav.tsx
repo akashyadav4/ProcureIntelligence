@@ -28,7 +28,7 @@ const NAV: Group[] = [
     { href: "/config", label: "Accounts" }, { href: "/config/models", label: "Models" },
     { href: "/config/background-work", label: "Background work" }, { href: "/config/search", label: "Search" },
     { href: "/config/answer-checks", label: "Answer checks" }, { href: "/config/assessment", label: "Assessment" },
-    { href: "/config/passages", label: "Passages" }] },
+    { href: "/config/passages", label: "Passages" }, { href: "/config/data-scope", label: "Data scope" }] },
 ];
 
 // A group's root page ("/data", "/pipeline", "/evaluation", "/config") is active only on itself; any other page on its own path and below it.
