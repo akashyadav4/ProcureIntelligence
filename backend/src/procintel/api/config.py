@@ -16,7 +16,7 @@ from datetime import date
 from typing import Any, Callable
 
 from procintel.answering import answer, retrieve
-from procintel.core import embed, gateway, intake, llm, paths, scope, shared_state
+from procintel.core import embed, gateway, intake, llm, paths, scope, shared_state, visibility
 from procintel.ingestion import chunk
 from procintel.jobs import handlers, retention, worker as jobs_worker
 from procintel.learning import feedback_review
@@ -93,6 +93,11 @@ def _source_guard(v: Any) -> None:
                          "embedding model on both sides (PROCINTEL_GATEWAY_EMBED_MODEL in .env), or embed again from the Jobs page first")
 
 
+def _scope_mode_guard(v: Any) -> None:
+    if v not in (None, "", "on", "off"):
+        raise ValueError("choose on or off")
+
+
 def _env_int(name: str) -> tuple[Callable[[], Any], Callable[[Any], None]]:
     get, put = _env(name)
     return get, (lambda v: put("" if v in (None, "") else str(v)))
@@ -156,6 +161,22 @@ def _settings() -> list[Setting]:
                 "Project ids separated by commas, for example P133195. Empty: no limit. With ids, the data build loads only the "
                 "completion reports of those projects (a small test data set), and the notices, contract awards and country "
                 "indicators follow from them. Set it before switching data intake on; a bad id is refused.", guard=scope.check),
+        Setting("scope_mode", "Dev mode: limit the API to chosen projects", "Data scope", "str",
+                lambda: "on" if visibility.mode_on() else "off", lambda v: _env("PROCINTEL_SCOPE_MODE")[1]("on" if v == "on" else ""),
+                "on: the roles below see only the projects below, in every answer of the API. off: everyone sees all projects.",
+                guard=_scope_mode_guard, default="off"),
+        Setting("scope_projects", "Dev mode: projects shown", "Data scope", "str",
+                lambda: ",".join(visibility.parse_projects(os.environ.get("PROCINTEL_SCOPE_PROJECTS", ""))),
+                lambda v: _env("PROCINTEL_SCOPE_PROJECTS")[1](",".join(visibility.check_projects(v))),
+                "Project ids separated by commas, e.g. P124639,P167817. The data of these projects must be loaded.",
+                guard=lambda v: visibility.check_projects(v) and None),
+        Setting("scope_roles", "Dev mode: roles that are limited", "Data scope", "str",
+                lambda: ",".join(sorted(visibility.roles())),
+                lambda v: _env("PROCINTEL_SCOPE_ROLES")[1](",".join(visibility.check_roles(v))),
+                "planner, admin, or both. An admin keeps the whole data unless admin is listed here.",
+                guard=lambda v: visibility.check_roles(v) and None, default="planner"),
+        Setting("scope_status", "Dev mode: current state", "Data scope", "str", visibility.status, None,
+                "What the three settings above do together."),
         Setting("search_k", "Passages retrieved per question", "Retrieval", "int", *_attr(answer, "SEARCH_K"),
                 "Candidates before the evidence check", 1, 50),
         Setting("pool", "Candidates per ranking before fusion", "Retrieval", "int", *_attr(retrieve, "POOL"),

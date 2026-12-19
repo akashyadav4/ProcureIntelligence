@@ -9,6 +9,15 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.9.0 (2026-12-20)
+
+- Added: **dev mode**, a limit on what the API shows. Settings (`GET/PUT /v1/config`) has a new group "Data scope": `scope_mode` (on or off),
+  `scope_projects` (project ids, e.g. `P124639,P167817`) and `scope_roles` (planner, admin, or both; default planner), and a read-only `scope_status`.
+  While it is on, a caller whose role is listed sees only those projects in every answer: the project list and one project, documents and passages,
+  search and cited answers, packages, notices and awards, the dashboard, assessments and the options (only the countries of those projects). A project
+  outside the list answers 404 as if it did not exist. The shared API token acts as a planner, so it is limited by default; an admin keeps the whole
+  data unless admin is listed. A change applies from the next request. No endpoint or field changed. See [config.md](config.md).
+
 ## 1.8.0 (2026-12-18)
 
 - Changed: a data build no longer waits on a World Bank source that is down. A request is tried again only for errors that can clear (5xx, 429, timeouts, an error page in place of JSON), up to 3 times with growing waits; a request that keeps failing closes its route after 3 in a row; one pull has a time budget (3 hours). The governance indicators, exchange rates and contract awards are optional steps: when their source does not answer they are skipped, the data they already hold is kept, and the refresh finishes with `warnings` in its log (`refresh_log.changes`) instead of failing.
