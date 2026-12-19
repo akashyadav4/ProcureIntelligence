@@ -36,6 +36,15 @@ def check(value) -> None:
         raise ValueError(f"A project id is the letter P and six digits, for example P133195. Not understood: {', '.join(bad)}.")
 
 
+NOTICES_PER_PROJECT = 300      # procurement notices kept for a project of the normal data set
+NOTICES_PER_CHOSEN = 2000      # a chosen project is the whole point of a small data set: all its notices (the largest 2022-2025 ones have under 700)
+
+
+def notice_cap(project_id: str) -> int:
+    """How many procurement notices to keep for a project: all of them for a chosen project, the usual cap for any other."""
+    return NOTICES_PER_CHOSEN if project_id in projects() else NOTICES_PER_PROJECT
+
+
 def covers(project_id: str | None) -> bool:
     """True when a report of this project belongs to the data set: always without a limit; with one, when it names a chosen project
     (a completion report can name several projects, separated by commas)."""

@@ -38,3 +38,11 @@ def test_the_setting_is_in_background_work_refuses_a_bad_id_and_sets_the_environ
     assert setting.get() == "P133195,P160911" and scope.projects() == ["P133195", "P160911"]
     setting.set("")
     assert scope.projects() == []
+
+
+def test_a_chosen_project_keeps_all_its_notices_and_any_other_project_the_usual_cap(monkeypatch):
+    monkeypatch.delenv(scope.ENV, raising=False)
+    assert scope.notice_cap("P124639") == scope.NOTICES_PER_PROJECT == 300
+    monkeypatch.setenv(scope.ENV, "P124639,P167817")
+    assert scope.notice_cap("P124639") == scope.notice_cap("P167817") == scope.NOTICES_PER_CHOSEN
+    assert scope.notice_cap("P000001") == 300

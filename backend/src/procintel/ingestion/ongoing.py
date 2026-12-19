@@ -16,7 +16,7 @@ from datetime import date
 
 import pandas as pd
 
-from procintel.core import db
+from procintel.core import db, scope
 from procintel.ingestion import ingest
 from procintel.ingestion.wb_client import WBClient
 from procintel.pipeline import detect, entities, store
@@ -62,7 +62,7 @@ def add(projects: list[dict], client: WBClient | None = None) -> dict:
     project_rows = {p["id"]: ingest.project_row(p) for p in projects}
     notice_rows = {}
     for pid in project_rows:
-        for nt in client.iter_notices(ingest.MAX_NOTICES_PER_PROJECT, project_id=pid):
+        for nt in client.iter_notices(scope.notice_cap(pid), project_id=pid):
             r = ingest.notice_row(nt)
             notice_rows[r["notice_id"]] = r
     batch = store.new_batch()

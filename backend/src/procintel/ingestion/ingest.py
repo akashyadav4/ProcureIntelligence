@@ -18,7 +18,7 @@ from . import parse_notice as pn
 from procintel.ingestion.wb_client import ICR_TYPE, WBClient
 
 DB_PATH = paths.DB_PATH
-MAX_NOTICES_PER_PROJECT = 300
+MAX_NOTICES_PER_PROJECT = scope.NOTICES_PER_PROJECT   # kept under this name; scope.notice_cap(project_id) is what the build uses
 
 
 def _num(s) -> float | None:
@@ -116,7 +116,7 @@ def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
             print(f"  [{i}] {pid}: no project record, skipping")
             continue
         projects[pid] = project_row(ps[0])
-        for n in c.iter_notices(MAX_NOTICES_PER_PROJECT, project_id=pid):
+        for n in c.iter_notices(scope.notice_cap(pid), project_id=pid):
             row = notice_row(n)
             if row["notice_id"] in seen_notices:   # the listing's pages can overlap: one notice was stored twice
                 continue                            # (OP00208475, found by the serving contract, 2026-11-11)
