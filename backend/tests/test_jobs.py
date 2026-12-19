@@ -348,7 +348,7 @@ def test_a_failed_request_leaves_a_note_and_a_good_one_clears_it(monkeypatch):
     monkeypatch.setattr(wb_client.time, "sleep", lambda s: None)
 
     class Reply:
-        text = "{}"
+        text, status_code = "{}", 200
         def raise_for_status(self): pass
         def json(self): return {"ok": 1}
     client = wb_client.WBClient(cache=False)
@@ -360,4 +360,4 @@ def test_a_failed_request_leaves_a_note_and_a_good_one_clears_it(monkeypatch):
         return Reply()
     monkeypatch.setattr(client.s, "get", get)
     assert client._get("https://search.worldbank.org/api/v2/projects") == {"ok": 1}
-    assert notes == ["retrying search.worldbank.org/api/v2/projects (attempt 1 of 4 failed: ConnectionError)", None]
+    assert notes == ["retrying search.worldbank.org/api/v2 (attempt 1 of 3 failed: ConnectionError)", None]
