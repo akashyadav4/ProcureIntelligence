@@ -259,6 +259,7 @@ def test_contract_award_fetch_retries_a_dropped_connection(monkeypatch):
     calls = []
 
     class Reply:
+        status_code = 200
         def raise_for_status(self): pass
         def json(self): return {"data": [{"project_id": "P1"}], "count": 1}
 
@@ -270,7 +271,7 @@ def test_contract_award_fetch_retries_a_dropped_connection(monkeypatch):
 
     assert contract_awards.fetch("project_id='P1'", get=flaky) == [{"project_id": "P1"}] and len(calls) == 3
     calls.clear()
-    with pytest.raises(requests.ConnectionError):                       # still failing after four tries: the read fails
+    with pytest.raises(RuntimeError, match="did not answer"):           # still failing after the tries: the read fails
         contract_awards.fetch("project_id='P1'", get=lambda url, params, timeout: (_ for _ in ()).throw(requests.ConnectionError("x")))
 
 

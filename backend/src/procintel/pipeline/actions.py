@@ -13,7 +13,7 @@ from typing import Callable
 
 import pandas as pd
 
-from procintel.core import db
+from procintel.core import db, scope
 
 log = logging.getLogger(__name__)
 
@@ -105,7 +105,7 @@ def ingest_documents(keys, events, ctx):
         _, ps = WBClient(fresh_listings=True).projects(rows=len(new) + 10, id="^".join(new))
         _upsert("projects", "project_id", [ingest.project_row(p) | {"__key": p["id"]} for p in ps], [])
         notices = [ingest.notice_row(n) for pid in new
-                   for n in client.iter_notices(ingest.MAX_NOTICES_PER_PROJECT, project_id=pid)]
+                   for n in client.iter_notices(scope.notice_cap(pid), project_id=pid)]
         _suppliers_as_text()
         _upsert("notices", "notice_id", [n | {"__key": n["notice_id"]} for n in notices], [])
     return [DATA, {"type": "Documents.changed", "key": "all"}]

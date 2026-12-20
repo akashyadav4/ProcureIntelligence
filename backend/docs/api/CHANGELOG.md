@@ -11,6 +11,7 @@ major number and the `/v1` prefix disagree.
 
 ## 1.8.0 (2026-12-18)
 
+- Changed: a data build no longer waits on a World Bank source that is down. A request is tried again only for errors that can clear (5xx, 429, timeouts, an error page in place of JSON), up to 3 times with growing waits; a request that keeps failing closes its route after 3 in a row; one pull has a time budget (3 hours). The governance indicators, exchange rates and contract awards are optional steps: when their source does not answer they are skipped, the data they already hold is kept, and the refresh finishes with `warnings` in its log (`refresh_log.changes`) instead of failing.
 - Added: `GET /v1/pipeline/events` also returns `jobs` (the running jobs, the jobs with an error and the full refreshes; newest first), each with `status`,
   `error` and `progress`. New `type` filters: `jobs`, `failed-jobs`, `refresh`; `errors` now includes failed jobs. A refresh job names the step it failed in
   (`refresh failed at ingest (...): ...`), where it used to say only "see table refresh_log".

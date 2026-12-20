@@ -22,6 +22,7 @@ from pathlib import Path
 import requests  # as procintel.ingestion.wb_client: it carries its own certificate bundle
 
 from procintel.core import db, paths
+from procintel.ingestion import source_guard as guard
 
 DB_PATH = paths.DB_PATH
 API = "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"
@@ -31,18 +32,25 @@ COLUMNS = ["project_id", "borrower_contract_reference_number", "contract_descrip
            "supplier_country_code", "supplier_contract_amount_usd", "wb_contract_number", "as_of_date"]
 
 
-def _page(params: dict, get, attempts: int = 4, pause: float = 1.5) -> dict:
-    """One page, tried again after a dropped connection or a server error (as procintel.ingestion.wb_client does):
-    one reset used to fail a whole read of every project."""
+def _page(params: dict, get, attempts: int | None = None, pause: float = 1.5) -> dict:
+    """One page, tried again after a dropped connection, a timeout or a server error (as procintel.ingestion.wb_client does):
+    one reset used to fail a whole read of every project. A refusal (a 4xx other than 408, 425, 429) is final at once."""
+    attempts = attempts or guard.env_int("PROCINTEL_WB_ATTEMPTS", 3)
+    timeout = (guard.CONNECT_TIMEOUT, guard.env_int("PROCINTEL_WB_TIMEOUT_S", 30))
     for attempt in range(attempts):
         try:
-            r = get(API, params=params, timeout=60)
-            r.raise_for_status()
-            return r.json()
-        except (requests.RequestException, ValueError):
-            if attempt == attempts - 1:
-                raise
-            time.sleep(pause * (attempt + 1))
+            r = get(API, params=params, timeout=timeout)
+            if r.status_code not in guard.TRANSIENT_STATUS:
+                r.raise_for_status()
+                return r.json()
+            error: Exception = guard.SourceError(f"HTTP {r.status_code}")
+        except requests.HTTPError as e:
+            raise guard.SourceError(f"HTTP {e.response.status_code} from the contract awards source") from e
+        except (requests.RequestException, ValueError) as e:
+            error = e
+        if attempt == attempts - 1:
+            raise guard.SourceError(f"the contract awards source did not answer ({type(error).__name__})") from error
+        time.sleep(guard.backoff(attempt) if pause else 0)
 
 
 def fetch(filter_: str, get=requests.get) -> list[dict]:
@@ -97,17 +105,31 @@ def build(db_path: Path = DB_PATH, pause: float = 0.2) -> dict:
     con = db.connect(db_path)
     projects = [p for (p,) in con.execute("SELECT project_id FROM project ORDER BY 1").fetchall()]
     con.close()  # not held during the ~2 minutes of requests
-    rows, failed = [], []
+    rows, failed, fetched = [], [], set()
+    breaker = guard.Breaker()   # one route: a source that fails project after project is given up, not asked 1000 times more
     for pid in projects:
         try:
+            breaker.check("contract_awards")
             rows += [[to_row(r)[c] for c in TABLE_COLUMNS] for r in fetch_project(pid)]
+            fetched.add(pid)
+            breaker.ok("contract_awards")
+        except guard.Unavailable as e:
+            guard.warn(f"contract awards: stopped after {len(fetched)} of {len(projects)} projects: {e}")
+            break
         except Exception as e:  # one project failing must not lose the others
             failed.append(f"{pid}: {type(e).__name__}")
+            breaker.failed("contract_awards")
         time.sleep(pause)
     con = db.connect(db_path)
+    kept = []   # a project that could not be read keeps the rows it had
+    if len(fetched) < len(projects) and con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'contract_award'").fetchone():
+        gone = [p for p in projects if p not in fetched]
+        kept = con.execute("SELECT " + ", ".join(TABLE_COLUMNS) + " FROM contract_award WHERE project_id IN ("
+                           + ", ".join("?" * len(gone)) + ")", gone).fetchall()
     con.execute("""CREATE OR REPLACE TABLE contract_award (project_id VARCHAR, contract_ref VARCHAR, description VARCHAR,
         signing_date DATE, category VARCHAR, method VARCHAR, review_type VARCHAR, supplier VARCHAR, supplier_id VARCHAR,
         supplier_country VARCHAR, amount_usd DOUBLE, wb_contract_number VARCHAR, as_of_date DATE, firm_id BIGINT)""")
+    rows += [list(r) for r in kept]
     if rows:
         con.executemany("INSERT INTO contract_award (" + ", ".join(TABLE_COLUMNS) + ") VALUES ("
                         + ", ".join("?" * len(TABLE_COLUMNS)) + ")", rows)

@@ -15,7 +15,7 @@ import duckdb
 import pandas as pd
 
 from procintel.core import db, paths
-from procintel.ingestion import contract_awards
+from procintel.ingestion import contract_awards, indicator_table
 from procintel.ingestion.wb_client import WBClient
 
 DB_PATH = paths.DB_PATH
@@ -39,15 +39,10 @@ PRE_AWARD = "('Request for Expression of Interest','Invitation for Bids','Invita
 def build_cpia(con: duckdb.DuckDBPyConnection) -> int:
     c = WBClient()
     codes = [r[0] for r in con.execute("SELECT DISTINCT country_code FROM project WHERE country_code IS NOT NULL").fetchall()]
-    rows = []
-    for cc in codes:
-        for code, short in CPIA_CODES.items():
-            for r in c.indicator(cc, code, per_page=80):
-                if r.get("value") is not None:
-                    rows.append({"country_code": cc, "year": int(r["date"]), "indicator": short, "value": float(r["value"])})
-    df = pd.DataFrame(rows, columns=["country_code", "year", "indicator", "value"])
-    con.execute("CREATE OR REPLACE TABLE cpia AS SELECT * FROM df")
-    return len(df)
+    rows, skipped = indicator_table.fetch(c, codes, CPIA_CODES)
+    if skipped:
+        print(f"cpia: skipped {', '.join(skipped)} (the source did not answer); the earlier values are kept")
+    return indicator_table.replace(con, "cpia", rows, skipped)
 
 
 def build(db_path: Path = DB_PATH) -> None:

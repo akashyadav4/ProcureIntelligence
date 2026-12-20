@@ -21,6 +21,7 @@ import duckdb
 
 from procintel.core import db, paths
 from procintel.ingestion import parse_notice as pn
+from procintel.ingestion import source_guard as guard
 from procintel.ingestion.wb_client import WBClient
 
 DB_PATH = paths.DB_PATH
@@ -41,18 +42,32 @@ def build(db_path: Path = DB_PATH) -> None:
     currencies = [c for (c,) in con.execute(
         "SELECT DISTINCT price_currency FROM notice_m WHERE price_currency IS NOT NULL AND price_currency <> 'USD'").fetchall()]
     client = WBClient()
-    rows, missing = [], []
+    rows, missing, unreached = [], [], []
     for cur in sorted(currencies):
-        series = [(int(r["date"]), float(r["value"])) for r in client.indicator(issuer(cur), INDICATOR, per_page=80)
-                  if r.get("value") is not None]
+        try:
+            data = client.indicator(issuer(cur), INDICATOR, per_page=80)
+        except guard.SourceError as e:   # the source would not answer: this currency keeps the rates it had
+            unreached.append(cur)
+            if isinstance(e, guard.Unavailable):
+                guard.warn(f"exchange rates skipped from {cur} on: {e}")
+                unreached += [c for c in sorted(currencies) if c > cur]
+                break
+            continue
+        series = [(int(r["date"]), float(r["value"])) for r in data if r.get("value") is not None]
         if not series:
             missing.append(cur)
         rows += [(cur, issuer(cur), y, v * REDENOMINATED.get(cur, 1.0)) for y, v in series]
+    old = []
+    if unreached and con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'fx'").fetchone():
+        names = sorted(set(unreached))
+        old = con.execute(f"SELECT currency, source_country, year, lcu_per_usd FROM fx WHERE currency IN ({', '.join('?' * len(names))})",
+                          names).fetchall()
     con.execute("CREATE OR REPLACE TABLE fx (currency VARCHAR, source_country VARCHAR, year INTEGER, lcu_per_usd DOUBLE)")
-    con.executemany("INSERT INTO fx VALUES (?, ?, ?, ?)", rows)
+    con.executemany("INSERT INTO fx VALUES (?, ?, ?, ?)", rows + [tuple(r) for r in old])
     con.close()
     print(f"fx: {len(currencies) - len(missing)} of {len(currencies)} currencies have rates ({len(rows)} currency-years); "
-          f"no series for: {', '.join(missing) or 'none'}")
+          f"no series for: {', '.join(missing) or 'none'}"
+          + (f"; source did not answer for {len(set(unreached))} (earlier rates kept)" if unreached else ""))
 
 
 def rates(con: duckdb.DuckDBPyConnection) -> dict[str, dict[int, float]]:

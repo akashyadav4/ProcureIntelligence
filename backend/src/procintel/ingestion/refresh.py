@@ -25,7 +25,7 @@ from pathlib import Path
 from procintel.core import db, decide, embed, intake, llm, paths, vector_index
 from procintel.datamodel import coverage, history, standard
 from procintel.jobs import progress
-from procintel.ingestion import chunk, contract_awards, entities, fx, ingest, problem_tag, sectors, tables, tag, wgi
+from procintel.ingestion import chunk, contract_awards, entities, fx, ingest, problem_tag, sectors, source_guard, tables, tag, wgi
 from procintel.pipeline import detect
 from procintel.prediction import evidence, predict, procurement_rating, ratings
 
@@ -86,18 +86,29 @@ def diff(before: dict, after: dict) -> dict:
 def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
     intake.require_on("the refresh")   # data intake switched off (procintel.core.intake): nothing is read or rebuilt
     started = datetime.now(timezone.utc)
+    source_guard.take_warnings()   # none left from an earlier run in this process
     before = snapshot(db_path)
     steps: list[tuple[str, float]] = []
     counts: dict[str, int] = {}
 
     failing: list[str] = []   # the step that is running, so that an error names it
+    warnings: list[str] = []  # optional steps that could not run: the refresh goes on without them
 
-    def step(name, fn):
+    def step(name, fn, optional=False):
+        """optional: extra data from a source that may be down (contract awards, governance indicators, exchange rates). When such a
+        step fails the refresh goes on with the data it already has and says so in its warnings; every other step ends the refresh."""
         t = time.time()
         print(f"== {name}", flush=True)
         failing[:] = [name]
-        with progress.step(name):   # the job's live step (a no-op on the command line)
-            out = fn()
+        try:
+            with progress.step(name):   # the job's live step (a no-op on the command line)
+                out = fn()
+        except Exception as e:  # noqa: BLE001
+            if not optional:
+                raise
+            warnings.append(f"{name}: {type(e).__name__}: {e}")
+            print(f"   skipped: {warnings[-1]}", flush=True)
+            out = None
         failing.clear()
         steps.append((name, round(time.time() - t, 1)))
         return out
@@ -110,8 +121,8 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
             step("versions kept (notices, documents)", lambda: history.record_db(complete=True, db_path=db_path))
         step("model tables", tables.build)
         if fetch:
-            step("contract awards (Finances One)", contract_awards.build)
-            step("governance indicators (WGI)", wgi.build)
+            step("contract awards (Finances One)", contract_awards.build, optional=True)
+            step("governance indicators (WGI)", wgi.build, optional=True)
         step("chunks", chunk.build)
         if embed.available():
             counts["embedded"] = step("embeddings (new or changed passages)", embed.build)
@@ -128,7 +139,7 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
         step("ICR procurement rating check", procurement_rating.build)
         step("re-bid and amendment evidence", lambda: evidence.build(evidence.KINDS))
         if fetch:
-            step("exchange rates", fx.build)
+            step("exchange rates", fx.build, optional=True)
         # source, dates, classification and row hash on every serving row; then what is covered and what is missing
         step("standard columns", lambda: standard.apply_db(db_path=db_path))
         step("coverage report", lambda: coverage.build_db(db_path=db_path))
@@ -141,6 +152,7 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
         status, error = "failed", (f"{failing[0]}: " if failing else "") + f"{type(e).__name__}: {e}"
     after = snapshot(db_path) if status == "ok" else before
     changes = diff(before, after) | counts
+    changes["warnings"] = warnings + source_guard.take_warnings()   # what was left out, and why
     con = db.connect(db_path)
     con.execute("""CREATE TABLE IF NOT EXISTS refresh_log (started_at TIMESTAMP, finished_at TIMESTAMP, status VARCHAR,
         fetched BOOLEAN, steps JSON, changes JSON, error VARCHAR)""")
@@ -172,6 +184,8 @@ def _print(changes: dict, steps: list, status: str, error: str | None) -> None:
           f"embedded {c.get('embedded', '-')}, tagged {c.get('tagged', '-')}")
     for k, (b, a) in c["model_metrics"].items():
         print(f"  {k:20s} {b if b is None else round(b, 3)} -> {round(a, 3)}")
+    for w in c.get("warnings") or []:
+        print(f"warning: {w}")
     print("a running backend serves the refreshed data after a reload (--reload-url, or POST /admin/reload) or restart")
 
 

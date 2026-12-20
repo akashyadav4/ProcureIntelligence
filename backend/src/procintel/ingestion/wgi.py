@@ -15,6 +15,7 @@ import duckdb
 import pandas as pd
 
 from procintel.core import db, paths
+from procintel.ingestion import indicator_table
 from procintel.ingestion.wb_client import WBClient
 
 DB_PATH = paths.DB_PATH
@@ -33,18 +34,12 @@ def build(db_path: Path = DB_PATH, client: WBClient | None = None) -> dict:
     countries = [r[0] for r in con.execute("SELECT DISTINCT country_code FROM project WHERE country_code IS NOT NULL").fetchall()]
     con.close()  # not held during the requests
     c = client or WBClient()
-    rows = []
-    for cc in countries:
-        for code, short in WGI_CODES.items():
-            for r in c.indicator(cc, code, per_page=80):
-                if r.get("value") is not None:
-                    rows.append({"country_code": cc, "year": int(r["date"]), "indicator": short, "value": float(r["value"])})
-    df = pd.DataFrame(rows, columns=["country_code", "year", "indicator", "value"])
+    rows, skipped = indicator_table.fetch(c, countries, WGI_CODES)
     con = db.connect(db_path)
-    con.execute("CREATE OR REPLACE TABLE wgi AS SELECT * FROM df")
+    n = indicator_table.replace(con, "wgi", rows, skipped)
     covered = con.execute("SELECT count(DISTINCT country_code) FROM wgi").fetchone()[0]
     con.close()
-    out = {"rows": len(df), "countries": len(countries), "countries_covered": covered}
+    out = {"rows": n, "countries": len(countries), "countries_covered": covered, "skipped": sorted(skipped)}
     print(f"wgi: {out}")
     return out
 
