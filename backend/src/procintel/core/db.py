@@ -17,7 +17,7 @@ from pathlib import Path
 
 import duckdb
 
-from procintel.core import paths
+from procintel.core import paths, visibility
 
 SCHEMAS = {paths.DB_PATH: "public", paths.FEEDBACK_DB: "feedback", paths.JOBS_DB: "jobs",
            paths.PIPELINE_DB: "pipeline", paths.AUTH_DB: "auth", paths.OPS_DB: "ops"}
@@ -35,8 +35,17 @@ def connect(path: Path | str | None = None, read_only: bool = False) -> duckdb.D
     p = Path(path) if path is not None else paths.DB_PATH
     schema = SCHEMAS.get(p)
     if schema is None or backend() == "duckdb":
-        return _duckdb(p, read_only)
-    return _postgres(schema, read_only)
+        con = _duckdb(p, read_only)
+    else:
+        con = _postgres(schema, read_only)
+    scope = visibility.active()
+    if scope is not None and schema in (None, "public"):    # a limited caller: the project tables show only the chosen projects
+        try:
+            visibility.apply(con, scope)
+        except Exception:
+            con.close()
+            raise
+    return con
 
 
 CLASH = "different configuration"   # DuckDB: one process opens a file either read-only or read-write at a time

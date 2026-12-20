@@ -11,8 +11,10 @@ import hmac
 import os
 
 from fastapi import HTTPException, Request, Response
+from starlette.concurrency import run_in_threadpool
 
 from procintel.auth import has_role, oidc, service
+from procintel.core import visibility
 
 COOKIE = "procintel_session"
 API_TOKEN_ENV = "PROCINTEL_API_TOKEN"
@@ -47,13 +49,16 @@ def current_user(request: Request) -> dict | None:
 def require(role: str):
     """A FastAPI dependency: 401 without a session, 403 when the caller's role ranks below `role`
     (planner < admin, procintel.auth.ROLES)."""
-    def dependency(request: Request) -> dict:
-        user = current_user(request)
+    async def dependency(request: Request) -> dict:
+        user = await run_in_threadpool(current_user, request)
         if user is None:
             raise HTTPException(401, "sign in first")
         if not has_role(user["role"], role):
             raise HTTPException(403, f"this needs the {role} role")
         request.state.user = user
+        # Dev mode (core/visibility.py): limit what this request can read. This runs in the request's own task (not a thread), so the
+        # setting reaches the endpoint and every thread it starts.
+        visibility.bind(user["role"])
         return user
     dependency.__name__ = f"require_{role}"
     return dependency

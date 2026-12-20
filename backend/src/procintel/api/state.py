@@ -7,7 +7,7 @@ from pathlib import Path
 
 from procintel.answering.answer import idf
 from procintel.answering.retrieve import DB_PATH, Retriever
-from procintel.core import db, intake
+from procintel.core import db, intake, visibility
 from procintel.ingestion import wgi
 from procintel.insights.dashboard import Dashboard
 from procintel.learning import feedback_review
@@ -58,6 +58,8 @@ class State:
 
 
 _state: State | None = None
+_scoped: dict[frozenset, State] = {}   # one per project list a limited caller sees (core/visibility.py), built when first asked for
+SCOPED_KEEP = 3                        # states kept for limited callers; the oldest goes when a new project list arrives
 reload_lock = threading.Lock()
 
 
@@ -76,6 +78,16 @@ def _build(db_path: Path) -> "State":
 
 def state(db_path: Path = DB_PATH) -> State:
     global _state
+    scope = visibility.active()
+    if scope is not None:      # a limited caller: everything derived from the chosen projects only
+        with reload_lock:
+            s = _scoped.get(scope)
+            if s is None:
+                with visibility.use(scope):
+                    s = _scoped[scope] = _build(db_path)
+                while len(_scoped) > SCOPED_KEEP:
+                    _scoped.pop(next(iter(_scoped)))
+        return s
     if _state is None:
         with reload_lock:
             if _state is None:
@@ -90,4 +102,5 @@ def reload_state(db_path: Path = DB_PATH) -> float:
     t = time.time()
     with reload_lock:
         _state = _build(db_path)
+        _scoped.clear()        # rebuilt on the next request of a limited caller
     return time.time() - t

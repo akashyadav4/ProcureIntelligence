@@ -69,6 +69,27 @@ settings and under the given `values`, then restores the current ones. Answer `{
 above. Answers are not re-run (that would take about 90 minutes). The settings are module-wide, so a request served during the
 second measurement sees the candidate values. *(From the code; not called.)*
 
+## Dev mode: limit the API to chosen projects
+
+Four settings in the group "Data scope" (admin only, like every setting) limit what the rest of the API shows. They are changed like any other
+setting (`PUT /config`) and apply from the next request.
+
+| Key | Value | Meaning |
+|---|---|---|
+| `scope_mode` | `on` or `off` (default `off`) | `on` applies the limit. |
+| `scope_projects` | project ids separated by commas, e.g. `P124639,P167817` | The projects a limited role may see. Each is `P` and six digits; anything else is refused with a message. Their data has to be loaded (Data page). |
+| `scope_roles` | `planner`, `admin` or `planner,admin` (default `planner`) | The roles that are limited. The shared API token acts as a planner. An admin keeps the whole data unless `admin` is listed. |
+| `scope_status` | read-only text | What the three settings do together, for example `On: planner see only P124639, P167817.` |
+
+While it is on, a limited caller sees only those projects, in every answer: the project list and one project, documents and passages, search and
+cited answers, packages, notices and awards, the dashboard and assessments, and the options (only the countries of those projects). A project outside
+the list answers `404` as if it did not exist. Nothing is deleted: the stored data is whole, an admin who is not limited and the background jobs
+see all of it, and switching the mode off shows everything again.
+
+Turned on with no project id, it is not applied (`scope_status` says so). Not limited: tables that hold no project data (exchange rates, firm and
+supplier names) and the other stores (accounts, jobs, feedback, saved conversations). *(From the code and a run against a copy of the data; the
+example values are the two projects chosen for the first demo.)*
+
 ## Saved profiles of settings
 
 A profile is a named set of settings.

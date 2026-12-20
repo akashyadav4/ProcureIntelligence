@@ -31,4 +31,4 @@ def test_settings_reach_the_page_in_plain_words_with_their_technical_detail():
     with TestClient(app) as c:
         s = {x["key"]: x for x in c.get("/config").json()["settings"]}
     assert s["llm_temperature"]["label"] == "Answer creativity" and s["llm_temperature"]["detail"] == "0 = deterministic"
-    assert {x["group"] for x in s.values()} == {"Models", "Search", "Answer checks", "Assessment", "Background work", "Passages"}
+    assert {x["group"] for x in s.values()} == {"Models", "Search", "Answer checks", "Assessment", "Background work", "Passages", "Data scope"}

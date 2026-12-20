@@ -20,7 +20,7 @@ import uuid
 import numpy as np
 import requests
 
-from procintel.core import db, embed
+from procintel.core import db, embed, visibility
 
 log = logging.getLogger(__name__)
 NAMESPACE = uuid.UUID("6f0c2b55-9a43-4a3e-9d0c-3f7a1a9c2e11")  # point id = uuid5(NAMESPACE, key): stable across syncs
@@ -72,8 +72,9 @@ def point_id(key: str) -> str:
 
 
 class QdrantIndex:
-    def __init__(self, kind: str, keys: list[str]):
+    def __init__(self, kind: str, keys: list[str], total: int | None = None):
         self.name, self.keys = collection(kind), keys
+        self.total = total          # vectors in the collection when `keys` is only part of them (a limited caller, core/visibility.py)
         self._pos = {k: i for i, k in enumerate(keys)}
 
     def count(self) -> int:
@@ -86,7 +87,8 @@ class QdrantIndex:
         if len(allowed) <= FILTER_MAX:
             body |= {"limit": limit, "filter": {"must": [{"has_id": [point_id(self.keys[i]) for i in allowed]}]}}
         else:  # over-fetch in proportion to what the mask removes, then filter here
-            body["limit"] = min(len(mask), math.ceil(limit * len(mask) / len(allowed) * 2))
+            everything = self.total or len(mask)
+            body["limit"] = min(everything, math.ceil(limit * everything / len(allowed) * 2))
         r = request("POST", f"/collections/{self.name}/points/query", json=body, timeout=30)
         r.raise_for_status()
         out = []
@@ -111,7 +113,9 @@ def open_index(kind: str, keys: list[str], load_memory):
         return load_memory()
     ix = QdrantIndex(kind, keys)
     n = ix.count()
-    if n != len(keys):
+    if visibility.active() is not None and n >= len(keys) > 0:   # a limited caller holds some of the collection's vectors
+        ix.total = n
+    elif n != len(keys):
         log.warning("Qdrant collection %s holds %d vectors for %d %s; run `python -m procintel.core.vector_index sync`",
                     ix.name, n, len(keys), kind)
         return None
