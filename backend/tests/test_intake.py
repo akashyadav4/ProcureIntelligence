@@ -286,3 +286,38 @@ def test_a_file_sent_again_after_its_upload_was_removed_is_processed_again(tmp_p
     process.remove(first["upload_id"])
     again = store.save("report.txt", ICR.encode(), "txt", "u1")
     assert again["status"] == "received" and process.run(again["upload_id"])["status"] == "added"
+
+
+def test_a_refresh_limited_to_projects_lists_each_one_and_drops_the_other_reports(tmp_path, monkeypatch):
+    from procintel.ingestion import ingest
+    db_file = tmp_path / "main.duckdb"
+    monkeypatch.setattr(ingest, "DB_PATH", db_file)
+    monkeypatch.setenv("PROCINTEL_ONLY_PROJECTS", "P111111")
+    docs = pd.DataFrame([
+        {"doc_id": "old", "project_id": "P222222", "doc_type": "x", "doc_date": pd.Timestamp("2020-01-01", tz="UTC"),
+         "title": "t", "pdf_url": "u", "txt_url": "http://wb/old.txt", "text": "other project"},
+        {"doc_id": "upload-abc", "project_id": "P222222", "doc_type": "x", "doc_date": pd.Timestamp("2026-10-25", tz="UTC"),
+         "title": "mine", "pdf_url": None, "txt_url": None, "text": "uploaded text"}])
+    con = duckdb.connect(str(db_file))
+    con.execute("CREATE TABLE documents AS SELECT * FROM docs")
+    con.close()
+    calls = []
+
+    class Client:
+        def __init__(self, **kw): pass
+        def iter_documents(self, n, **kw):
+            calls.append(kw)
+            return iter([{"id": "new", "projectid": "P111111", "txturl": "http://wb/new.txt", "docty": "ICR",
+                          "docdt": "2021-01-01", "display_title": "t", "pdfurl": "p"}])
+        def projects(self, rows, id): return 1, [{"id": id, "project_name": "p"}]
+        def iter_notices(self, n, project_id): return iter([{}])
+        def document_text(self, url): return "fresh " + url
+    monkeypatch.setattr(ingest, "WBClient", Client)
+    monkeypatch.setattr(ingest, "notice_row", lambda n: {"notice_id": "n1"})   # an empty table cannot be written
+    ingest.run(5, keep_existing=True)
+    assert [c["projectid"] for c in calls] == ["P111111"]                       # one listing for the chosen project
+    con = duckdb.connect(str(db_file))
+    assert dict(con.execute("SELECT doc_id, project_id FROM documents").fetchall()) == {"new": "P111111", "upload-abc": "P222222"}
+    # the chosen project, and the project of the uploaded report that was kept (an upload is never dropped by the limit)
+    assert sorted(p for (p,) in con.execute("SELECT project_id FROM projects").fetchall()) == ["P111111", "P222222"]
+    con.close()

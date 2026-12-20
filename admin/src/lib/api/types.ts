@@ -299,6 +299,16 @@ export interface Job {
   not_before?: string | null;
   /** a running job asked to pause after its current step */
   stop?: boolean | null;
+  /** what a running job is doing now, a note such as a retry, and the steps it has finished (null before it has said anything) */
+  progress?: JobProgress | null;
+}
+
+export interface JobProgress {
+  steps: { name: string; seconds: number }[];
+  /** the step that is running, or the one the job failed in */
+  current: { name: string; since: string } | null;
+  /** a short remark on the step, for example a request that is being retried */
+  note: string | null;
 }
 
 export type JobPriority = "high" | "normal" | "background";
@@ -678,12 +688,28 @@ export interface EventBatch {
 /** A source read that failed (shown in the event log). */
 export interface ReadFailure { entity: string; at: string; message: string }
 
+/** A background job in the event log: running ones, ones with an error and full refreshes (or what the filter asks for). */
+export interface EventJob {
+  job: string;
+  kind: string;
+  status: "pending" | "running" | "done" | "failed" | string;
+  reason: string | null;
+  at: string;
+  finishedAt: string | null;
+  /** a refresh names the step it failed in */
+  error: string | null;
+  attempts: number | null;
+  progress: JobProgress | null;
+}
+
 export interface EventLogResponse {
   batches: EventBatch[];
   types: string[];
   more: boolean;
   /** Source reads that failed, newest first (they leave no events, so no batch). */
   failedReads: ReadFailure[];
+  /** Jobs, newest first: they sit in the same timeline as the batches. */
+  jobs: EventJob[];
 }
 
 /** An uploaded file and how far it got (GET /intake/uploads). */

@@ -11,7 +11,10 @@ asked for at most once per batch, and only actions later in the registry order c
 """
 from __future__ import annotations
 
+import re
 from typing import Iterator
+
+import duckdb
 
 from procintel.core import intake
 from procintel.pipeline import actions, connectors, entities, rules, store
@@ -38,7 +41,16 @@ def detect_steps(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]
         et = entities.ENTITY_TYPES[name]
         if connectors.due(et, params.get("force", False)):
             known = store.states(name)
-            seed = et.read_db() if not known else {}
+            try:
+                seed = et.read_db() if not known else {}
+            except duckdb.CatalogException as e:   # the table this source starts from is not built yet (the first data build has not finished)
+                table = re.search(r"Table with name (\w+)", str(e))
+                # A note, not a failed read: a failed read backs the type off for hours, and nothing is wrong here but the order.
+                store.log_detection(cur["batch"], name, 0, 0, "waiting for the first data build"
+                                    + (f" (table {table.group(1)} is not built yet)" if table else ""))
+                cur["done"].append(name)
+                yield cur
+                continue
             if seed:   # first run: start from what the database holds, without events
                 n = store.seed(name, et.watched, seed)
                 store.log_detection(cur["batch"], name, n, 0, "first run: state seeded from the database")

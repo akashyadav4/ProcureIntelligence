@@ -55,6 +55,8 @@ def _connect(db_path: Path | None) -> duckdb.DuckDBPyConnection:
     con.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS hold BOOLEAN")
     con.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS not_before TIMESTAMP")
     con.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS stop BOOLEAN")
+    # what the running job is doing: its steps with their seconds, the current step and a short note (jobs.progress)
+    con.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS progress VARCHAR")
     con.execute("CREATE TABLE IF NOT EXISTS meta (key VARCHAR PRIMARY KEY, value VARCHAR)")
     return con
 
@@ -66,8 +68,9 @@ def _shared(db_path: Path | None) -> bool:
 
 def _row(cols: list[str], r: tuple) -> dict:
     d = dict(zip(cols, r))
-    for k in ("params", "cursor", "result"):
-        d[k] = json.loads(d[k]) if d[k] is not None else None
+    for k in ("params", "cursor", "result", "progress"):
+        if k in d:
+            d[k] = json.loads(d[k]) if d[k] is not None else None
     for k in ("created_at", "started_at", "finished_at"):
         d[k] = d[k].isoformat() + "Z" if d[k] else None
     return d
@@ -158,6 +161,11 @@ def _update(jid: str, sql: str, params: list, db_path: Path | None) -> None:
             con.execute(f"UPDATE jobs SET {sql} WHERE id = ?", params + [jid])
         finally:
             con.close()
+
+
+def set_progress(jid: str, data: dict, db_path: Path | None = None) -> None:
+    """What the running job is doing, for the admin app (see procintel.jobs.progress)."""
+    _update(jid, "progress = ?", [json.dumps(data)], db_path)
 
 
 def higher_waiting(priority: int | None, db_path: Path | None = None) -> bool:
@@ -320,6 +328,18 @@ def recent(limit: int = 30, db_path: Path | None = None) -> list[dict]:
     con = _connect(db_path)
     try:
         q = con.execute("SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", [limit])
+        cols = [d[0] for d in q.description]
+        return [_row(cols, r) for r in q.fetchall()]
+    finally:
+        con.close()
+
+
+def runs(where: str = "", limit: int = 30, db_path: Path | None = None) -> list[dict]:
+    """The most recent jobs that meet `where` (a condition built from constants, not from input), newest first by when they started."""
+    con = _connect(db_path)
+    try:
+        q = con.execute("SELECT * FROM jobs" + (f" WHERE {where}" if where else "")
+                        + " ORDER BY coalesce(started_at, created_at) DESC LIMIT ?", [limit])
         cols = [d[0] for d in q.description]
         return [_row(cols, r) for r in q.fetchall()]
     finally:

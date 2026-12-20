@@ -24,11 +24,20 @@ from pathlib import Path
 
 from procintel.core import db, decide, embed, intake, llm, paths, vector_index
 from procintel.datamodel import coverage, history, standard
+from procintel.jobs import progress
 from procintel.ingestion import chunk, contract_awards, entities, fx, ingest, problem_tag, sectors, tables, tag, wgi
 from procintel.pipeline import detect
 from procintel.prediction import evidence, predict, procurement_rating, ratings
 
 DB_PATH = paths.DB_PATH
+
+
+class RefreshFailed(SystemExit):
+    """Exit status 1 for the command line, carrying the failed step and its error for the background job."""
+
+    def __init__(self, error: str):
+        super().__init__(1)
+        self.error = error
 
 
 def snapshot(db_path: Path = DB_PATH) -> dict:
@@ -81,10 +90,15 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
     steps: list[tuple[str, float]] = []
     counts: dict[str, int] = {}
 
+    failing: list[str] = []   # the step that is running, so that an error names it
+
     def step(name, fn):
         t = time.time()
         print(f"== {name}", flush=True)
-        out = fn()
+        failing[:] = [name]
+        with progress.step(name):   # the job's live step (a no-op on the command line)
+            out = fn()
+        failing.clear()
         steps.append((name, round(time.time() - t, 1)))
         return out
 
@@ -124,7 +138,7 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
         # retrieval metrics + user feedback; answering every question takes ~10 min, run `evaluate run` for that
         counts["evaluation"] = step("evaluation report (retrieval + feedback)", lambda: _evaluate())
     except Exception as e:  # record the failed step, then re-raise so the command exits non-zero
-        status, error = "failed", f"{type(e).__name__}: {e}"
+        status, error = "failed", (f"{failing[0]}: " if failing else "") + f"{type(e).__name__}: {e}"
     after = snapshot(db_path) if status == "ok" else before
     changes = diff(before, after) | counts
     con = db.connect(db_path)
@@ -136,7 +150,7 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
     con.close()
     _print(changes, steps, status, error)
     if error:
-        raise SystemExit(1)
+        raise RefreshFailed(error)
     return changes
 
 

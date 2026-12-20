@@ -9,6 +9,17 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.8.0 (2026-12-18)
+
+- Added: `GET /v1/pipeline/events` also returns `jobs` (the running jobs, the jobs with an error and the full refreshes; newest first), each with `status`,
+  `error` and `progress`. New `type` filters: `jobs`, `failed-jobs`, `refresh`; `errors` now includes failed jobs. A refresh job names the step it failed in
+  (`refresh failed at ingest (...): ...`), where it used to say only "see table refresh_log".
+- Added: every job in `GET /v1/jobs` has `progress` (null until it says something): `current` (the step it is in, or the one it failed in), `note` (for example
+  a request being retried) and `steps` (the finished steps with their seconds).
+- Added: the setting `only_projects` (env `PROCINTEL_ONLY_PROJECTS`), in the Background work group: project ids separated by commas; the data build then loads
+  only the completion reports of those projects. A bad id is refused.
+- Changed (no caller affected): change detection waits, with a note, when the table a source starts from is not built yet, instead of failing the job.
+
 ## 1.7.0 (2026-11-25)
 
 - Changed (additive): `GET /v1/projects/{id}` now returns **every document the World Bank has published for the project** in `documents` (it used to list

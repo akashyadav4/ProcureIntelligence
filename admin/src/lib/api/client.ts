@@ -329,9 +329,10 @@ export const api = {
     if (res.ok) return out as Upload;
     return { error: out.error ?? `upload failed (${res.status})` };
   },
-  events: (type?: string, before?: string) => {
+  /** poll: the page's automatic re-read while a job runs, which does not count as someone using the app (background jobs go on) */
+  events: (type?: string, before?: string, poll = false) => {
     const q = new URLSearchParams({ limit: "20", ...(type ? { type } : {}), ...(before ? { before } : {}) });
-    return call<EventLogResponse>(`/pipeline/events?${q}`);
+    return call<EventLogResponse>(`/pipeline/events?${q}`, poll ? { headers: { "X-Procintel-Poll": "1" } } : undefined);
   },
   /** rule errors come back as { errors } so the editor can show them */
   saveRules: async (rules: PipelineRule[]): Promise<PipelineResponse | { errors: Record<string, string> }> => {

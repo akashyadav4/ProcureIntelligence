@@ -2,40 +2,56 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
-import type { EventBatch, ReadFailure } from "@/lib/api/types";
+import { jobLabel } from "@/components/job-status";
+import type { EventBatch, EventJob, ReadFailure } from "@/lib/api/types";
 import { when } from "./when";
 
 const STATUS_CLASS: Record<string, string> = { done: "text-risk-low", failed: "text-risk-high", running: "text-brand" };
+/** What the page says when a filter has nothing to show. */
+const NONE: Record<string, string> = { errors: "errors", jobs: "jobs", "failed-jobs": "failed jobs", refresh: "full refreshes" };
 
-/** Detection batches newest first: what changed, the rules that fired, the job they queued and what it ran. Filter by
- * data type or event type; older batches load on request. */
+/** Detection batches newest first: what changed, the rules that fired, the job they queued and what it ran. Background jobs
+ * sit in the same timeline (running ones, ones with an error, full refreshes), and the page re-reads every 5 seconds while
+ * one runs. Filter by data type or event type, or show only jobs; older batches load on request. */
 export function EventLogView() {
   const [type, setType] = useState("");
   const [types, setTypes] = useState<string[]>([]);
   const [batches, setBatches] = useState<EventBatch[] | null>(null);
   const [more, setMore] = useState(false);
   const [failed, setFailed] = useState<ReadFailure[]>([]);
+  const [jobs, setJobs] = useState<EventJob[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback((filter: string, before?: string) => api.events(filter || undefined, before).then((r) => {
+  // poll: the automatic re-read, which does not count as someone using the app
+  const load = useCallback((filter: string, before?: string, poll = false) => api.events(filter || undefined, before, poll).then((r) => {
     setTypes((t) => (t.length ? t : r.types));
     setBatches((b) => (before && b ? [...b, ...r.batches] : r.batches));
     setMore(r.more);
-    if (!before) setFailed(r.failedReads);
+    if (!before) {
+      setFailed(r.failedReads);
+      setJobs(r.jobs ?? []);
+    }
   }).catch((e) => setError((e as Error).message)), []);
   useEffect(() => {
     load("");
   }, [load]);
+  // while a job runs, the first page is read again every 5 seconds so that its step and notes stay current
+  const running = jobs.some((j) => j.status === "running");
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => void load(type, undefined, true), 5000);
+    return () => clearInterval(t);
+  }, [running, type, load]);
   const choose = (t: string) => {
     setType(t);
     setBatches(null);
     load(t);
   };
 
-  // failed reads sit in the timeline between the batches by time; while older batches are still unloaded, only the
-  // failures newer than the oldest loaded batch are shown, so none appears out of its place
+  // failed reads and jobs sit in the timeline between the batches by time; while older batches are still unloaded, only those
+  // newer than the oldest loaded batch are shown, so none appears out of its place
   const oldest = more && batches?.length ? batches[batches.length - 1].at : "";
-  const timeline = [...(batches ?? []), ...failed.filter((f) => f.at >= oldest)]
+  const timeline = [...(batches ?? []), ...jobs.filter((j) => j.at >= oldest), ...failed.filter((f) => f.at >= oldest)]
     .sort((x, y) => (y.at < x.at ? -1 : y.at > x.at ? 1 : 0));
   const entityTypes = [...new Set(types.map((t) => t.split(".")[0]))];
   if (error) return <p className="text-sm text-risk-high">{error}</p>;
@@ -44,8 +60,11 @@ export function EventLogView() {
       <label className="flex items-center gap-2 text-sm">
         <span className="text-ink-muted">Show</span>
         <select className="rounded-md border border-line bg-surface px-2 py-1" value={type} onChange={(e) => choose(e.target.value)}>
-          <option value="">all events</option>
-          <option value="errors">read errors only</option>
+          <option value="">all events and jobs</option>
+          <option value="jobs">jobs only</option>
+          <option value="failed-jobs">failed jobs only</option>
+          <option value="refresh">full refreshes only</option>
+          <option value="errors">errors only (failed reads and jobs)</option>
           {entityTypes.map((t) => (
             <optgroup key={t} label={t}>
               <option value={t}>all {t}</option>
@@ -55,18 +74,52 @@ export function EventLogView() {
         </select>
       </label>
       {batches === null ? <p className="text-sm text-ink-muted">Loading…</p> : timeline.length === 0 ? (
-        <p className="text-sm text-ink-muted">No {type === "errors" ? "read errors" : `events${type ? ` of type ${type}` : ""}`} yet.</p>
+        <p className="text-sm text-ink-muted">No {NONE[type] ?? `events${type ? ` of type ${type}` : ""}`} yet.</p>
       ) : (
         <ol className="space-y-3">
           {timeline.map((t) => "batch" in t
             ? <Batch key={t.batch} b={t} />
-            : <ReadError key={`${t.entity}:${t.at}`} f={t} />)}
+            : "job" in t
+              ? <JobEntry key={t.job} j={t} />
+              : <ReadError key={`${t.entity}:${t.at}`} f={t} />)}
         </ol>
       )}
       {more && batches && (
         <button className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={() => load(type, batches[batches.length - 1].at)}>Older batches</button>
       )}
     </div>
+  );
+}
+
+function JobEntry({ j }: { j: EventJob }) {
+  const now = j.progress?.current;
+  const steps = j.progress?.steps ?? [];
+  return (
+    <li className={`rounded-xl border bg-surface p-4 text-sm ${j.error ? "border-risk-high/50" : "border-line"}`}>
+      <header className="flex flex-wrap items-baseline gap-x-3">
+        <span className="font-semibold">{when(j.at)}</span>
+        <span className={`text-xs ${STATUS_CLASS[j.status] ?? "text-ink-muted"}`}>{j.status}</span>
+        <span className="font-medium">{jobLabel(j.kind)}</span>
+        <span className="font-mono text-xs text-ink-muted">{j.job}</span>
+        {j.attempts ? <span className="text-xs text-ink-muted">attempt{j.attempts === 1 ? "" : "s"}: {j.attempts}</span> : null}
+      </header>
+      {j.reason && <p className="mt-1 text-xs text-ink-muted">{j.reason}</p>}
+      {now && (
+        <p className="mt-1 text-xs">
+          <span className="text-ink-muted">{j.status === "running" ? "Now:" : "Stopped in:"}</span> {now.name}
+          {j.progress?.note && <span className="text-ink-muted"> ({j.progress.note})</span>}
+        </p>
+      )}
+      {j.error && <p className="mt-1 break-all text-xs text-risk-high">{j.error}</p>}
+      {steps.length > 0 && (
+        <details className="mt-1">
+          <summary className="cursor-pointer text-xs text-ink-muted">Steps done ({steps.length})</summary>
+          <ul className="mt-1 text-xs">
+            {steps.map((s, i) => <li key={`${s.name}:${i}`}>{s.name} <span className="text-ink-muted">{s.seconds} s</span></li>)}
+          </ul>
+        </details>
+      )}
+    </li>
   );
 }
 

@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from procintel.core import busy, intake, llm
-from procintel.jobs import handlers, store
+from procintel.jobs import handlers, progress, store
 
 log = logging.getLogger(__name__)
 IDLE_SECONDS = 5  # tunable on the Settings page: how long the models a job uses must be free of user requests
@@ -128,6 +128,7 @@ def run_one(job: dict, activity: Activity, ctx: dict, db_path=None, models: set[
     if handler is None:
         return store.fail(job["id"], f"unknown job kind {job['kind']!r}", db_path)
     gen = handler(job["params"] or {}, job["cursor"], ctx)
+    progress.bind(job["id"], db_path)   # what the job is doing is saved on its row while it runs
     try:
         while True:
             cursor = next(gen)
@@ -155,6 +156,8 @@ def run_one(job: dict, activity: Activity, ctx: dict, db_path=None, models: set[
     except Exception as e:  # noqa: BLE001 - a failing job must not stop the worker; it is retried, then failed
         log.exception("job %s (%s) failed", job["id"], job["kind"])
         return store.fail(job["id"], f"{type(e).__name__}: {e}", db_path)
+    finally:
+        progress.unbind()
 
 
 class Worker:

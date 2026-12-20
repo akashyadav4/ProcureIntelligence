@@ -1,7 +1,7 @@
 import pytest
 from datetime import timedelta, timezone
 
-from procintel.jobs import handlers, store, worker
+from procintel.jobs import handlers, progress, store, worker
 
 
 class Clock:
@@ -265,3 +265,99 @@ def test_a_dedicated_batch_model_lets_every_job_run_while_users_are_active(tmp_p
     w = worker.Worker(worker.Activity(Clock()), {}, db)                               # users active: no idle time
     assert w.tick() == "done" and seen == ["http://b/v1"]                             # ran at once, on the batch endpoint
     assert llm._env(llm.ANSWER, "API_BASE") == "http://a/v1"                          # outside a job: the answer endpoint
+
+
+def test_a_failed_refresh_carries_the_step_that_failed_and_its_error(tmp_path, monkeypatch):
+    from procintel.ingestion import refresh
+    monkeypatch.setattr(refresh.intake, "require_on", lambda what: None)
+    monkeypatch.setattr(refresh.ingest, "run", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("GET failed after retries: x")))
+    db = tmp_path / "main.duckdb"          # no file yet: the first build on a new computer
+    with pytest.raises(refresh.RefreshFailed) as failed:
+        refresh.run(fetch=True, db_path=db)
+    assert failed.value.code == 1                      # the command line still exits with status 1
+    assert failed.value.error == "ingest (fresh listings, keep existing ICRs): RuntimeError: GET failed after retries: x"
+    import duckdb
+    con = duckdb.connect(str(db))
+    assert con.execute("SELECT status, error FROM refresh_log").fetchall() == [("failed", failed.value.error)]
+    con.close()
+
+
+def test_the_job_of_a_failed_refresh_says_where_it_failed(tmp_path, monkeypatch):
+    from procintel.ingestion import refresh
+    db = tmp_path / "jobs.duckdb"
+
+    def failing(**kw):
+        raise refresh.RefreshFailed("model tables: ConnectError: no route")
+    monkeypatch.setattr(refresh, "run", failing)
+    store.enqueue("refresh", "test", db_path=db)
+    worker.run_one(store.next_pending(db), worker.Activity(Clock()), {}, db)
+    [j] = store.recent(db_path=db)
+    assert j["error"] == "RuntimeError: refresh failed at model tables: ConnectError: no route"
+
+
+def test_progress_is_saved_on_the_job_row_while_it_runs_and_a_failed_step_stays_current(tmp_path):
+    db = tmp_path / "jobs.duckdb"
+    jid = store.enqueue("drift_check", "test", db_path=db)
+    progress.bind(jid, db)
+    try:
+        with progress.step("one"):
+            [j] = store.recent(db_path=db)
+            assert j["progress"]["current"]["name"] == "one" and j["progress"]["steps"] == []
+            progress.note("retrying search.worldbank.org/api/v2/projects (attempt 1 of 4 failed: ReadTimeout)")
+            assert store.recent(db_path=db)[0]["progress"]["note"].startswith("retrying search.worldbank.org")
+        [j] = store.recent(db_path=db)
+        assert [s["name"] for s in j["progress"]["steps"]] == ["one"] and j["progress"]["current"] is None
+        with pytest.raises(ValueError):
+            with progress.step("two"):
+                raise ValueError("boom")
+        assert store.recent(db_path=db)[0]["progress"]["current"]["name"] == "two"   # the job failed in it
+        progress.note(None)
+        assert store.recent(db_path=db)[0]["progress"]["note"] is None
+    finally:
+        progress.unbind()
+
+
+def test_outside_a_job_progress_does_nothing(tmp_path):
+    db = tmp_path / "jobs.duckdb"
+    jid = store.enqueue("drift_check", "test", db_path=db)
+    with progress.step("one"):
+        progress.note("a note")
+    assert store.recent(db_path=db)[0]["progress"] is None
+
+
+def test_the_worker_binds_a_job_while_it_runs_and_lets_it_go_after(tmp_path, monkeypatch):
+    db = tmp_path / "jobs.duckdb"
+
+    def handler(params, cursor, ctx):
+        with progress.step("looking"):
+            yield {"step": 1}
+        return {}
+    monkeypatch.setitem(handlers.REGISTRY, "drift_check", handler)
+    jid = store.enqueue("drift_check", "test", db_path=db)
+    assert worker.run_one(store.next_pending(db), worker.Activity(Clock()), {}, db) == "done"
+    [j] = store.recent(db_path=db)
+    assert [s["name"] for s in j["progress"]["steps"]] == ["looking"]
+    assert getattr(progress._bound, "state", None) is None
+
+
+def test_a_failed_request_leaves_a_note_and_a_good_one_clears_it(monkeypatch):
+    import requests
+    from procintel.ingestion import wb_client
+    notes, answers = [], [requests.ConnectionError("down"), None]
+    monkeypatch.setattr(wb_client.progress, "note", notes.append)
+    monkeypatch.setattr(wb_client.time, "sleep", lambda s: None)
+
+    class Reply:
+        text = "{}"
+        def raise_for_status(self): pass
+        def json(self): return {"ok": 1}
+    client = wb_client.WBClient(cache=False)
+
+    def get(url, params=None, timeout=None):
+        a = answers.pop(0)
+        if a:
+            raise a
+        return Reply()
+    monkeypatch.setattr(client.s, "get", get)
+    assert client._get("https://search.worldbank.org/api/v2/projects") == {"ok": 1}
+    assert notes == ["retrying search.worldbank.org/api/v2/projects (attempt 1 of 4 failed: ConnectionError)", None]
