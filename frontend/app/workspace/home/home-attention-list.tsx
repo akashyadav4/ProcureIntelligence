@@ -45,7 +45,7 @@ export function FullAttentionList({ rows, projects, packageUrl, checks, pending 
   }
 
   return <section className="workspace-home-section workspace-attention-full" id="attention-list" aria-labelledby="attention-title" tabIndex={-1}>
-    <Link className="workspace-attention-link" href="/workspace?view=home#workspace-main"><ArrowLeft size={16} aria-hidden="true" /> Back to Home</Link>
+    <Link className="workspace-attention-link" href="/workspace/home#workspace-main"><ArrowLeft size={16} aria-hidden="true" /> Back to Home</Link>
     <h1 className="workspace-attention-title" id="attention-title">Packages that need your attention</h1>
     <div className="workspace-attention-filters">
       <label>Project

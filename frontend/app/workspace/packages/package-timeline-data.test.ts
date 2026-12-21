@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { milestoneDateScale, milestonePredictions, milestoneProgress, projectTimelinesSchema, stageTiming, summarizeSchedule, timelineStageName } from "./package-timeline-data";
+import { milestoneDateScale, milestonePredictions, milestoneProgress, procurementTimelineSchema, projectTimelinesSchema, stageTiming, summarizeSchedule, timelineStageName } from "./package-timeline-data";
 
 test("distinguishes recorded delay from missing actual dates and ended contracts", () => {
   const milestone = { key: "signing", label: "Signing", plannedDate: "2026-02-01", actualDate: null };
@@ -40,6 +40,24 @@ test("derives milestone dates from actual anchors without using planned dates or
   assert.equal(signed.completion.steps[0].start, "2026-02-01");
   assert.equal(signed.completion.steps.length, 1);
   assert.deepEqual(milestonePredictions({ ...timeline, stages: timeline.stages.map((item) => ({ ...item, predictedDays: null })) }), {});
+});
+
+test("uses the API's milestone predictions and accepts a plan without a row match", () => {
+  const timeline = procurementTimelineSchema.parse({
+    packageId: "P181295/SB-HCC-458890-CS-CDS", projectId: "P181295", asOf: "2026-12-09", status: "active", contractEnded: false,
+    plan: { docId: "40138338", date: "2026-11-10", url: "https://documents.worldbank.org/plan.pdf", locatedBy: null },
+    stages: [], caveats: [],
+    milestones: [
+      { key: "evaluation", label: "Evaluation", plannedDate: null, actualDate: null, predictedDate: "2027-03-11" },
+      { key: "signing", label: "Signing", plannedDate: null, actualDate: "2025-01-15", predictedDate: null, actualDays: -94 },
+      { key: "completion", label: "Completion", plannedDate: null, actualDate: null, predictedDate: "2027-01-15" },
+    ],
+  });
+  assert.deepEqual(milestonePredictions(timeline), {
+    evaluation: { date: "2027-03-11", steps: [] },
+    completion: { date: "2027-01-15", steps: [] },
+  });
+  assert.deepEqual(milestonePredictions({ ...timeline, contractEnded: true }), {});
 });
 
 test("uses only completed actual versus planned and running actual versus predicted for delay", () => {

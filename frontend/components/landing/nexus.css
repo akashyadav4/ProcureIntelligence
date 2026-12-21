@@ -1,0 +1,62 @@
+/* WBG Nexus type scale and layout on the landing page. The Nexus colour, radius
+ * and shadow tokens are global, in app/theme.css. */
+
+.prism-landing { --landing-panel-shadow: var(--shadow-sm); }
+
+/* Type scale: display 64 / 56 / 48, H1 40, H2 32, H3 28, H4 24, H5 20, H6 18, all 600;
+   body 18 / 16 / 14 at 400; caption 12 / 500; overline 11 / 600. */
+.prism-landing :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
+.prism-landing .hero h1 { color: #fff; font-size: clamp(2.5rem, 1.6rem + 2.6vw, 4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.015em; }
+.prism-landing :is(.capabilities, .principles, .explore, .faq) h2,
+.prism-landing .feature-copy h2 { font-size: clamp(2rem, 1.6rem + 1.1vw, 2.5rem); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+.prism-landing .record-ticker h2 { font-size: clamp(2rem, 1.6rem + 1.1vw, 2.5rem); font-weight: 600; }
+.prism-landing .explore-heading h3 { font-size: clamp(1.25rem, 1.05rem + .6vw, 1.5rem); font-weight: 600; }
+.prism-landing .explore-title { font-size: clamp(1.125rem, 1rem + .3vw, 1.25rem); font-weight: 600; color: var(--wb-ink-heading); }
+.prism-landing .explore-tag { font-size: 11px; font-weight: 600; letter-spacing: .12em; color: var(--wb-ink-muted); }
+.prism-landing .hero-copy .hero-tagline { font-size: 1.25rem; font-weight: 600; line-height: 1.6rem; }
+.prism-landing .hero-copy p:not(.hero-tagline) { font-size: 1.125rem; line-height: 1.75rem; }
+
+/* Links, buttons and cards pick up the Nexus primary, radii and shadows. */
+.prism-landing .hero-cta { border-radius: var(--wb-radius-sm); }
+.prism-landing .explore-thumb { border-radius: var(--wb-radius-lg); }
+.prism-landing .site-account-panel { border-radius: var(--wb-radius-lg); box-shadow: var(--shadow-xl); }
+
+/* The dark bands (bar, hero, ticker, closing) keep the World Bank navy #002244,
+   which the hero's painted light already blends into; Nexus has no dark token. */
+
+/* Display medium (56px) keeps the hero title to three lines beside the PRISM word. */
+/* Hero: the title on three set lines, the subtitle on one, the paragraph on two.
+   The copy column takes the wider share of the row so each line fits. */
+.prism-landing .hero h1 { max-width: none; font-size: clamp(2.25rem, 1.2rem + 2.4vw, 3.5rem); line-height: 1.1; }
+.prism-landing .hero-copy .hero-tagline { font-size: clamp(1.0625rem, .9rem + .35vw, 1.25rem); }
+.prism-landing .hero-copy p:not(.hero-tagline) { max-width: 66ch; font-size: clamp(1rem, .92rem + .2vw, 1.125rem); }
+@media (min-width: 64rem) {
+  .prism-landing { --hero-height: clamp(36rem, 80svh, 48rem); }
+  .prism-landing .hero { min-height: var(--hero-height); padding-block: clamp(4rem, 8vw, 6.5rem); }
+  .prism-landing .hero-inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+}
+@media (min-width: 48rem) {
+  .prism-landing .hero h1 span { display: block; }
+  .prism-landing .hero-copy .hero-tagline { white-space: nowrap; }
+}
+@media (max-width: 30rem) { .prism-landing .hero h1 { font-size: 2rem; } }
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .prism-landing .hero-inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); }
+}
+
+/* Breathing room between the hero's title, subtitle, paragraph and buttons. */
+.prism-landing .hero-copy .hero-tagline { margin-top: clamp(1.5rem, 1rem + 1.2vw, 2.25rem); }
+.prism-landing .hero-copy .hero-tagline + p { margin-top: clamp(1rem, .8rem + .5vw, 1.375rem); line-height: 1.7; }
+.prism-landing .hero-actions { margin-top: clamp(2rem, 1.4rem + 1.6vw, 3rem); }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .prism-landing .hero { padding-block: 4rem 2.5rem; }
+}
+
+/* "See Prism at each step of planning" sits close under the hero. */
+.prism-landing .capabilities { padding-top: clamp(2rem, 1.4rem + 1.8vw, 3rem); }
+
+/* On desktop the heading sits in the middle of the band the hero leaves free on the
+   first screen: (screen - bar - hero - heading line) / 2, never under 1rem. */
+@media (min-width: 64rem) {
+  .prism-landing .capabilities { padding-top: max(1rem, calc((100svh - var(--wb-bar-height) - var(--hero-height) - 3rem) / 2)); }
+}

@@ -5,7 +5,7 @@ export const packageActionsSchema = z.object({
   package_id: z.string(),
   project_id: z.string(),
   missing_fields: z.array(z.object({ field: z.string(), reason: z.string(), source_ids: z.array(z.string()) })),
-  unavailable_fields: z.array(z.object({ field: z.string(), reason: z.string() })),
+  unavailable_fields: z.array(z.object({ field: z.string(), reason: z.string(), source_ids: z.array(z.string()).optional() })),
   findings: z.array(z.object({
     id: z.string(), risk: z.string(), lesson: z.string(), similarity: z.string(),
     applicability: z.enum(["applies", "does_not_apply", "insufficient_evidence"]), reason: z.string(),

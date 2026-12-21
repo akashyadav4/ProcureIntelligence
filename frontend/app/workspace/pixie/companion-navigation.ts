@@ -1,4 +1,4 @@
-export const packageTabs = ["overview", "plan", "next-steps", "timeline", "comparables", "lessons"] as const;
+export const packageTabs = ["overview", "plan", "next-steps", "timeline", "map", "comparables", "lessons"] as const;
 export const workspaceViews = ["home", "projects", "pinned", "archived", "chats"] as const;
 export const navigationTargets = [...workspaceViews, "packages", "documents", "record", ...packageTabs] as const;
 
@@ -18,6 +18,7 @@ export const packageTabLabels: Record<PackageTab, string> = {
   plan: "Plan",
   "next-steps": "Next Steps",
   timeline: "Timeline",
+  map: "Map",
   comparables: "Comparable packages",
   lessons: "Risks and lessons",
 };
@@ -48,6 +49,8 @@ const commands: Partial<Record<string, NavigationIntent["target"]>> = {
   "this package": "overview",
   "next steps": "next-steps",
   timeline: "timeline",
+  map: "map",
+  "package map": "map",
   "comparable packages": "comparables",
   comparables: "comparables",
   "risks and lessons": "lessons",

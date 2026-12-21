@@ -60,6 +60,7 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, isS
 }) {
   const checked = readPackageActions(packageId, request?.data);
   const review = checked?.review;
+  const unavailableFields = review?.unavailable_fields ?? [];
   const findings = new Map(review?.findings.map((finding) => [finding.id, finding]));
   const { actions = [], toVerify = [] } = checked ?? {};
   const { gaps, attentionCount, verifyCount } = packageNextStepCounts(missingFields, checked?.summary);
@@ -67,7 +68,7 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, isS
 
   return (
     <div className="package-next-steps">
-      <h2 className="package-steps-title">Next Steps</h2>
+      <h2 className="package-steps-title sr-only">Next Steps</h2>
       {isSample && review && <p className="package-step-sample">Illustrative recommendations for this sample package.</p>}
       {editor && <div className="package-step-editor">{editor}</div>}
       <section className="package-steps-section" aria-label="Missing details">
@@ -75,7 +76,8 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, isS
           <h3>Missing details</h3>
           {gaps.length > 0 && <PackageStepCounts attentionCount={gaps.length} verifyCount={0} />}
         </header>
-        {checksReady && gaps.length === 0 && <p>No missing details found.</p>}
+        {checksReady && gaps.length === 0 && unavailableFields.length === 0 && <p>No missing details found.</p>}
+        {unavailableFields.length > 0 && <p>Some plan fields could not be checked.</p>}
         <ul className="package-step-list">
         {gaps.map((field) => <li key={field}>
           <details className="package-step-row">
@@ -90,6 +92,15 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, isS
               <dl className="package-step-evidence">
                 <EvidenceSources ids={review?.missing_fields.find((entry) => planFieldLabel(entry.field) === field)?.source_ids ?? []} sources={review?.sources ?? []} />
               </dl>
+            </div>
+          </details>
+        </li>)}
+        {unavailableFields.map(({ field, reason, source_ids }) => <li key={field}>
+          <details className="package-step-row">
+            <summary><span className="package-step-row-title">{planFieldLabel(field)}</span><ChevronDown size={17} aria-hidden="true" /></summary>
+            <div className="package-step-row-body">
+              <p>{reason}</p>
+              <dl className="package-step-evidence"><EvidenceSources ids={source_ids ?? []} sources={review?.sources ?? []} /></dl>
             </div>
           </details>
         </li>)}
@@ -134,8 +145,7 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, isS
       </section>
       {request && !review && <MonitoringState resource="next steps" retry={request.retry}
         error={request.error ?? (request.data ? "Could not read the next steps for this package." : undefined)} />}
-      {review?.unavailable_fields.map(({ field, reason }) => <p key={field}><strong>{planFieldLabel(field)}</strong> · {reason}</p>)}
-      {checksReady && attentionCount === 0 && verifyCount === 0 && <p>No next steps found in the available evidence.</p>}
+      {checksReady && unavailableFields.length === 0 && attentionCount === 0 && verifyCount === 0 && <p>No next steps found in the available evidence.</p>}
       {!request && !review && <p>Risk and lesson checks are unavailable for this package. <button type="button" className="package-step-lessons-link" onClick={onViewLessons}>View risks and lessons</button></p>}
     </div>
   );

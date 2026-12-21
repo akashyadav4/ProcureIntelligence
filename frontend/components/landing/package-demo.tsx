@@ -1,10 +1,17 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { Info, Link2, TriangleAlert } from "lucide-react";
+import { Check, Info, Link2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { lessons, maxDuration, records, samples } from "./package-demo-data";
-import { PlanningBrief } from "./planning-brief";
+import { maxDuration, records, samples } from "./package-demo-data";
+
+function FeaturePoints({ items }: { items: string[] }) {
+  return (
+    <ul className="feature-points">
+      {items.map((item) => <li key={item}><Check aria-hidden="true" />{item}</li>)}
+    </ul>
+  );
+}
 
 const stages = [
   { name: "Preparation", endMonth: 2, detail: "Confirm the scope and prepare the bidding documents." },
@@ -20,10 +27,7 @@ export function PackageDemo() {
   const [stage, setStage] = useState(0);
   const [sample, setSample] = useState<keyof typeof samples>("all");
   const [plan, setPlan] = useState(10);
-  const [selectedLessons, setSelectedLessons] = useState(["L1"]);
   const [openRecord, setOpenRecord] = useState<string | null>(null);
-  const [openLesson, setOpenLesson] = useState<string | null>("L1");
-  const [selectedRecords, setSelectedRecords] = useState<string[]>([]);
   const schedule = stages.map((phase, index) => {
     const from = (stages[index - 1]?.endMonth ?? 0) * plan / 10;
     const to = phase.endMonth * plan / 10;
@@ -34,7 +38,6 @@ export function PackageDemo() {
   const position = plan < start ? "below" : plan > end ? "above" : "within";
   const planSummary = `The ${plan}-month plan is ${position} the historical range.`;
   const visibleRecords = records.filter((record) => sample === "all" || record.sameCountry);
-  const briefLessons = lessons.filter(({ id }) => selectedLessons.includes(id));
   const weakEvidence = sample === "country";
   const EvidenceIcon = weakEvidence ? TriangleAlert : Info;
 
@@ -43,8 +46,10 @@ export function PackageDemo() {
       <section className="feature-story feature-comparables" id="example" aria-labelledby="comparables-title">
         <div className="wrap feature-spread">
           <header className="feature-copy">
+            <p className="feature-eyebrow">Comparisons</p>
             <h2 id="comparables-title">Compare past contracts</h2>
-            <p>PRISM finds past procurements with a similar scope and method. The records show which projects offer a useful comparison and where the differences matter.</p>
+            <p>Prism finds past procurements with a similar scope and method. The records show which projects offer a useful comparison and where the differences matter.</p>
+            <FeaturePoints items={["Similar scope and method", "Filter to the same country", "Weak comparisons flagged"]} />
             <label className="sample-filter">
               <span>Compare with</span>
               <select className="country-filter" value={sample} onChange={(event) => {
@@ -57,32 +62,27 @@ export function PackageDemo() {
             </label>
             <p className="feature-meta" role="status"><strong>{count} matches</strong> · {visibleRecords.length} records shown</p>
           </header>
-          <div className="demo-records comparison-visual">
-            <div className="comparison-heading"><strong>Comparable procurements</strong><span>Time to signing <span className="evidence-code">D1</span></span></div>
-            {visibleRecords.map((record) => (
-              <details className="demo-disclosure" key={record.id} open={openRecord === record.id}>
-                <summary onClick={(event) => {
-                  event.preventDefault();
-                  setOpenRecord(openRecord === record.id ? null : record.id);
-                }}>
-                  <span><strong>{record.name}</strong><small>[{record.id}] · {record.sameCountry ? "Same country" : "Other country"}</small></span>
-                  <span>{record.duration} months</span>
-                  <span className="comparison-track" aria-hidden="true"><span data-evidence-shape="comparison" style={{ width: `${record.duration / 15 * 100}%` }} /></span>
-                </summary>
-                <div className="demo-disclosure-body">
-                  <p><strong>Scope.</strong> {record.scope}</p>
-                  <p><strong>Method and value.</strong> Request for bids · {record.budget}</p>
-                  <p><strong>Comparison.</strong> {record.context}</p>
-                  <label className="demo-check">
-                    <input type="checkbox" checked={selectedRecords.includes(record.id)} onChange={(event) => {
-                      const checked = event.target.checked;
-                      setSelectedRecords((current) => checked ? [...current, record.id] : current.filter((id) => id !== record.id));
-                    }} />
-                    Include this record in the brief
-                  </label>
-                </div>
-              </details>
-            ))}
+          <div className="feature-stage">
+            <div className="demo-records comparison-visual">
+              <div className="comparison-heading"><strong>Comparable procurements</strong><span>Time to signing <span className="evidence-code">D1</span></span></div>
+              {visibleRecords.map((record) => (
+                <details className="demo-disclosure" key={record.id} open={openRecord === record.id}>
+                  <summary onClick={(event) => {
+                    event.preventDefault();
+                    setOpenRecord(openRecord === record.id ? null : record.id);
+                  }}>
+                    <span><strong>{record.name}</strong><small>[{record.id}] · {record.sameCountry ? "Same country" : "Other country"}</small></span>
+                    <span>{record.duration} months</span>
+                    <span className="comparison-track" aria-hidden="true"><span data-evidence-shape="comparison" style={{ width: `${record.duration / 15 * 100}%` }} /></span>
+                  </summary>
+                  <div className="demo-disclosure-body">
+                    <p><strong>Scope.</strong> {record.scope}</p>
+                    <p><strong>Method and value.</strong> Request for bids · {record.budget}</p>
+                    <p><strong>Comparison.</strong> {record.context}</p>
+                  </div>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -90,8 +90,10 @@ export function PackageDemo() {
       <section className="feature-story feature-timeline" id="procurement-timeline" aria-labelledby="timeline-title">
         <div className="wrap">
           <header className="feature-copy">
-            <h2 id="timeline-title">Test the procurement timeline</h2>
-            <p>PRISM compares the proposed schedule with the range seen on similar procurements. A wider range or fewer records shows where the estimate needs a closer look.</p>
+            <p className="feature-eyebrow">Timelines</p>
+            <h2 id="timeline-title">Procurement Timeline</h2>
+            <p>Prism compares the proposed schedule with the range seen on similar procurements. A wider range or fewer records shows where the estimate needs a closer look.</p>
+            <FeaturePoints items={["Range from comparable packages", "Median beside your proposal", "Phase-by-phase schedule"]} />
           </header>
           <div className="timeline-spread">
             <div className="timeline-benchmark">
@@ -175,61 +177,6 @@ export function PackageDemo() {
         </div>
       </section>
 
-      <section className="feature-story feature-lessons" id="project-lessons" aria-labelledby="lessons-title">
-        <div className="wrap feature-spread">
-          <header className="feature-copy">
-            <h2 id="lessons-title">Review lessons from past projects</h2>
-            <p>PRISM finds relevant lessons in project reports and links to the exact passage. Check what happened and decide which lessons belong in the next plan.</p>
-            <p className="feature-meta" role="status"><strong>{briefLessons.length}</strong> {briefLessons.length === 1 ? "lesson selected" : "lessons selected"}</p>
-          </header>
-          <div className="demo-records lesson-visual">
-            <div className="comparison-heading"><strong>Project completion report</strong><span>Source passages <span className="evidence-code" data-source="report">L1</span></span></div>
-            {lessons.map(({ id, title, phase, page, excerpt }) => (
-              <details className="demo-disclosure" key={id} open={openLesson === id}>
-                <summary onClick={(event) => {
-                  event.preventDefault();
-                  setOpenLesson(openLesson === id ? null : id);
-                }}>
-                  <span><strong>{title}</strong><small>[{id}] · {phase}</small></span>
-                  {selectedLessons.includes(id) && <span>In brief</span>}
-                </summary>
-                <div className="demo-disclosure-body">
-                  <p className="demo-source">Project completion report · p. {page}</p>
-                  <blockquote data-selected={selectedLessons.includes(id)}><span data-evidence-shape="lesson">{excerpt}</span></blockquote>
-                  <label className="demo-check">
-                    <input type="checkbox" checked={selectedLessons.includes(id)} onChange={(event) => {
-                      const checked = event.target.checked;
-                      setSelectedLessons((current) => checked ? [...current, id] : current.filter((item) => item !== id));
-                    }} />
-                    Include this lesson in the brief
-                  </label>
-                </div>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="feature-story feature-brief" id="planning-brief" aria-labelledby="planning-brief-title">
-        <div className="wrap">
-          <header className="feature-copy">
-            <h2 id="planning-brief-title">Build a brief you can check</h2>
-            <p>PRISM brings the schedule, records, and lessons into a planning brief. Each citation opens the evidence a specialist can check before making a decision.</p>
-          </header>
-          <div className="feature-brief-preview">
-            <PlanningBrief
-              plan={plan}
-              start={start}
-              end={end}
-              count={count}
-              planSummary={planSummary}
-              weakEvidence={weakEvidence}
-              selectedRecords={selectedRecords}
-              selectedLessons={selectedLessons}
-            />
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

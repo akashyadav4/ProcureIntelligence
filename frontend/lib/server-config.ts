@@ -5,8 +5,8 @@
 const HOSTED_API_URL = "https://procintel-demo.vercel.app/api/backend";
 
 /** The backend the app talks to, without a trailing slash: PROCINTEL_API_URL, e.g. http://127.0.0.1:8100 for a local one. */
-export function apiUrl(): string {
-  return (process.env.PROCINTEL_API_URL?.trim() || HOSTED_API_URL).replace(/\/+$/, "");
+export function apiUrl(fallback = HOSTED_API_URL): string {
+  return (process.env.PROCINTEL_API_URL?.trim() || fallback).replace(/\/+$/, "");
 }
 
 /** The bearer token the server sends to that backend (a local backend: its PROCINTEL_API_TOKEN). */

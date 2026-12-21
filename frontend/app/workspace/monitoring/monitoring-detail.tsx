@@ -27,7 +27,7 @@ export function SourceValue({ value }: { value: unknown }) {
 export function PackageMonitoringTimeline({ record }: { record: PackageRecord }) {
   const forecast = record.forecast;
   return <>
-    <h2>Procurement timeline</h2>
+    <h2 className="sr-only">Procurement timeline</h2>
     <ol className="package-milestones">
       {([
         ["Tender start", record.tenderStart], ["Award date", record.awardDate],

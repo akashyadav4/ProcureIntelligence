@@ -1,14 +1,44 @@
 "use client";
 
-import { CalendarRange, FileText, Layers3, LibraryBig, Menu, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { FolderKanban, House, Menu, MessageSquareText, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
 
-const featureLinks = [
-  { id: "example", label: "Comparisons", Icon: Layers3 },
-  { id: "procurement-timeline", label: "Timelines", Icon: CalendarRange },
-  { id: "project-lessons", label: "Lessons", Icon: LibraryBig },
-  { id: "planning-brief", label: "Planning brief", Icon: FileText },
+const links = [
+  { id: "home", href: "/workspace/home", label: "Home", Icon: House },
+  { id: "projects", href: "/workspace?view=all", label: "My Projects", Icon: FolderKanban },
+  { id: "ask", href: "/workspace?view=chats", label: "Ask Prism", Icon: MessageSquareText },
 ];
+
+/* Which link the page belongs to: /workspace/home is Home, the workspace chats are
+   Ask Prism, and the rest of the workspace (projects, packages) is My Projects.
+   The landing page marks none; the logo leads back to it. */
+function useCurrent() {
+  const pathname = usePathname();
+  const view = useSearchParams().get("view");
+  if (pathname === "/workspace/home") return "home";
+  if (pathname !== "/workspace") return null;
+  return view === "chats" ? "ask" : "projects";
+}
+
+function Links({ onNavigate }: { onNavigate: () => void }) {
+  return <LinkList current={useCurrent()} onNavigate={onNavigate} />;
+}
+
+function LinkList({ current, onNavigate }: { current: string | null; onNavigate: () => void }) {
+  return (
+    <>
+      {links.map(({ id, href, label, Icon }) => (
+        <li key={id}>
+          <Link href={href} aria-current={id === current ? "page" : undefined} onClick={onNavigate}>
+            <Icon aria-hidden="true" /> {label}
+          </Link>
+        </li>
+      ))}
+    </>
+  );
+}
 
 export function SiteNavigation() {
   const [open, setOpen] = useState(false);
@@ -39,13 +69,9 @@ export function SiteNavigation() {
         <ToggleIcon aria-hidden="true" />
       </button>
       <ul className="site-nav-features" id="site-nav-features" data-open={open}>
-        {featureLinks.map(({ id, label, Icon }) => (
-          <li key={id}>
-            <a href={`/#${id}`} onClick={() => setOpen(false)}>
-              <Icon aria-hidden="true" /> {label}
-            </a>
-          </li>
-        ))}
+        <Suspense fallback={<LinkList current={null} onNavigate={() => setOpen(false)} />}>
+          <Links onNavigate={() => setOpen(false)} />
+        </Suspense>
       </ul>
     </div>
   );
