@@ -66,7 +66,7 @@ export function RecordTicker() {
       <div className="wrap record-ticker-copy">
         <div>
           <h2 id="record-ticker-title">Plan every package from start to finish</h2>
-          <p>From the first scope note to the signed contract, Prism draws on World Bank procurement records, project documents and lessons from completed operations. Policies and standards set the rules. Prism recommends, cites every source, and leaves each decision with an accountable specialist.</p>
+          <p>From the first scope note to the signed contract, PRISM draws on World Bank procurement records, project documents and lessons from completed operations. Policies and standards set the rules. PRISM recommends, cites every source, and leaves each decision with an accountable specialist.</p>
         </div>
         <p className="record-ticker-note">Records shown are illustrative.</p>
       </div>

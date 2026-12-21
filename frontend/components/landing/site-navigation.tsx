@@ -8,7 +8,7 @@ import { Suspense, useRef, useState } from "react";
 const links = [
   { id: "home", href: "/workspace/home", label: "Home", Icon: House },
   { id: "projects", href: "/workspace?view=all", label: "My Projects", Icon: FolderKanban },
-  { id: "ask", href: "/workspace?view=chats", label: "Ask Prism", Icon: MessageSquareText },
+  { id: "ask", href: "/workspace?view=chats", label: "Ask PRISM", Icon: MessageSquareText },
 ];
 
 /* Which link the page belongs to: /workspace/home is Home, the workspace chats are

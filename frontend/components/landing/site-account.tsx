@@ -1,9 +1,10 @@
 "use client";
 
-import { Bell, UserRound, X } from "lucide-react";
+import { Bell, Moon, Sun, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { changeDemoSession, useDemoProfile } from "@/app/workspace/demo-account/demo-storage";
+import { useTheme } from "@/lib/theme";
 
 type Panel = "notifications" | "profile" | null;
 
@@ -17,6 +18,8 @@ export function SiteAccount() {
   const bell = useRef<HTMLButtonElement>(null);
   const avatar = useRef<HTMLButtonElement>(null);
   const state = useDemoProfile();
+  const [theme, setTheme] = useTheme();
+  const dark = theme === "dark";
   const profile = state?.session.profile ?? null;
   const signedIn = !!state?.session.stores;
   const initial = profile ? (/^\p{L}$/u.test(profile.avatar) ? profile.avatar : profile.name.charAt(0).toUpperCase()) : null;
@@ -99,6 +102,13 @@ export function SiteAccount() {
                 <p>{profile ? `Sign in as ${profile.name} to keep your projects and chats.` : "Open the workspace to plan a package."}</p>
               )}
             </div>
+          </div>
+          <div className="site-account-theme">
+            <span className="site-account-theme-label" id="site-theme-label">
+              {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}Dark theme
+            </span>
+            <button type="button" role="switch" aria-checked={dark} aria-labelledby="site-theme-label" className="site-switch"
+              onClick={() => setTheme(dark ? "light" : "dark")}><span aria-hidden="true" /></button>
           </div>
           {error && <p className="site-account-error" role="alert">{error}</p>}
           <div className="site-account-actions">

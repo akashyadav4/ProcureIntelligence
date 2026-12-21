@@ -477,6 +477,24 @@
   .prism-landing .faq .ui-accordion-content { animation: none !important; }
 }
 
-/* Photo credits for the Wikimedia Commons stand-ins in "Start exploring Prism". */
-.prism-landing .wb-footer .wb-footer-credit { flex-basis: 100%; max-width: none; color: var(--wb-ink-muted); font-size: .75rem; line-height: 1.5; }
-.prism-landing .wb-footer .wb-footer-credit a { font-weight: 400; }
+/* The landing page footer: logo, divider, the five institutions, and the copyright line, on black. */
+.prism-landing .site-footer { background: #000; color: #fff; }
+.prism-landing .site-footer :focus-visible { outline-color: var(--wb-focus-on-dark); }
+.prism-landing .site-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; min-height: 3.5rem; padding-block: .5rem; }
+.prism-landing .site-footer-brand { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.prism-landing .site-footer-logo { display: block; width: 143px; height: auto; filter: grayscale(1); opacity: .75; }
+.prism-landing .site-footer-divider { width: 1px; height: 1.5rem; background: rgba(255, 255, 255, .5); }
+.prism-landing .site-footer-links { display: flex; flex-wrap: wrap; align-items: center; list-style: none; margin: 0; padding: 0; }
+.prism-landing .site-footer-links a {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem;
+  color: #fff; opacity: .6; font-size: .8125rem; font-weight: 700; letter-spacing: .03em; text-decoration: none;
+  transition: opacity 120ms ease;
+}
+@media (hover: hover) { .prism-landing .site-footer-links a:hover { opacity: 1; text-decoration: underline; } }
+.prism-landing .site-footer-links a:focus-visible { opacity: 1; }
+.prism-landing .site-footer-copy { margin: 0; color: #fff; opacity: .7; font-size: .75rem; line-height: 1.25rem; }
+@media (max-width: 47.99rem) {
+  .prism-landing .site-footer-inner { padding-block: 1rem; }
+  .prism-landing .site-footer-brand { width: 100%; }
+  .prism-landing .site-footer-divider { display: none; }
+}
