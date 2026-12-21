@@ -6,8 +6,7 @@ export default function EvaluationPage() {
     <div className="w-full">
       <h1 className="text-2xl font-semibold tracking-tight">Quality</h1>
       <p className="mt-2 mb-8 max-w-prose text-ink-muted">
-        How well the system works, measured on a fixed set of 80 planner questions with judged answers and on the award times
-        of past packages. The numbers update after each refresh, retrain or change.
+        System quality on 80 planner questions and past award times. Updates after each refresh.
       </p>
       <AdminOnly>
         <EvaluationView />

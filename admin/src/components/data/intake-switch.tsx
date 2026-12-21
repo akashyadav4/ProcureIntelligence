@@ -41,7 +41,7 @@ export function IntakeSwitch({ className }: { className?: string }) {
 
   if (!s) return error ? <p className={cn("text-xs text-risk-high", className)}>{error}</p> : null;
   return (
-    <section className={cn("rounded-xl border px-4 py-3 text-sm", s.on ? "border-line bg-surface" : "border-risk-high bg-risk-high-soft", className)}
+    <section className={cn("rounded-xl border px-5 py-4 text-sm shadow-sm", s.on ? "border-line bg-surface" : "border-risk-high/50 bg-risk-high-soft", className)}
              aria-live="polite">
       <div className="flex flex-wrap items-center gap-3">
         <Power className={cn("size-4", s.on ? "text-risk-low" : "text-risk-high")} aria-hidden />
@@ -49,8 +49,8 @@ export function IntakeSwitch({ className }: { className?: string }) {
           <p className="font-semibold">{s.on ? "Data intake is on" : "Data intake is OFF"}</p>
           <p className="text-xs text-ink-muted">
             {s.on
-              ? "Sources are read on their schedule; webhooks, uploads, the refresh and syncs are accepted."
-              : <>Nothing comes in: no source is read, no refresh or sync runs, webhooks and uploads are refused.
+              ? "Sources are read on schedule. Webhooks and uploads are accepted."
+              : <>Paused: no source is read; webhooks and uploads are refused.
                   Switched off{s.by ? ` by ${s.by}` : ""} {ago(s.at)}{s.reason ? ` · ${s.reason}` : ""}.
                   {s.held.length > 0 && ` ${s.held.length} job${s.held.length === 1 ? "" : "s"} held: ${s.held.map((j) => j.kind).join(", ")}.`}</>}
           </p>

@@ -10,6 +10,7 @@ import { PageImage, type PageBox } from "../../page-image";
 import { PageStrip } from "../page-strip";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 const KIND = {
   text: "border-l-brand",
@@ -31,7 +32,7 @@ export function ChunkingOutput({ run, stage }: OutputProps) {
     return m;
   }, [items]);
 
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   const nPages = Math.max(run.page_sizes?.length ?? 0, ...items.map((p) => p.page ?? 0));
   const marks = Array.from({ length: nPages }, (_, i) => {

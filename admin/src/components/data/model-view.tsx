@@ -8,20 +8,21 @@ import { dataApi, type DataModel, type ModelReference, type ModelTable } from "@
 import { cn } from "@/lib/utils";
 import { useAppTheme, useFullScreen, useSavedLayout } from "./diagram";
 import { PopupCanvas } from "./node-popup";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 const LAYOUT_KEY = "procintel.dataModelLayout.v2";   // v2: the wider spacing (an older saved layout would keep the cards close)
 const REFRESH_MS = 30000;   // row and orphan counts change only when data comes in
 const TOPICS = ["country", "projects", "procurement", "documents", "passages", "checks"];   // left to right
-const COL_W = 520;     // between columns: wide, so the lines between tables can be followed
-const GAP = 90;        // between cards in a column
+const COL_W = 340;     // between columns: about 100 px between cards, enough to follow a line, small enough to read the cards
+const GAP = 56;        // between cards in a column
 
 // one colour per kind of table (docs/data/data-model.md), drawn as the card's left edge and its label
 const KIND_STYLE: Record<string, { edge: string; text: string; label: string }> = {
   observation: { edge: "border-l-brand-2", text: "text-brand-2", label: "observation" },
-  entity: { edge: "border-l-brand", text: "text-brand", label: "entity" },
+  entity: { edge: "border-l-brand-bright", text: "text-brand-bright", label: "entity" },
   link: { edge: "border-l-risk-medium", text: "text-risk-medium", label: "link" },
   evidence: { edge: "border-l-risk-low", text: "text-risk-low", label: "evidence" },
-  derived: { edge: "border-l-ink-muted", text: "text-ink-muted", label: "derived" },
+  derived: { edge: "border-l-kind-derived", text: "text-kind-derived", label: "derived" },
 };
 const kindOf = (k: string) => KIND_STYLE[k] ?? KIND_STYLE.derived;
 
@@ -75,15 +76,20 @@ export function ModelView() {
     return () => { clearTimeout(first); clearInterval(t); };
   }, [load]);
 
+  const [find, setFind] = useState("");
+  const needle = find.trim().toLowerCase();
   const { nodes, edges } = useMemo(() => {
     if (!model) return { nodes: [] as Node[], edges: [] as Edge[] };
     const refsFrom = new Map<string, ModelReference[]>();
     model.references.forEach((r) => refsFrom.set(r.from, [...(refsFrom.get(r.from) ?? []), r]));
     const topics = [...TOPICS, ...[...new Set(model.tables.map((t) => t.topic))].filter((t) => !TOPICS.includes(t))];
     const nodes: Node[] = [];
-    topics.forEach((topic, col) => {
-      const tables = model.tables.filter((t) => t.topic === topic);
+    let col = -1;
+    const shown = (t: ModelTable) => !needle || t.name.toLowerCase().includes(needle);   // a search hides the other tables and the rest close up
+    topics.forEach((topic) => {
+      const tables = model.tables.filter((t) => t.topic === topic && shown(t));
       if (!tables.length) return;
+      col += 1;
       nodes.push({ id: `topic:${topic}`, type: "topic", position: { x: col * COL_W, y: -28 }, data: { label: topic },
                    selectable: false, draggable: false });
       let y = 0;
@@ -94,7 +100,8 @@ export function ModelView() {
         y += 62 + 14 * (t.key.length + refs.length) + GAP;   // the card's height grows with its lines
       }
     });
-    const edges: Edge[] = model.references.map((r, i) => {
+    const names = new Set(model.tables.filter(shown).map((t) => t.name));
+    const edges: Edge[] = model.references.filter((r) => names.has(r.from) && names.has(r.to)).map((r, i) => {
       const bad = !!r.orphans;
       const color = bad ? "var(--risk-high)" : "var(--ink-muted)";
       return {
@@ -106,10 +113,10 @@ export function ModelView() {
       };
     });
     return { nodes, edges };
-  }, [model]);
+  }, [model, needle]);
   const layout = useSavedLayout(LAYOUT_KEY, nodes);
 
-  if (error && !model) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error && !model) return <ProblemNote message={error} />;
   if (!model) return <p className="text-sm text-ink-muted">Loading the data model…</p>;
   const totalOrphans = model.references.reduce((a, r) => a + (r.orphans ?? 0), 0);
 
@@ -128,14 +135,17 @@ export function ModelView() {
         )}
         <span className="ml-auto">contract {model.version} · measured on {model.source}</span>
       </div>
-      <p className="text-xs text-ink-muted">
-        Every table the backend serves, from the serving contract, measured on the live data. The colour says what kind of table it is; lines
-        are references between tables, red where rows point at nothing. Hover a table for its columns, what builds it and what it becomes in the
-        target data model (docs/data/data-model.md); click to keep it open. Drag cards to rearrange: this browser remembers the layout.
-      </p>
-      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(520px,calc(100dvh-18rem))]")} content={(id) => { const t = model.tables.find((x) => x.name === id); return t ? { title: <span className="font-mono">{t.name}</span>, body: <TableDetail t={t} model={model} /> } : null; }}>
+      <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+        <label className="flex min-w-52 max-w-sm flex-1 items-center gap-2 rounded-md border border-field-line/60 bg-surface px-3 text-sm text-foreground focus-within:border-brand">
+          <span className="sr-only">Find a table</span>
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a table" className="min-h-10 w-full bg-transparent outline-none" />
+        </label>
+        {needle && <button type="button" className="font-semibold text-brand hover:underline" onClick={() => setFind("")}>Clear · showing {nodes.filter((n) => n.type === "table").length} of {model.tables.length}</button>}
+        <span>Colour indicates table type; red lines mark references to missing rows. Hover for detail, select to keep open, drag to rearrange.</span>
+      </div>
+      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(560px,calc(100dvh-14rem))]")} content={(id) => { const t = model.tables.find((x) => x.name === id); return t ? { title: <span className="font-mono">{t.name}</span>, body: <TableDetail t={t} model={model} /> } : null; }}>
         {(pop) => (
-        <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange}
+        <ReactFlow key={`${full ? "full" : "inline"}:${needle}`} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange}
           nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.06 }} colorMode={theme} nodesConnectable={false} nodesDraggable minZoom={0.15}
           onNodeMouseEnter={(e, n) => { if (n.type === "table") pop.onNodeMouseEnter(e, n); }} onNodeMouseLeave={pop.onNodeMouseLeave}
           onNodeClick={(e, n) => { if (n.type === "table") pop.onNodeClick(e, n); }} onPaneClick={pop.onPaneClick} onNodeDragStart={pop.onNodeDragStart}>

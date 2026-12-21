@@ -86,7 +86,7 @@ export function Jobs() {
         </div>
         {note && <p className="text-xs text-ink-muted">{note}</p>}
         {data.jobs.length === 0 ? (
-          <p className="text-sm text-ink-muted">No jobs yet.</p>
+          <p className="text-sm text-ink-muted">No jobs recorded.</p>
         ) : (
           <ul className="divide-y divide-line text-sm">
             {unfinishedFirst(data.jobs).slice(0, 10).map((j) => (

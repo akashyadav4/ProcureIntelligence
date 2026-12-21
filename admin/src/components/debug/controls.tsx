@@ -10,8 +10,8 @@ const STATUS_TEXT: Record<DebugRun["status"], string> = {
   ready: "Ready: press Play to run every stage, or Step for one at a time.",
   running: "Running…",
   paused: "Paused: finished stages can be inspected. Play continues.",
-  done: "Done: click any stage to inspect it.",
-  failed: "A stage failed: click it to see why.",
+  done: "Complete: select any stage to inspect it.",
+  failed: "A stage failed: select it for details.",
   stopped: "Stopped.",
   interrupted: "Interrupted (the backend restarted): Play continues from the first unfinished stage.",
 };

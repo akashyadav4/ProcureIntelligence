@@ -74,10 +74,6 @@ export function DebugView() {
 
   return (
     <div className="grid gap-5">
-      <p className="text-sm text-ink-muted">
-        Runs one document through the same code the pipeline uses, in a sandbox: nothing here is added to the corpus,
-        the search index or the event log.
-      </p>
       <RunPicker current={run?.run_id ?? null} onOpen={open} />
       {error && <p role="alert" className="text-sm text-risk-high">{error}</p>}
       {run && (
@@ -89,12 +85,14 @@ export function DebugView() {
               {" · run "}{run.run_id}
             </span>
           </div>
-          <Controls run={run} busy={busy} onAction={act} />
-          <QuestionBox key={`${run.run_id}-${run.question ?? ""}`} run={run} busy={busy || run.status === "running"} onAsk={ask} />
+          <div className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+            <Controls run={run} busy={busy} onAction={act} />
+            <QuestionBox key={`${run.run_id}-${run.question ?? ""}`} run={run} busy={busy || run.status === "running"} onAsk={ask} />
+          </div>
           <DebugCanvas stages={run.stages} status={run.status} selected={selected} onSelect={setSelected}
             full={full} onToggleFull={() => setFull(!full)} />
           {stage ? <StagePanel key={`${run.run_id}-${stage.id}`} run={run} stage={stage} />
-            : <p className="text-sm text-ink-muted">Click a stage to inspect what it was given, its settings and what it produced.</p>}
+            : <p className="text-sm text-ink-muted">Select a stage to inspect its input, settings and output.</p>}
         </div>
       )}
     </div>

@@ -8,6 +8,7 @@ import { PageImage } from "../../page-image";
 import { PageStrip, type PageMark } from "../page-strip";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 function tone(s: number | null): PageMark["tone"] {
   if (s === null) return "none";
@@ -17,7 +18,7 @@ function tone(s: number | null): PageMark["tone"] {
 export function ExtractOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<PageText>(run.run_id, stage.id, stage.started);
   const [page, setPage] = useState(1);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   const it = items.find((p) => p.page === page) ?? items[0];
   const marks = items.map((p) => ({

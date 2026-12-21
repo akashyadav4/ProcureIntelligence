@@ -16,8 +16,8 @@ const LAYER_LABEL: Record<string, string> = {
 };
 const LAYOUT_KEY = "procintel.dataFlowLayout.v1";   // where this browser keeps the cards an admin moved
 
-const COL_W = 250;
-const ROW_H = 84;
+const COL_W = 228;   // the wire between two columns carries a short label, so the gap stays about 36 px
+const ROW_H = 82;
 
 type FlowData = { n: FlowNode };
 
@@ -25,7 +25,7 @@ function LayerNode({ data, selected }: NodeProps<Node<FlowData>>) {
   const n = data.n;
   const h = healthOf(n.status);
   return (
-    <div className={cn("w-[210px] rounded-lg border-2 bg-surface px-3 py-2 text-left shadow-sm", h.border,
+    <div className={cn("w-[192px] rounded-lg border-2 bg-surface px-3 py-2 text-left shadow-sm", h.border,
                        selected && "ring-2 ring-brand-2", n.selected && "outline outline-2 outline-offset-2 outline-brand")}>
       <Handle type="target" position={Position.Left} className="!size-1.5 !border-0 !bg-line" />
       <div className="flex items-center gap-1.5">
@@ -40,7 +40,7 @@ function LayerNode({ data, selected }: NodeProps<Node<FlowData>>) {
 }
 
 function HeadNode({ data }: NodeProps<Node<{ label: string }>>) {
-  return <div className="w-[210px] text-[11px] font-semibold tracking-wide text-ink-muted uppercase">{data.label}</div>;
+  return <div className="w-[192px] text-[11px] font-semibold tracking-wide text-ink-muted uppercase">{data.label}</div>;
 }
 
 const NODE_TYPES = { layer: LayerNode, head: HeadNode };
@@ -96,10 +96,9 @@ export function FlowView({ data }: { data: DataOverview }) {
         <span className="ml-auto">Source in use: <b className="text-foreground">{data.selectedSource}</b> · contract {data.contract.version}</span>
       </div>
       <p className="text-xs text-ink-muted">
-        Each box is one part of the data path, coloured by its live status; data moves left to right. Hover a box for what it is and how it
-        last ran; click to keep it open. Drag a box to move it: this browser remembers the layout.
+        Hover for detail, select to keep open, drag to rearrange.
       </p>
-      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(520px,calc(100dvh-18rem))]")} content={(id) => { const n = data.graph.nodes.find((x) => x.id === id); return n ? { title: n.label, body: <NodeDetail node={n} data={data} /> } : null; }}>
+      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(560px,calc(100dvh-14rem))]")} content={(id) => { const n = data.graph.nodes.find((x) => x.id === id); return n ? { title: n.label, body: <NodeDetail node={n} data={data} /> } : null; }}>
         {(pop) => (
         <ReactFlow key={full ? "full" : "inline"} nodes={layout.nodes} edges={edges} onNodesChange={layout.onNodesChange} nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.08 }}
           colorMode={theme} nodesConnectable={false} nodesDraggable minZoom={0.3}

@@ -19,7 +19,9 @@ const providerOf = (model: string, base: string, providers: ProviderKeyStatus[])
 /** Switch the answer model in one click (saved model profiles), save each provider's API key once, and test each model.
  * A profile holds only the model (name, address, options), so a switch changes nothing else; a hosted model uses its
  * provider's saved key, a server of your own needs none. Keys are kept on the server and never shown again. */
-export function ModelAccess({ settings, onSettings }: { settings: ConfigSetting[]; onSettings: (s: ConfigSetting[]) => void }) {
+export type ModelTab = "roles" | "source" | "keys" | "profiles";
+
+export function ModelAccess({ settings, onSettings, tab, onTab }: { settings: ConfigSetting[]; onSettings: (s: ConfigSetting[]) => void; tab: ModelTab; onTab: (t: ModelTab) => void }) {
   const [providers, setProviders] = useState<ProviderKeyStatus[]>([]);
   const [profiles, setProfiles] = useState<ModelProfile[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -59,64 +61,64 @@ export function ModelAccess({ settings, onSettings }: { settings: ConfigSetting[
     setProfiles((await api.removeModelProfile(p.name).catch(() => ({ profiles }))).profiles);
   }
 
+  const gateway = source === "gateway";
+  const tabs: [ModelTab, string][] = [["roles", "Model roles"], ["source", "Source and gateway"], ["keys", "API keys"], ["profiles", "Saved profiles"]];
+  const visible = gateway ? tabs.filter(([id]) => id === "roles" || id === "source") : tabs;
+  const active = visible.some(([id]) => id === tab) ? tab : "roles";
   return (
-    <section className="space-y-5 cf-card p-5">
-      <SourceSwitch settings={settings} onSettings={onSettings} />
-
-      {source === "gateway" ? (
-        <div className="divide-y divide-line">
-          {ROLES.map((r) => (
-            <RoleRow key={r.role} label={r.label} role={r.role} model={value(`gateway_${r.role}_model`)} base="" provider={null} gateway />
-          ))}
-        </div>
-      ) : (<>
-      <div>
-        <p className="font-semibold">Model access</p>
-        <p className="mt-1 text-sm text-ink-muted">
-          Switch the answer model with one click. A hosted model (Claude, OpenAI and others) uses its provider&apos;s key, saved
-          once below; a server of your own (llama.cpp) needs none. A switch applies to the next request, without a restart,
-          and changes nothing but the model.
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Switch the answer model</p>
-        <div className="flex flex-wrap gap-2">
-          {profiles.length === 0 && <span className="text-sm text-ink-muted">No saved models yet: set one below and save it.</span>}
-          {profiles.map((p) => (
-            <span key={p.name} className={`inline-flex items-center rounded-md border text-sm ${p.active ? "border-brand bg-brand-soft" : "border-line"}`}>
-              <button type="button" disabled={p.active || busy !== null} onClick={() => void use(p)} title={`${p.model}${p.api_base ? ` at ${p.api_base}` : ""}`}
-                className={`px-3 py-1.5 ${p.active ? "font-medium" : ""} disabled:cursor-default`}>
-                {busy === p.name ? "Switching…" : p.name}{p.active ? " (in use)" : ""}
-              </button>
-              {!p.active && (
-                <button type="button" aria-label={`Remove ${p.name}`} onClick={() => void removeProfile(p)} className="px-1.5 text-ink-muted hover:text-risk-high">
-                  <X size={13} aria-hidden />
-                </button>
-              )}
-            </span>
-          ))}
-        </div>
-        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void saveProfile(); }}>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Cloud: GPT-5"
-            className="w-full max-w-xs rounded-md border border-line bg-surface px-3 py-1.5 text-sm outline-none focus:border-brand-2" />
-          <button type="submit" disabled={!name.trim()} className="cf-btn rounded-md border border-line px-3 py-1.5 text-xs disabled:opacity-40">
-            Save the current answer model
-          </button>
-          <span className="text-xs text-ink-muted">(set its name, address and options in the cards below first)</span>
-        </form>
-        {note && <p className="text-xs text-ink-muted">{note}</p>}
-      </div>
-
-      <ProviderKeys providers={providers} onChange={setProviders} />
-
-      <div className="divide-y divide-line border-t border-line">
-        {ROLES.map((r) => (
-          <RoleRow key={r.role} label={r.label} role={r.role} model={value(r.model)} base={value(r.base)}
-            provider={providerOf(value(r.model) || (r.role === "batch" ? value("llm_model") : ""), r.role === "batch" && !value(r.model) ? value("llm_api_base") : value(r.base), providers)} />
+    <section className="space-y-5">
+      <div role="tablist" aria-label="Models" className="tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
+        {visible.map(([id, text]) => (
+          <button key={id} type="button" role="tab" aria-selected={active === id} onClick={() => onTab(id)}
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${active === id ? "border-brand-2 font-semibold" : "border-transparent text-ink-muted hover:text-foreground"}`}>{text}</button>
         ))}
       </div>
-      </>)}
+
+      {active === "roles" && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {ROLES.map((r) => gateway
+            ? <RoleCard key={r.role} label={r.label} role={r.role} model={value(`gateway_${r.role}_model`)} base="" provider={null} gateway />
+            : <RoleCard key={r.role} label={r.label} role={r.role} model={value(r.model)} base={value(r.base)}
+                provider={providerOf(value(r.model) || (r.role === "batch" ? value("llm_model") : ""), r.role === "batch" && !value(r.model) ? value("llm_api_base") : value(r.base), providers)} />)}
+        </div>
+      )}
+
+      {active === "source" && <div className="cf-card p-5"><SourceSwitch settings={settings} onSettings={onSettings} /></div>}
+
+      {active === "keys" && <div className="cf-card p-5"><ProviderKeys providers={providers} onChange={setProviders} /></div>}
+
+      {active === "profiles" && (
+        <div className="cf-card space-y-3 p-5">
+          <div>
+            <p className="font-semibold">Saved profiles</p>
+            <p className="mt-0.5 text-sm text-ink-muted">Switch the answer model from a saved profile. Hosted models use a saved key; a local server requires none.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {profiles.length === 0 && <span className="text-sm text-ink-muted">No saved profiles. Configure a model, then save it here.</span>}
+            {profiles.map((p) => (
+              <span key={p.name} className={`inline-flex items-center rounded-md border text-sm ${p.active ? "border-brand bg-brand-soft" : "border-line"}`}>
+                <button type="button" disabled={p.active || busy !== null} onClick={() => void use(p)} title={`${p.model}${p.api_base ? ` at ${p.api_base}` : ""}`}
+                  className={`min-h-9 px-3 ${p.active ? "font-semibold" : ""} disabled:cursor-default`}>
+                  {busy === p.name ? "Switching…" : p.name}{p.active ? " (in use)" : ""}
+                </button>
+                {!p.active && (
+                  <button type="button" aria-label={`Remove ${p.name}`} onClick={() => void removeProfile(p)} className="px-2 text-ink-muted hover:text-risk-high">
+                    <X size={13} aria-hidden />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void saveProfile(); }}>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Cloud: GPT-5"
+              className="min-h-10 w-full max-w-xs rounded-md border border-field-line/60 bg-surface px-3 text-sm outline-none focus:border-brand" />
+            <button type="submit" disabled={!name.trim()} className="min-h-10 rounded-md border border-brand px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:border-line disabled:text-ink-muted disabled:hover:bg-transparent">
+              Save the current answer model
+            </button>
+          </form>
+          {note && <p className="text-xs text-ink-muted">{note}</p>}
+        </div>
+      )}
     </section>
   );
 }
@@ -156,7 +158,7 @@ function SourceSwitch({ settings, onSettings }: { settings: ConfigSetting[]; onS
       <p className="text-sm text-ink-muted">
         {source === "gateway"
           ? "Every model comes from the company gateway. Its login, addresses and model names are set in the backend's .env file, not here; the custom settings below are kept and come back when you switch back."
-          : "The models, endpoints and keys set on this page. Switch to the company gateway to use the models set in .env instead."}
+          : "Custom models are set on this page; the company gateway uses .env."}
       </p>
       <p className={`text-xs ${status.startsWith("ready") ? "text-risk-low" : "text-ink-muted"}`}>Company gateway: {status || "unknown"}</p>
       {error && <p className="text-sm text-risk-high">{error}</p>}
@@ -183,7 +185,7 @@ function ProviderKeys({ providers, onChange }: { providers: ProviderKeyStatus[];
     <div className="space-y-2">
       <p className="text-sm font-medium">Saved keys</p>
       <div className="flex flex-wrap gap-2 text-sm">
-        {saved.length === 0 && <span className="text-ink-muted">None yet.</span>}
+        {saved.length === 0 && <span className="text-ink-muted">No keys saved.</span>}
         {saved.map((p) => (
           <span key={p.provider} className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1">
             <KeyRound size={13} className="text-risk-low" aria-hidden /> {p.label}
@@ -207,36 +209,41 @@ function ProviderKeys({ providers, onChange }: { providers: ProviderKeyStatus[];
   );
 }
 
-function RoleRow({ label, role, model, base, provider, gateway }: { label: string; role: string; model: string; base: string; provider: ProviderKeyStatus | null; gateway?: boolean }) {
+function RoleCard({ label, role, model, base, provider, gateway }: { label: string; role: string; model: string; base: string; provider: ProviderKeyStatus | null; gateway?: boolean }) {
   const [test, setTest] = useState<ModelTestResult | "running" | null>(null);
   async function run() {
     setTest("running");
     setTest(await api.testModel(role).catch((e: Error) => ({ ok: false, model: model || null, error: e.message })));
   }
-  const keyText = gateway ? "company login from .env" : base || (!model && role !== "batch") ? (model || role === "batch" ? "your own server: no key needed" : "")
-    : provider ? (provider.set ? `uses the saved ${provider.label} key` : `needs a ${provider.label} key (save it above)`) : "";
+  const keyText = gateway ? "Company login from .env" : base || (!model && role !== "batch") ? (model || role === "batch" ? "Your own server: no key needed" : "")
+    : provider ? (provider.set ? `Uses the saved ${provider.label} key` : `Needs a ${provider.label} key (API keys tab)`) : "";
+  const set = !!model || role === "batch";
+  const missingKey = provider && !provider.set && !base;
   return (
-    <div className="space-y-2 py-4 last:pb-0">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-medium">{label}</span>
-        <span className="font-mono text-sm">{model || (role === "batch" ? "(the answer model)" : "(not set)")}</span>
-        <span className="text-xs text-ink-muted">{gateway ? (model ? "company gateway" : "") : base ? `at ${base}` : model ? "provider's own address" : ""}</span>
-        <span className={`ml-auto inline-flex items-center gap-1 text-xs ${provider && !provider.set && !base ? "text-risk-high" : "text-ink-muted"}`}>
-          {keyText && <KeyRound size={13} aria-hidden />} {keyText}
+    <article className="flex flex-col rounded-xl border border-line bg-surface p-5">
+      <header className="flex items-center justify-between gap-3">
+        <h3 className="font-semibold">{label}</h3>
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${model ? "bg-risk-low/10 text-risk-low" : role === "batch" ? "bg-subtle text-ink-muted" : "bg-risk-medium/10 text-risk-medium"}`}>
+          {model ? "Set" : role === "batch" ? "Optional" : "Not set"}
         </span>
-        <button type="button" onClick={() => void run()} disabled={test === "running"}
-          className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1 text-xs disabled:opacity-50">
+      </header>
+      <p className="mt-3 rounded-md bg-subtle px-3 py-2 font-mono text-sm">{model || (role === "batch" ? "Uses the answer model" : "Not set")}</p>
+      <p className="mt-2 text-xs text-ink-muted">{gateway ? (model ? "Company gateway" : "") : base ? `At ${base}` : model ? "Provider's own address" : ""}</p>
+      {keyText && <p className={`mt-1 inline-flex items-center gap-1 text-xs ${missingKey ? "text-risk-high" : "text-ink-muted"}`}><KeyRound size={13} aria-hidden /> {keyText}</p>}
+      <div className="mt-auto pt-4">
+        <button type="button" onClick={() => void run()} disabled={test === "running" || !set}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-brand px-3 text-sm font-semibold text-brand hover:bg-brand-soft disabled:border-line disabled:text-ink-muted disabled:hover:bg-transparent">
           <Play size={12} aria-hidden /> {test === "running" ? "Testing…" : "Test this model"}
         </button>
       </div>
       {test && test !== "running" && (
         test.ok ? (
-          <p className="text-sm"><span className="text-risk-low">Works:</span> {test.model} answered in {test.seconds} s:{" "}
+          <p className="mt-3 text-sm"><span className="font-semibold text-risk-low">Works:</span> {test.model} answered in {test.seconds} s:{" "}
             <span className="italic text-ink-muted">“{test.reply}”</span></p>
         ) : (
-          <p className="text-sm text-risk-high">Not working{test.model ? ` (${test.model})` : ""}: {test.error}</p>
+          <p className="mt-3 text-sm text-risk-high">Not working{test.model ? ` (${test.model})` : ""}: {test.error}</p>
         )
       )}
-    </div>
+    </article>
   );
 }

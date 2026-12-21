@@ -5,10 +5,11 @@
 import type { PromptItem } from "@/lib/api/debug";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 export function PromptOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<PromptItem>(run.run_id, stage.id, stage.started);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   const it = items?.[0];
   if (!it) return <p className="text-sm text-ink-muted">Loading…</p>;
   return (

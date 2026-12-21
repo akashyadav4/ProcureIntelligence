@@ -26,7 +26,7 @@ export function FeedbackReview() {
           results ({data.demoted.length} now).
         </p>
         {data.items.length === 0 ? (
-          <p className="text-sm text-ink-muted">Nothing to review yet.</p>
+          <p className="text-sm text-ink-muted">No items to review.</p>
         ) : (
           <ul className="divide-y divide-line text-sm">
             {data.items.slice(0, 15).map((it) => (

@@ -7,10 +7,11 @@ import { LlmCalls } from "../llm-calls";
 import { PassageCard } from "../passage-card";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 export function EvidenceOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<EvidenceItem>(run.run_id, stage.id, stage.started);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   const passages = items.filter((i): i is { kept: boolean } & PassageRef => "kept" in i);
   const calls = items.flatMap((i) => ("calls" in i ? i.calls : [])) as LlmCall[];

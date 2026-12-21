@@ -34,7 +34,7 @@ function loadOnce(): Promise<SwaggerBundle> {
  * backend proxy, so "Try it out" calls go through the same signed-in route as every page. */
 export function ApiDocs() {
   const box = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<string>("loading the API description…");
+  const [state, setState] = useState<string>("Loading API description…");
   const [rows, setRows] = useState<Row[]>([]);
   const [summary, setSummary] = useState<{ version: string; paths: number; groups: [string, number][] } | null>(null);
   useEffect(() => {
@@ -86,14 +86,13 @@ export function ApiDocs() {
   return (
     <div className="space-y-3">
       <p className="text-xs text-ink-muted">
-        Every endpoint of the backend, from its own description (FastAPI). Admins only: with PROCINTEL_DOCS=off the backend
-        hides /docs and /openapi.json from the public.
-        {summary && <> API version {summary.version}, {summary.paths} paths: {summary.groups.map(([g, n]) => `${g} ${n}`).join(", ")}.</>}
+        Admins only.
+        {summary && <> Version {summary.version} · {summary.paths} endpoints.</>}
       </p>
       {state && <p className="text-sm text-ink-muted">{state}</p>}
       {!SWAGGER_ON && rows.length > 0 && (
         <div className="max-h-[70vh] overflow-auto rounded-xl border border-line bg-surface p-3 text-xs">
-          <p className="mb-2 text-ink-muted">The interactive Swagger page is off: it loads from an outside service (jsDelivr). Build the admin app with NEXT_PUBLIC_SWAGGER_CDN=on to turn it on.</p>
+          <p className="mb-2 text-ink-muted">Interactive Swagger is off (it loads from jsDelivr). Build with NEXT_PUBLIC_SWAGGER_CDN=on to enable it.</p>
           <ul className="space-y-0.5 font-mono">
             {rows.map((r) => (
               <li key={r.method + r.path}><span className="inline-block w-14 font-semibold">{r.method}</span>{r.path}{r.summary ? <span className="font-sans text-ink-muted"> · {r.summary}</span> : null}</li>

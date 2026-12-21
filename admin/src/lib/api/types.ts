@@ -712,37 +712,6 @@ export interface EventLogResponse {
   jobs: EventJob[];
 }
 
-/** An uploaded file and how far it got (GET /intake/uploads). */
-export interface Upload {
-  upload_id: string;
-  filename: string;
-  format: string;
-  size: number;
-  uploaded_at: string;
-  /** received → extracted → classified → linked → added | kept; or needs_review, failed, duplicate; awaiting_approval (a planner's completion report); removed */
-  status: string;
-  stages: { stage: string; at: string; detail: string }[];
-  doc_type: string | null;
-  type_confidence: number | null;
-  links: {
-    projects: { id: string; name: string | null; country: string | null; known: boolean }[];
-    countries: string[];
-    /** packages by bid reference and firms by name (uploads linked before 2026-10-26 have neither) */
-    packages?: { id: string; projectId: string; ref: string; description: string }[];
-    firms?: { firmId: number; name: string }[];
-  } | null;
-  doc_id: string | null;
-  error: string | null;
-}
-
-export interface UploadsResponse {
-  uploads: Upload[];
-  formats: string[];
-  maxMb: number;
-  /** true for an admin: every upload; a planner sees their own */
-  all: boolean;
-}
-
 export interface PipelineRule {
   id: string;
   on: string[];
