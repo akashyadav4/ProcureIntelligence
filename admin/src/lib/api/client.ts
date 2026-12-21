@@ -46,8 +46,6 @@ import type {
   AwardTrend,
   RecommendationsResponse,
   WatchList,
-  Upload,
-  UploadsResponse,
   Options,
   PipelineResponse,
   PipelineRule,
@@ -92,8 +90,8 @@ export class ApiError extends Error {
 
 export const problemKind = (e: unknown): ProblemKind => (e instanceof ApiError ? e.kind : "other");
 
-const NO_DATA = "No data yet. Switch data intake on (Pipeline, Connectors) to build it from the World Bank sources.";
-const UNREACHABLE = "Can't reach the backend. Check that it is running, and that API_URL (the tunnel address, if you use a tunnel) points to it and is up.";
+export const NO_DATA = "No data available. Switch data intake on (Pipeline, Connectors) to build it from the World Bank sources.";
+export const UNREACHABLE = "Unable to reach the backend. Confirm that it is running and that API_URL (the tunnel address, if one is used) points to it.";
 
 /** The meaning of a failed answer, or null when it is neither case above (the caller then shows the plain message). */
 function problemOf(status: number, body: string): { kind: ProblemKind; text: string } | null {
@@ -303,10 +301,6 @@ export const api = {
     const out = await res.json().catch(() => ({}));
     return res.ok ? (out as ConnectorsResponse) : { error: out.error ?? `failed (${res.status})` };
   },
-  uploads: () => call<UploadsResponse>("/intake/uploads"),
-  /** deletes the file and takes its report out of the evidence; the record stays, marked removed */
-  approveUpload: (id: string) => send<Upload>(`/intake/uploads/${encodeURIComponent(id)}/approve`, "POST", {}),
-  removeUpload: (id: string) => call<Upload>(`/intake/uploads/${encodeURIComponent(id)}`, { method: "DELETE" }),
   media: (projectIds: string[]) => call<{ items: ProjectMedia[]; accepted: string[] }>(`/media?projectIds=${encodeURIComponent(projectIds.join(","))}`),
   removeMedia: (id: string) => call<{ removed: string }>(`/media/${encodeURIComponent(id)}`, { method: "DELETE" }),
   /** a refused file (type, size, unknown project) comes back as { error } */
@@ -320,18 +314,8 @@ export const api = {
     if (res.ok) return out as ProjectMedia;
     return { error: out.error ?? (res.status === 413 ? "the file is too large to send through this site" : `upload failed (${res.status})`) };
   },
-  /** a refused file (type, size, empty) comes back as { error } */
-  upload: async (file: File): Promise<Upload | { error: string }> => {
-    const form = new FormData();
-    form.append("file", file);
-    const res = await fetch(`${API_BASE}/intake/uploads`, { method: "POST", body: form });
-    const out = await res.json().catch(() => ({}));
-    if (res.ok) return out as Upload;
-    return { error: out.error ?? `upload failed (${res.status})` };
-  },
-  /** poll: the page's automatic re-read while a job runs, which does not count as someone using the app (background jobs go on) */
-  events: (type?: string, before?: string, poll = false) => {
-    const q = new URLSearchParams({ limit: "20", ...(type ? { type } : {}), ...(before ? { before } : {}) });
+  events: (type?: string, before?: string, poll = false, limit = 100) => {
+    const q = new URLSearchParams({ limit: String(limit), ...(type ? { type } : {}), ...(before ? { before } : {}) });
     return call<EventLogResponse>(`/pipeline/events?${q}`, poll ? { headers: { "X-Procintel-Poll": "1" } } : undefined);
   },
   /** rule errors come back as { errors } so the editor can show them */

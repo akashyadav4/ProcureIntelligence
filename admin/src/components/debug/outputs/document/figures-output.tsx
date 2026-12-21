@@ -5,10 +5,11 @@
 import { debugApi, type FigureItem } from "@/lib/api/debug";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 export function FiguresOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<FigureItem>(run.run_id, stage.id, stage.started);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   if (items.length === 0) return <p className="text-sm text-ink-muted">No figures were found in this PDF.</p>;
   return (

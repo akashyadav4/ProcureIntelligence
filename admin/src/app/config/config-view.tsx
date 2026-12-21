@@ -7,7 +7,7 @@ import type { CompareResponse, ConfigProfile, ConfigSetting, RetrievalMetrics } 
 import { FeedbackReview } from "@/components/evaluation/feedback-review";
 import { Jobs } from "./jobs-panel";
 import { JobsList } from "./jobs-list";
-import { ModelAccess } from "./model-access";
+import { ModelAccess, type ModelTab } from "./model-access";
 import { Info } from "lucide-react";
 import Link from "next/link";
 import { Prompts } from "./prompts-panel";
@@ -30,6 +30,7 @@ export function ConfigView() {
   const [comparison, setComparison] = useState<CompareResponse | null>(null);
   const section = useSelectedLayoutSegment() ?? "accounts";   // the sidebar picks the section: /config is Accounts, /config/models is Models and so on
   const [bgTab, setBgTab] = useState<"jobs" | "settings">("jobs");   // Background work: recent jobs, or its settings
+  const [modelTab, setModelTab] = useState<ModelTab>("roles");   // Models: roles (with their settings), source, keys, profiles
   const [open, setOpen] = useState<Record<string, boolean>>({});   // settings whose technical detail is shown
 
   useEffect(() => {
@@ -86,29 +87,23 @@ export function ConfigView() {
   const sections = [{ id: "accounts", label: "Accounts" }, ...groups.map(([g]) => ({ id: slug(g), label: g })),
     ...(SHOW_ADVANCED ? [{ id: "advanced", label: "Advanced" }] : [])];
   const current = sections.some((x) => x.id === section) ? section : sections[0].id;
-  const input = "w-full max-w-md rounded-md border bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-brand-2";
 
-  async function saveOne(key: string) {
-    setBusy(true);
-    setStatus(null);
-    try {
-      const r = await api.updateConfig({ values: { [key]: draft[key] }, save: true });
-      if ("errors" in r) setErrors(r.errors);
-      else {
-        setSettings(r.settings);
-        setDraft((d) => omit(d, key));
-        setErrors((d) => omit(d, key));
-        setStatus("Saved.");
+  /** Put every editable setting of a section back to its default, as unsaved edits (nothing is written until Save). */
+  function resetToDefaults(items: ConfigSetting[]) {
+    setDraft((d) => {
+      const next = { ...d };
+      for (const x of items) {
+        if (!x.editable) continue;
+        const def = String(x.default ?? "");
+        if (def !== String(x.value)) next[x.key] = def; else delete next[x.key];
       }
-    } catch (e) {
-      setStatus((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+      return next;
+    });
+    setErrors({});
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <div className="min-w-0 space-y-6">
         {status && <p className="text-sm text-ink-muted">{status}</p>}
         {current === "accounts" && <Users />}
@@ -122,13 +117,16 @@ export function ConfigView() {
             <Profiles disabled={busy} onApplied={(x) => (setSettings(x), setDraft({}), setErrors({}), setComparison(null))} onStatus={setStatus} />
           </div>
         )}
-        {groups.filter(([g]) => slug(g) === current).map(([group, items]) => {
+        {groups.filter(([g]) => slug(g) === current).map(([group, allItems]) => {
+          // Models: the gateway settings sit under "Source and gateway", every other model setting under "Model roles"
+          const items = slug(group) !== "models" ? allItems   // the source switch (above) replaces the model_source row
+            : allItems.filter((x) => x.key !== "model_source" && x.key.startsWith("gateway_") === (modelTab === "source"));
           const pending = items.filter((x) => changed.includes(x.key));
           const tabbed = slug(group) === "background-work";   // the job list is long: its settings get their own tab
-          const showItems = !tabbed || bgTab === "settings";
+          const showItems = (!tabbed || bgTab === "settings") && (slug(group) !== "models" || modelTab === "roles" || modelTab === "source");   // the Keys and Profiles tabs have their own panels
           return (
             <div key={group} className="space-y-6">
-              <h2 className="text-lg font-semibold">{group}</h2>
+              <h2 className="sr-only">{group}</h2>
               {tabbed && (
                 <div role="tablist" aria-label={group} className="flex gap-1 overflow-x-auto tabs-scroll border-b border-line">
                   {([["jobs", "Recent jobs"], ["settings", `Settings (${items.length})`]] as const).map(([id, text]) => (
@@ -140,60 +138,65 @@ export function ConfigView() {
                 </div>
               )}
               {tabbed && bgTab === "jobs" && <JobsList />}
-              {slug(group) === "models" && <ModelAccess settings={settings ?? []} onSettings={(s) => (setSettings(s), setDraft({}), setErrors({}))} />}
-              {showItems && items.map((x) => {
-                const value = draft[x.key] ?? String(x.value);
-                const err = errors[x.key];
-                const dirty = changed.includes(x.key);
-                return (
-                  <section key={x.key} className="cf-card overflow-hidden">
-                    <div className="space-y-3 p-5">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <label htmlFor={`cfg-${x.key}`} className="font-semibold">{x.label}</label>
-                          {x.detail && x.detail !== x.note && (
-                            <button type="button" aria-label={`Technical detail: ${x.label}`} aria-expanded={!!open[x.key]}
-                              onClick={() => setOpen((o) => ({ ...o, [x.key]: !o[x.key] }))}
-                              className={`rounded p-0.5 transition-colors hover:text-brand ${open[x.key] ? "text-brand" : "text-ink-muted"}`}>
-                              <Info size={15} aria-hidden />
-                            </button>
-                          )}
+              {slug(group) === "models" && <ModelAccess settings={settings ?? []} onSettings={(s) => (setSettings(s), setDraft({}), setErrors({}))} tab={modelTab} onTab={setModelTab} />}
+              {showItems && items.length > 0 && (
+                <section className="cf-card divide-y divide-line">
+                  {items.map((x) => {
+                    const value = draft[x.key] ?? String(x.value);
+                    const err = errors[x.key];
+                    const dirty = changed.includes(x.key);
+                    return (
+                      <div key={x.key} className="grid gap-x-8 gap-y-3 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <label htmlFor={`cfg-${x.key}`} className="font-semibold">{x.label}</label>
+                            {dirty && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-strong">Changed</span>}
+                            {x.detail && x.detail !== x.note && (
+                              <button type="button" aria-label={`Technical detail: ${x.label}`} aria-expanded={!!open[x.key]}
+                                onClick={() => setOpen((o) => ({ ...o, [x.key]: !o[x.key] }))}
+                                className={`rounded p-0.5 transition-colors hover:text-brand ${open[x.key] ? "text-brand" : "text-ink-muted"}`}>
+                                <Info size={15} aria-hidden />
+                              </button>
+                            )}
+                          </div>
+                          <p className="mt-1 text-sm text-ink-muted">{x.note}</p>
+                          {open[x.key] && <p className="mt-2 border-l-2 border-line pl-3 font-mono text-xs text-ink-muted">{x.detail}</p>}
                         </div>
-                        <p className="mt-1 text-sm text-ink-muted">{x.note}</p>
-                        {open[x.key] && <p className="mt-2 border-l-2 border-line pl-3 font-mono text-xs text-ink-muted">{x.detail}</p>}
+                        <div className="space-y-2">
+                          <input id={`cfg-${x.key}`} className={`h-11 w-full rounded-md border bg-surface px-3 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 disabled:bg-subtle disabled:text-ink-muted ${dirty ? "ring-2 ring-brand/25" : ""}`}
+                            value={value} disabled={!x.editable || busy} placeholder="(not set)" aria-invalid={err ? true : undefined}
+                            inputMode={x.type === "int" || x.type === "float" ? "decimal" : undefined}
+                            onChange={(e) => setDraft((d) => ({ ...d, [x.key]: e.target.value }))} />
+                          {err && <p className="text-sm text-risk-high">{err}</p>}
+                          <p className="text-xs text-ink-muted">
+                            {x.editable ? <>Default <span className="font-mono">{show(x.default)}</span></> : "Set in the environment; read-only here."}
+                            {x.min !== null && x.max !== null && <> · {x.min}–{x.max}</>}
+                          </p>
+                        </div>
                       </div>
-                      <input id={`cfg-${x.key}`} className={`${input} ${err ? "border-risk-high" : "border-line"} disabled:opacity-60`}
-                        value={value} disabled={!x.editable || busy} placeholder="(not set)"
-                        inputMode={x.type === "int" || x.type === "float" ? "decimal" : undefined}
-                        onChange={(e) => setDraft((d) => ({ ...d, [x.key]: e.target.value }))} />
-                      {err && <p className="text-sm text-risk-high">{err}</p>}
+                    );
+                  })}
+                </section>
+              )}
+              {showItems && items.length > 0 && (changed.length > 0 || comparison) && (
+                <section className="sticky bottom-4 z-20 space-y-3 rounded-xl border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm"><b>{changed.length} unsaved change{changed.length === 1 ? "" : "s"}.</b> <span className="text-ink-muted">Applies to the next request.</span></p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" className="min-h-10 rounded-md border border-brand px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:opacity-50" disabled={busy} onClick={() => resetToDefaults(items)}>Reset to defaults</button>
+                      <button type="button" className="min-h-10 rounded-md border border-brand px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:opacity-50" disabled={busy || !changed.length} onClick={() => (setDraft({}), setErrors({}), setComparison(null))}>Discard</button>
+                      <button type="button" className="min-h-10 rounded-md bg-brand px-4 text-sm font-semibold text-on-brand disabled:opacity-50" disabled={busy || !changed.length} onClick={() => apply(true)}>Save changes</button>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-subtle px-5 py-3 text-xs text-ink-muted">
-                      <span>
-                        {x.editable ? <>At startup: <span className="font-mono">{show(x.default)}</span></> : "Set in the environment; read-only here."}
-                        {x.min !== null && x.max !== null && <> · range {x.min}–{x.max}</>}
-                      </span>
-                      {x.editable && (
-                        <span className="flex gap-2">
-                          {dirty && <button type="button" className="rounded-md px-2 py-1 hover:text-foreground" onClick={() => setDraft((d) => omit(d, x.key))}>Cancel</button>}
-                          <button type="button" disabled={!dirty || busy} onClick={() => void saveOne(x.key)}
-                            className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium transition-opacity disabled:opacity-40">Save</button>
-                        </span>
-                      )}
-                    </div>
-                  </section>
-                );
-              })}
-              {showItems && pending.length > 0 && (
-                <section className="cf-card space-y-3 p-5">
-                  <div>
-                    <p className="font-semibold">Check before saving</p>
-                    <p className="mt-1 text-sm text-ink-muted">Measure search quality on the evaluation questions with the {pending.length} unsaved change{pending.length > 1 ? "s" : ""}, or try them until the next restart without saving.</p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="cf-btn rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={busy} onClick={check}>Check search quality</button>
-                    <button type="button" className="cf-btn rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50" disabled={busy} onClick={() => apply(false)}>Try without saving</button>
-                  </div>
+                  {changed.length > 0 && (
+                    <p className="text-xs text-ink-muted">
+                      Validate before saving:{" "}
+                      <button type="button" className="font-semibold text-brand hover:underline disabled:opacity-50" disabled={busy} onClick={check}>Check search quality</button>
+                      {" · "}
+                      <button type="button" className="font-semibold text-brand hover:underline disabled:opacity-50" disabled={busy} onClick={() => apply(false)}>Apply temporarily</button>
+                      {" "}(until the next restart).
+                    </p>
+                  )}
                   {comparison && <Comparison c={comparison} />}
                 </section>
               )}
@@ -205,7 +208,6 @@ export function ConfigView() {
   );
 }
 
-const omit = <T,>(o: Record<string, T>, k: string): Record<string, T> => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
 const slug = (g: string) => g.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const METRICS: [keyof RetrievalMetrics, string][] = [

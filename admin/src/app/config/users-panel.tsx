@@ -5,7 +5,7 @@ import { api } from "@/lib/api/client";
 import type { Account } from "@/lib/api/types";
 import { useAuth } from "@/components/auth";
 
-const box = "rounded-md border border-line bg-surface px-2 py-1 text-xs";
+const box = "min-h-10 rounded-md border bg-surface px-3 text-sm";
 
 /** Accounts and roles (admins), and access requests from the sign-up page, approved with a role or declined. An account
  * can be disabled (kept, cannot sign in) or removed after a confirmation on the row (with its saved conversations,
@@ -17,6 +17,7 @@ export function Users() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("planner");
   const [msg, setMsg] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);   // the account whose removal is being confirmed
 
   useEffect(() => {
@@ -33,17 +34,45 @@ export function Users() {
   const requests = list.filter((u) => u.requestedAt && !u.active);
   return (
     <section>
-      <h2 className="mb-4 text-xl font-semibold">Accounts</h2>
-      <div className="space-y-3 cf-card p-5 text-xs">
-        <p className="text-ink-muted">Administrators sign in to this portal; a planner account cannot sign in here. A change signs the person out.</p>
-        {msg && <p role="status" className="text-sm font-medium">{msg}</p>}
+      <h2 className="sr-only">Accounts</h2>
+      <div className="space-y-4 text-sm">
+        {msg && <p role="status" className="rounded-lg bg-subtle p-3 font-medium">{msg}</p>}
         {requests.length > 0 && <Requests requests={requests} apply={apply} />}
-        <table className="w-full text-left">
-          <thead className="text-ink-muted"><tr><th>User</th><th>Role</th><th>Clearance</th><th>Status</th><th>Last sign-in</th><th /></tr></thead>
+        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div>
+            <h3 className="text-base font-semibold">People <span className="font-normal text-ink-muted">· {list.filter((u) => !requests.includes(u)).length}</span></h3>
+            <p className="mt-0.5 text-ink-muted">Administrators only. A change signs the person out.</p>
+          </div>
+          <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding} className="min-h-10 rounded-md bg-brand px-4 text-sm font-semibold text-on-brand hover:opacity-90">{adding ? "Close" : "Add account"}</button>
+        </div>
+        {adding && (
+        <form className="flex flex-wrap items-end gap-3 border-b border-line bg-subtle/50 px-5 py-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await apply(await api.createUser(name, password, role), `${name} added.`);
+            setName("");
+            setPassword("");
+            setAdding(false);
+          }}>
+          <label className="grid gap-1 text-xs font-semibold text-ink-muted">Username<input className={`${box} w-52 font-normal text-foreground`} value={name} onChange={(e) => setName(e.target.value)} required /></label>
+          <label className="grid gap-1 text-xs font-semibold text-ink-muted">Password (10 or more characters)<input className={`${box} w-72 font-normal text-foreground`} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+          <label className="grid gap-1 text-xs font-semibold text-ink-muted">Role
+            <select className={`${box} font-normal text-foreground`} value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="planner">planner</option>
+              <option value="admin">admin</option>
+            </select>
+          </label>
+          <button className="min-h-10 rounded-md bg-brand px-5 text-sm font-semibold text-on-brand" type="submit">Create account</button>
+        </form>
+        )}
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[40rem] text-left [&_td]:px-5 [&_td]:py-3 [&_th]:px-5 [&_th]:py-2.5">
+          <thead className="bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted"><tr><th>User</th><th>Role</th><th>Clearance</th><th>Status</th><th>Last sign-in</th><th /></tr></thead>
           <tbody>
             {list.filter((u) => !requests.includes(u)).map((u) => (
-              <tr key={u.username} className="border-t border-line">
-                <td className="py-1 font-medium">{u.username}</td>
+              <tr key={u.username} className="border-b border-line last:border-0">
+                <td className="font-semibold">{u.username}</td>
                 <td>
                   <select className={box} value={u.role} disabled={u.username === user.username}
                     onChange={async (e) => apply(await api.updateUser(u.username, { role: e.target.value }), `${u.username} is now ${e.target.value}.`)}>
@@ -53,31 +82,31 @@ export function Users() {
                 </td>
                 <td>
                   {/* planned: not stored or enforced yet (see the Permission levels section below) */}
-                  <select className={`${box} opacity-50`} disabled value="1" aria-label={`Clearance for ${u.username} (planned)`} title="Planned: not in use yet">
+                  <select className={`${box} opacity-50`} disabled value="1" aria-label={`Clearance for ${u.username} (planned)`} title="Planned: not yet in use">
                     <option value="1">Level 1</option>
                   </select>
                 </td>
-                <td>{u.active ? "active" : "disabled"}</td>
+                <td><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.active ? "bg-risk-low-soft text-risk-low" : "bg-subtle text-ink-muted"}`}>{u.active ? "Active" : "Disabled"}</span></td>
                 <td>{u.lastLogin ? new Date(u.lastLogin).toLocaleString() : "never"}</td>
                 <td className="whitespace-nowrap text-right">
                   {u.username !== user.username && (removing === u.username ? (
                     <span className="inline-flex items-center gap-2">
                       <span className="text-risk-high">Remove {u.username} and their saved conversations?</span>
-                      <button type="button" className="rounded-md bg-risk-high px-3 py-1 font-medium text-white"
+                      <button type="button" className="min-h-9 rounded-md bg-risk-high px-3 font-semibold text-white"
                         onClick={async () => {
                           setRemoving(null);
                           await apply(await api.removeUser(u.username).catch((e: Error) => ({ error: e.message })), `${u.username} removed.`);
                         }}>
                         Remove
                       </button>
-                      <button type="button" className="underline" onClick={() => setRemoving(null)}>cancel</button>
+                      <button type="button" className="min-h-9 font-semibold text-brand hover:underline" onClick={() => setRemoving(null)}>cancel</button>
                     </span>
                   ) : (
                     <span className="space-x-3">
-                      <button type="button" className="underline" onClick={async () => apply(await api.updateUser(u.username, { active: !u.active }).catch((e: Error) => ({ error: e.message })), `${u.username} ${u.active ? "disabled" : "enabled"}.`)}>
+                      <button type="button" className="min-h-9 font-semibold text-brand hover:underline" onClick={async () => apply(await api.updateUser(u.username, { active: !u.active }).catch((e: Error) => ({ error: e.message })), `${u.username} ${u.active ? "disabled" : "enabled"}.`)}>
                         {u.active ? "disable" : "enable"}
                       </button>
-                      <button type="button" className="text-risk-high underline" onClick={() => setRemoving(u.username)}>remove</button>
+                      <button type="button" className="min-h-9 font-semibold text-risk-high hover:underline" onClick={() => setRemoving(u.username)}>remove</button>
                     </span>
                   ))}
                 </td>
@@ -85,21 +114,8 @@ export function Users() {
             ))}
           </tbody>
         </table>
-        <form className="flex flex-wrap gap-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            await apply(await api.createUser(name, password, role), `${name} added.`);
-            setName("");
-            setPassword("");
-          }}>
-          <input className={box} placeholder="username" value={name} onChange={(e) => setName(e.target.value)} required />
-          <input className={box} type="password" autoComplete="new-password" placeholder="password (10+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          <select className={box} value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="planner">planner</option>
-            <option value="admin">admin</option>
-          </select>
-          <button className={box} type="submit">Add user</button>
-        </form>
+        </div>
+        </div>
       </div>
       <PermissionLevels />
     </section>
@@ -115,26 +131,20 @@ function PermissionLevels() {
     ["3", "Restricted", "Bid evaluations, supplier correspondence and other confidential files."],
   ];
   return (
-    <div className="mt-6 space-y-3 rounded-lg border border-dashed border-line p-5 text-xs opacity-60" aria-disabled="true">
+    <div className="mt-6 space-y-3 text-sm" aria-disabled="true">
       <div className="flex items-center gap-2">
-        <h3 className="text-sm font-semibold">Permission levels</h3>
-        <span className="cf-btn rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-muted">Planned</span>
+        <h3 className="text-base font-semibold">Permission levels</h3>
+        <span className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-muted">Planned</span>
       </div>
-      <p className="text-ink-muted">
-        Each document gets a level at intake and each user a clearance; search, the chat, assessments, exports and shared links
-        show only what the user may see, checked on every request. Not in use yet: all documents are public today.
-      </p>
-      <table className="w-full text-left">
-        <thead className="text-ink-muted"><tr><th>Level</th><th>Name</th><th>Who sees it and what it holds</th></tr></thead>
-        <tbody>
-          {levels.map(([n, name, what]) => (
-            <tr key={n} className="border-t border-line"><td className="py-1 font-mono">{n}</td><td className="font-medium">{name}</td><td>{what}</td></tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled className={box}>Set a document&apos;s level at intake</button>
-        <button type="button" disabled className={box}>Default clearance for new accounts: 1</button>
+      <p className="text-ink-muted">Documents and users carry a level; access is checked on every request. Not yet in use: all documents are currently public.</p>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {levels.map(([n, name, what]) => (
+          <div key={n} className="rounded-xl border border-dashed border-field-line/50 bg-surface p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Level {n}</p>
+            <p className="mt-1 text-base font-semibold">{name}</p>
+            <p className="mt-1 text-ink-muted">{what}</p>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -183,11 +193,11 @@ function Requests({ requests, apply }: { requests: Account[]; apply: (r: { users
               </select>
             </label>
             <button type="button" disabled={busy !== null} onClick={() => void approve(u.username)}
-              className="rounded-md bg-brand px-4 py-1.5 text-xs font-medium text-on-brand disabled:opacity-50">
+              className="min-h-10 rounded-md bg-brand px-4 text-sm font-semibold text-on-brand disabled:opacity-50">
               {busy === u.username ? "Working…" : "Approve"}
             </button>
             <button type="button" disabled={busy !== null} onClick={() => void decline(u.username)}
-              className="rounded-md border border-line bg-surface px-4 py-1.5 text-xs font-medium hover:bg-subtle disabled:opacity-50">
+              className="min-h-10 rounded-md border border-field-line bg-surface px-4 text-sm font-semibold hover:bg-subtle disabled:opacity-50">
               Decline
             </button>
           </li>

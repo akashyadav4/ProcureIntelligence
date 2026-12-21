@@ -33,7 +33,7 @@ export function StagePanel({ run, stage }: { run: DebugRun; stage: DebugStage })
         ))}
       </nav>
       <div className="p-4">
-        {stage.status === "waiting" && <p className="text-sm text-ink-muted">Not run yet.</p>}
+        {stage.status === "waiting" && <p className="text-sm text-ink-muted">Not yet run.</p>}
         {stage.status === "running" && (
           <p className="text-sm text-ink-muted">
             Running{stage.progress ? `: ${stage.progress.note} ${stage.progress.done} / ${stage.progress.total}` : "…"}

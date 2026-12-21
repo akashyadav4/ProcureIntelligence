@@ -8,12 +8,13 @@ import type { PassageItem, RetrievalItem } from "@/lib/api/debug";
 import { PassageCard } from "../passage-card";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 export function RetrievalOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<RetrievalItem>(run.run_id, stage.id, stage.started);
   const passages = useItems<PassageItem>(run.run_id, "chunking", stage.started).items;
   const text = useMemo(() => new Map((passages ?? []).map((p) => [p.seq, p.text])), [passages]);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
 
   return (

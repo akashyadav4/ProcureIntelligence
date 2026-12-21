@@ -4,10 +4,11 @@
 import type { IdentifyItem } from "@/lib/api/debug";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 export function IdentifyOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<IdentifyItem>(run.run_id, stage.id, stage.started);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   const it = items?.[0];
   if (!it) return <p className="text-sm text-ink-muted">Loading…</p>;
   const scores = Object.entries(it.scores ?? {}).sort((a, b) => b[1] - a[1]);

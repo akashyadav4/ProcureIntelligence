@@ -10,11 +10,13 @@ import { cn } from "@/lib/utils";
 import { useAppTheme, useFullScreen, useSavedLayout } from "./diagram";
 import { ArrowForm, CardForm, newId } from "./target-editor";
 import { PopupCanvas } from "./node-popup";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 const LAYOUT_KEY = "procintel.dataTargetLayout.v2";
 const COL_W = 250;
 const ROW_H = 92;
 const BAND_GAP = 90;
+const GRID_COLS = 5;   // parts per row in a filtered view
 
 // one look per status: have (exists today), partial (some of it), missing (not built)
 const STATUS: Record<string, { card: string; dot: string; text: string; label: string }> = {
@@ -23,7 +25,7 @@ const STATUS: Record<string, { card: string; dot: string; text: string; label: s
   missing: { card: "border-line border-dashed", dot: "bg-line", text: "text-ink-muted", label: "missing" },
 };
 
-type PartData = { n: TargetNode; editing: boolean };
+type PartData = { n: TargetNode; editing: boolean; layer?: string };
 type Draft = { nodes: TargetNode[]; edges: TargetEdge[]; version: string };
 type Picked = { kind: "node" | "edge"; id: string } | null;
 
@@ -40,6 +42,7 @@ function PartNode({ data, selected }: NodeProps<Node<PartData>>) {
         <span className="truncate text-xs font-semibold">{n.label || "(no name)"}</span>
         <span className={cn("ml-auto text-[10px]", s.text)}>{n.paused ? "paused" : s.label}</span>
       </div>
+      {data.layer && <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wide text-ink-muted">{data.layer}</p>}
       <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-ink-muted">{n.detail || n.today}</p>
       <Handle type="source" position={Position.Right} className={handle} />
     </div>
@@ -56,17 +59,27 @@ const strip = (n: TargetNode) => ({ id: n.id, layer: n.layer, label: n.label, st
                                     today: n.today, missing: n.missing, items: n.items, doc: n.doc });
 
 /** Positions: layers as columns left to right; a layer marked band (feedback, governance) as a row underneath. */
-function layout(data: TargetArchitecture, nodes: TargetNode[], editing: boolean): Node[] {
+function layout(data: TargetArchitecture, nodes: TargetNode[], editing: boolean, grid = false): Node[] {
   const out: Node[] = [];
+  if (grid) {   // a filtered view: the matching parts in a tight grid, each naming its layer, large enough to read
+    const label = (id: string) => data.layers.find((l) => l.id === id)?.label ?? id;
+    nodes.forEach((n, i) => out.push({ id: n.id, type: "part", position: { x: (i % GRID_COLS) * COL_W, y: Math.floor(i / GRID_COLS) * (ROW_H + 18) },
+                                       data: { n, editing, layer: label(n.layer) } }));
+    return out;
+  }
   const columns = data.layers.filter((l) => !l.band);
   let bottom = 0;
-  columns.forEach((layer, col) => {
+  let col = 0;
+  columns.forEach((layer) => {
+    const mine = nodes.filter((n) => n.layer === layer.id);
+    if (!mine.length && !editing && nodes.length !== data.nodes.length) return;   // a filter hides a layer with nothing to show, and the rest close up
     out.push({ id: `head:${layer.id}`, type: "head", position: { x: col * COL_W, y: -30 }, data: { label: layer.label },
                selectable: false, draggable: false });
-    nodes.filter((n) => n.layer === layer.id).forEach((n, i) => {
+    mine.forEach((n, i) => {
       out.push({ id: n.id, type: "part", position: { x: col * COL_W, y: i * ROW_H }, data: { n, editing } });
       bottom = Math.max(bottom, (i + 1) * ROW_H);
     });
+    col += 1;
   });
   let y = bottom + BAND_GAP;
   const perRow = Math.max(columns.length, 4);
@@ -99,6 +112,9 @@ export function TargetView() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "have" | "partial" | "missing">("all");
+  const [layerFilter, setLayerFilter] = useState("all");
+  const [find, setFind] = useState("");
   const [full, setFull] = useFullScreen();
   const theme = useAppTheme();
   const editing = draft !== null;
@@ -120,10 +136,17 @@ export function TargetView() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  const needle = find.trim().toLowerCase();
+  const filtering = statusFilter !== "all" || layerFilter !== "all" || needle !== "";
+  const grid = filtering && !editing;   // filtered: a grid of the matches instead of the whole map
+  const visibleNodes = useMemo(() => (editing || !filtering ? shownNodes : shownNodes.filter((n) =>
+    (statusFilter === "all" || n.status === statusFilter) && (layerFilter === "all" || n.layer === layerFilter) &&
+    (!needle || `${n.label} ${n.detail} ${n.today}`.toLowerCase().includes(needle)))), [shownNodes, editing, filtering, statusFilter, layerFilter, needle]);
   const { nodes, edges } = useMemo(() => {
     if (!data) return { nodes: [] as Node[], edges: [] as Edge[] };
     const status = new Map(shownNodes.map((n) => [n.id, n.status]));
-    const edges: Edge[] = shownEdges.map((e) => {
+    const seen = new Set(visibleNodes.map((n) => n.id));
+    const edges: Edge[] = (grid ? [] : shownEdges.filter((e) => seen.has(e.from) && seen.has(e.to))).map((e) => {
       const thin = status.get(e.from) === "missing" || status.get(e.to) === "missing";
       const chosen = picked?.kind === "edge" && picked.id === edgeId(e);
       const color = chosen ? "var(--risk-high)" : thin ? "var(--line)" : "var(--brand-2)";
@@ -135,11 +158,11 @@ export function TargetView() {
         interactionWidth: 16,
       };
     });
-    return { nodes: layout(data, shownNodes, editing), edges };
-  }, [data, shownNodes, shownEdges, editing, picked]);
+    return { nodes: layout(data, visibleNodes, editing, grid), edges };
+  }, [data, shownNodes, visibleNodes, shownEdges, editing, picked, grid]);
   const view = useSavedLayout(LAYOUT_KEY, nodes);
 
-  if (error && !data) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error && !data) return <ProblemNote message={error} />;
   if (!data) return <p className="text-sm text-ink-muted">Loading the target architecture…</p>;
 
   const name = (id: string) => shownNodes.find((x) => x.id === id)?.label ?? id;
@@ -185,21 +208,38 @@ export function TargetView() {
 
   return (
     <div className={full ? "fixed inset-0 z-50 flex flex-col gap-3 bg-surface p-4" : "space-y-3"}>
-      <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-        {(["have", "partial", "missing"] as const).map((s) => (
-          <span key={s} className="flex items-center gap-1.5">
-            <span className={cn("size-2 rounded-full", STATUS[s].dot)} aria-hidden />
-            {counts[s] ?? 0} {STATUS[s].label}
-          </span>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {([["have", "Built", "text-risk-low"], ["partial", "Partial", "text-risk-medium"], ["missing", "Missing", "text-risk-high"]] as const).map(([s2, label, tone]) => (
+          <button key={s2} type="button" aria-pressed={statusFilter === s2} onClick={() => setStatusFilter(statusFilter === s2 ? "all" : s2)}
+            className={cn("rounded-xl border bg-surface p-4 text-left transition-colors hover:bg-subtle", statusFilter === s2 ? "border-brand ring-2 ring-brand/20" : "border-line")}>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
+            <p className={cn("mt-1 text-3xl font-semibold tabular-nums", tone)}>{counts[s2] ?? 0}</p>
+            <p className="mt-0.5 text-xs text-ink-muted">of {shownNodes.length} parts{statusFilter === s2 ? " · select again to clear" : ""}</p>
+          </button>
         ))}
-        <span>of {shownNodes.length} parts</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 text-sm">
+        <label className="flex items-center gap-2"><span className="font-semibold">Layer</span>
+          <select className="min-h-10 rounded-md border border-field-line/60 bg-surface px-3 text-sm" value={layerFilter} onChange={(e) => setLayerFilter(e.target.value)}>
+            <option value="all">All layers</option>
+            {data.layers.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select></label>
+        <label className="flex min-w-52 flex-1 items-center gap-2 rounded-md border border-field-line/60 bg-surface px-3 text-sm focus-within:border-brand">
+          <span className="sr-only">Find a part</span>
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a part" className="min-h-10 w-full bg-transparent outline-none" />
+        </label>
+        {filtering && <button type="button" className="text-xs font-semibold text-brand hover:underline"
+          onClick={() => { setStatusFilter("all"); setLayerFilter("all"); setFind(""); }}>Clear filters · showing {visibleNodes.length} of {shownNodes.length}</button>}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+        <span>Built: we have it today. Partial: some of it. Missing: not built.{grid ? " The filtered view lists the matching parts; clear the filter to see how they connect." : ""}</span>
         {view.hasMoved && (
           <button type="button" onClick={view.reset} className="rounded-md border border-line px-2 py-0.5 hover:bg-subtle">Reset layout</button>
         )}
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {editing ? (
             <>
-              <span className={dirty ? "text-risk-medium" : ""}>{dirty ? "unsaved changes" : "editing: no changes yet"}</span>
+              <span className={dirty ? "text-risk-medium" : ""}>{dirty ? "unsaved changes" : "editing: no changes"}</span>
               <Button size="xs" variant="outline" onClick={addCard}>Add card</Button>
               <Button size="xs" variant="outline" onClick={discard} disabled={saving}>Discard</Button>
               <Button size="xs" onClick={save} disabled={!dirty || saving}>{saving ? "Saving…" : "Save"}</Button>
@@ -215,16 +255,16 @@ export function TargetView() {
       {note && <p className="text-xs text-ink-muted">{note}</p>}
       {editing && (
         <p className="text-xs text-ink-muted">
-          Edit mode: <b>Add card</b> puts a card in the column of the card you picked; drag from a card&apos;s right dot to
-          another card&apos;s left dot to draw an arrow; click a card or an arrow to change or delete it. Nothing is written
-          until you press Save.
+          Edit mode: <b>Add card</b> places a new card in the layer of the selected card. Drag from a card&apos;s right
+          handle to another card&apos;s left handle to draw an arrow. Select a card or an arrow to change or delete it.
+          No change is written until you select Save.
         </p>
       )}
       <details className="rounded-lg border border-line bg-surface px-3 py-2 text-xs">
         <summary className="cursor-pointer font-medium">{data.about.title ?? "The end state"}: outcomes, stakeholders and how to read the map</summary>
         <div className="mt-3"><About data={data} /></div>
       </details>
-      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(520px,calc(100dvh-18rem))]")} hover={!editing} content={(id, kind) => {
+      <PopupCanvas className={cn("relative min-w-0 overflow-hidden rounded-xl border border-line bg-subtle", full ? "min-h-0 flex-1" : "h-[max(560px,calc(100dvh-14rem))]")} hover={!editing} content={(id, kind) => {
           if (kind === "node") {
             const part = shownNodes.find((n) => n.id === id);
             if (!part) return null;
@@ -246,7 +286,7 @@ export function TargetView() {
           } : { title: "Arrow", body: <p>{name(arrow.from)} → {name(arrow.to)}{arrow.label ? ` (${arrow.label})` : ""}</p> };
         }}>
         {(pop) => (
-        <ReactFlow key={full ? "full" : "inline"} nodes={view.nodes} edges={edges} onNodesChange={view.onNodesChange}
+        <ReactFlow key={`${full ? "full" : "inline"}:${statusFilter}:${layerFilter}:${needle}`} nodes={view.nodes} edges={edges} onNodesChange={view.onNodesChange}
           nodeTypes={NODE_TYPES} fitView fitViewOptions={{ padding: 0.04 }} colorMode={theme} nodesConnectable={editing} nodesDraggable
           onConnect={connect} deleteKeyCode={null} minZoom={0.1}
           onNodeMouseEnter={(e, n) => { if (n.type === "part") pop.onNodeMouseEnter(e, n); }} onNodeMouseLeave={pop.onNodeMouseLeave}
@@ -273,8 +313,8 @@ function About({ data }: { data: TargetArchitecture }) {
     <div className="space-y-3">
       {a.summary && <p className="text-ink-muted">{a.summary}</p>}
       <p className="text-ink-muted">
-        Green: we have it today (maybe not yet where the end state puts it). Amber: some of it. Dashed grey: missing.
-        Click a part for what exists today and what is missing.
+        Green: in place today (not necessarily where the end state positions it). Amber: partly in place. Dashed grey: not built.
+        Select a part to see what exists today and what is missing.
       </p>
       {a.outcomes && a.outcomes.length > 0 && (
         <div><p className="mb-1 font-semibold">Business outcomes</p>

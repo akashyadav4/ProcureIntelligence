@@ -7,7 +7,7 @@ import "./globals.css";
 // a computer that has them uses them, any other uses its own system fonts (see globals.css).
 
 export const metadata: Metadata = {
-  title: "Procurement Intelligence",
+  title: "WBG PRISM Admin",
   description: "Evidence-backed procurement planning from World Bank project history",
 };
 

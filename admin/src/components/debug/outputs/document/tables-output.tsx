@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils";
 import { PageImage } from "../../page-image";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 export function TablesOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<TableItem>(run.run_id, stage.id, stage.started);
   const [n, setN] = useState(1);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   if (items.length === 0) return <p className="text-sm text-ink-muted">No tables were found in this PDF.</p>;
   const t = items.find((x) => x.n === n) ?? items[0];

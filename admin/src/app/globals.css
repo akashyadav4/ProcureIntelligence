@@ -1,34 +1,41 @@
 @import "tailwindcss";
 
-/* Colours follow Cloudflare's open-source Kumo theme (oklch values from its theme-kumo.css, read 2026-12-08): a near-white canvas,
-   white cards with hairline borders, one blue for actions and links, orange only as an accent (focus of the active page, never text),
-   and Kumo's own green / amber / red for states. Light by default; dark when chosen in the user menu (data-theme="dark"). */
+/* Colours follow the World Bank Group palette used by the PRISM workspace: a cool grey canvas, white cards with hairline borders, one navy
+   for actions and links, and the World Bank's own green / amber / red for states. The side menu is navy in both themes. Light by default;
+   dark when chosen in the user menu (data-theme="dark"). */
 :root {
   color-scheme: light;
-  --background: oklch(98.75% 0 0);
-  --foreground: oklch(21% 0.006 285.885);
+  --background: #f5f7f9;
+  --foreground: #181f25;
   --surface: #ffffff;
-  --subtle: oklch(96% 0 0);
-  --line: oklch(91% 0 0);
-  --ink-muted: oklch(52% 0 0);
-  --brand: oklch(57.72% 0.2324 260);
-  --brand-strong: oklch(42.4% 0.199 265.638);
-  --brand-2: #f6821f;
-  --brand-soft: oklch(96% 0.03 260);
+  --subtle: #eef2f6;
+  --line: #dae3eb;
+  --field-line: #586e84;      /* the outline of inputs and selects: 3:1 or more on white, so a field can be found */
+  --ink-muted: #4b5e71;
+  --brand: #004370;
+  --brand-strong: #012740;
+  --brand-2: #f6821f;         /* the colour of "observation" tables on the Data model canvas */
+  --brand-bright: oklch(57.72% 0.2324 260);   /* "entity" tables on the Data model canvas */
+  --kind-derived: oklch(52% 0 0);             /* "derived" tables on the Data model canvas */
+  --accent-line: #009fda;     /* the mark of the current page in the side menu */
+  --brand-soft: #e9f7fd;
   --on-brand: #ffffff;
-  --risk-high: oklch(50.5% 0.213 27.518);
-  --risk-high-soft: oklch(95.5% 0.025 17.7);
-  --risk-medium: oklch(50% 0.13 60);
-  --risk-medium-soft: oklch(96.5% 0.05 85);
-  --risk-low: oklch(43.2% 0.095 166.913);
-  --risk-low-soft: oklch(96.2% 0.043 156.7);
+  --menu: #002244;            /* the side menu */
+  --menu-ink: #d0dde9;
+  --menu-muted: #9db4ca;
+  --risk-high: #9d161d;
+  --risk-high-soft: #fdf2f2;
+  --risk-medium: #7a4f00;
+  --risk-medium-soft: #fef3d7;
+  --risk-low: #2f6b04;
+  --risk-low-soft: #f6fef0;
   /* chart series, fixed order */
-  --series-1: oklch(57.72% 0.2324 260);
-  --series-2: oklch(63.7% 0.237 25.331);
-  --series-3: oklch(59.6% 0.145 163.225);
-  --series-4: oklch(73.9% 0.177 58.2);
-  --series-5: oklch(68.5% 0.169 237.323);
-  --series-6: oklch(55.6% 0 0);
+  --series-1: #0071bc;
+  --series-2: #c91c25;
+  --series-3: #388004;
+  --series-4: #b45f00;
+  --series-5: #00799a;
+  --series-6: #586e84;
   /* shadcn/ui theme names, mapped onto the colours above (components in src/components/ui) */
   --primary: var(--brand);
   --primary-foreground: var(--on-brand);
@@ -44,36 +51,37 @@
   --popover: var(--surface);
   --popover-foreground: var(--foreground);
   --border: var(--line);
-  --input: var(--line);
+  --input: var(--field-line);
   --ring: var(--brand);
   --radius: 0.5rem;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: oklch(10% 0 0);
-  --foreground: oklch(97% 0 0);
-  --surface: oklch(17% 0 0);
-  --subtle: oklch(22% 0 0);
-  --line: oklch(26.9% 0 0);
-  --ink-muted: oklch(70.8% 0 0);
-  --brand: oklch(57.72% 0.2324 260);
-  --brand-strong: oklch(70.7% 0.165 254.624);
-  --brand-2: #f6821f;
-  --brand-soft: oklch(26% 0.08 260);
-  --on-brand: #ffffff;
-  --risk-high: oklch(70.4% 0.191 22.216);
-  --risk-high-soft: oklch(25% 0.06 25);
-  --risk-medium: oklch(75% 0.183 55.934);
-  --risk-medium-soft: oklch(26% 0.06 70);
-  --risk-low: oklch(80% 0.15 163);
-  --risk-low-soft: oklch(25% 0.05 160);
-  --series-1: oklch(70.7% 0.165 254.624);
-  --series-2: oklch(70.4% 0.191 22.216);
-  --series-3: oklch(76.5% 0.177 163.223);
-  --series-4: oklch(75% 0.183 55.934);
-  --series-5: oklch(78% 0.13 237);
-  --series-6: oklch(70.8% 0 0);
+  --background: #0b1420;
+  --foreground: #e8eef7;
+  --surface: #131f30;
+  --subtle: #1a2940;
+  --line: #2b3e57;
+  --field-line: #7f96b0;
+  --ink-muted: #a3b5ca;
+  --brand: #5aa7f0;
+  --brand-strong: #9ccbf8;
+  --brand-soft: #173556;
+  --on-brand: #0b1420;
+  --menu: #001a33;
+  --risk-high: #ff9b9f;
+  --risk-high-soft: #3d1618;
+  --risk-medium: #f1d28a;
+  --risk-medium-soft: #3a2d0d;
+  --risk-low: #86d993;
+  --risk-low-soft: #12301f;
+  --series-1: #5aa7f0;
+  --series-2: #ff8a90;
+  --series-3: #6fcf7d;
+  --series-4: #f0b45a;
+  --series-5: #4cc3dd;
+  --series-6: #a3b5ca;
 }
 
 @theme inline {
@@ -87,6 +95,13 @@
   --color-brand-soft: var(--brand-soft);
   --color-brand-strong: var(--brand-strong);
   --color-brand-2: var(--brand-2);
+  --color-brand-bright: var(--brand-bright);
+  --color-kind-derived: var(--kind-derived);
+  --color-accent-line: var(--accent-line);
+  --color-field-line: var(--field-line);
+  --color-menu: var(--menu);
+  --color-menu-ink: var(--menu-ink);
+  --color-menu-muted: var(--menu-muted);
   --color-on-brand: var(--on-brand);
   --color-risk-high: var(--risk-high);
   --color-risk-high-soft: var(--risk-high-soft);
@@ -144,6 +159,36 @@ h3 {
   outline-offset: 2px;
 }
 
+/* The outline of a field is dark enough to find (the hairline colour is only for cards and dividers). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+select,
+textarea { border-color: var(--field-line); }
+/* One focus style for fields: a brand border and a soft ring on the field itself, never the square outline the generic
+   rule above would draw. A bare input inside a bordered wrapper (a search box) hands the ring to the wrapper. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent);
+}
+input.bg-transparent:not([type="checkbox"]):not([type="radio"]):focus-visible { border-color: transparent; box-shadow: none; }
+label:has(> input.bg-transparent:focus-visible) {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent);
+}
+/* A dropdown's chevron sits inside the field with room to breathe, not against the edge. */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23586e84' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem;
+}
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--risk-high); }
+input::placeholder, textarea::placeholder { color: var(--ink-muted); opacity: 0.8; }
+
 /* Tab strips that scroll sideways on a phone: no visible scrollbar, the strip still scrolls by touch. */
 .tabs-scroll { scrollbar-width: none; }
 .tabs-scroll::-webkit-scrollbar { display: none; }
@@ -153,3 +198,15 @@ h3 {
 .cf-card { background: var(--surface); border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.04); min-width: 0; }
 .cf-btn { background: var(--surface); font-weight: 500; transition: background-color 0.12s; }
 .cf-btn:hover:not(:disabled) { background: var(--subtle); }
+
+/* Swagger UI on the API page: a compact heading, so the endpoint groups start near the top. */
+.swagger-box .swagger-ui .info { margin: 8px 0 12px; }
+.swagger-box .swagger-ui .info .title { font-size: 1.375rem; }
+.swagger-box .swagger-ui .info .description { margin-top: 4px; }
+.swagger-box .swagger-ui .scheme-container { margin: 0 0 8px; padding: 12px 0; box-shadow: none; }
+
+/* The sidebar scrolls without showing a scrollbar. */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+/* Keyboard focus on the navy sidebar: a light inset ring (the brand blue would vanish on navy). */
+#page-drawer a:focus-visible, #page-drawer button:focus-visible { outline: 2px solid var(--accent-line); outline-offset: -2px; border-radius: 0.375rem; }

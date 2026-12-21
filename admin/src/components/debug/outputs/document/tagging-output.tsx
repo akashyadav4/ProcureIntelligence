@@ -8,13 +8,14 @@ import { cn } from "@/lib/utils";
 import { LlmCalls } from "../llm-calls";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 const NONE = "none of these";
 
 export function TaggingOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<TaggingItem>(run.run_id, stage.id, stage.started);
   const [open, setOpen] = useState<number | null>(null);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   if (items.length === 0) return <p className="text-sm text-ink-muted">No text passages were tagged.</p>;
   return (

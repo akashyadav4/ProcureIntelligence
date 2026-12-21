@@ -15,8 +15,8 @@ import { useAppTheme, useSavedLayout } from "@/components/data/diagram";
 import { headline } from "./headline";
 import styles from "./debug.module.css";
 
-const PER_ROW = 5;   // stages per row before wrapping
-const COL_W = 270;   // horizontal distance between stages: room for the label on the wire
+const PER_ROW = 4;   // stages per row before wrapping
+const COL_W = 300;   // horizontal distance between stages: room for the label on the wire ("completion report")
 const ROW_H = 120;   // vertical distance between rows
 const PART_GAP = 40; // extra space between the document's rows and the question's
 const NODE_W = 196;

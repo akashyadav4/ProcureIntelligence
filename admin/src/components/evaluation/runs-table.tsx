@@ -6,7 +6,7 @@ export function RunsTable({ runs }: { runs: EvalRun[] }) {
   return (
     <div className="max-h-[28rem] overflow-auto">
       <table className="w-full text-left text-[13px]">
-        <thead className="sticky top-0 bg-subtle text-xs text-ink-muted">
+        <thead className="sticky top-0 bg-subtle text-xs font-semibold text-ink-muted">
           <tr>
             <th className="px-4 py-2 font-medium">Run</th>
             {MEASURES.map((m) => <th key={m.key} className="px-3 py-2 font-medium">{m.label}</th>)}

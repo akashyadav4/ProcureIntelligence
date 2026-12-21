@@ -5,6 +5,7 @@ import { api } from "@/lib/api/client";
 import type { Connector, ConnectorSettings, ConnectorsResponse, McpOverview, McpToolsOverview } from "@/lib/api/types";
 import { IntakeSwitch } from "@/components/data/intake-switch";
 import { relative, when } from "./when";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 /** Each source: how it reaches us (mode), what the next read asks for (cursor), the last success and last error, and
  * when it is read next (later after failures: it backs off). A read can be queued now. */
@@ -26,21 +27,38 @@ export function ConnectorsView() {
     }
   }
 
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!data) return <p className="text-sm text-ink-muted">Loading…</p>;
+  const failing = data.connectors.filter((c) => c.failures > 0).length;
+  const off = data.connectors.filter((c) => !c.settings.enabled).length;
+  const healthy = data.connectors.filter((c) => c.failures === 0 && c.lastRead && c.settings.enabled).length;
+  const tiles: [string, number, string, string][] = [
+    ["Sources", data.connectors.length, "read on their own interval", "text-foreground"],
+    ["Healthy", healthy, "last read succeeded", "text-risk-low"],
+    ["Failing", failing, failing ? "backing off" : "none", failing ? "text-risk-high" : "text-foreground"],
+    ["Switched off", off, "not read", "text-foreground"],
+  ];
   return (
     <div className="space-y-4">
       <IntakeSwitch />
-      <div className="flex flex-wrap items-center gap-3">
-        <button className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={() => readNow()}>Read every source now</button>
-        {note && <span className="text-xs text-ink-muted">{note}</span>}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map(([k, n, sub, tone]) => (
+          <div key={k} className="rounded-xl border border-line bg-surface p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{k}</p>
+            <p className={`mt-1 text-3xl font-semibold tabular-nums ${tone}`}>{n}</p>
+            <p className="mt-0.5 text-xs text-ink-muted">{sub}</p>
+          </div>
+        ))}
       </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="min-h-10 rounded-md bg-brand px-4 text-sm font-semibold text-on-brand transition-colors hover:opacity-90" onClick={() => readNow()}>Read every source now</button>
+        {note && <span role="status" className="text-xs text-ink-muted">{note}</span>}
+      </div>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {data.connectors.map((c) => <ConnectorCard key={c.name} c={c} onRead={() => readNow(c.name)} onSaved={setData} />)}
       </div>
       <p className="text-xs text-ink-muted">
-        A source whose read fails is shown here and backs off (its interval doubles with each failure in a row, up to
-        {" "}{data.backoffCap}); it does not stop the others. Credentials stay in the environment and are never shown.
+        A failing source backs off (its interval doubles per failure, up to {data.backoffCap}) and does not stop the others. Credentials stay in the environment.
       </p>
     </div>
   );
@@ -49,26 +67,29 @@ export function ConnectorsView() {
 function ConnectorCard({ c, onRead, onSaved }: { c: Connector; onRead: () => void; onSaved: (d: ConnectorsResponse) => void }) {
   const failing = c.failures > 0;
   return (
-    <article className={`rounded-xl border bg-surface p-4 text-sm ${failing ? "border-risk-high" : "border-line"}`}>
-      <header className="mb-2 flex items-baseline gap-2">
-        <h3 className="font-semibold">{c.name}</h3>
-        <span className="rounded bg-subtle px-1.5 py-0.5 text-xs">{c.mode}</span>
-        <span className={`ml-auto text-xs ${failing ? "text-risk-high" : "text-risk-low"}`}>
-          {failing ? `failing (${c.failures} in a row)` : c.lastRead ? "ok" : "not read yet"}
+    <article className={`flex flex-col rounded-xl border bg-surface p-5 text-sm ${failing ? "border-risk-high" : "border-line"}`}>
+      <header className="mb-1 flex flex-wrap items-center gap-2">
+        <h3 className="text-base font-semibold">{c.name}</h3>
+        <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-muted">{c.mode}</span>
+        <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${failing ? "bg-risk-high-soft text-risk-high" : c.lastRead ? "bg-risk-low-soft text-risk-low" : "bg-subtle text-ink-muted"}`}>
+          {failing ? `Failing (${c.failures} in a row)` : c.lastRead ? "OK" : "Not yet read"}
         </span>
       </header>
-      <p className="mb-2 text-xs text-ink-muted">{c.source}</p>
-      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs [&_dd]:break-words">
-        <dt className="text-ink-muted">Interval</dt><dd>every {c.every}</dd>
-        <dt className="text-ink-muted">Cursor</dt><dd>{c.cursor}</dd>
-        <dt className="text-ink-muted">Last success</dt>
-        <dd>{c.lastSuccess ? <>{when(c.lastSuccess.at)}: {c.lastSuccess.items} items, {c.lastSuccess.events} changes{c.lastSuccess.note && <span className="text-ink-muted"> · {c.lastSuccess.note}</span>}</> : "none yet"}</dd>
-        <dt className="text-ink-muted">Last error</dt>
-        <dd className={c.lastError ? "text-risk-high" : ""}>{c.lastError ? <>{when(c.lastError.at)}: {c.lastError.message}</> : "none"}</dd>
-        <dt className="text-ink-muted">Next read</dt><dd>{!c.nextRead ? "on the next detection run" : c.due
-          ? `due since ${when(c.nextRead)}: runs when the app is next idle`
-          : `${when(c.nextRead)} (${relative(c.nextRead)})`}</dd>
+      <p className="mb-4 text-[13px] text-ink-muted">{c.source}</p>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px] [&_dd]:break-words">
+        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Interval</dt><dd>Every {c.every}</dd></div>
+        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Next read</dt><dd>{!c.nextRead ? "Next detection run" : c.due
+          ? "Due: runs when the app is idle"
+          : `${relative(c.nextRead)}`}</dd></div>
+        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Last success</dt>
+          <dd>{c.lastSuccess ? <>{c.lastSuccess.items.toLocaleString()} items · {c.lastSuccess.events} change{c.lastSuccess.events === 1 ? "" : "s"}<span className="block text-xs text-ink-muted" title={c.lastSuccess.note ?? undefined}>{when(c.lastSuccess.at)}</span></> : "None yet"}</dd></div>
+        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Last error</dt>
+          <dd className={c.lastError ? "text-risk-high" : "text-ink-muted"}>{c.lastError ? <>{c.lastError.message}<span className="block text-xs">{when(c.lastError.at)}</span></> : "None"}</dd></div>
       </dl>
+      <details className="mb-3 mt-3 text-[13px]">
+        <summary className="inline-flex min-h-8 cursor-pointer items-center text-ink-muted before:mr-1.5 before:text-[10px] before:content-['▶'] hover:text-foreground">Cursor</summary>
+        <p className="mt-1 break-words">{c.cursor}</p>
+      </details>
       {c.mcp && <McpSection m={c.mcp} />}
       {c.mcpTools && <McpToolsSection m={c.mcpTools} />}
       {c.settings.mode === "push" && (
@@ -79,8 +100,8 @@ function ConnectorCard({ c, onRead, onSaved }: { c: Connector; onRead: () => voi
           Still read once a day to catch lost pushes.
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button className="rounded-md border border-line px-2 py-1 text-xs" onClick={onRead}>Read now</button>
+      <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-4">
+        <button className="min-h-9 rounded-md border border-brand px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand-soft" onClick={onRead}>Read now</button>
         <SettingsEditor c={c} onSaved={onSaved} />
       </div>
     </article>
@@ -169,32 +190,35 @@ function SettingsEditor({ c, onSaved }: { c: Connector; onSaved: (d: ConnectorsR
   }
   if (!open) {
     return (
-      <button className="text-xs underline" onClick={() => (setDraft(c.settings), setOpen(true))}>
+      <button className="min-h-9 text-sm font-semibold text-brand hover:underline" onClick={() => (setDraft(c.settings), setOpen(true))}>
         settings{c.customised ? " (changed)" : ""}{c.settings.enabled ? "" : " · off"}
       </button>
     );
   }
   return (
-    <div className="flex w-full flex-wrap items-center gap-2 rounded-md bg-subtle p-2 text-xs">
-      <label className="flex items-center gap-1">Mode
-        <select className="rounded border border-line bg-surface px-1 py-0.5" value={draft.mode}
+    <div className="flex w-full flex-wrap items-center gap-3 rounded-lg bg-subtle p-3 text-xs">
+      <label className="flex items-center gap-2 font-semibold">Mode
+        <select className="min-h-9 rounded-md border border-field-line/60 bg-surface px-2 font-normal" value={draft.mode}
           onChange={(e) => setDraft({ ...draft, mode: e.target.value as ConnectorSettings["mode"] })}>
           <option value="poll">poll</option>
           {!c.mcp && !c.mcpTools && <option value="push">push (webhook)</option>}
         </select>
       </label>
       {draft.mode === "poll" && (
-        <label className="flex items-center gap-1">every
-          <input type="number" min={0.25} step={0.25} className="w-20 rounded border border-line bg-surface px-1 py-0.5"
+        <label className="flex items-center gap-2 font-semibold">Every
+          <input type="number" min={0.25} step={0.25} className="min-h-9 w-20 rounded-md border border-field-line/60 bg-surface px-2 text-right font-normal"
             value={draft.everyHours} onChange={(e) => setDraft({ ...draft, everyHours: Number(e.target.value) })} /> hours
         </label>
       )}
-      <label className="flex items-center gap-1">
-        <input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} /> on
+      <label className="flex items-center gap-2 font-semibold">On
+        <button type="button" role="switch" aria-checked={draft.enabled} onClick={() => setDraft({ ...draft, enabled: !draft.enabled })}
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${draft.enabled ? "bg-brand" : "bg-field-line/50"}`}>
+          <span className={`size-5 rounded-full bg-white shadow transition-transform ${draft.enabled ? "translate-x-[1.375rem]" : "translate-x-0.5"}`} />
+        </button>
       </label>
-      <button className="rounded-md border border-line px-2 py-0.5" onClick={() => save(draft)}>Save</button>
-      {c.customised && <button className="underline" onClick={() => save(c.defaults)}>reset to defaults</button>}
-      <button className="text-ink-muted underline" onClick={() => setOpen(false)}>cancel</button>
+      <button className="min-h-9 rounded-md bg-brand px-4 font-semibold text-on-brand" onClick={() => save(draft)}>Save</button>
+      {c.customised && <button className="font-semibold text-brand hover:underline" onClick={() => save(c.defaults)}>Reset to defaults</button>}
+      <button className="text-ink-muted hover:underline" onClick={() => setOpen(false)}>Cancel</button>
       {error && <span className="text-risk-high">{error}</span>}
     </div>
   );

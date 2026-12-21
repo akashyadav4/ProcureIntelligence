@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import type { LabellingQueue } from "@/lib/api/types";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 /** Checks a person makes so the measures can be trusted: confirm the relevance judge's labels, decide sentences the two
  * answer judges disagree on, and add questions users had trouble with to the evaluation set. */
@@ -22,7 +23,7 @@ export function Labelling() {
     setQ(r);
   }
 
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!q) return <p className="text-sm text-ink-muted">Loading…</p>;
   const ag = q.judge.agreement;
   return (

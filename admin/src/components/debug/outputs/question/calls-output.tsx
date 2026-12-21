@@ -6,10 +6,11 @@ import type { LlmCall } from "@/lib/api/debug";
 import { LlmCalls } from "../llm-calls";
 import type { OutputProps } from "../types";
 import { useItems } from "../use-items";
+import { ProblemNote } from "@/components/ui/empty-state";
 
 export function CallsOutput({ run, stage }: OutputProps) {
   const { items, error } = useItems<LlmCall>(run.run_id, stage.id, stage.started);
-  if (error) return <p className="text-sm text-risk-high">{error}</p>;
+  if (error) return <ProblemNote message={error} />;
   if (!items) return <p className="text-sm text-ink-muted">Loading…</p>;
   return <LlmCalls calls={items} empty="No language-model call was made here (the step is off, or no model is set)." />;
 }
