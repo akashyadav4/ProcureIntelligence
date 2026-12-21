@@ -1,0 +1,761 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>PRISM Procurement Journeys</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a procurement dossier. One reading column; two working panels (journey, flow) built as registers with a document spine. */
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --sunk:#E9EDF2; --ink:#132035; --muted:#566275; --line:#D5DBE3;
+  --accent:#0A5FA3; --accent-soft:#E2EDF7;
+  --bank:#9A5A06; --bank-soft:#F6EADA;
+  --borrower:#3B485B; --borrower-soft:#E5E9EF;
+  --ok:#2C7A4B;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E141E; --surface:#151D2A; --sunk:#1B2433; --ink:#E5EAF1; --muted:#9AA6B7; --line:#29344A;
+  --accent:#62AAE8; --accent-soft:#132C45; --bank:#E2A552; --bank-soft:#33250F; --borrower:#B9C3D1; --borrower-soft:#212A38; --ok:#6CC08F; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E141E; --surface:#151D2A; --sunk:#1B2433; --ink:#E5EAF1; --muted:#9AA6B7; --line:#29344A;
+  --accent:#62AAE8; --accent-soft:#132C45; --bank:#E2A552; --bank-soft:#33250F; --borrower:#B9C3D1; --borrower-soft:#212A38; --ok:#6CC08F; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.eyebrow{font:500 11.5px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+header.top{padding-block:40px 8px}
+.brandline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mark{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:5px;background:var(--ink);color:var(--bg)}
+.mark svg{width:18px;height:18px}
+h1{font-size:clamp(2.2rem,5.4vw,3.7rem);font-weight:700;line-height:1.02;margin-top:18px;max-width:16ch}
+.lede{margin-top:14px;max-width:62ch;color:var(--muted);font-size:1.05rem}
+.lede b{color:var(--ink);font-weight:600}
+
+/* hero rail */
+.rail{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 16px 14px;overflow-x:auto}
+.rail svg{display:block;width:100%;min-width:640px;height:auto}
+.rail .lbl{font:500 11px var(--f-mono);letter-spacing:.06em;fill:var(--muted);text-transform:uppercase}
+.rail .stage{font:600 14px var(--f-display);fill:var(--ink)}
+.rail .tick{stroke:var(--line);stroke-width:1.5}
+.rail .node{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.rail .prismband{fill:var(--accent-soft);stroke:none}
+.rail .prismtxt{font:500 12px var(--f-mono);fill:var(--accent)}
+.rail .ico{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.token{fill:var(--accent)}
+.token-wrap{animation:travel 14s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes travel{
+  0%,8%{transform:translateX(0)} 14%,22%{transform:translateX(100px)} 28%,36%{transform:translateX(200px)}
+  42%,50%{transform:translateX(300px)} 56%,64%{transform:translateX(400px)} 70%,78%{transform:translateX(500px)}
+  84%,100%{transform:translateX(600px)}
+}
+.railnote{margin-top:10px;font-size:13px;color:var(--muted)}
+
+/* nav */
+nav.jump{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:28px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.jump .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:8px}
+nav.jump a{font:500 13px var(--f-mono);color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:4px;white-space:nowrap}
+nav.jump a:hover{color:var(--ink);background:var(--sunk)}
+
+section{padding-block:44px 8px}
+.sechead{display:grid;gap:8px;max-width:70ch}
+.sechead h2{font-size:clamp(1.6rem,3.2vw,2.2rem);font-weight:700;line-height:1.12}
+.sechead p{color:var(--muted)}
+
+/* segmented control */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.seg button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:9px 14px;border-radius:999px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button svg.i{width:18px;height:18px}
+
+/* journey */
+.persona-note{margin-top:12px;color:var(--muted);max-width:70ch;font-size:14px}
+.journey{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;margin-top:22px}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:15px;top:14px;bottom:14px;width:1.5px;background:var(--line)}
+.steps li{position:relative}
+.stepbtn{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;padding:8px 6px 8px 0;cursor:pointer;border-radius:var(--r)}
+.stepbtn .dot{width:31px;height:31px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;font:500 12px var(--f-mono);color:var(--muted);position:relative;z-index:1;transition:all .25s}
+.stepbtn .t{font-weight:600;line-height:1.3;padding-top:5px}
+.stepbtn .s{display:block;font:400 12px var(--f-mono);color:var(--muted);margin-top:2px}
+.stepbtn:hover .dot{border-color:var(--ink)}
+.stepbtn[aria-current="step"] .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepbtn[aria-current="step"] .t{color:var(--accent)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;min-width:0}
+.panel .stage{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 11.5px var(--f-mono);padding:3px 8px;border-radius:4px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.bank{background:var(--bank-soft);color:var(--bank)}
+.chip.borrower{background:var(--borrower-soft);color:var(--borrower)}
+.chip.prism{background:var(--accent-soft);color:var(--accent)}
+.panel h3{font-size:1.55rem;font-weight:700;margin-top:12px}
+.goal{margin-top:6px;color:var(--muted);max-width:62ch}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.compare > div{border-top:2px solid var(--line);padding-top:10px;min-width:0}
+.compare > div.with{border-top-color:var(--accent)}
+.compare h4{margin:0 0 6px;font:500 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.compare .with h4{color:var(--accent)}
+.compare ul{margin:0;padding-left:18px}
+.compare li{margin:3px 0}
+.caps{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.cap{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:13px;background:var(--surface)}
+.cap code{font:500 11px var(--f-mono);color:var(--accent)}
+.cap .ph{font:400 11px var(--f-mono);color:var(--muted)}
+.artifact{margin-top:18px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:var(--sunk);border-radius:var(--r);padding:14px}
+.artifact .doc{width:54px;height:66px}
+.artifact .doc *{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.artifact .doc .fillp{fill:var(--accent);stroke:none}
+.artifact .aname{font-weight:600}
+.artifact .aline{font:400 12.5px/1.6 var(--f-mono);color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.tag{font:500 10.5px var(--f-mono);padding:1px 5px;border-radius:3px;margin-right:4px}
+.tag.d{background:var(--borrower-soft);color:var(--borrower)}
+.tag.m{background:var(--bank-soft);color:var(--bank)}
+.tag.a{background:var(--accent-soft);color:var(--accent)}
+.tag.x{border:1px dashed var(--muted);color:var(--muted)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:7px 12px;cursor:pointer;font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.progress{flex:1;min-width:120px;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .35s}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* flow explorer */
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:22px}
+.type{display:grid;gap:6px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px;cursor:pointer;min-width:0}
+.type .h{display:flex;gap:8px;align-items:center;font-weight:600}
+.type .w{font-size:13px;color:var(--muted)}
+.type .k{font:500 11px var(--f-mono);color:var(--muted)}
+.type[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.type[aria-pressed="true"] .h svg{color:var(--accent)}
+.opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.opts fieldset{border:0;padding:0;margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.opts legend{float:left;margin-right:8px;font:500 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.mini{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:5px 10px;cursor:pointer;font-size:13.5px}
+.mini[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.switch{display:inline-flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
+.switch input{accent-color:var(--accent);width:16px;height:16px}
+
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:18px}
+.summary div{background:var(--surface);padding:12px 14px;min-width:0}
+.summary .n{font:600 1.55rem/1 var(--f-display);font-variant-numeric:tabular-nums}
+.summary .l{font-size:12.5px;color:var(--muted);margin-top:4px}
+.flowintro{margin-top:16px;max-width:72ch;color:var(--muted);font-size:14px}
+
+.flow{list-style:none;margin:20px 0 0;padding:0;position:relative}
+.flow .spine{position:absolute;left:23px;top:0;width:2px;height:100%;pointer-events:none}
+.flow .spine line{stroke:var(--line);stroke-width:2}
+.flow .spine .draw{stroke:var(--accent);stroke-width:2;transition:stroke-dashoffset .6s}
+.st{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;padding:10px 0}
+.st .tile{width:48px;height:48px;border-radius:8px;background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;position:relative;z-index:1;color:var(--ink);transition:border-color .3s, background .3s}
+.st .tile svg{width:26px;height:26px}
+.st.gate .tile{border-color:var(--bank);color:var(--bank)}
+.st.prismhot .tile{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.st .body{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;transition:border-color .3s, box-shadow .3s}
+.st.active .body{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.st .row1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
+.st .name{font:600 1.08rem/1.25 var(--f-display)}
+.st .num{font:500 11.5px var(--f-mono);color:var(--muted);margin-right:6px}
+.st .who{display:flex;gap:6px;flex-wrap:wrap}
+.st .what{margin-top:6px;font-size:14px}
+.docs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+.docs span{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.docs svg.i{width:17px;height:17px;color:var(--ink)}
+.rule{margin-top:8px;font:400 12.5px/1.5 var(--f-mono);color:var(--bank);overflow-wrap:anywhere}
+.prole{margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;border-top:1px dashed var(--line);padding-top:9px}
+.prole .pm{font:600 11px var(--f-mono);color:var(--accent);letter-spacing:.06em;padding-top:2px}
+.prole p{font-size:13.5px}
+.prole .caps{margin-top:6px}
+.prole .cap{font-size:12px;padding:2px 6px}
+.hide-prism .prole{display:none}
+.st.enter{animation:stin .45s ease both}
+@keyframes stin{from{opacity:.2;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;border:1.5px solid}
+
+/* capability matrix */
+.tablewrap{overflow-x:auto;margin-top:20px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--sunk)}
+td code{font:500 12px var(--f-mono);color:var(--accent)}
+td.c{text-align:center;width:120px}
+.dotm{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.dotm.lite{background:none;border:1.5px solid var(--accent)}
+tr:last-child td{border-bottom:0}
+.phase{font:500 11.5px var(--f-mono);color:var(--muted);white-space:nowrap}
+
+footer{padding-block:40px 48px;color:var(--muted);font-size:13px}
+footer h3{font:500 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+footer ul{margin:0;padding-left:18px}
+footer a{color:var(--accent)}
+.note{margin-top:14px;max-width:80ch}
+
+@media (max-width:820px){
+  .journey{grid-template-columns:1fr}
+  .steps{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+  .steps::before{display:none}
+  .steps li{flex:none}
+  .stepbtn{grid-template-columns:1fr;justify-items:center;text-align:center;width:96px;padding:6px 4px}
+  .stepbtn .t{font-size:12.5px;padding-top:2px}
+  .stepbtn .s{display:none}
+  .compare{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .panel{padding:16px}
+  .st{grid-template-columns:40px minmax(0,1fr);gap:10px}
+  .st .tile{width:40px;height:40px}
+  .st .tile svg{width:22px;height:22px}
+  .flow .spine{left:19px}
+}
+@media (prefers-reduced-motion:reduce){
+  .token-wrap{animation:none}
+  .fade,.st.enter{animation:none}
+  *{transition:none!important}
+}
+</style>
+
+<!-- Icon set: 24px grid, 1.5 stroke. Document-flow glyphs for IPF procurement. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-prism" viewBox="0 0 24 24"><path d="M12 3 21 19H3Z"/><path d="M12 3v16M7.5 11h9"/></symbol>
+    <symbol id="i-ppsd" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><circle cx="12" cy="14" r="3.2"/><path d="m13.3 12.7-.9 2.2-2.1.7.9-2.1z"/></symbol>
+    <symbol id="i-plan" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 11h4M10.5 14h4.5M9 17h3"/></symbol>
+    <symbol id="i-market" viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.5"/><circle cx="16" cy="9" r="2.5"/><path d="M3.5 18c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M11.5 18c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4"/></symbol>
+    <symbol id="i-notice" viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6l-7 4z"/><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5M7 14l1.2 5h2"/></symbol>
+    <symbol id="i-biddoc" viewBox="0 0 24 24"><path d="M5 4h10v17H5z"/><path d="M8 4V3h10v17h-3"/><path d="M8 9h4M8 12h4M8 15h2.5"/></symbol>
+    <symbol id="i-env" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+    <symbol id="i-env2" viewBox="0 0 24 24"><rect x="2.5" y="8" width="13" height="10" rx="1"/><path d="m3 8.5 6 4.5 6-4.5"/><path d="M8.5 5.5h12.5v10"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 10v9h18v-9"/><path d="m3 10 9-6 9 6"/><path d="m3 10 9 6 9-6"/><path d="M8 12V7h8v5"/></symbol>
+    <symbol id="i-eval" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="m8.5 12 1.3 1.3L12 11M8.5 16.5l1.3 1.3L12 15.5"/><path d="M13.5 12.5h2M13.5 17h2"/></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M9 3.5h6v5l-1.5 1.5v2.5h5.5V16H5v-3.5h5.5V10L9 8.5z"/><path d="M5 19.5h14"/></symbol>
+    <symbol id="i-letter" viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="11" rx="1"/><path d="m3.5 6.5 6.5 5 6.5-5"/><path d="M15 18.5h6m-2.5-2.5 2.5 2.5-2.5 2.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10"/><path d="M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></symbol>
+    <symbol id="i-complaint" viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-5 4v-4H4z"/><path d="M12 8v3.5M12 13.5v.01"/></symbol>
+    <symbol id="i-contract" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 10h6M9 13h4"/><path d="M8.5 18c1-1.6 1.8-1.6 2.3-.2.4 1 1 1 1.7.1.6-.8 1.3-.8 2.5.1"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 2.4 14.4 0 17M12 3.5c-2.4 2.6-2.4 14.4 0 17"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 3.5 2 3.5H5"/></symbol>
+    <symbol id="i-reoi" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M10 11.5a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.7M12 17v.01"/></symbol>
+    <symbol id="i-short" viewBox="0 0 24 24"><path d="M4 6h3M4 12h3M4 18h3"/><path d="M10 6h10M10 12h10M10 18h6"/></symbol>
+    <symbol id="i-talk" viewBox="0 0 24 24"><path d="M3 5h11v7H8l-3 3v-3H3z"/><path d="M14 9h7v7h-2v3l-3-3h-5v-2"/></symbol>
+    <symbol id="i-justify" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10v6M9 13h6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+    <symbol id="i-site" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 20V9l6-4 6 4v11"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 11h6M9 14h6"/><path d="m9 18 1.5 1.5L13.5 17"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/><path d="m8 10.5 1.8 1.8 3.2-3.3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9.5" r="2.3"/><path d="M3.5 19.5c.7-3.2 2.9-5 5.5-5s4.8 1.8 5.5 5M14.5 15c2.6-.6 5.2.6 6 4"/></symbol>
+  </defs>
+</svg>
+
+<header class="top wrap">
+  <div class="brandline">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><use href="#i-prism"/></svg></span>
+    <span class="eyebrow">PRISM · Procurement Risk, Intelligence &amp; Strategic Management</span>
+  </div>
+  <h1>PRISM in a procurement's life</h1>
+  <p class="lede">How a <b>procurement specialist</b> and a <b>task team leader</b> use PRISM, and where PRISM sits in each World Bank IPF procurement, from the PPSD to contract completion. PRISM recommends and verifies; people decide and sign.</p>
+
+  <div class="rail" role="img" aria-label="The seven phases of an IPF procurement, with PRISM supporting every phase">
+    <svg viewBox="0 0 720 150">
+      <line x1="60" y1="62" x2="660" y2="62" class="tick"/>
+      <g id="railnodes"></g>
+      <g class="token-wrap"><circle cx="60" cy="62" r="6" class="token"/></g>
+      <rect x="20" y="114" width="680" height="28" rx="4" class="prismband"/>
+      <text x="34" y="132" class="prismtxt">PRISM · linked evidence · benchmarks · lessons · rule checks · verified, signed brief</text>
+    </svg>
+  </div>
+  <p class="railnote">Each procurement passes through these phases. The token shows one package moving along; PRISM's layer runs underneath all of them.</p>
+</header>
+
+<nav class="jump" aria-label="Sections">
+  <div class="wrap">
+    <a href="#journeys">1 · Journeys</a>
+    <a href="#flows">2 · Procurement flows</a>
+    <a href="#capabilities">3 · Who uses what</a>
+    <a href="#sources">Sources</a>
+  </div>
+</nav>
+
+<main>
+<section id="journeys" class="wrap" aria-labelledby="jh">
+  <div class="sechead">
+    <span class="eyebrow">Part 1 · User journeys</span>
+    <h2 id="jh">Two roles, one procurement</h2>
+    <p>Pick a role, then step through the journey or press Play. Each step shows what the person needs, how it works today, which PRISM capabilities help, and what they get back.</p>
+  </div>
+  <div class="seg" role="group" aria-label="Choose a role">
+    <button type="button" id="p-ps" data-persona="ps" aria-pressed="true"><svg class="i"><use href="#i-person"/></svg>Procurement Specialist</button>
+    <button type="button" id="p-ttl" data-persona="ttl" aria-pressed="false"><svg class="i"><use href="#i-team"/></svg>Task Team Leader</button>
+  </div>
+  <p class="persona-note" id="personaNote"></p>
+
+  <div class="journey">
+    <ol class="steps" id="steps" aria-label="Journey steps"></ol>
+    <article class="panel" id="panel" aria-live="polite"></article>
+  </div>
+</section>
+
+<section id="flows" class="wrap" aria-labelledby="fh">
+  <div class="sechead">
+    <span class="eyebrow">Part 2 · Procurement flows</span>
+    <h2 id="fh">Choose a procurement type and follow it end to end</h2>
+    <p>Each flow follows the World Bank Procurement Regulations for IPF Borrowers. Switch between prior and post review to see where Bank no-objections sit, and turn PRISM's role on or off.</p>
+  </div>
+
+  <div class="types" role="group" aria-label="Procurement type" id="types"></div>
+
+  <div class="opts">
+    <fieldset>
+      <legend>Bank review</legend>
+      <button type="button" class="mini" id="rv-prior" aria-pressed="true">Prior review</button>
+      <button type="button" class="mini" id="rv-post" aria-pressed="false">Post review</button>
+    </fieldset>
+    <label class="switch" for="showPrism"><input type="checkbox" id="showPrism" checked> Show PRISM's role</label>
+    <button type="button" class="btn primary" id="flowPlay"><svg class="i" style="width:16px;height:16px"><use href="#i-play"/></svg><span>Play flow</span></button>
+  </div>
+
+  <div class="summary" id="summary"></div>
+  <p class="flowintro" id="flowIntro"></p>
+  <div class="legend" aria-hidden="true">
+    <span><i class="sw" style="border-color:var(--borrower);background:var(--borrower-soft)"></i>Borrower acts</span>
+    <span><i class="sw" style="border-color:var(--bank);background:var(--bank-soft)"></i>Bank review or no-objection</span>
+    <span><i class="sw" style="border-color:var(--accent);background:var(--accent-soft)"></i>PRISM adds most here</span>
+  </div>
+
+  <ol class="flow" id="flow" aria-label="Procurement stages"></ol>
+</section>
+
+<section id="capabilities" class="wrap" aria-labelledby="ch">
+  <div class="sechead">
+    <span class="eyebrow">Part 3 · Who uses what</span>
+    <h2 id="ch">PRISM capabilities by role and release</h2>
+    <p>A filled dot means the role uses the capability as a core part of its work; an open dot means occasional use. Phases follow the PRISM Product and Solution Design.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>ID</th><th>Capability</th><th class="c">Procurement specialist</th><th class="c">Task team leader</th><th>Release</th></tr></thead>
+      <tbody id="capTable"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<footer id="sources" class="wrap">
+  <h3>Sources and assumptions</h3>
+  <ul>
+    <li><a href="https://thedocs.worldbank.org/en/doc/c84273d1b230aeb2b0b8134de5dc8cd7-0290012025/original/Procurement-Regulations-7th-Edition-Sep-2025.pdf" target="_blank" rel="noopener">Procurement Regulations for IPF Borrowers, 7th edition (September 2025)</a>: bidding period, standstill, debriefing, Contract Award Notice, shortlists, selection methods.</li>
+    <li><a href="https://thedocs.worldbank.org/en/doc/5fc27c01feed7d33e0e667d8d12f3d8c-0290012026/original/Bank-Procedure-Procurement-in-IPF-and-other-Operational-Procurement-Matters-2026.pdf" target="_blank" rel="noopener">Bank Procedure: Procurement in IPF, effective 1 July 2026</a>: PPSD review, Chief Procurement Officer clearance, OPRC thresholds.</li>
+    <li><a href="https://thedocs.worldbank.org/en/doc/caf6a3f677305292d799dbe55fd83bfe-0290012023/original/PROCUREMENT-Beginners-Guide-to-IPF-WEB-VERSION-Nov-2023.pdf" target="_blank" rel="noopener">Beginner's Guide to IPF Procurement (November 2023)</a>: phase sequence, Borrower and Bank roles.</li>
+  </ul>
+  <p class="note">Flows are simplified for explanation. The specific Standard Procurement Document, the Procurement Plan and the market approach decide the exact steps for a contract. Capability IDs and releases come from the PRISM Product and Solution Design v1.1; Phase 2 and 3 capabilities are planned, not yet built. Values in example artifacts are illustrative.</p>
+</footer>
+
+<script>
+(() => {
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const ico = (id, cls='i') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+
+/* ---------- hero rail ---------- */
+const railStages = [['ppsd','Strategy'],['plan','Plan'],['notice','Market'],['env','Offers'],['eval','Evaluate'],['letter','Award'],['contract','Contract']];
+const rn = $('#railnodes');
+railStages.forEach(([id,name],i) => {
+  const x = 60 + i*100;
+  rn.insertAdjacentHTML('beforeend',
+    `<line x1="${x}" y1="62" x2="${x}" y2="114" class="tick" stroke-dasharray="2 4"/>
+     <circle cx="${x}" cy="62" r="11" class="node"/>
+     <svg x="${x-11}" y="20" width="22" height="22" viewBox="0 0 24 24" class="ico"><use href="#i-${id}"/></svg>
+     <text x="${x}" y="96" text-anchor="middle" class="stage">${name}</text>
+     <text x="${x}" y="12" text-anchor="middle" class="lbl">${String(i+1).padStart(2,'0')}</text>`);
+});
+
+/* ---------- capabilities ---------- */
+const CAP = {
+  C01:['Project intelligence view','Pilot'], C02:['Evidence-grounded assistant','Pilot'], C03:['Evidence search','Pilot'],
+  C04:['Lessons retrieval','Pilot'], C05:['Timeline benchmark','Pilot'], C06:['Predictive timeline range','Gated'],
+  C07:['Signed planning brief','Pilot'], C08:['Data-readiness view','Pilot'], C09:['Conflicts and missing evidence','Pilot'],
+  C10:['Feedback and usefulness','Pilot'], C11:['Procurement Plan review','Pilot'], C12:['Document quality review','Phase 2'],
+  C13:['Document comparison','Phase 2'], C14:['Drafting assistance','Phase 2'], C15:['Policy and guidance retrieval','Phase 2'],
+  C16:['Project Watch warnings','Phase 2'], C17:['Contract-change detection','Phase 2'], C18:['Amendment-risk indicator','Phase 2, gated'],
+  C20:['Intervention logging','Phase 2'], C21:['Outcome capture','Phase 2'], C22:['Portfolio dashboard','Phase 3'],
+  C23:['Method and competition analysis','Phase 3'], C27:['Multilingual retrieval','Incremental']
+};
+const capChips = ids => ids.map(id => `<span class="cap"><code>${id}</code>${CAP[id][0]}<span class="ph">${CAP[id][1]}</span></span>`).join('');
+
+/* ---------- journeys ---------- */
+const J = {
+  ps: {
+    note: 'Bank procurement-accredited staff. Helps the Borrower prepare the PPSD, reviews it, clears the Procurement Plan, and handles prior reviews through to contract. PRISM\'s primary pilot user.',
+    steps: [
+      { t:'Support the PPSD', s:'Project preparation', who:['borrower','bank'],
+        goal:'Help the Borrower choose a procurement approach that fits the market and the project\'s risks.',
+        today:['Searches STEP and old project files by hand','Relies on memory for what went wrong elsewhere','Market view built from a few phone calls'],
+        withp:['Opens the project view: linked packages, documents and data gaps','Pulls lessons from completion reports and evaluations on similar packages','Sees how comparable procurements ran: methods, bid counts, durations'],
+        caps:['C01','C03','C04','C08'],
+        art:{icon:'ppsd', name:'Evidence pack for the PPSD', lines:['<span class="tag d">Data</span>Comparable packages, same sector and region','<span class="tag a">AI</span>Lessons summary, each line cited to a passage','<span class="tag x">Missing</span>No award data FY2017–19, stated in the pack']} },
+      { t:'Review the PPSD', s:'Before appraisal', who:['bank'],
+        goal:'Check the strategy, and route it to the Chief Procurement Officer when contracts are OPRC-level.',
+        today:['Reads a long PPSD against regulations from memory','Works out thresholds and review routes by hand'],
+        withp:['Rule pack flags what the current rules need: early market engagement for international contracts of US$10M or more, evaluation criteria, local labour','Shows whether any contract is OPRC-level, which routes the PPSD to the CPO for clearance within 7 business days'],
+        caps:['C11','C15','C09'],
+        art:{icon:'eval', name:'PPSD review findings', lines:['<span class="tag d">Data</span>Rule ID, rule-pack version and regulation edition per finding','<span class="tag m">Rule</span>Works, substantial risk, US$62M: OPRC-level, CPO clearance needed (example)']} },
+      { t:'Clear the Procurement Plan', s:'Before negotiations', who:['borrower','bank'],
+        goal:'Agree a plan in STEP whose dates, methods and review thresholds are realistic and correct.',
+        today:['Accepts planned dates with little to compare them against','Checks methods and thresholds line by line'],
+        withp:['Each activity compared with how long similar procurements really took','Completeness, date logic and threshold checks run automatically','Findings accepted, edited or rejected one by one'],
+        caps:['C11','C05','C09'],
+        art:{icon:'plan', name:'Plan review with benchmarks', lines:['<span class="tag d">Data</span>Bid evaluation: median and P80 days, with sample size','<span class="tag m">Model</span>Shown only after it beats the median on real awards','<span class="tag a">AI</span>Plain-language note on why a date looks tight']} },
+      { t:'Prior review of bidding documents', s:'Market approach', who:['borrower','bank'],
+        goal:'Give a no-objection to bidding documents that are complete and consistent with the plan.',
+        today:['Compares the draft to the Standard Procurement Document by eye','Hunts for the right guidance note'],
+        withp:['Document quality review highlights gaps and inconsistencies','Applicable guidance retrieved with its effective date'],
+        caps:['C12','C13','C15'],
+        art:{icon:'biddoc', name:'Document review notes', lines:['<span class="tag a">AI</span>Clause differs from the SPD template, with both versions side by side','<span class="tag d">Data</span>Bidding period vs the 30-business-day minimum for international competition']} },
+      { t:'Review the evaluation report', s:'Evaluation', who:['borrower','bank'],
+        goal:'Check that the evaluation followed the published criteria before the Notification of Intention to Award.',
+        today:['Reconciles bid prices and dates across attachments','Little context on whether the competition was normal'],
+        withp:['Numbers and dates in the report checked against the source records','Bid count compared with similar procurements as a context signal','Conflicts between documents shown side by side'],
+        caps:['C02','C09','C03'],
+        art:{icon:'review', name:'Verified evidence for the reviewer', lines:['<span class="tag d">Data</span>Bids received vs comparable median (context only)','<span class="tag x">Rule</span>PRISM never ranks bidders or makes adverse findings']} },
+      { t:'Award, standstill and complaints', s:'Award', who:['borrower','bank'],
+        goal:'Make sure the 10-business-day standstill, debriefs and any complaints are handled correctly.',
+        today:['Tracks deadlines in email and spreadsheets'],
+        withp:['Asks PRISM which rules apply and gets the cited paragraph','Complaints recorded in STEP appear in the package view'],
+        caps:['C02','C15','C01'],
+        art:{icon:'clock', name:'Award checklist', lines:['<span class="tag d">Rule</span>Standstill: 10 business days after the notification','<span class="tag d">Rule</span>Debrief request within 3 days; debrief within 5 days']} },
+      { t:'Sign the planning brief', s:'Any decision point', who:['bank'],
+        goal:'Put a defensible, sourced recommendation on record under their own name.',
+        today:['Writes a memo from scratch; sources not tracked'],
+        withp:['Brief drafted from the session; every sentence carries a source tag','Checks must pass before signing; signed version is locked'],
+        caps:['C07','C10'],
+        art:{icon:'brief', name:'Signed planning brief', lines:['<span class="tag d">Data</span>Data cut-off and source coverage','<span class="tag a">AI</span>Narrative, verified sentence by sentence','Signed: named specialist, date, version']} },
+      { t:'Learn from the outcome', s:'Contract completion', who:['bank'],
+        goal:'Feed what actually happened back, so the next plan is better.',
+        today:['Outcome sits in a completion report nobody links to the plan'],
+        withp:['Actual dates compared with the benchmark','Interventions and outcomes recorded as labelled cases'],
+        caps:['C21','C20','C10'],
+        art:{icon:'flag', name:'Outcome record', lines:['<span class="tag d">Data</span>Planned vs actual by milestone','<span class="tag d">Data</span>Intervention taken and its result']} }
+    ]},
+  ttl: {
+    note: 'Leads the project team. Owns the project\'s schedule and results, works with the Borrower, and for OPRC-level contracts submits the PPSD and procurement risk rating to the Chief Procurement Officer.',
+    steps: [
+      { t:'Understand the project\'s procurement', s:'Identification', who:['bank'],
+        goal:'See everything known about similar projects before committing to a design.',
+        today:['Asks colleagues; reads old ICRs one by one'],
+        withp:['Asks PRISM in plain language and gets cited answers','Project view shows related packages, documents and gaps'],
+        caps:['C02','C01','C04'],
+        art:{icon:'review', name:'Cited answer', lines:['<span class="tag a">AI</span>"Road works in this region usually run late at evaluation"','<span class="tag d">Data</span>Linked to the comparable packages and report passages']} },
+      { t:'Shape the PPSD with the Borrower', s:'Preparation', who:['borrower','bank'],
+        goal:'Agree a strategy that reflects real lessons and market conditions.',
+        today:['Lessons arrive late, after the strategy is drafted'],
+        withp:['Relevant lessons appear while the strategy is being shaped','Evidence pack shared with the procurement specialist'],
+        caps:['C04','C03','C27'],
+        art:{icon:'ppsd', name:'Lessons pack', lines:['<span class="tag a">AI</span>Lesson: design incomplete at bidding led to variations','<span class="tag d">Data</span>Source: completion report passage, linked']} },
+      { t:'Set realistic plan dates', s:'Procurement Plan', who:['borrower','bank'],
+        goal:'Build a schedule the project can actually meet.',
+        today:['Dates copied from the last project'],
+        withp:['Benchmarks per activity, with how many comparables they rest on','Tight dates flagged before the plan is agreed'],
+        caps:['C05','C11'],
+        art:{icon:'plan', name:'Timeline benchmark', lines:['<span class="tag d">Data</span>Median and P80 days per stage, with sample size','<span class="tag x">Missing</span>Warning when fewer than 10 comparables']} },
+      { t:'Submit for CPO clearance', s:'OPRC-level contracts', who:['bank'],
+        goal:'Send a complete package when a contract crosses the OPRC threshold.',
+        today:['Assembles the submission from several documents'],
+        withp:['Signed brief carries the evidence, rule findings and risk rating in one place'],
+        caps:['C07','C11'],
+        art:{icon:'stamp', name:'Submission pack', lines:['<span class="tag d">Rule</span>Works: US$50M (substantial/high risk) or US$125M (low/moderate)','<span class="tag d">Rule</span>Other types: US$25M or more']} },
+      { t:'Track whether it is on track', s:'Implementation', who:['bank'],
+        goal:'Spot slipping packages while they can still be fixed.',
+        today:['Finds out about delays at the next mission'],
+        withp:['Warnings tied to evidence, with an owner and due date','Asks "is package G-04 on track?" and gets a sourced answer'],
+        caps:['C16','C02','C06'],
+        art:{icon:'gear', name:'Project Watch warning', lines:['<span class="tag d">Data</span>Evaluation 40 days past plan (example)','Owner, due date and suggested next step']} },
+      { t:'Handle contract changes', s:'Contract management', who:['borrower','bank'],
+        goal:'Know when amendments or variations change the contract\'s risk.',
+        today:['Amendments noticed only when payment is requested'],
+        withp:['Changes detected in new documents and confirmed by a person','The action taken is logged against the warning'],
+        caps:['C17','C18','C20'],
+        art:{icon:'contract', name:'Change record', lines:['<span class="tag a">AI</span>Amendment 2 extends completion by 90 days (detected)','<span class="tag d">Data</span>Confirmed by the specialist, linked to the source page']} },
+      { t:'Close and pass on the lessons', s:'Completion', who:['bank'],
+        goal:'Make sure what the project learned reaches the next one.',
+        today:['Lessons written in the ICR, rarely reused'],
+        withp:['Outcomes and interventions recorded as evidence for future benchmarks and lessons'],
+        caps:['C21','C04'],
+        art:{icon:'flag', name:'Validated lesson', lines:['<span class="tag d">Data</span>Outcome linked to the plan and the brief','Available to the next team planning a similar package']} }
+    ]}
+};
+
+let persona = 'ps', step = 0, jTimer = null;
+const stepsEl = $('#steps'), panel = $('#panel');
+function renderSteps(){
+  stepsEl.innerHTML = '';
+  J[persona].steps.forEach((s,i) => {
+    const li = el('li');
+    li.innerHTML = `<button type="button" class="stepbtn" data-i="${i}" ${i===step?'aria-current="step"':''}><span class="dot">${i+1}</span><span><span class="t">${s.t}</span><span class="s">${s.s}</span></span></button>`;
+    stepsEl.appendChild(li);
+  });
+  $('#personaNote').textContent = J[persona].note;
+}
+function whoChip(w){ return w==='bank' ? '<span class="chip bank">Bank</span>' : '<span class="chip borrower">Borrower</span>'; }
+function renderPanel(){
+  const list = J[persona].steps, s = list[step];
+  panel.innerHTML = `
+    <div class="fade">
+      <div class="stage"><span class="chip">Step ${step+1} of ${list.length}</span><span class="chip">${s.s}</span>${s.who.map(whoChip).join('')}</div>
+      <h3>${s.t}</h3>
+      <p class="goal">${s.goal}</p>
+      <div class="compare">
+        <div><h4>Today</h4><ul>${s.today.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+        <div class="with"><h4>With PRISM</h4><ul>${s.withp.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      </div>
+      <div class="caps" aria-label="PRISM capabilities used">${capChips(s.caps)}</div>
+      <div class="artifact">
+        <svg class="doc" viewBox="0 0 54 66" aria-hidden="true"><path d="M3 2h34l14 14v48H3z"/><path d="M37 2v14h14"/><rect x="9" y="40" width="12" height="5" rx="1" class="fillp"/><path d="M9 26h30M9 32h22"/><svg x="27" y="38" width="20" height="20" viewBox="0 0 24 24"><use href="#i-${s.art.icon}"/></svg></svg>
+        <div style="min-width:0"><div class="eyebrow">You get</div><div class="aname">${s.art.name}</div>${s.art.lines.map(l=>`<div class="aline">${l}</div>`).join('')}</div>
+      </div>
+      <div class="ctrl">
+        <button type="button" class="btn" id="jPrev" ${step===0?'disabled':''}>Previous</button>
+        <button type="button" class="btn" id="jNext" ${step===list.length-1?'disabled':''}>Next</button>
+        <button type="button" class="btn primary" id="jPlay">${ico(jTimer?'pause':'play')}<span>${jTimer?'Pause':'Play journey'}</span></button>
+        <div class="progress" aria-hidden="true"><i style="width:${((step+1)/list.length)*100}%"></i></div>
+      </div>
+    </div>`;
+  $('#jPrev').onclick = () => go(step-1);
+  $('#jNext').onclick = () => go(step+1);
+  $('#jPlay').onclick = toggleJ;
+}
+function go(i, keepTimer){
+  const n = J[persona].steps.length;
+  step = Math.max(0, Math.min(n-1, i));
+  if (!keepTimer) stopJ();
+  renderSteps(); renderPanel();
+}
+function stopJ(){ if (jTimer){ clearInterval(jTimer); jTimer=null; } }
+function toggleJ(){
+  if (jTimer){ stopJ(); renderPanel(); return; }
+  if (step === J[persona].steps.length-1) step = -1;
+  const tick = () => {
+    if (step >= J[persona].steps.length-1){ stopJ(); renderPanel(); return; }
+    go(step+1, true);
+  };
+  jTimer = setInterval(tick, reduce ? 4200 : 3200);
+  tick();
+}
+stepsEl.addEventListener('click', e => { const b = e.target.closest('.stepbtn'); if (b) go(+b.dataset.i); });
+document.querySelectorAll('[data-persona]').forEach(b => b.addEventListener('click', () => {
+  persona = b.dataset.persona; step = 0; stopJ();
+  document.querySelectorAll('[data-persona]').forEach(x => x.setAttribute('aria-pressed', x===b ? 'true':'false'));
+  renderSteps(); renderPanel();
+}));
+
+/* ---------- procurement flows ---------- */
+const head = [
+  { id:'ppsd', n:'Project Procurement Strategy (PPSD)', who:['borrower','bank'], icon:'ppsd',
+    what:'Borrower sets the approach, methods and evaluation criteria. Bank procurement staff review it; for OPRC-level contracts the Task Team Leader submits it to the Chief Procurement Officer.',
+    docs:[['ppsd','PPSD']], rule:'CPO clearance within 7 business days for OPRC-level contracts', gate:'review',
+    prism:'Evidence pack: comparable procurements, lessons, data gaps; OPRC-level check from the rule pack.', caps:['C01','C04','C11'], hot:true },
+  { id:'plan', n:'Procurement Plan in STEP', who:['borrower','bank'], icon:'plan',
+    what:'Borrower enters each contract, method, review type and dates. Bank agrees the plan before negotiations; it is updated at least once a year.',
+    docs:[['plan','Procurement Plan'],['notice','General Procurement Notice']], gate:'review',
+    prism:'Plan review: benchmarks for each date, completeness, date logic and threshold checks.', caps:['C11','C05','C09'], hot:true }
+];
+const tail = {
+  can: { id:'can', n:'Contract Award Notice', who:['borrower'], icon:'award',
+    what:'Borrower publishes the award and submits it to the Bank in STEP.', docs:[['award','Contract Award Notice']],
+    rule:'Within 10 business days of notifying the successful firm',
+    prism:'Award data captured as evidence for future benchmarks.', caps:['C03'] },
+  postrev: { id:'postrev', n:'Bank post review', who:['bank'], icon:'review',
+    what:'The Bank reviews a sample of post-review contracts after award.', docs:[['eval','Post-review report']], gate:'review', postOnly:true,
+    prism:'Sampled contracts open with their full evidence trail and any conflicts.', caps:['C01','C09'] },
+  done: { id:'done', n:'Completion and outcome', who:['borrower','bank'], icon:'flag',
+    what:'Final acceptance, completion and closing records; lessons go into the ICR.', docs:[['flag','Completion certificate'],['eval','ICR lessons']],
+    prism:'Actual dates and outcomes recorded against the plan and the brief; they improve the next benchmark.', caps:['C21','C04'], hot:true }
+};
+const nobj = (n, docs, extra) => Object.assign({ n, who:['bank'], icon:'stamp', what:'Bank reviews and gives a no-objection before the Borrower proceeds.', docs, gate:'nobj', priorOnly:true,
+  prism:'The reviewing specialist sees the evidence, check results and any conflicts in one place, then records the decision.', caps:['C01','C09'] }, extra||{});
+const awardSeq = [
+  { id:'noia', n:'Notification of Intention to Award', who:['borrower'], icon:'letter',
+    what:'Sent to all bidders at the same time. In prior review, only after the Bank\'s no-objection to the evaluation report.',
+    docs:[['letter','Notification of Intention to Award']], prism:'Deadline dates calculated and shown with the cited paragraph.', caps:['C02','C15'] },
+  { id:'standstill', n:'Standstill period', who:['borrower'], icon:'clock',
+    what:'Bidders may ask for a debrief or complain. A complaint stops the award until it is resolved.',
+    docs:[['clock','Standstill'],['complaint','Debrief / complaint']], rule:'10 business days · debrief request within 3 · debrief given within 5',
+    prism:'Complaints recorded in STEP appear in the package view; the Bank confirms resolution in prior review.', caps:['C01'] },
+];
+
+const TYPES = {
+  works: { label:'Works · Request for Bids', icon:'site', when:'Roads, buildings, water systems; open international competition', key:'RFB · open international',
+    intro:'A large civil works contract under open international competition. When it uses rated criteria, bids come in two envelopes and the technical part is evaluated first.',
+    stages:[...head,
+      { id:'emm', n:'Early market engagement', who:['borrower'], icon:'market', what:'Borrower tests the market\'s interest and capacity before finalising the approach.', docs:[['market','Market engagement record']], rule:'Required for international competitive contracts of US$10M or more', prism:'Similar contracts in the region: bid counts and durations, as context.', caps:['C23','C03'] },
+      { id:'sbd', n:'Prepare bidding document', who:['borrower'], icon:'biddoc', what:'Borrower prepares the bidding document from the Bank\'s Standard Procurement Document.', docs:[['biddoc','Bidding document (SPD)']], prism:'Document review against the SPD template; applicable guidance retrieved.', caps:['C12','C15'], hot:true },
+      nobj('No-objection: bidding document', [['stamp','No-objection']], {id:'n1'}),
+      { id:'spn', n:'Specific Procurement Notice', who:['borrower'], icon:'notice', what:'Advertised nationally and on the Bank\'s external website; bidding period opens.', docs:[['notice','Specific Procurement Notice']], rule:'At least 30 business days for open international competition', prism:'Checks the bidding period against the minimum.', caps:['C11'] },
+      { id:'clar', n:'Clarifications and amendments', who:['borrower'], icon:'talk', what:'Pre-bid meeting and answers to bidders\' questions; amendments to the document if needed.', docs:[['talk','Clarifications'],['biddoc','Addenda']], rule:'Amendments need Bank review in prior review', prism:'Compares each addendum with the original document.', caps:['C13'] },
+      { id:'open', n:'Bid submission and opening', who:['borrower'], icon:'env2', what:'Bids opened in public and recorded. With two envelopes, only technical envelopes are opened first.', docs:[['env2','Bids (technical, financial)'],['open','Opening record']], prism:'Number of bids compared with similar procurements.', caps:['C23'] },
+      { id:'eval', n:'Evaluation and report', who:['borrower'], icon:'eval', what:'Evaluation committee applies the published criteria and identifies the Most Advantageous Bid. Financial envelopes open only after technical results are communicated.', docs:[['eval','Evaluation report']], prism:'Numbers and dates in the report checked against source records; conflicts shown.', caps:['C09','C02'], hot:true },
+      nobj('No-objection: evaluation report', [['stamp','No-objection']], {id:'n2'}),
+      ...awardSeq,
+      nobj('No-objection: draft contract', [['contract','Draft contract']], {id:'n3'}),
+      { id:'sign', n:'Contract signature', who:['borrower'], icon:'contract', what:'Contract signed on or after the 11th business day if there is no unresolved complaint.', docs:[['contract','Signed contract']], prism:'Signed brief and evidence attached to the contract record.', caps:['C07'] },
+      tail.can,
+      { id:'cm', n:'Construction and contract management', who:['borrower','bank'], icon:'gear', what:'Contract Management Plan, site supervision, payments, variations. Variations need a Bank no-objection in prior review.', docs:[['gear','Contract Management Plan'],['contract','Variation orders']], prism:'Project Watch warnings and change detection in new documents.', caps:['C16','C17','C20'], hot:true },
+      tail.postrev, tail.done ] },
+  goods: { label:'Goods · Request for Bids', icon:'box', when:'Vehicles, equipment, IT hardware; conformance specifications', key:'RFB · single-stage, one envelope',
+    intro:'Goods bought against conformance specifications. The lowest evaluated cost among substantially responsive bids usually wins.',
+    stages:[...head,
+      { id:'sbd', n:'Prepare bidding document', who:['borrower'], icon:'biddoc', what:'Borrower writes specifications and uses the Standard Procurement Document for goods.', docs:[['biddoc','Bidding document (SPD)']], prism:'Specification and clause review; guidance retrieved.', caps:['C12','C15'], hot:true },
+      nobj('No-objection: bidding document', [['stamp','No-objection']], {id:'n1'}),
+      { id:'spn', n:'Specific Procurement Notice', who:['borrower'], icon:'notice', what:'Advertised; bidding period opens.', docs:[['notice','Specific Procurement Notice']], rule:'At least 30 business days for open international competition', prism:'Checks the bidding period against the minimum.', caps:['C11'] },
+      { id:'open', n:'Bid submission and public opening', who:['borrower'], icon:'env', what:'Single envelope opened in public; prices read out and recorded.', docs:[['env','Bids'],['open','Opening record']], prism:'Bid count and price range compared with similar purchases.', caps:['C23'] },
+      { id:'eval', n:'Evaluation and report', who:['borrower'], icon:'eval', what:'Checks responsiveness and qualification; identifies the most advantageous bid.', docs:[['eval','Evaluation report']], prism:'Prices and quantities checked against the bids; conflicts shown.', caps:['C09','C02'], hot:true },
+      nobj('No-objection: evaluation report', [['stamp','No-objection']], {id:'n2'}),
+      ...awardSeq,
+      { id:'sign', n:'Contract signature', who:['borrower'], icon:'contract', what:'Contract signed after the standstill if there is no unresolved complaint.', docs:[['contract','Signed contract']], prism:'Signed brief attached to the contract record.', caps:['C07'] },
+      tail.can,
+      { id:'deliv', n:'Delivery, inspection and acceptance', who:['borrower'], icon:'box', what:'Goods delivered, inspected and accepted; payments made against documents.', docs:[['box','Delivery and acceptance records']], prism:'Late deliveries surfaced as warnings with evidence.', caps:['C16','C17'], hot:true },
+      tail.postrev, tail.done ] },
+  rfq: { label:'Goods · Request for Quotations', icon:'short', when:'Small quantities of off-the-shelf goods or simple small works', key:'RFQ · price comparison',
+    intro:'For readily available goods, standard commodities or simple small works. The Borrower compares price quotations. Usually post review.',
+    stages:[...head,
+      { id:'rfqdoc', n:'Request for Quotations sent', who:['borrower'], icon:'letter', what:'Borrower asks several suppliers for quotations against a simple specification.', docs:[['letter','RFQ document']], prism:'Typical prices and supplier counts for similar purchases, as context.', caps:['C23','C03'] },
+      { id:'quotes', n:'Quotations received', who:['borrower'], icon:'env', what:'Quotations collected by the deadline.', docs:[['env','Quotations']], prism:'Received quotations logged as evidence.', caps:['C03'] },
+      { id:'compare', n:'Price comparison', who:['borrower'], icon:'eval', what:'Lowest priced quotation that meets the specification is selected.', docs:[['eval','Comparison table']], prism:'Arithmetic in the comparison checked against the quotations.', caps:['C09'], hot:true },
+      { id:'po', n:'Purchase order or contract', who:['borrower'], icon:'contract', what:'Simple contract or purchase order issued. Whether a standstill applies depends on the document used.', docs:[['contract','Purchase order']], prism:'Linked to the plan line in the package view.', caps:['C01'] },
+      tail.can,
+      { id:'deliv', n:'Delivery and acceptance', who:['borrower'], icon:'box', what:'Goods delivered and accepted; payment made.', docs:[['box','Delivery note']], prism:'Planned vs actual dates recorded.', caps:['C21'] },
+      tail.postrev, tail.done ] },
+  qcbs: { label:'Consulting firm · QCBS', icon:'team', when:'Design, supervision, studies; quality and cost both count', key:'Quality- and Cost-Based Selection',
+    intro:'Quality- and Cost-Based Selection: firms are shortlisted, technical proposals are scored first, and the best combined quality and cost score wins.',
+    stages:[...head,
+      { id:'tor', n:'Terms of reference and cost estimate', who:['borrower'], icon:'plan', what:'Borrower defines the assignment, inputs and budget.', docs:[['plan','Terms of reference']], prism:'Similar assignments: scope, duration and lessons.', caps:['C04','C03'], hot:true },
+      { id:'reoi', n:'Request for Expressions of Interest', who:['borrower'], icon:'reoi', what:'Advertised so firms can express interest.', docs:[['reoi','REOI notice']], prism:'Typical response levels for similar assignments.', caps:['C23'] },
+      { id:'short', n:'Shortlist', who:['borrower'], icon:'short', what:'Borrower selects qualified firms from the expressions of interest.', docs:[['short','Shortlist']], rule:'5 to 8 eligible firms, unless the Bank agrees fewer', prism:'Shortlist size checked against the rule.', caps:['C11'] },
+      { id:'rfp', n:'Request for Proposals', who:['borrower'], icon:'biddoc', what:'Standard RFP issued to shortlisted firms, with minimum technical score and quality-cost weights.', docs:[['biddoc','Request for Proposals']], prism:'RFP reviewed against the standard document.', caps:['C12','C15'] },
+      nobj('No-objection: RFP', [['stamp','No-objection']], {id:'n1'}),
+      { id:'props', n:'Proposals in two envelopes', who:['borrower'], icon:'env2', what:'Technical and financial proposals submitted separately.', docs:[['env2','Technical + financial proposals']], prism:'Submission count recorded.', caps:['C03'] },
+      { id:'tech', n:'Technical evaluation', who:['borrower'], icon:'eval', what:'Technical proposals scored; firms below the minimum technical score drop out.', docs:[['eval','Technical evaluation report']], prism:'Scores and arithmetic checked; conflicts between evaluators shown.', caps:['C09'], hot:true },
+      nobj('No-objection: technical evaluation', [['stamp','No-objection']], {id:'n2'}),
+      { id:'fin', n:'Financial opening and combined score', who:['borrower'], icon:'open', what:'Financial proposals of qualified firms opened in public; quality and cost scores combined.', docs:[['open','Opening record'],['eval','Combined evaluation']], prism:'Combined scores recomputed from the inputs.', caps:['C09'] },
+      { id:'neg', n:'Negotiations', who:['borrower'], icon:'talk', what:'Negotiations with the top-ranked firm on methodology, staffing and contract terms.', docs:[['talk','Minutes of negotiation']], prism:'Similar contracts\' terms retrieved as reference.', caps:['C03'] },
+      nobj('No-objection: final evaluation and draft contract', [['stamp','No-objection']], {id:'n3'}),
+      ...awardSeq,
+      { id:'sign', n:'Contract signature', who:['borrower'], icon:'contract', what:'Contract signed after the standstill if there is no unresolved complaint.', docs:[['contract','Signed contract']], prism:'Signed brief attached.', caps:['C07'] },
+      tail.can,
+      { id:'cm', n:'Deliverables and contract management', who:['borrower','bank'], icon:'gear', what:'Reports and deliverables reviewed; time and payment tracked.', docs:[['plan','Deliverables'],['gear','Contract Management Plan']], prism:'Late deliverables surfaced; amendments detected.', caps:['C16','C17'], hot:true },
+      tail.postrev, tail.done ] },
+  ds: { label:'Direct Selection', icon:'justify', when:'Only one suitable firm, continuation of recent work, or emergency', key:'Non-competitive · justified',
+    intro:'Approaching a single firm. Allowed only for listed reasons, at a reasonable price, and never to avoid competition by splitting contracts. No standstill period applies.',
+    stages:[...head,
+      { id:'just', n:'Justification', who:['borrower'], icon:'justify', what:'Borrower documents why only one firm is approached and why the price will be reasonable.', docs:[['justify','Justification memo']], rule:'Allowed only on listed grounds; no splitting to avoid competition', prism:'Past direct selections for similar needs, with outcomes, as context.', caps:['C23','C04'], hot:true },
+      nobj('No-objection: direct selection, before negotiations', [['stamp','No-objection']], {id:'n1'}),
+      { id:'neg', n:'Request and negotiation', who:['borrower'], icon:'talk', what:'Borrower requests a proposal from the firm and negotiates price and terms.', docs:[['biddoc','Request to the firm'],['talk','Minutes of negotiation']], prism:'Prices compared with similar contracts.', caps:['C03','C09'] },
+      { id:'sign', n:'Contract signature', who:['borrower'], icon:'contract', what:'Contract signed. No standstill period applies to direct selection.', docs:[['contract','Signed contract']], prism:'Signed brief records the justification and evidence.', caps:['C07'] },
+      tail.can,
+      { id:'cm', n:'Contract management', who:['borrower','bank'], icon:'gear', what:'Delivery and payments tracked.', docs:[['gear','Contract Management Plan']], prism:'Warnings and change detection.', caps:['C16','C17'] },
+      tail.postrev, tail.done ] }
+};
+
+let type = 'works', review = 'prior', fTimer = null, fIndex = -1;
+const typesEl = $('#types');
+Object.entries(TYPES).forEach(([k,t]) => {
+  const b = el('button','type');
+  b.type = 'button'; b.dataset.type = k; b.id = 'type-'+k;
+  b.setAttribute('aria-pressed', k===type ? 'true':'false');
+  b.innerHTML = `<span class="h">${ico(t.icon)}${t.label}</span><span class="w">${t.when}</span><span class="k">${t.key}</span>`;
+  b.onclick = () => { type = k; stopF(); typesEl.querySelectorAll('.type').forEach(x => x.setAttribute('aria-pressed', x===b?'true':'false')); renderFlow(true); };
+  typesEl.appendChild(b);
+});
+function visibleStages(){
+  return TYPES[type].stages.filter(s => !(review==='post' && s.priorOnly) && !(review==='prior' && s.postOnly));
+}
+function renderFlow(animate){
+  const st = visibleStages();
+  const gates = st.filter(s => s.gate === 'nobj').length;
+  const docs = new Set(); st.forEach(s => s.docs.forEach(d => docs.add(d[1])));
+  const prismHot = st.filter(s => s.hot).length;
+  $('#summary').innerHTML = `
+    <div><div class="n">${st.length}</div><div class="l">stages, PPSD to completion</div></div>
+    <div><div class="n">${gates}</div><div class="l">Bank no-objections${review==='post'?' (post review: none)':''}</div></div>
+    <div><div class="n">${docs.size}</div><div class="l">documents produced</div></div>
+    <div><div class="n">${prismHot}</div><div class="l">stages where PRISM adds most</div></div>`;
+  $('#flowIntro').textContent = TYPES[type].intro + (review==='post' ? ' In post review the Borrower proceeds without Bank no-objections, and the Bank checks a sample afterwards.' : ' In prior review the Bank gives a no-objection at the marked gates.');
+  const flow = $('#flow');
+  flow.innerHTML = '';
+  st.forEach((s,i) => {
+    const li = el('li','st' + (s.gate ? ' gate':'') + (s.hot ? ' prismhot':'') + (animate && !reduce ? ' enter':''));
+    if (animate && !reduce) li.style.animationDelay = (i*45)+'ms';
+    li.dataset.i = i;
+    li.innerHTML = `
+      <div class="tile" aria-hidden="true">${ico(s.icon)}</div>
+      <div class="body">
+        <div class="row1"><div class="name"><span class="num">${String(i+1).padStart(2,'0')}</span>${s.n}</div><div class="who">${s.who.map(whoChip).join('')}${s.gate==='nobj'?'<span class="chip bank">Prior review gate</span>':''}</div></div>
+        <p class="what">${s.what}</p>
+        <div class="docs">${s.docs.map(d => `<span>${ico(d[0])}${d[1]}</span>`).join('')}</div>
+        ${s.rule ? `<div class="rule">${s.rule}</div>` : ''}
+        <div class="prole"><span class="pm">PRISM</span><div><p>${s.prism}</p><div class="caps">${capChips(s.caps)}</div></div></div>
+      </div>`;
+    flow.appendChild(li);
+  });
+  flow.classList.toggle('hide-prism', !$('#showPrism').checked);
+  // spine
+  const h = flow.scrollHeight;
+  const sp = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  sp.setAttribute('class','spine'); sp.setAttribute('aria-hidden','true');
+  sp.setAttribute('viewBox',`0 0 2 ${h}`); sp.setAttribute('preserveAspectRatio','none');
+  sp.innerHTML = `<line x1="1" y1="0" x2="1" y2="${h}"/><line class="draw" x1="1" y1="0" x2="1" y2="${h}" stroke-dasharray="${h}" stroke-dashoffset="${h}"/>`;
+  flow.prepend(sp);
+}
+function setProgress(i){
+  const flow = $('#flow'); const items = flow.querySelectorAll('.st');
+  items.forEach((x,j) => x.classList.toggle('active', j===i));
+  const draw = flow.querySelector('.draw'); if (!draw) return;
+  const h = +draw.getAttribute('stroke-dasharray');
+  if (i < 0){ draw.setAttribute('stroke-dashoffset', h); return; }
+  const item = items[i]; const y = item.offsetTop + 34;
+  draw.setAttribute('stroke-dashoffset', Math.max(0, h - y));
+}
+function stopF(){ if (fTimer){ clearInterval(fTimer); fTimer = null; } fIndex = -1; const b = $('#flowPlay'); b.querySelector('span').textContent='Play flow'; b.querySelector('use').setAttribute('href','#i-play'); setProgress(-1); }
+$('#flowPlay').onclick = () => {
+  if (fTimer){ stopF(); return; }
+  const n = visibleStages().length; fIndex = -1;
+  const b = $('#flowPlay'); b.querySelector('span').textContent='Stop'; b.querySelector('use').setAttribute('href','#i-pause');
+  const tick = () => { fIndex++; if (fIndex >= n){ clearInterval(fTimer); fTimer=null; b.querySelector('span').textContent='Play flow'; b.querySelector('use').setAttribute('href','#i-play'); return; } setProgress(fIndex); };
+  tick(); fTimer = setInterval(tick, reduce ? 2600 : 1500);
+};
+$('#flow').addEventListener('click', e => { const li = e.target.closest('.st'); if (li){ if (fTimer){ clearInterval(fTimer); fTimer=null; const b=$('#flowPlay'); b.querySelector('span').textContent='Play flow'; b.querySelector('use').setAttribute('href','#i-play'); } setProgress(+li.dataset.i); } });
+['prior','post'].forEach(r => $('#rv-'+r).onclick = () => { review = r; stopF(); $('#rv-prior').setAttribute('aria-pressed', r==='prior'); $('#rv-post').setAttribute('aria-pressed', r==='post'); renderFlow(true); });
+$('#showPrism').onchange = () => { $('#flow').classList.toggle('hide-prism', !$('#showPrism').checked); renderFlow(false); };
+window.addEventListener('resize', () => { if (!fTimer) renderFlow(false); });
+
+/* ---------- capability matrix ---------- */
+const matrix = [
+  ['C01',2,2],['C02',2,2],['C03',2,1],['C04',2,2],['C05',2,2],['C07',2,1],['C08',1,1],['C09',2,1],['C10',2,2],['C11',2,1],
+  ['C12',2,0],['C13',2,0],['C15',2,1],['C16',1,2],['C17',2,2],['C20',2,2],['C21',1,2],['C22',0,1],['C23',2,1],['C27',1,1]
+];
+const dot = v => v===2 ? '<span class="dotm" title="Core use"></span><span class="sr" style="position:absolute;left:-9999px">core</span>' : v===1 ? '<span class="dotm lite" title="Occasional use"></span><span style="position:absolute;left:-9999px">occasional</span>' : '';
+$('#capTable').innerHTML = matrix.map(([id,ps,ttl]) => `<tr><td><code>${id}</code></td><td>${CAP[id][0]}</td><td class="c">${dot(ps)}</td><td class="c">${dot(ttl)}</td><td class="phase">${CAP[id][1]}</td></tr>`).join('');
+
+renderSteps(); renderPanel(); renderFlow(true);
+})();
+</script>
+
+</body></html>
