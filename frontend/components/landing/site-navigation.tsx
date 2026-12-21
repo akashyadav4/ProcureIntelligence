@@ -2,19 +2,47 @@
 
 import { FolderKanban, House, Menu, MessageSquareText, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
 
 const links = [
-  { href: "/", label: "Home", Icon: House },
-  { href: "/workspace?view=all", label: "My Projects", Icon: FolderKanban },
-  { href: "/workspace?view=chats", label: "Ask Prism", Icon: MessageSquareText },
+  { id: "home", href: "/workspace?view=home", label: "Home", Icon: House },
+  { id: "projects", href: "/workspace?view=all", label: "My Projects", Icon: FolderKanban },
+  { id: "ask", href: "/workspace?view=chats", label: "Ask PRISM", Icon: MessageSquareText },
 ];
+
+/* Which link the page belongs to: the workspace home view is Home, the workspace chats are
+   Ask Prism, and the rest of the workspace (projects, packages) is My Projects.
+   The landing page marks none; the logo leads back to it. */
+function useCurrent() {
+  const pathname = usePathname();
+  const view = useSearchParams().get("view");
+  if (pathname !== "/workspace") return null;
+  if (view === "home") return "home";
+  return view === "chats" ? "ask" : "projects";
+}
+
+function Links({ onNavigate }: { onNavigate: () => void }) {
+  return <LinkList current={useCurrent()} onNavigate={onNavigate} />;
+}
+
+function LinkList({ current, onNavigate }: { current: string | null; onNavigate: () => void }) {
+  return (
+    <>
+      {links.map(({ id, href, label, Icon }) => (
+        <li key={id}>
+          <Link href={href} aria-current={id === current ? "page" : undefined} onClick={onNavigate}>
+            <Icon aria-hidden="true" /> {label}
+          </Link>
+        </li>
+      ))}
+    </>
+  );
+}
 
 export function SiteNavigation() {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
-  const pathname = usePathname();
   const ToggleIcon = open ? X : Menu;
 
   return (
@@ -41,13 +69,9 @@ export function SiteNavigation() {
         <ToggleIcon aria-hidden="true" />
       </button>
       <ul className="site-nav-features" id="site-nav-features" data-open={open}>
-        {links.map(({ href, label, Icon }) => (
-          <li key={href}>
-            <Link href={href} aria-current={href === pathname ? "page" : undefined} onClick={() => setOpen(false)}>
-              <Icon aria-hidden="true" /> {label}
-            </Link>
-          </li>
-        ))}
+        <Suspense fallback={<LinkList current={null} onNavigate={() => setOpen(false)} />}>
+          <Links onNavigate={() => setOpen(false)} />
+        </Suspense>
       </ul>
     </div>
   );

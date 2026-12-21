@@ -1,0 +1,175 @@
+/* WBG Nexus theme for the whole app: colours, spacing, radii and shadows from
+ * wbg-nexus-design-system.md (hex values read from a photograph of the file).
+ * Loaded after globals.css, so every page that reads the World Bank tokens
+ * (landing, workspace, Pixie, dialogs) picks up the Nexus values. */
+:root {
+  /* Primary brand */
+  --nx-primary: #0a4a91;
+  --nx-secondary: #00a5d7;
+  --nx-accent: #28c6f0;
+  --nx-highlight: #1b7ddd;
+  /* Neutrals */
+  --nx-white: #ffffff;
+  --nx-surface: #f2f4f7;
+  --nx-border: #d9e1e7;
+  --nx-text-soft: #4a5a68;
+  --nx-text-dark: #1f2a37;
+  /* Semantic */
+  --nx-success: #2ccb5c;
+  --nx-warning: #f5a623;
+  --nx-error: #ef4444;
+  --nx-info: #3b82f6;
+  /* Spacing */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .08);
+  --shadow-md: 0 4px 10px rgba(15, 23, 42, .12);
+  --shadow-lg: 0 8px 20px rgba(15, 23, 42, .14);
+  --shadow-xl: 0 12px 28px rgba(15, 23, 42, .16);
+  --shadow-2xl: 0 18px 42px rgba(15, 23, 42, .18);
+
+  /* The World Bank tokens the app reads, mapped onto Nexus. */
+  --wb-page: var(--nx-surface);
+  --wb-surface: var(--nx-white);
+  --wb-surface-2: #e6ebf1;
+  --wb-tint: #e7f1fb;
+  --wb-tint-hover: #f3f8fd;
+  --wb-line: var(--nx-border);
+  --wb-ink: var(--nx-text-dark);
+  --wb-ink-heading: var(--nx-text-dark);
+  --wb-ink-muted: var(--nx-text-soft);
+  --wb-primary: var(--nx-primary);
+  --wb-primary-hover: var(--nx-highlight);
+  --wb-primary-pressed: #083a73;
+  --wb-link-hover: var(--nx-highlight);
+  --wb-brand-blue: var(--nx-secondary);
+  --wb-bright: var(--nx-accent);
+  --wb-info-icon: var(--nx-info);
+  --wb-success-icon: var(--nx-success);
+  --wb-warning-icon: var(--nx-warning);
+  --wb-error-icon: var(--nx-error);
+  --wb-shadow-popover: var(--shadow-lg);
+  --wb-shadow-float: var(--shadow-md);
+  --wb-radius-xs: 4px;
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 8px;
+  --wb-radius-lg: 12px;
+}
+
+/* Nexus headings are 600 at every level. */
+:where(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
+
+/* The WBG Prism bar is the same on every page. On phones the brand, menu, bell
+   and profile share one row without wrapping. */
+.wb-bar-wordmark { font-weight: 600; white-space: nowrap; }
+@media (max-width: 30rem) {
+  .wb-bar { gap: .5rem; }
+  .wb-bar-brand { gap: .5rem; }
+  .wb-bar-logo { width: 108px; }
+  .wb-bar-wordmark { font-size: 1.0625rem; }
+  .site-account, .site-nav-action { gap: 0; }
+}
+
+/* Dark theme: set from the profile menu (lib/theme.ts) and saved in the browser. It swaps the colour tokens
+   above; the pieces below fix the few places that use a fixed colour.
+   The workspace has fixed light colours, so it stays light: drop the :not(:has(.workspace)) once it reads these tokens. */
+:root[data-theme="dark"]:not(:has(.workspace)) {
+  color-scheme: dark;
+  --nx-primary: #5aa7f0;
+  --nx-highlight: #8cc4f8;
+  --nx-secondary: #1fb6e6;
+  --nx-white: #15233a;
+  --nx-surface: #0b1424;
+  --nx-border: #2b3e57;
+  --nx-text-soft: #a3b5ca;
+  --nx-text-dark: #e8eef7;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-md: 0 4px 10px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 8px 20px rgba(0, 0, 0, .5);
+  --shadow-xl: 0 12px 28px rgba(0, 0, 0, .55);
+  --shadow-2xl: 0 18px 42px rgba(0, 0, 0, .6);
+
+  --wb-surface-2: #1d2e46;
+  --wb-tint: #173556;
+  --wb-tint-hover: #1c4066;
+  --wb-line-strong: #7f96b0;
+  --wb-ink-heading: #f4f8fc;
+  --wb-primary-pressed: #9ccbf8;
+  --wb-focus: #f5926c;
+  --wb-info-bg: #12304d;
+  --wb-info: #8cc8f5;
+  --wb-info-icon: #4aa8ec;
+  --wb-success-bg: #12301f;
+  --wb-success: #86d993;
+  --wb-warning-bg: #3a2d0d;
+  --wb-warning: #f1d28a;
+  --wb-warning-icon: #e0a93a;
+  --wb-error-bg: #3d1618;
+  --wb-error: #ff9b9f;
+  --wb-error-icon: #ff6b72;
+  --wb-neutral-bg: #1d2e46;
+  --wb-neutral: #c3d0df;
+  --wb-shadow-popover: 0 8px 28px rgba(0, 0, 0, .55);
+  --wb-shadow-float: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .5);
+  --primary-foreground: #0b1424;
+}
+:root[data-theme="dark"]:not(:has(.workspace)) :is(.workspace, .workspace-drawer, .package-citation-panel, .workspace-search-dialog, .workspace-add-dialog) {
+  --desk-surface: #0f1b2e;
+  --desk-pressed: #223550;
+  --desk-night: #2563b0;
+}
+/* Buttons that fill with the bright dark-theme blue take dark text. */
+:root[data-theme="dark"]:not(:has(.workspace)) .ui-button[data-variant="default"] { color: #0b1424; }
+
+/* The theme switch in the profile menu. */
+.site-account-theme {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--wb-line);
+}
+.site-account-theme-label { display: inline-flex; align-items: center; gap: .625rem; color: var(--wb-ink-heading); font-size: .9375rem; font-weight: 600; }
+.site-account-theme-label svg { width: 1.25rem; height: 1.25rem; color: var(--wb-primary); }
+.site-switch {
+  position: relative; flex: none; width: 2.75rem; height: 1.5rem; cursor: pointer; border-radius: 999px;
+  background: var(--wb-line-strong); transition: background-color 150ms ease;
+}
+.site-switch[aria-checked="true"] { background: var(--wb-primary); }
+.site-switch span {
+  position: absolute; top: .1875rem; left: .1875rem; width: 1.125rem; height: 1.125rem; border-radius: 999px;
+  background: #fff; transition: transform 150ms var(--wb-ease-out);
+}
+.site-switch[aria-checked="true"] span { transform: translateX(1.25rem); background: #0b1424; }
+@media (prefers-reduced-motion: reduce) { .site-switch, .site-switch span { transition: none; } }
+/* The Home greeting panel stays navy in the dark theme. */
+:root[data-theme="dark"]:not(:has(.workspace)) .home-hero {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(40, 198, 240, .28) 0%, transparent 55%),
+    linear-gradient(135deg, #0b2545 0%, #12407a 100%);
+}
+
+/* Bands that are navy in both themes keep the light-theme colours for the buttons and text inside them. */
+:root[data-theme="dark"]:not(:has(.workspace)) :is(.hero, .closing) {
+  --wb-primary: #004370;
+  --wb-primary-hover: #00538a;
+  --wb-ink: #181f25;
+  --wb-ink-heading: #012740;
+  --wb-tint: #e9f7fd;
+  --wb-tint-hover: #f6fcff;
+}
+:root[data-theme="dark"]:not(:has(.workspace)) .principles-grid > li[data-tone="primary"] .principles-body { background: #0a4a91; }
+:root[data-theme="dark"]:not(:has(.workspace)) .evidence-code:not([data-source="report"]) { color: var(--wb-ink-heading); }
+
+/* Dark theme: elements that fill with the bright blue take dark text, and fixed status colours get lighter shades. */
+:root[data-theme="dark"]:not(:has(.workspace)) :is(
+  .workspace-new.ui-button,
+  .project-card-open:hover .project-card-arrow,
+  .workspace-package:hover .package-open, .package-open:hover,
+  .package-comparable-item:hover .package-comparable-open
+) { color: #0b1424; }
+:root[data-theme="dark"]:not(:has(.workspace)) .procurement-section :is(.workspace-ready) { color: #6fd3a5; }
+:root[data-theme="dark"]:not(:has(.workspace)) .procurement-section :is(.workspace-missing) { color: #e8bb62; }
+:root[data-theme="dark"]:not(:has(.workspace)) .chat-disclaimer { color: #e3ae5c; }

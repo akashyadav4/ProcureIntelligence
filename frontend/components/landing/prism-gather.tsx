@@ -332,7 +332,7 @@ export function PrismGather() {
         ref={stageRef}
         className="prism-gather-stage"
         role="img"
-        aria-label="Prism"
+        aria-label="PRISM"
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
       />

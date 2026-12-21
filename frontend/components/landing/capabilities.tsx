@@ -14,7 +14,7 @@ const railIcons = [Layers, CalendarRange, BookOpen, FileText, MessageSquare];
 const items = [
   {
     title: "Compare past contracts",
-    body: "Prism finds past procurements with a similar scope and method, and shows where the comparison is weak.",
+    body: "PRISM finds past procurements with a similar scope and method, and shows where the comparison is weak.",
     href: "#example",
     link: "Try the comparison",
     card: "Comparable records",
@@ -50,7 +50,7 @@ const items = [
   },
   {
     title: "Ask Pixie in plain language",
-    body: "Ask about a package or a past project. Pixie, the Prism assistant, opens the relevant page and cites its sources. It takes no action on your behalf.",
+    body: "Ask about a package or a past project. Pixie, the PRISM assistant, opens the relevant page and cites its sources. It takes no action on your behalf.",
     href: "/workspace?view=chats",
     link: "Ask Pixie",
     card: "Pixie",
@@ -92,7 +92,7 @@ export function Capabilities() {
   return (
     <section className="capabilities" ref={section} aria-labelledby="capabilities-title" data-running={running || undefined}>
       <div className="wrap">
-        <h2 id="capabilities-title">See Prism at each step of planning</h2>
+        <h2 id="capabilities-title">See PRISM at each step of planning</h2>
         <div className="capabilities-grid">
           <div>
             <ul className="capabilities-list">
@@ -142,7 +142,7 @@ export function Capabilities() {
           <div className="capabilities-stage" aria-hidden="true">
             {/* A Precoro-style product window: title bar, a rail, a tab per step. */}
             <div className="capabilities-window">
-              <div className="capabilities-window-bar"><span /><span /><span /><em>Prism workspace</em></div>
+              <div className="capabilities-window-bar"><span /><span /><span /><em>PRISM workspace</em></div>
               <div className="capabilities-window-body">
                 <div className="capabilities-rail">
                   {railIcons.map((Icon, index) => <span key={index} data-active={index === active || undefined}><Icon /></span>)}

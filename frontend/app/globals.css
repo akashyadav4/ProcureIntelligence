@@ -188,9 +188,9 @@
   @media (min-width: 64rem) { .wb-bar { position: sticky; top: 0; } }
   .wb-bar :focus-visible { outline-color: var(--wb-focus-on-dark); }
   .wb-bar-brand { display: inline-flex; align-items: center; gap: 1.5rem; min-height: 2.75rem; color: #fff; text-decoration: none; }
-  .wb-bar-logo { display: block; width: 125px; height: 24px; }
+  .wb-bar-logo { display: block; width: 165px; height: auto; }
   .wb-bar-wordmark { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
-  .wb-bar-divider { width: 1px; height: 1.5rem; background: rgba(255, 255, 255, .35); }
+  .wb-bar-divider { width: 1px; height: 2rem; background: rgba(255, 255, 255, .35); }
   .wb-bar-context { color: rgba(255, 255, 255, .86); font-size: .875rem; line-height: 1.25rem; }
   .wb-bar-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
   .wb-bar-link {
@@ -205,13 +205,4 @@
     .wb-bar-brand { gap: .75rem; }
     .wb-bar-divider, .wb-bar-context { display: none; }
   }
-
-  .wb-footer {
-    border-top: 1px solid var(--wb-line); background: var(--wb-page); color: var(--wb-ink-muted);
-    font-size: .8125rem; line-height: 1.25rem;
-  }
-  .wb-footer-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: 1rem var(--gutter); }
-  .wb-footer p { max-width: 80ch; }
-  .wb-footer a { color: var(--wb-primary); font-weight: 600; }
-  @media (hover: hover) { .wb-footer a:hover { color: var(--wb-link-hover); text-decoration: underline; } }
 }
