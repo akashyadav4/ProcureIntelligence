@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-/* Photographs are stand-ins from Wikimedia Commons (credited in the footer) until
+/* Photographs are stand-ins from Wikimedia Commons until
    the team has its own project photographs; the Riverbend bridge is Prism's own. */
 type Entry = { tag: string; title: string; href: string; image: string };
 
@@ -48,7 +48,7 @@ export function Explore() {
   return (
     <section className="explore" aria-labelledby="explore-title">
       <div className="wrap">
-        <h2 id="explore-title">Start exploring Prism</h2>
+        <h2 id="explore-title">Start exploring PRISM</h2>
         <div className="explore-grid">
           <Column title="Try it yourself" href="/workspace" more="Open workspace" entries={tryIt} />
           <Column title="See how it works" href="#example" more="See the examples" entries={learn} />

@@ -48,7 +48,7 @@ export function PackageDemo() {
           <header className="feature-copy">
             <p className="feature-eyebrow">Comparisons</p>
             <h2 id="comparables-title">Compare past contracts</h2>
-            <p>Prism finds past procurements with a similar scope and method. The records show which projects offer a useful comparison and where the differences matter.</p>
+            <p>PRISM finds past procurements with a similar scope and method. The records show which projects offer a useful comparison and where the differences matter.</p>
             <FeaturePoints items={["Similar scope and method", "Filter to the same country", "Weak comparisons flagged"]} />
             <label className="sample-filter">
               <span>Compare with</span>
@@ -92,7 +92,7 @@ export function PackageDemo() {
           <header className="feature-copy">
             <p className="feature-eyebrow">Timelines</p>
             <h2 id="timeline-title">Procurement Timeline</h2>
-            <p>Prism compares the proposed schedule with the range seen on similar procurements. A wider range or fewer records shows where the estimate needs a closer look.</p>
+            <p>PRISM compares the proposed schedule with the range seen on similar procurements. A wider range or fewer records shows where the estimate needs a closer look.</p>
             <FeaturePoints items={["Range from comparable packages", "Median beside your proposal", "Phase-by-phase schedule"]} />
           </header>
           <div className="timeline-spread">

@@ -1,13 +1,13 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const questions = [
-  ["Who is Prism for?", "Prism is designed for World Bank staff who plan and review procurement packages."],
-  ["What sources does Prism use?", "Prism is designed to use procurement records and lessons from past projects, drawn from World Bank open data."],
+  ["Who is PRISM for?", "PRISM is designed for World Bank staff who plan and review procurement packages."],
+  ["What sources does PRISM use?", "PRISM is designed to use procurement records and lessons from past projects, drawn from World Bank open data."],
   ["How can I check the evidence?", "Open a citation in the planning brief to read the record or passage that supports it."],
   ["Who reviews the planning brief?", "A named procurement specialist checks the evidence and decides what action to take."],
-  ["Does Prism send anything for me?", "No. Prism suggests and drafts. It does not send messages, submit forms, or change records."],
-  ["How does Prism work with STEP?", "Prism helps staff prepare a brief. STEP remains the system of record."],
-  ["Is Prism a World Bank product?", "No. Prism is an independent demo built on World Bank open data. The World Bank has not reviewed or endorsed it."],
+  ["Does PRISM send anything for me?", "No. PRISM suggests and drafts. It does not send messages, submit forms, or change records."],
+  ["How does PRISM work with STEP?", "PRISM helps staff prepare a brief. STEP remains the system of record."],
+  ["Is PRISM a World Bank product?", "No. PRISM is an independent demo built on World Bank open data. The World Bank has not reviewed or endorsed it."],
 ];
 
 export function Faq() {
