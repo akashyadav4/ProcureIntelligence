@@ -10,7 +10,7 @@ import hashlib
 import json
 from datetime import date, datetime, timezone
 
-from procintel.journey import findings, plan_rules, ppsd, rulepack, step_state, store
+from procintel.journey import applicability, findings, plan_rules, ppsd, rulepack, step_state, store
 
 store.register("""CREATE TABLE IF NOT EXISTS brief (package_id VARCHAR, version INTEGER, status VARCHAR, body VARCHAR, signed_by VARCHAR, signed_at TIMESTAMP,
                content_hash VARCHAR, created_by VARCHAR, created_at TIMESTAMP)""")
@@ -63,14 +63,33 @@ def blockers(package_id: str) -> list[str]:
     return out
 
 
+def check_counts(package_id: str) -> list[dict]:
+    """One sentence per step on what its checks found, from the findings as they stand now."""
+    by_step: dict[int, list[dict]] = {}
+    for f in _all_findings(package_id):
+        by_step.setdefault(f["step"], []).append(f)
+    out = []
+    for step, items in sorted(by_step.items()):
+        aside = sum(f["decision"] == "reject" for f in items)
+        count = {r: sum(f["result"] == r and f["decision"] != "reject" for f in items) for r in findings.RESULTS}
+        parts = [f"{count['pass']} passed"] if count["pass"] else []
+        parts += [f"{count['flag']} need{'s' if count['flag'] == 1 else ''} a look"] if count["flag"] else []
+        parts += [f"{count['not_checkable']} could not be made"] if count["not_checkable"] else []
+        parts += [f"{aside} set aside by the specialist"] if aside else []
+        said = ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else parts[0]
+        out.append({"text": f"Step {step}, {applicability.TITLES[step]}: {len(items)} check{'s' if len(items) != 1 else ''} ran; {said}.",
+                    "source": {"recordId": f"findings:{package_id}:{step}", "label": f"Checks run in PRISM, step {step}"}})
+    return out
+
+
 def _lines(package_id: str) -> list[dict]:
     items = sorted((f for f in _all_findings(package_id) if f["decision"] in ("accept", "edit")), key=lambda f: (f["step"], f["ruleId"], f["subject"]))
     lines = [{"text": f["message"] + (f" Specialist's note: {f['reason']}" if f["decision"] == "edit" else ""), "source": f["source"], "ruleId": f["ruleId"],
-              "decision": f["decision"], "step": f["step"]} for f in items]
+              "result": f["result"], "decision": f["decision"], "step": f["step"]} for f in items]
     record = ppsd.current(step_state.project_of(package_id))
     if record:
-        lines.append({"text": f"The PPSD record used is version {record['version']} (form: {record['form']}).", "source": {"recordId": f"ppsd:{record['projectId']}:{record['version']}"},
-                      "ruleId": None, "decision": None, "step": 2})
+        lines.append({"text": f"The PPSD record used is version {record['version']} (form: {record['form']}).", "source": {"recordId": f"ppsd:{record['projectId']}:{record['version']}", "label": f"PPSD record, version {record['version']}"},
+                      "ruleId": None, "result": None, "decision": None, "step": 2})
     return lines
 
 
@@ -78,10 +97,18 @@ def _narrative(raw: list[dict] | None) -> list[dict]:
     """Only sentences that carry a source; the rest are dropped, never shown unsupported."""
     keep = []
     for s in raw or []:
-        src = s.get("source") or {}
-        if s.get("text") and (src.get("recordId") or (src.get("document") and src.get("paragraph"))):
-            keep.append({"text": s["text"], "source": src})
+        sources = [x for x in s.get("sources") or [s.get("source") or {}] if x.get("recordId") or (x.get("document") and x.get("paragraph"))]
+        if s.get("text") and sources:
+            keep.append({"text": s["text"], "sources": sources, **({"written": True} if s.get("written") else {})})
     return keep
+
+
+def keep_sentences(package_id: str, keep: list[int]) -> tuple[list[dict], str | None]:
+    """The sentences of the current draft's narrative with these numbers (from 0), and how it was made. AlreadySigned: the latest version is locked."""
+    now = get(package_id) or {}
+    if now.get("status") == "signed":
+        raise AlreadySigned(f"version {now['version']} is signed and locked; make a new draft to change it")
+    return [s for i, s in enumerate(now.get("narrative") or []) if i in keep], now.get("narrativeNote")
 
 
 def _coverage(package_id: str) -> dict:
@@ -124,6 +151,15 @@ def get(package_id: str, version: int | None = None) -> dict | None:
     return _public(row) if row else None
 
 
+def signed_version(package_id: str) -> int | None:
+    """The latest signed version of the package's brief."""
+    con = store.connect()
+    try:
+        return con.execute("SELECT max(version) FROM brief WHERE package_id = ? AND status = 'signed'", [package_id]).fetchone()[0]
+    finally:
+        con.close()
+
+
 def _update_draft(con, package_id: str, version: int, body_json: str, user: str | None) -> bool:
     """Replace the content of a draft. Never touches a signed version: the update only matches a row that is still a draft."""
     return bool(con.execute("UPDATE brief SET body = ?, created_by = ?, created_at = ? WHERE package_id = ? AND version = ? AND status = 'draft'",
@@ -136,9 +172,10 @@ def _lock(con, package_id: str, version: int, account: str | None, name: str, di
                             "WHERE package_id = ? AND version = ? AND status = 'draft'", [name, account, _now(), digest, package_id, version]).fetchone()[0])
 
 
-def draft(package_id: str, user: str | None, narrative: list[dict] | None = None) -> dict:
+def draft(package_id: str, user: str | None, narrative: list[dict] | None = None, note: str | None = None) -> dict:
     """A draft of the brief from the findings as they stand now. A signed latest version is never touched: the draft is the next version."""
-    body = {"lines": _lines(package_id), "narrative": _narrative(narrative),
+    told = _narrative(narrative)
+    body = {"lines": _lines(package_id), "narrative": told, "narrativeNote": note if told else None, "narrativeChecks": [c["text"] for c in check_counts(package_id)] if told else [],
             "dataCutOff": {"date": date.today().isoformat(), "rulePackVersion": rulepack.get().version}, "sourceCoverage": _coverage(package_id)}
     con = store.connect()
     try:
@@ -175,6 +212,8 @@ def sign(package_id: str, version: int, user: str | None, name: str | None = Non
         problems = blockers(package_id)
         if body["lines"] != _lines(package_id):
             problems.append("The draft is out of date: the findings changed since it was made. Make a new draft.")
+        elif body["narrative"] and body.get("narrativeChecks") != [c["text"] for c in check_counts(package_id)]:
+            problems.append("The narrative is out of date: the checks changed since it was written. Make a new draft.")
         if problems:
             raise Blocked(problems)
         if not _lock(con, package_id, version, user, name, _hash(package_id, version, body)):

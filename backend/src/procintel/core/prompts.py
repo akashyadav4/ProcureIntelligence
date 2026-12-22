@@ -50,6 +50,7 @@ PROMPTS = {p.name: p for p in [
     Prompt("plan_extract", "Plan check: extract the facts", "Plan check: copies out what a procurement plan says about one package, with the words it came from (${reference}, ${description})", None),
     Prompt("plan_check", "Plan check: judge one check", "Plan check: Pass, Flag or Not checkable for one check, with a reason and quotes from the plan", None),
     Prompt("package_actions", "Package actions: judge one lesson", "Package actions: whether a lesson from a past report applies to one package in its current plan, and the action to take (GET /packages/{id}/actions)", None),
+    Prompt("brief_narrative", "Planning brief: the narrative", "Specialist journey, step 7: the brief's cited sentences, written from the package's own records (POST /journey/packages/{id}/brief)", None),
     Prompt("judge_relevance", "Judge: relevance", "Evaluation: labels search results relevant or not", None),
     Prompt("judge_support", "Judge: support", "Evaluation: checks answer sentences against their passages", None),
 ]}

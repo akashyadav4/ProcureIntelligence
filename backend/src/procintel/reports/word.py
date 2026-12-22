@@ -235,20 +235,24 @@ def assessment_docx(body: dict, who: str | None = None) -> bytes:
     return _bytes(doc)
 
 
+def _where(src: dict) -> str:
+    """Where a line of the brief comes from, in words."""
+    return src.get("label") or src.get("recordId") or ", ".join(x for x in (src.get("document"), src.get("edition"), src.get("paragraph")) if x)
+
+
 def brief_docx(brief: dict) -> bytes:
     """The planning brief as a Word file: every line with its source, the data cut-off, what is not checked, and the signature if there is one."""
     doc = _new(f"Planning brief, version {brief['version']}", brief.get("signedBy") or brief.get("createdBy"))
     doc.add_paragraph(f"Package {brief['packageId']}. Status: {brief['status']}. Data cut-off {brief['dataCutOff']['date']}, rule pack {brief['dataCutOff']['rulePackVersion']}.")
     doc.add_heading("Findings the specialist confirmed", level=1)
     for line in brief["lines"]:
-        src = line["source"]
-        where = src.get("recordId") or f"{src.get('document')}, {src.get('edition')}, {src.get('paragraph')}"
-        doc.add_paragraph(f"{line['text']}  [Source: {where}]", style="List Bullet")
+        doc.add_paragraph(f"{line['text']}  [Source: {_where(line['source'])}]", style="List Bullet")
     if brief.get("narrative"):
         doc.add_heading("Narrative", level=1)
         for s in brief["narrative"]:
-            src = s["source"]
-            doc.add_paragraph(f"{s['text']}  [Source: {src.get('recordId') or src.get('document')}]")
+            doc.add_paragraph(f"{s['text']}  [Source: {'; '.join(map(_where, s['sources']))}]")
+        if brief.get("narrativeNote"):
+            _note(doc, brief["narrativeNote"])
     doc.add_heading("Not checked", level=1)
     for step, items in brief["sourceCoverage"]["notChecked"].items():
         for item in items:
@@ -274,5 +278,11 @@ def evidence_pack_docx(pack: dict) -> bytes:
     for l in pack["lessons"]:
         cite = l.get("citation") or {}
         doc.add_paragraph(f"{l['text']}  [{'Source: ' + str(cite.get('docId') or cite.get('id')) if l['cited'] else 'No citation'}]", style="List Bullet")
+    if pack.get("cases"):
+        doc.add_heading("How similar packages turned out", level=1)
+        for c in pack["cases"]:
+            doc.add_paragraph(f"{c['packageId']}: {c.get('description') or 'no description'} ({', '.join(c['reasons'])}). {(c.get('timing') or {}).get('text', '')}".strip(), style="List Bullet")
+            for i in c["interventions"]:
+                doc.add_paragraph(f"{i['date']}: {i['what']} Result: {i['result']}", style="List Bullet 2")
     _note(doc, "A review aid: the specialist checks the evidence and decides.")
     return _bytes(doc)

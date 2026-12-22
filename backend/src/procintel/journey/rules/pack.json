@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-22.2",
+  "version": "2026-12-22.3",
   "note": "Rules and the lists of what each journey step does not check yet. A rule's source names the document, its edition and the paragraph it comes from.",
   "rules": {
     "R-01": {
@@ -416,6 +416,8 @@
       "Complaints read from STEP"
     ],
     "7": [],
-    "8": []
+    "8": [
+      "Outcomes recorded outside PRISM, for example in STEP or in completion reports"
+    ]
   }
 }

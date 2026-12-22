@@ -46,6 +46,7 @@ def test_a_real_row_gives_every_value_with_the_words_it_came_from():
 def test_planned_dates_are_used_never_the_actual_ones():
     out = read(variant(c11="", c12="2025-07-21"))
     assert "notice" not in out["planRow"]["plannedDates"] and any("notice" in m for m in out["missing"])
+    assert out["actualDates"]["notice"] == "2025-07-21"   # given apart, for the outcome of step 8
 
 
 @pytest.mark.parametrize("review,method,market,want", [

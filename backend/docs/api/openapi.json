@@ -959,6 +959,21 @@
       },
       "BriefDraft": {
         "properties": {
+          "keepNarrative": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep only these sentences of the current draft's narrative, numbered from 0",
+            "title": "Keepnarrative"
+          },
           "narrative": {
             "default": [],
             "items": {
@@ -967,6 +982,12 @@
             },
             "title": "Narrative",
             "type": "array"
+          },
+          "writeNarrative": {
+            "default": false,
+            "description": "Write the narrative from the package's records; takes several seconds with a language model",
+            "title": "Writenarrative",
+            "type": "boolean"
           }
         },
         "title": "BriefDraft",
@@ -11271,7 +11292,7 @@
         ]
       },
       "post": {
-        "description": "Assemble the planning brief from the findings the specialist accepted or edited, each line with the document, edition and paragraph it comes from, plus\nthe PPSD record used, the data cut-off and what is not checked. Optional `narrative` sentences are kept only when they carry a source. If the latest version is signed,\nthe draft is the next version; otherwise it replaces the current draft. A draft lists its `blockers`: what stands in the way of signing it.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "description": "Assemble the planning brief from the findings the specialist accepted or edited, each line with the document, edition and paragraph it comes from, plus\nthe PPSD record used, the data cut-off and what is not checked. With `writeNarrative` the brief gets a narrative: sentences written from the package's own records (the\nchecks, the confirmed findings, comparable packages, past reports, recorded outcomes of similar packages), each with its `sources`; a sentence its records do not support is left\nout, and `narrativeNote` says how it was made. `keepNarrative` takes sentences out of the current draft. `narrative` sentences sent in are kept only when they carry a source. If the latest version is signed,\nthe draft is the next version; otherwise it replaces the current draft. A draft lists its `blockers`: what stands in the way of signing it.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_post_brief",
         "parameters": [
           {
@@ -11315,6 +11336,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "description": "`keepNarrative` on a signed version"
           },
           "422": {
             "content": {
@@ -11744,7 +11768,7 @@
     },
     "/v1/journey/packages/{package_id}/evidence-pack": {
       "get": {
-        "description": "Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked\n`cited: false`), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take\nseveral seconds: a language model picks them.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
+        "description": "Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked\n`cited: false`), `cases` (the recorded outcomes of similar packages: how long they took against the benchmark, what was done and what came of it), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take\nseveral seconds: a language model picks them.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_get_evidence_pack",
         "parameters": [
           {
@@ -11888,7 +11912,7 @@
         ]
       },
       "put": {
-        "description": "Save planned against actual dates per milestone (`milestones`: `name`, `planned`, `actual`) and the interventions taken (`interventions`: `date`, `what`, `result`).\nThe response adds `varianceDays` per milestone (actual minus planned, empty when either date is missing) and keeps the benchmark in force when it was saved, so the case can be\ncompared later. Saving again replaces the record.\n\n**Who:** planner. **Errors:** 400 an unreadable date or an intervention without `what` or `result`.\n\nFull guide: docs/api/journey.md",
+        "description": "Save planned against actual dates per milestone (`milestones`: `name`, `planned`, `actual`) and the interventions taken (`interventions`: `date`, `what`, `result`).\nThe response adds `varianceDays` per milestone (actual minus planned, empty when either date is missing) and keeps the benchmark in force when it was saved, so the case can be\ncompared later. `timing` compares the time from \"Tender notice\" to \"Contract award\" with the plan and that benchmark, and `labels` files the case under its PPSD contract,\nplan row, signed brief, kind of purchase, method and country, so the evidence pack of a similar package shows it. Saving again replaces the record.\n\n**Who:** planner. **Errors:** 400 an unreadable date or an intervention without `what` or `result`.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_put_outcome",
         "parameters": [
           {
@@ -11943,6 +11967,53 @@
           }
         },
         "summary": "Save the outcome of a package",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/outcome/suggestion": {
+      "get": {
+        "description": "Planned and actual dates per milestone, each with where it was read: the plan row checked in step 3 and the award entered in step 6 first, then the Bank's\nnotices and award records and the published plan. `notes` says where two sources give different actual dates, or that no published plan could be read. Nothing is saved: the\nspecialist confirms the dates. The first call for a plan takes some seconds.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_outcome_suggestion",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Outcome Suggestion",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get dates to start an outcome from",
         "tags": [
           "journey"
         ]

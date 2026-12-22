@@ -1,4 +1,4 @@
-"""Step 1, support the PPSD: the evidence pack for a package: comparable procurements, lessons with their citations, and the gaps stated plainly.
+"""Step 1, support the PPSD: the evidence pack for a package: comparable procurements, lessons with their citations, how similar packages recorded in PRISM turned out, and the gaps stated plainly.
 
 The gaps list is part of the pack, never left out: fewer than 10 comparables, comparables with no timed period, comparables whose bids are not known, no PPSD record,
 lessons unavailable.
@@ -12,8 +12,10 @@ from procintel.journey import bid_counts, ppsd, rulepack, step_state
 MIN_COMPARABLES = 10
 
 
-def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], lessons_fn: Callable[[str], list[dict] | None]) -> dict | None:
-    """The pack, or None for an unknown package (comparables_fn returned None). lessons_fn returns None when lessons cannot be made (no model, no data)."""
+def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], lessons_fn: Callable[[str], list[dict] | None],
+         cases_fn: Callable[[str], list[dict]] | None = None) -> dict | None:
+    """The pack, or None for an unknown package (comparables_fn returned None). lessons_fn returns None when lessons cannot be made (no model, no data).
+    cases_fn returns the recorded outcomes of similar packages (procintel.journey.outcome.cases)."""
     comparables = comparables_fn(package_id)
     if comparables is None:
         return None
@@ -35,5 +37,8 @@ def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], le
         gaps.append("Every lesson below comes from this project's own reports; none from another project was found.")
     if lessons is None:
         gaps.append("Lessons are unavailable: they need a language model and report data.")
+    cases = cases_fn(package_id) if cases_fn else []
+    if cases_fn and not cases:
+        gaps.append("No outcome of a similar package has been recorded in PRISM yet.")
     return {"packageId": package_id, "rulePackVersion": rulepack.get().version, "comparables": comparables,
-            "lessons": [{**l, "cited": bool(l.get("citation"))} for l in (lessons or [])], "gaps": gaps}
+            "lessons": [{**l, "cited": bool(l.get("citation"))} for l in (lessons or [])], "cases": cases, "gaps": gaps}

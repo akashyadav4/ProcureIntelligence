@@ -120,6 +120,9 @@ def read(package_id: str, plan_fn: Callable[[str], Plan] | None = None, table_fn
     missing.append("Published plans have no planned award date; the evaluation report and recommendation for award is the nearest date.")
     missing.append("The period the plan covers is not filled in: plans state it in free text that is often out of date.")
     out["plannedDates"] = planned
+    signed_or_done = {"completion": ("completion", "Contract completion"), **DATES}
+    actual = {field: d.isoformat() for key, (field, _) in signed_or_done.items() if (d := (row["milestones"].get(key) or {}).get("actual"))}
+    completion = (row["milestones"].get("completion") or {}).get("planned")
     if plan.date:
         out["planDate"] = plan.date[:10]
     if (version := _version(plan)):
@@ -127,6 +130,7 @@ def read(package_id: str, plan_fn: Callable[[str], Plan] | None = None, table_fn
     out["sourceText"] = " | ".join(f"{w['column']}: {w['text']}" for w in words if w["field"] != "title")
 
     process, status = _plain(cells.get("ProcurementProcess", "")), cells.get("ProcessStatus", "")
-    return {"packageId": package_id, "planRow": out, "words": words, "missing": missing, "status": status or None, "cancelled": _cancelled(row),
+    return {"packageId": package_id, "planRow": out, "words": words, "missing": missing, "actualDates": actual,
+            "plannedCompletion": completion.isoformat() if completion else None, "status": status or None, "cancelled": _cancelled(row),
             "envelopes": "two" if process.endswith("twoenvelope") else "single" if process.endswith("oneenvelope") else None,
             "plan": {"docId": plan.doc_id, "title": plan.title, "date": plan.date, "url": plan.url}}

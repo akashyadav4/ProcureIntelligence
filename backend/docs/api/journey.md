@@ -363,6 +363,11 @@ Contracts are the rows of the PPSD's summary table.
 A brief is assembled from the findings the specialist accepted or edited, each line with its source. Signing locks a version; the signature is a record of confirmation,
 **not an approval**.
 
+With `{"writeNarrative": true}` the draft also gets a narrative: what is bought, what the checks found, how comparable packages ran, quotes from past reports and the recorded
+outcomes of similar packages, each sentence with its `sources`. All of that is stated from the records as it stands. When an answer model is set, it condenses only the findings that need
+attention, in at most six sentences marked `written`; a sentence whose words, numbers or "not" the cited findings do not hold is left out. `narrativeNote` says how it was made.
+`{"keepNarrative": [0, 2]}` keeps only those sentences of the current draft. A narrative written before the checks changed blocks signing until a new draft is made.
+
 ### `POST /journey/packages/{package_id}/brief` — draft the brief
 
 <!-- api:generated POST /journey/packages/{package_id}/brief -->
@@ -433,6 +438,21 @@ A brief is assembled from the findings the specialist accepted or edited, each l
 | `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
 
 **Request body** (`application/json`): see the example below
+
+<!-- /api:generated -->
+
+The answer compares the time from "Tender notice" to "Contract award" with the plan and the benchmark (`timing`) and files the case under its PPSD contract, plan row, signed brief,
+kind of purchase, method and country (`labels`). The evidence pack of a package that buys the same kind of thing then shows it under `cases`.
+
+## `GET /journey/packages/{package_id}/outcome/suggestion` — dates to start from
+
+<!-- api:generated GET /journey/packages/{package_id}/outcome/suggestion -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
 
 <!-- /api:generated -->
 

@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evaluation_source, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rule_lookup, rulepack, step_state
+from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evaluation_source, evidence, findings, narrative, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rule_lookup, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -425,6 +425,8 @@ def post_evaluation_checks(package_id: str = PACKAGE) -> dict:
 
 class BriefDraft(BaseModel):
     narrative: list[dict] = []
+    writeNarrative: bool = Field(default=False, description="Write the narrative from the package's records; takes several seconds with a language model")
+    keepNarrative: list[int] | None = Field(default=None, description="Keep only these sentences of the current draft's narrative, numbered from 0")
 
 
 class BriefSign(BaseModel):
@@ -453,14 +455,30 @@ def post_brief_sign(body: BriefSign, request: Request, package_id: str = PACKAGE
 
 @router.post("/journey/packages/{package_id:path}/brief", summary="Draft the planning brief",
              description="""Assemble the planning brief from the findings the specialist accepted or edited, each line with the document, edition and paragraph it comes from, plus
-the PPSD record used, the data cut-off and what is not checked. Optional `narrative` sentences are kept only when they carry a source. If the latest version is signed,
+the PPSD record used, the data cut-off and what is not checked. With `writeNarrative` the brief gets a narrative: sentences written from the package's own records (the
+checks, the confirmed findings, comparable packages, past reports, recorded outcomes of similar packages), each with its `sources`; a sentence its records do not support is left
+out, and `narrativeNote` says how it was made. `keepNarrative` takes sentences out of the current draft. `narrative` sentences sent in are kept only when they carry a source. If the latest version is signed,
 the draft is the next version; otherwise it replaces the current draft. A draft lists its `blockers`: what stands in the way of signing it.
 
 **Who:** planner.
 
-Full guide: docs/api/journey.md""")
+Full guide: docs/api/journey.md""", responses={409: {"description": "`keepNarrative` on a signed version"}})
 def post_brief(request: Request, body: BriefDraft | None = None, package_id: str = PACKAGE) -> dict:
-    return brief.draft(package_id, _user(request), body.narrative if body else None)
+    body = body or BriefDraft()
+    told, note = body.narrative, None
+    if body.keepNarrative is not None:
+        try:
+            told, note = brief.keep_sentences(package_id, body.keepNarrative)
+        except brief.AlreadySigned as e:
+            return JSONResponse({"error": str(e)}, status_code=409)
+    elif body.writeNarrative:
+        try:
+            comparables = _comparables(package_id)
+        except Exception:   # the records are not there: the narrative does without them
+            comparables = None
+        written = narrative.write(narrative.facts(package_id, _package(package_id), comparables, _lessons(package_id), _cases(package_id)))
+        told, note = written["sentences"], written["note"]
+    return brief.draft(package_id, _user(request), told, note)
 
 
 @router.get("/journey/packages/{package_id:path}/brief/export", summary="Download the planning brief",
@@ -491,7 +509,8 @@ def get_brief(package_id: str = PACKAGE, version: int | None = Query(default=Non
 @router.put("/journey/packages/{package_id:path}/outcome", summary="Save the outcome of a package",
             description="""Save planned against actual dates per milestone (`milestones`: `name`, `planned`, `actual`) and the interventions taken (`interventions`: `date`, `what`, `result`).
 The response adds `varianceDays` per milestone (actual minus planned, empty when either date is missing) and keeps the benchmark in force when it was saved, so the case can be
-compared later. Saving again replaces the record.
+compared later. `timing` compares the time from "Tender notice" to "Contract award" with the plan and that benchmark, and `labels` files the case under its PPSD contract,
+plan row, signed brief, kind of purchase, method and country, so the evidence pack of a similar package shows it. Saving again replaces the record.
 
 **Who:** planner. **Errors:** 400 an unreadable date or an intervention without `what` or `result`.
 
@@ -501,11 +520,24 @@ def put_outcome(body: dict, request: Request, package_id: str = PACKAGE) -> dict
     rows = plan_rules.stage_rows(package_id)
     row = next((r for r in rows or [] if r["key"] == "bidding" and r.get("median") is not None), None)
     if row:
-        bench = {"medianDays": round(row["median"]), "n": row["n"], "scope": row["scope"]}
+        bench = {"medianDays": round(row["median"]), "n": row["n"], "scope": row["scope"],
+                 "p90Days": round(row["p90"]) if row.get("p90") is not None else None}
     try:
-        return outcome.save(package_id, body, _user(request), benchmark=bench)
+        return outcome.save(package_id, body, _user(request), benchmark=bench, labels=outcome.labels(package_id, _package(package_id)))
     except ValueError as e:
         return JSONResponse({"error": "invalid outcome", "detail": str(e)[:500]}, status_code=400)
+
+
+@router.get("/journey/packages/{package_id:path}/outcome/suggestion", summary="Get dates to start an outcome from",
+            description="""Planned and actual dates per milestone, each with where it was read: the plan row checked in step 3 and the award entered in step 6 first, then the Bank's
+notices and award records and the published plan. `notes` says where two sources give different actual dates, or that no published plan could be read. Nothing is saved: the
+specialist confirms the dates. The first call for a plan takes some seconds.
+
+**Who:** planner.
+
+Full guide: docs/api/journey.md""")
+def get_outcome_suggestion(package_id: str = PACKAGE) -> dict:
+    return outcome.suggest(package_id, _package(package_id))
 
 
 @router.get("/journey/packages/{package_id:path}/outcome", summary="Get the saved outcome of a package",
@@ -538,6 +570,41 @@ def _comparables(package_id: str) -> list[dict] | None:
     return None if pkg is None else pkg["comparables"]
 
 
+def _package(package_id: str) -> dict | None:
+    """The package as the Bank's records have it, with its country; None when it or the data is not there."""
+    from procintel.core import db
+    from procintel.monitoring import views
+    from procintel.packages import catalog
+    try:
+        base = views.package(package_id)
+        if base is None:
+            return None
+        con = db.connect(read_only=True)
+        try:
+            return {**base, "country": catalog._facts(con, package_id)["country"]}
+        finally:
+            con.close()
+    except Exception:   # no data yet
+        return None
+
+
+def _visible(package_ids: list[str]) -> set[str]:
+    """Those of the packages the caller may see: the data scope applies to the records database, not to the journey's own."""
+    from procintel.core import db
+    try:
+        con = db.connect(read_only=True)
+        try:
+            return {r[0] for r in con.execute("SELECT package_id FROM package WHERE package_id IN (SELECT unnest(?))", [package_ids]).fetchall()}
+        finally:
+            con.close()
+    except Exception:   # no data yet
+        return set()
+
+
+def _cases(package_id: str) -> list[dict]:
+    return outcome.cases(package_id, outcome.labels(package_id, _package(package_id)), _visible)
+
+
 def _lessons(package_id: str) -> list[dict] | None:
     try:
         from procintel.api.routes.assess import assessment
@@ -556,7 +623,7 @@ def _lessons(package_id: str) -> list[dict] | None:
 Full guide: docs/api/journey.md""", responses={404: {"description": "No such package"}})
 def get_evidence_pack_export(package_id: str = PACKAGE):
     from procintel.reports import word
-    out = evidence.pack(package_id, _comparables, _lessons)
+    out = evidence.pack(package_id, _comparables, _lessons, _cases)
     if out is None:
         return JSONResponse({"error": "no such package"}, status_code=404)
     return Response(word.evidence_pack_docx(out), media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -565,14 +632,14 @@ def get_evidence_pack_export(package_id: str = PACKAGE):
 
 @router.get("/journey/packages/{package_id:path}/evidence-pack", summary="Get the evidence pack for a package",
             description="""Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked
-`cited: false`), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take
+`cited: false`), `cases` (the recorded outcomes of similar packages: how long they took against the benchmark, what was done and what came of it), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take
 several seconds: a language model picks them.
 
 **Who:** planner. **Errors:** 404 no such package.
 
 Full guide: docs/api/journey.md""", responses={404: {"description": "No such package"}})
 def get_evidence_pack(package_id: str = PACKAGE) -> dict:
-    return evidence.pack(package_id, _comparables, _lessons) or JSONResponse({"error": "no such package"}, status_code=404)
+    return evidence.pack(package_id, _comparables, _lessons, _cases) or JSONResponse({"error": "no such package"}, status_code=404)
 
 
 @router.get("/journey/findings", summary="List stored findings",
