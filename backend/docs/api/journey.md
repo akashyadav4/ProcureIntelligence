@@ -455,3 +455,35 @@ A brief is assembled from the findings the specialist accepted or edited, each l
 <!-- /api:generated -->
 
 Values are read from the plan's table by column, in English or Spanish plans. `words` gives the column and the text behind each one.
+
+## `GET /journey/projects/{project_id}/ppsd-reading` — read the published PPSD
+
+<!-- api:generated GET /journey/projects/{project_id}/ppsd-reading -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | The World Bank project id, for example P181237 |
+
+<!-- /api:generated -->
+
+## `POST /journey/projects/{project_id}/ppsd-reading` — read a PPSD file
+
+<!-- api:generated POST /journey/projects/{project_id}/ppsd-reading -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | The World Bank project id, for example P181237 |
+
+**Request body** (`multipart/form-data`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `file` | string | yes | The PPSD: PDF, Word or text, up to 50 MB |
+
+<!-- /api:generated -->
+
+Both propose values for `PUT ppsd`; neither saves anything. Each value has the words it came from, and its page in a PDF.

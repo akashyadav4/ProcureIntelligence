@@ -752,6 +752,21 @@
         "title": "Body_intake_post_upload",
         "type": "object"
       },
+      "Body_journey_post_ppsd_reading": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "The PPSD: PDF, Word or text, up to 50 MB",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_journey_post_ppsd_reading",
+        "type": "object"
+      },
       "Body_media_post_media": {
         "properties": {
           "caption": {
@@ -11999,6 +12014,117 @@
           }
         },
         "summary": "Check a project's PPSD record",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/projects/{project_id}/ppsd-reading": {
+      "get": {
+        "description": "What the PPSD published with the project's latest procurement plan states, for the specialist to confirm: `record` (the procurement risk rating with its sentence, the\ncontracts of the summary table with their row, the form, a date printed on the cover), `passages` to choose from where a judgement is needed (Early Market Engagement, local\nlabour, Rated Criteria), and what is `missing` and why. Read directly, without a language model; nothing is saved. A cost in another currency is not copied into US$, and a printed\ngrand total that does not match its rows is reported.\n\n**Who:** planner. **Errors:** 404 no published PPSD was found (most projects do not publish one: send the file instead).\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_ppsd_reading",
+        "parameters": [
+          {
+            "description": "The World Bank project id, for example P181237",
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "description": "The World Bank project id, for example P181237",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Ppsd Reading",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No published PPSD"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read the project's published PPSD",
+        "tags": [
+          "journey"
+        ]
+      },
+      "post": {
+        "description": "The same reading for a file you send as `file` (PDF, Word or text, up to 50 MB). `isPpsd` is false when the document does not look like a PPSD. The file is read on\nthis server and not kept, and nothing is saved until you save the record.\n\n**Who:** planner. **Errors:** 400 a type that is not read or no readable text; 413 the file is too large.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_ppsd_reading",
+        "parameters": [
+          {
+            "description": "The World Bank project id, for example P181237",
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "description": "The World Bank project id, for example P181237",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_journey_post_ppsd_reading"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Ppsd Reading",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Not a readable file"
+          },
+          "413": {
+            "description": "The file is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read a PPSD file",
         "tags": [
           "journey"
         ]

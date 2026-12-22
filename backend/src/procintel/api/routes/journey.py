@@ -4,12 +4,12 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
-from fastapi import APIRouter, Path, Query, Request
+from fastapi import APIRouter, File, Path, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, brief, entries, evaluation, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, rulepack, step_state
+from procintel.journey import applicability, award, bidding, brief, entries, evaluation, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -519,3 +519,36 @@ def get_plan_row(package_id: str = PACKAGE) -> dict:
         return JSONResponse({"error": "this package is not in the project's latest published procurement plan"}, status_code=404)
     except plan_reading.Ambiguous as e:
         return JSONResponse({"error": str(e)}, status_code=409)
+
+
+@router.get("/journey/projects/{project_id}/ppsd-reading", summary="Read the project's published PPSD",
+            description="""What the PPSD published with the project's latest procurement plan states, for the specialist to confirm: `record` (the procurement risk rating with its sentence, the
+contracts of the summary table with their row, the form, a date printed on the cover), `passages` to choose from where a judgement is needed (Early Market Engagement, local
+labour, Rated Criteria), and what is `missing` and why. Read directly, without a language model; nothing is saved. A cost in another currency is not copied into US$, and a printed
+grand total that does not match its rows is reported.
+
+**Who:** planner. **Errors:** 404 no published PPSD was found (most projects do not publish one: send the file instead).
+
+Full guide: docs/api/journey.md""", responses={404: {"description": "No published PPSD"}})
+def get_ppsd_reading(project_id: str = PROJECT) -> dict:
+    try:
+        return ppsd_source.published(project_id)
+    except LookupError as e:
+        return JSONResponse({"error": str(e.args[0])}, status_code=404)
+
+
+@router.post("/journey/projects/{project_id}/ppsd-reading", summary="Read a PPSD file",
+             description="""The same reading for a file you send as `file` (PDF, Word or text, up to 50 MB). `isPpsd` is false when the document does not look like a PPSD. The file is read on
+this server and not kept, and nothing is saved until you save the record.
+
+**Who:** planner. **Errors:** 400 a type that is not read or no readable text; 413 the file is too large.
+
+Full guide: docs/api/journey.md""", responses={400: {"description": "Not a readable file"}, 413: {"description": "The file is too large"}})
+def post_ppsd_reading(project_id: str = PROJECT, file: UploadFile = File(description="The PPSD: PDF, Word or text, up to 50 MB")) -> dict:
+    content = file.file.read(ppsd_source.MAX_BYTES + 1)
+    if len(content) > ppsd_source.MAX_BYTES:
+        return JSONResponse({"error": f"the file is larger than {ppsd_source.MAX_BYTES // 2**20} MB"}, status_code=413)
+    try:
+        return ppsd_source.from_file(file.filename or "", content)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
