@@ -2,20 +2,20 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-/* Photographs are stand-ins from Wikimedia Commons until
+/* Photographs are stand-ins (CC0, from rawpixel) until
    the team has its own project photographs; the Riverbend bridge is Prism's own. */
 type Entry = { tag: string; title: string; href: string; image: string };
 
 const tryIt: Entry[] = [
-  { tag: "Workspace · Sample plan", title: "Open the Rural roads sample plan", href: "/workspace", image: "/prism/explore/road-giriama.jpg" },
-  { tag: "Workspace · Pixie", title: "Ask Pixie about a package or a past project", href: "/workspace?view=chats", image: "/prism/explore/footbridge-kenyatta.jpg" },
+  { tag: "Workspace · Sample plan", title: "Open the Rural roads sample plan", href: "/workspace", image: "/prism/explore/road.jpg" },
+  { tag: "Workspace · Pixie", title: "Ask Pixie about a package or a past project", href: "/workspace?view=chats", image: "/prism/explore/footbridge.jpg" },
   { tag: "Walkthrough · Riverbend", title: "Follow the evidence from past projects to a new bridge", href: "/hero/landscape-memory", image: "/prism/riverbend-bridge.webp" },
 ];
 
 const learn: Entry[] = [
-  { tag: "Example · Comparisons", title: "Compare past contracts with a similar scope", href: "#example", image: "/prism/explore/flyover-beams.jpg" },
-  { tag: "Example · Timelines", title: "Assess a proposed timeline against comparable procurements", href: "#procurement-timeline", image: "/prism/explore/flyover-crane.jpg" },
-  { tag: "Questions · Answers", title: "Answers on data sources, access and accountability", href: "#faq", image: "/prism/explore/bridge-workers.jpg" },
+  { tag: "Example · Comparisons", title: "Compare past contracts with a similar scope", href: "#example", image: "/prism/explore/decking.jpg" },
+  { tag: "Example · Timelines", title: "Assess a proposed timeline against comparable procurements", href: "#procurement-timeline", image: "/prism/explore/crane.jpg" },
+  { tag: "Questions · Answers", title: "Answers on data sources, access and accountability", href: "#faq", image: "/prism/explore/workers.jpg" },
 ];
 
 function Column({ title, href, more, entries }: { title: string; href: string; more: string; entries: Entry[] }) {
