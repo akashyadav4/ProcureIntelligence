@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding, blankEvaluationForm, evaluationFactsToForm, evaluationFormToBody, fillEvaluation, findRules, groupRules, monthYear, shorten, type BiddingReading, type LookupRule } from "./journey-data";
+import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding, blankEvaluationForm, evaluationFactsToForm, evaluationFormToBody, fillEvaluation, findRules, groupRules, monthYear, shorten, sourceText, startingMilestones, type BiddingReading, type LookupRule } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -346,4 +346,17 @@ test("the comparison's summary is sent with the checks and comes back from what 
   assert.deepEqual(biddingFormToBody(form).clauses, summary);
   assert.deepEqual(biddingEntryToForm(blankBiddingForm("RFB"), { clauses: summary }).clauses, summary);
   assert.equal(biddingFormToBody(blankBiddingForm("RFB")).clauses, undefined);
+});
+
+test("a source reads in words: its label, else the document, edition and paragraph", () => {
+  assert.equal(sourceText({ recordId: "ppsd:P1:2", label: "PPSD record, version 2" }), "PPSD record, version 2");
+  assert.equal(sourceText({ recordId: "ppsd:P1:2" }), "ppsd:P1:2");
+  assert.equal(sourceText({ document: "Roads report", edition: "Roads (P1)", paragraph: "Lessons" }), "Roads report, Roads (P1), Lessons");
+});
+
+test("suggested dates fill the blanks and keep what the specialist typed", () => {
+  const found = [{ name: "Tender notice", planned: "2025-01-01", plannedSource: "the published plan" }, { name: "Contract award", actual: "2025-05-20", actualSource: "the award records" }];
+  assert.deepEqual(startingMilestones([{ name: "Contract award", planned: "2025-04-01", actual: "2025-05-22" }, { name: "Site handover" }], found), [
+    { name: "Tender notice", planned: "2025-01-01", plannedSource: "the published plan" }, { name: "Contract award", planned: "2025-04-01", actual: "2025-05-22" }, { name: "Site handover" }]);
+  assert.deepEqual(startingMilestones([{ name: "Contract award", planned: "2025-04-01" }], found)[1], { name: "Contract award", planned: "2025-04-01", actual: "2025-05-20", actualSource: "the award records" });
 });

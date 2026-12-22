@@ -53,6 +53,10 @@ test("the rule lookup of a package is reachable", () => {
   assert.equal(journeyBackendPath(["packages", "rules"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/rules");
 });
 
+test("the suggested dates of an outcome are reachable", () => {
+  assert.equal(journeyBackendPath(["packages", "outcome", "suggestion"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/outcome/suggestion");
+});
+
 test("only the three document readings take a file", () => {
   assert.equal(journeyBackendPath(["packages", "bidding-reading"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/bidding-reading");
   assert.equal(takesFile("/v1/journey/packages/P123456/X-1/bidding-reading", "POST", "multipart/form-data; boundary=x"), true);

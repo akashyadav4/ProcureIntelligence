@@ -2,7 +2,7 @@
 // checked segment by segment and encoded: it can never add a query, a fragment or a ".." that leaves /v1/journey.
 
 const PACKAGE_PATHS = new Set(["plan-row", "plan-links", "plan-checks", "award", "bidding-reading", "bidding-checks", "evaluation", "evaluation-reading", "evaluation-checks", "brief", "brief/sign",
-  "brief/export", "outcome", "evidence-pack", "evidence-pack/export", "rules", "state"]);
+  "brief/export", "outcome", "outcome/suggestion", "evidence-pack", "evidence-pack/export", "rules", "state"]);
 const PROJECT_PATHS = new Set(["ppsd", "ppsd/history", "ppsd-checks", "ppsd-reading"]);
 
 /** "P181295/SB-1": a project id and one or more segments. Real ids hold accents and punctuation ("SDP N° 004", "PI,IV"), so everything is allowed except what

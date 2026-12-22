@@ -254,10 +254,39 @@ export function varianceText(days: number | null | undefined): string {
   return `${days > 0 ? "+" : "-"}${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}`;
 }
 
+export type Source = { document?: string; edition?: string; paragraph?: string; recordId?: string; label?: string; url?: string };
+
+/** Where a line of the brief comes from, in words. */
+export function sourceText(source: Source): string {
+  return source.label ?? source.recordId ?? [source.document, source.edition, source.paragraph].filter(Boolean).join(", ");
+}
+
+export type Milestone = { name: string; planned?: string; actual?: string; varianceDays?: number | null; plannedSource?: string; actualSource?: string };
+
+/** The suggested milestones first, in their order; a date the specialist already has is never replaced, and milestones only they have stay at the end. */
+export function startingMilestones(now: Milestone[], found: Milestone[]): Milestone[] {
+  const same = (a: Milestone, b: Milestone) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+  const merged = found.map((f) => {
+    const mine = now.find((m) => same(m, f));
+    if (!mine) return f;
+    const out: Milestone = { ...mine };
+    if (!mine.planned && f.planned) { out.planned = f.planned; out.plannedSource = f.plannedSource; }
+    if (!mine.actual && f.actual) { out.actual = f.actual; out.actualSource = f.actualSource; }
+    return out;
+  });
+  return [...merged, ...now.filter((m) => !found.some((f) => same(m, f)))];
+}
+
+/** How a similar package recorded in PRISM turned out. */
+export type OutcomeCase = {
+  packageId: string; description?: string | null; country?: string | null; reasons: string[]; timing?: { text: string } | null;
+  interventions: { date: string; what: string; result: string }[];
+};
+
 export type Brief = {
   packageId: string; version: number; status: "draft" | "signed";
-  lines: { text: string; source: { document?: string; edition?: string; paragraph?: string; recordId?: string }; ruleId: string | null }[];
-  narrative: { text: string; source: { document?: string; recordId?: string } }[];
+  lines: { text: string; source: Source; ruleId: string | null }[];
+  narrative: { text: string; sources: Source[]; written?: boolean }[]; narrativeNote?: string | null;
   dataCutOff: { date: string; rulePackVersion: string };
   sourceCoverage: { ppsdVersion: number | null; stepsWithFindings: number[]; notChecked: Record<string, string[]> };
   blockers: string[]; signedBy: string | null; signedAccount?: string | null; signedAt: string | null; contentHash: string | null; signatureLabel?: string;

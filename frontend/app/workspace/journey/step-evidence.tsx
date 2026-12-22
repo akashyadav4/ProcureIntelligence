@@ -2,11 +2,12 @@
 
 import { Button } from "@/components/ui/button";
 import { journeyUrl, useJourney } from "./journey-client";
-import { benchmarkWarning, lessonSource, type LessonCitation, type StepProps } from "./journey-data";
+import { benchmarkWarning, lessonSource, type LessonCitation, type OutcomeCase, type StepProps } from "./journey-data";
 import { JourneyPanel } from "./journey-panel";
 import { StepDone } from "./step-controls";
 
 type Pack = {
+  cases?: OutcomeCase[];
   gaps: string[];
   comparables: { packageId: string; projectName?: string; method?: string; tenderToAwardDays: number | null; valueUsd: number | null; bidsReceived?: number | null; reason?: string }[];
   lessons: { text: string; cited: boolean; citation?: LessonCitation | null; why?: string[] }[];
@@ -44,6 +45,13 @@ export function StepEvidence({ packageId, notChecked, onChanged }: StepProps) {
       <h3>Lessons from past reports</h3>
       {data.lessons.length ? <ul className="journey-lessons">{data.lessons.map((l) => <Lesson key={l.text} lesson={l} />)}</ul>
         : <p>No lessons are available.</p>}
+      <h3>How similar packages turned out</h3>
+      {data.cases?.length ? <ul className="journey-lessons">{data.cases.map((c) => <li key={c.packageId}>
+        <strong>{c.description || c.packageId}</strong>
+        <p className="journey-source">{c.packageId}{c.country && ` · ${c.country}`} · {c.reasons.join(", ")}</p>
+        {c.timing && <p>{c.timing.text}</p>}
+        {c.interventions.map((x, i) => <p key={i}>{x.date}: {x.what} <strong>What came of it:</strong> {x.result}</p>)}
+      </li>)}</ul> : <p>No outcome of a similar package has been recorded in step 8 yet.</p>}
       <p><Button type="button" variant="outline" onClick={() => { window.location.href = journeyUrl("packages/evidence-pack/export", packageId); }}>Download as Word</Button></p>
     </>}
   </JourneyPanel>;
