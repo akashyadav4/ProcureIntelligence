@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useJourneyNav } from "./journey-context";
-import { isOpen, type Finding } from "./journey-data";
+import { findingSubject, isOpen, type Finding } from "./journey-data";
 import { RatingButtons } from "./rating-buttons";
 
 const resultLabels = { pass: "Checked", flag: "Needs a look", not_checkable: "Could not check" } as const;
@@ -27,6 +27,7 @@ function FindingRow({ finding, onDecide }: { finding: Finding; onDecide: (findin
     <div className="journey-finding-head">
       <span className="journey-badge" data-result={finding.result}>{resultLabels[finding.result]}</span>
       <code>{finding.ruleId}</code>
+      {findingSubject(finding) && <strong>{findingSubject(finding)}</strong>}
       {finding.decision && <span className="journey-decided">{finding.decision === "accept" ? "Accepted" : finding.decision === "edit" ? "Edited" : "Rejected"}</span>}
     </div>
     <p>{finding.message}</p>
@@ -49,7 +50,7 @@ function FindingRow({ finding, onDecide }: { finding: Finding; onDecide: (findin
 }
 
 /** The frame every journey step shares: what the step is for, what was checked by rule, what is not checked yet, then the findings. */
-export function JourneyPanel({ title, purpose, notChecked, findings, onDecide, children, footer, canStartBrief = true }: {
+export function JourneyPanel({ title, purpose, notChecked, findings, onDecide, children, footer, canStartBrief = true, loading = false }: {
   title: string;
   purpose: string;
   notChecked: string[];
@@ -58,13 +59,16 @@ export function JourneyPanel({ title, purpose, notChecked, findings, onDecide, c
   children?: ReactNode;
   footer?: ReactNode;
   canStartBrief?: boolean;
+  /** The saved values are still on their way: the form stays locked so they cannot overwrite something just typed. */
+  loading?: boolean;
 }) {
   const nav = useJourneyNav();
   const rules = [...new Set(findings.map((f) => f.ruleId))];
   const open = findings.filter(isOpen).length;
   return <section className="journey-panel" aria-label={title}>
     <header><h2>{title}</h2><p>{purpose}</p></header>
-    {children}
+    {loading && <p role="status">Loading what you entered before…</p>}
+    <fieldset className="journey-body" disabled={loading}>{children}</fieldset>
     <div className="journey-frame">
       <div>
         <h3>Checked by rule</h3>

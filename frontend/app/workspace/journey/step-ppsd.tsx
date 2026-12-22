@@ -40,7 +40,7 @@ export function StepPpsd({ packageId, projectId, notChecked, onChanged }: StepPr
   const routes = findings.filter((f) => ["R-01", "R-02", "R-03"].includes(f.ruleId));
   const oprc = routes.filter((f) => f.ruleId === "R-03" && f.result === "flag");
   return <JourneyPanel title="Review the PPSD" purpose="Record what the strategy decided, with the words it came from, and see which review route each contract takes."
-    notChecked={notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={2} onChanged={onChanged} />}>
+    loading={saved.loading} notChecked={notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={2} onChanged={onChanged} />}>
     <p className="journey-note">{saved.empty ? "No PPSD record yet for this project." : version ? `Editing from version ${version}. Saving makes a new version; earlier ones stay.` : "Loading the saved record…"}</p>
     <PpsdFormFields form={form} onChange={setForm} />
     <div className="journey-finding-actions"><Button type="button" disabled={busy} onClick={() => void saveAndCheck()}>Save a new version and run the checks</Button></div>

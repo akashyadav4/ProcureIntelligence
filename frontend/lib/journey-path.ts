@@ -5,12 +5,13 @@ const PACKAGE_PATHS = new Set(["plan-links", "plan-checks", "award", "bidding-ch
   "brief/export", "outcome", "evidence-pack", "evidence-pack/export", "state"]);
 const PROJECT_PATHS = new Set(["ppsd", "ppsd/history", "ppsd-checks"]);
 
-/** "P181295/SB-1": a project id and one or more segments of letters, digits, spaces and . _ - ( ). Never empty, "." or ".." */
+/** "P181295/SB-1": a project id and one or more segments. Real ids hold accents and punctuation ("SDP N° 004", "PI,IV"), so everything is allowed except what
+ * could change the path: control characters, "?", "#", "%", a backslash, and empty, "." or ".." segments. The caller encodes each segment. */
 function packageSegments(id: string): string[] | undefined {
   if (id.length > 512) return undefined;
   const [project, ...rest] = id.split("/");
   if (!/^P\d{6}$/.test(project) || !rest.length) return undefined;
-  if (!rest.every((segment) => /^[A-Za-z0-9._() -]+$/.test(segment) && segment !== "." && segment !== "..")) return undefined;
+  if (!rest.every((segment) => /^[^\x00-\x1f\x7f?#%\\]+$/.test(segment) && segment !== "." && segment !== "..")) return undefined;
   return [project, ...rest];
 }
 
@@ -29,7 +30,7 @@ export function journeyBackendPath(resource: string[], query: URLSearchParams): 
   if (kind === "findings" && !rest.length) return scopedId(query.get("scope"), id) ? "/v1/journey/findings" : undefined;
   if (kind === "findings" && rest.length === 1 && /^[a-f0-9]{12}$/.test(rest[0])) return "/v1/journey/findings/" + rest[0];
   if (kind === "projects" && /^P\d{6}$/.test(id) && PROJECT_PATHS.has(tail)) return `/v1/journey/projects/${id}/${tail}`;
-  if (kind === "packages" && (PACKAGE_PATHS.has(tail) || /^state\/[1-8]$/.test(tail))) {
+  if (kind === "packages" && (PACKAGE_PATHS.has(tail) || /^(state\/[1-8]|entries\/[34])$/.test(tail))) {
     const segments = packageSegments(id);
     if (segments) return `/v1/journey/packages/${segments.map(encodeURIComponent).join("/")}/${tail}`;
   }

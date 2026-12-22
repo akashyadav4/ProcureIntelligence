@@ -38,18 +38,19 @@ export function JourneyTab({ packageId, method, name, tenderDate }: { packageId:
   if (!parsed) return <div className="journey"><h2>Specialist journey</h2><p role="status">Loading the journey…</p></div>;
 
   const Panel = stepPanels[step];
+  const route = reviewType || (parsed.reviewType === "prior" || parsed.reviewType === "post" ? parsed.reviewType : "");
   return <div className="journey">
     <div className="journey-heading">
       <div><h2>Specialist journey</h2><p>The eight steps from the PPSD to the outcome. Each step says what it checked and what it did not.</p></div>
       <label className="journey-route">Review route
-        <select value={reviewType} onChange={(event) => setReviewType(event.target.value as "" | "prior" | "post")}>
+        <select value={route} onChange={(event) => setReviewType(event.target.value as "" | "prior" | "post")}>
           <option value="">Not set</option><option value="prior">Prior review</option><option value="post">Post review</option>
         </select>
       </label>
     </div>
     <JourneyRail steps={railSteps(parsed)} current={step} onSelect={select} />
     <JourneyNav.Provider value={{ goTo: select }}>
-    {Panel ? <Panel key={step} packageId={packageId} projectId={parsed.projectId} name={name} method={method} reviewType={reviewType || undefined}
+    {Panel ? <Panel key={step} packageId={packageId} projectId={parsed.projectId} name={name} method={method} reviewType={route || undefined}
       tenderDate={tenderDate} notChecked={pack.data?.notChecked?.[String(step)] ?? []} onChanged={loaded.reload} />
       : <p role="status">The {stepTitles[step - 1]} panel is not available yet.</p>}
     </JourneyNav.Provider>

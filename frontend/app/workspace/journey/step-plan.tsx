@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { journeyRequest, useJourney } from "./journey-client";
 import { closestContract, type Finding, type StepProps } from "./journey-data";
@@ -9,6 +9,7 @@ import { JourneyPanel } from "./journey-panel";
 import { Status, StepDone } from "./step-controls";
 
 type Links = { links: Record<string, { ppsdContractId: string }>; unlinkedPpsdContracts: { id: string; title: string }[] };
+type SavedRow = { title?: string; method?: string; reviewType?: string; competition?: string; estimatedCostUsd?: number; plannedDates?: Record<string, string>; periodFrom?: string; periodTo?: string; planDate?: string; sourceText?: string };
 type Ppsd = { contracts: { id: string; title: string }[] };
 const dateKeys = [["notice", "Notice"], ["bidOpening", "Bid opening"], ["evaluationReport", "Evaluation report"], ["award", "Award"], ["contractSigning", "Contract signing"]] as const;
 
@@ -20,6 +21,16 @@ export function StepPlan({ packageId, projectId, name, method, reviewType, tende
   const [row, setRow] = useState({ title: name ?? "", method: method ?? "", reviewType: reviewType ?? "", competition: "", estimatedCostUsd: "", periodFrom: "", periodTo: "", planDate: "", sourceText: "" });
   const [dates, setDates] = useState<Record<string, string>>({ notice: tenderDate ?? "" });
   const [link, setLink] = useState<string>();
+  const entered = useJourney<{ entry: SavedRow }>("packages/entries/3", packageId);
+  useEffect(() => {
+    const entry = entered.data?.entry;
+    if (!entry) return;
+    const { plannedDates, estimatedCostUsd, ...rest } = entry;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setRow((now) => ({ ...now, ...Object.fromEntries(Object.entries(rest).filter(([key]) => key in now)), estimatedCostUsd: String(estimatedCostUsd ?? "") }));
+    if (plannedDates) setDates(plannedDates);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [entered.data]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -46,7 +57,7 @@ export function StepPlan({ packageId, projectId, name, method, reviewType, tende
   }
   const set = (patch: Partial<typeof row>) => setRow({ ...row, ...patch });
   return <JourneyPanel title="Clear the Procurement Plan" purpose="Check the plan row against the PPSD it carries out, against its own dates and against how long comparable procurements took."
-    notChecked={notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={3} onChanged={onChanged} />}>
+    loading={entered.loading} notChecked={notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={3} onChanged={onChanged} />}>
     {!contracts.length && !ppsd.loading && <p className="journey-note">There is no PPSD record yet. Enter it in step 2 so the plan row can be linked to its PPSD contract.</p>}
     <div className="journey-form">
       <p className="journey-note">The plan row below is for this package ({rowId}). Complete it from the Bank&apos;s published plan; the words from the plan help show where each value came from.</p>

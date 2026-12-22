@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { journeyRequest, useJourney } from "./journey-client";
-import { awardRows, businessDayText, type AwardTimeline, type Finding, type StepProps } from "./journey-data";
+import { awardRows, businessDayText, dateList, type AwardTimeline, type Finding, type StepProps } from "./journey-data";
 import { useFindings } from "./journey-findings";
 import { JourneyPanel } from "./journey-panel";
 import { Status, StepDone } from "./step-controls";
 
 type Complaint = { date: string; from: string; summary: string; status: "open" | "resolved" };
 type Result = { record: Record<string, unknown>; timeline: AwardTimeline & { findings: Finding[]; businessDays: string; notChecked: string[] } };
-const dates = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
+const dates = dateList;
 
 export function StepAward({ packageId, notChecked, onChanged }: StepProps) {
   const saved = useJourney<Result>("packages/award", packageId);
@@ -44,7 +44,7 @@ export function StepAward({ packageId, notChecked, onChanged }: StepProps) {
   const set = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
   const setComplaint = (i: number, patch: Partial<Complaint>) => setComplaints(complaints.map((c, n) => (n === i ? { ...c, ...patch } : c)));
   return <JourneyPanel title="Award, standstill and complaints" purpose="From the Notification of Intention to Award, work out the standstill, debrief and Contract Award Notice dates, and keep the complaints in one place."
-    notChecked={timeline?.notChecked ?? notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={6} onChanged={onChanged} />}>
+    loading={saved.loading} notChecked={timeline?.notChecked ?? notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={6} onChanged={onChanged} />}>
     <div className="journey-form">
       <div className="journey-fields">
         <label>Notification of Intention to Award sent<input type="date" value={f.notificationDate} onChange={(e) => set({ notificationDate: e.target.value })} /></label>

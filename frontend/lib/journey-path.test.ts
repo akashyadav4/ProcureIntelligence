@@ -33,3 +33,16 @@ test("the findings list needs a project or package scope with a valid id", () =>
   assert.equal(journeyBackendPath(["findings"], q({ scope: "package", id: "P123456/../x" })), undefined);
   assert.equal(journeyBackendPath(["findings"], q({ scope: "galaxy", id: "P123456" })), undefined);
 });
+
+test("real package ids with accents and punctuation are accepted, and encoded", () => {
+  for (const id of ["P157043/SDP N° 004-2024-VMCS-PNSU", "P158522/03/TNIAMP/AGRI/TNJ/PI,IV/GOODS/24-25", "P145482/IFB No.: 001/017182", "P147854/QC3C9A'", "P123456/A&B-Ñ"]) {
+    const path = journeyBackendPath(["packages", "state"], q({ id }));
+    assert.equal(path, "/v1/journey/packages/" + id.split("/").map(encodeURIComponent).join("/") + "/state");
+    assert.equal(new URL("http://x" + path).pathname, path);
+  }
+});
+
+test("the saved entries of steps 3 and 4 are reachable, no other step", () => {
+  assert.equal(journeyBackendPath(["packages", "entries", "3"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/entries/3");
+  assert.equal(journeyBackendPath(["packages", "entries", "5"], q({ id: "P123456/X-1" })), undefined);
+});

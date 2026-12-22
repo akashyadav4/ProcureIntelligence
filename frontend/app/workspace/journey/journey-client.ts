@@ -35,25 +35,26 @@ export async function journeyRequest<T>(method: "GET" | "PUT" | "POST" | "PATCH"
 /** Load one journey resource. A 404 is not an error: nothing is saved yet (`empty`). `reload` fetches again. */
 export function useJourney<T>(path: string | null, id: string, query?: Record<string, string | undefined>) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; base: string; data?: T; error?: string; empty?: boolean }>();
-  const base = path ? journeyUrl(path, id, query) : "";
-  const key = base + "#" + attempt;
+  const [result, setResult] = useState<{ key: string; same: string; data?: T; error?: string; empty?: boolean }>();
+  const key = (path ? journeyUrl(path, id, query) : "") + "#" + attempt;
+  const same = path ? journeyUrl(path, id) : "";
   useEffect(() => {
     if (!path) return;
     let live = true;
     journeyRequest<T>("GET", path, { id, query })
-      .then((data) => live && setResult({ key, base, data }))
+      .then((data) => live && setResult({ key, same, data }))
       .catch((error: unknown) => {
         if (!live) return;
-        if (error instanceof JourneyError && error.status === 404) setResult({ key, base, empty: true });
-        else setResult({ key, base, error: error instanceof Error ? error.message : "Could not load. Try again." });
+        if (error instanceof JourneyError && error.status === 404) setResult({ key, same, empty: true });
+        else setResult({ key, same, error: error instanceof Error ? error.message : "Could not load. Try again." });
       });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const current = result?.key === key ? result : undefined;
-  // while a reload is under way, keep showing the last answer for the same request: a panel must not unmount and lose what the specialist typed
-  const shown = current ?? (result?.base === base ? result : undefined);
+  // while a reload or a changed option (the review route) is under way, keep showing the last answer for the same package: a panel must not unmount and
+  // lose what the specialist typed
+  const shown = current ?? (result?.same === same ? result : undefined);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   return { data: shown?.data, error: shown?.error, empty: !!shown?.empty, loading: !!path && !shown, reload };
 }

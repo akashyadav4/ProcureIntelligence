@@ -23,6 +23,8 @@ export type Finding = {
 const stateSchema = z.object({
   packageId: z.string(),
   projectId: z.string(),
+  /** The review route the backend used: the one asked for, else the saved plan row's. */
+  reviewType: z.string().nullish(),
   steps: z.array(z.object({
     step: z.number().int().min(1).max(8),
     title: z.string(),
@@ -260,3 +262,38 @@ export type Brief = {
   sourceCoverage: { ppsdVersion: number | null; stepsWithFindings: number[]; notChecked: Record<string, string[]> };
   blockers: string[]; signedBy: string | null; signedAccount?: string | null; signedAt: string | null; contentHash: string | null; signatureLabel?: string;
 };
+
+// ---- How findings, lessons and award figures read ----
+
+/** The contract a finding is about; nothing for a finding about the whole project. */
+export function findingSubject(finding: Finding): string | undefined {
+  return typeof finding.values.title === "string" && finding.values.title ? finding.values.title : undefined;
+}
+
+export type LessonCitation = { id?: string; docId?: string; title?: string | null; section?: string | null; url?: string | null; projectId?: string | null; projectName?: string | null };
+
+/** Where a lesson comes from, so it can be checked: the report, the section, the project, and a link when it is a World Bank document. */
+export function lessonSource(citation: LessonCitation): { text: string; project?: string; url?: string } {
+  const title = citation.title?.trim() || `Report ${citation.docId ?? citation.id ?? ""}`.trim();
+  const project = citation.projectName ? `${citation.projectName}${citation.projectId ? ` (${citation.projectId})` : ""}` : citation.projectId || undefined;
+  let url: string | undefined;
+  if (citation.url && URL.canParse(citation.url)) {
+    const parsed = new URL(citation.url);
+    if (/^https?:$/.test(parsed.protocol) && ["documents.worldbank.org", "documents1.worldbank.org"].includes(parsed.hostname)) {
+      parsed.protocol = "https:";
+      url = parsed.href;
+    }
+  }
+  return { text: [title, citation.section].filter(Boolean).join(", "), project, url };
+}
+
+export function fieldText(field: string, value: unknown): { label: string; value: string } {
+  if (field === "recommendedAmountUsd") return { label: "Recommended amount", value: "US$" + Number(value).toLocaleString("en-US", { maximumFractionDigits: 0 }) };
+  if (field === "awardDate") return { label: "Contract award date", value: String(value) };
+  return { label: field, value: String(value) };
+}
+
+/** Dates typed in one box, separated by spaces, commas or semicolons. */
+export function dateList(text: string): string[] {
+  return text.split(/[\s,;]+/).filter(Boolean);
+}

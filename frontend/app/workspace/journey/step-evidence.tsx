@@ -2,15 +2,25 @@
 
 import { Button } from "@/components/ui/button";
 import { journeyUrl, useJourney } from "./journey-client";
-import { benchmarkWarning, type StepProps } from "./journey-data";
+import { benchmarkWarning, lessonSource, type LessonCitation, type StepProps } from "./journey-data";
 import { JourneyPanel } from "./journey-panel";
 import { StepDone } from "./step-controls";
 
 type Pack = {
   gaps: string[];
   comparables: { packageId: string; projectName?: string; method?: string; tenderToAwardDays: number | null; valueUsd: number | null; reason?: string }[];
-  lessons: { text: string; cited: boolean; citation?: { docId?: string; id?: string } | null }[];
+  lessons: { text: string; cited: boolean; citation?: LessonCitation | null; why?: string[] }[];
 };
+
+function Lesson({ lesson }: { lesson: Pack["lessons"][number] }) {
+  const source = lesson.citation ? lessonSource(lesson.citation) : undefined;
+  return <li>
+    <blockquote>{lesson.text}</blockquote>
+    {source ? <p className="journey-source">Source: {source.url ? <a href={source.url} target="_blank" rel="noreferrer">{source.text}</a> : source.text}{source.project && ` · ${source.project}`}</p>
+      : <p className="journey-source">No citation: treat as unsupported.</p>}
+    {!!lesson.why?.length && <p className="journey-source">Matched on: {lesson.why.join(", ")}</p>}
+  </li>;
+}
 
 export function StepEvidence({ packageId, notChecked, onChanged }: StepProps) {
   const pack = useJourney<Pack>("packages/evidence-pack", packageId);
@@ -32,7 +42,7 @@ export function StepEvidence({ packageId, notChecked, onChanged }: StepProps) {
         <tbody>{data.comparables.map((c) => <tr key={c.packageId}><td>{c.packageId}</td><td>{c.projectName}</td><td>{c.method}</td><td>{c.tenderToAwardDays ?? "not timed"}</td><td>{c.valueUsd?.toLocaleString("en-US") ?? "unknown"}</td></tr>)}</tbody></table>
         : <p>No comparable packages were found.</p>}
       <h3>Lessons from past reports</h3>
-      {data.lessons.length ? <ul>{data.lessons.map((l) => <li key={l.text}>{l.text} <span className="journey-source">{l.cited ? `Source: ${l.citation?.docId ?? l.citation?.id}` : "No citation: treat as unsupported."}</span></li>)}</ul>
+      {data.lessons.length ? <ul className="journey-lessons">{data.lessons.map((l) => <Lesson key={l.text} lesson={l} />)}</ul>
         : <p>No lessons are available.</p>}
       <p><Button type="button" variant="outline" onClick={() => { window.location.href = journeyUrl("packages/evidence-pack/export", packageId); }}>Download as Word</Button></p>
     </>}

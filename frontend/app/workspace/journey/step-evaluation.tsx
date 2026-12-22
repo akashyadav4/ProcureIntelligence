@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { journeyRequest, useJourney } from "./journey-client";
-import { conflictRows, type Finding, type StepProps } from "./journey-data";
+import { conflictRows, fieldText, type Finding, type StepProps } from "./journey-data";
 import { useFindings } from "./journey-findings";
 import { JourneyPanel } from "./journey-panel";
 import { Status, StepDone } from "./step-controls";
@@ -39,7 +39,7 @@ export function StepEvaluation({ packageId, notChecked, onChanged }: StepProps) 
   const conflicts = (findings.find((x) => x.ruleId === "R-36" && x.result === "flag")?.values.conflicts as Conflict[] | undefined) ?? [];
   const rows = conflictRows(Object.fromEntries(conflicts.map((c) => [c.field, c.entered])), Object.fromEntries(conflicts.map((c) => [c.field, c.record])));
   return <JourneyPanel title="Review the evaluation report" purpose="Check the key facts of the evaluation report: the order of the dates, the number of bids as context, and the figures against the World Bank award record."
-    notChecked={list ?? notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={5} onChanged={onChanged} />}>
+    loading={saved.loading} notChecked={list ?? notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={5} onChanged={onChanged} />}>
     <p className="journey-note">PRISM never ranks bidders or makes adverse findings about them. Nothing on this page names a bidder.</p>
     <div className="journey-form">
       <div className="journey-fields">
@@ -52,7 +52,7 @@ export function StepEvaluation({ packageId, notChecked, onChanged }: StepProps) 
       <div className="journey-finding-actions"><Button type="button" disabled={busy} onClick={() => void run()}>Save and run the checks</Button></div>
       <Status error={error} busy={busy} />
       {rows.length > 0 && <table className="journey-table" aria-label="Entered figures against the award record"><thead><tr><th>Field</th><th>You entered</th><th>Award record</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.field}><td>{r.field}</td><td>{String(r.entered)}</td><td>{String(r.record)}</td></tr>)}</tbody></table>}
+        <tbody>{rows.map((r) => <tr key={r.field}><td>{fieldText(r.field, r.entered).label}</td><td>{fieldText(r.field, r.entered).value}</td><td>{fieldText(r.field, r.record).value}</td></tr>)}</tbody></table>}
     </div>
   </JourneyPanel>;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
+import { fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -146,4 +146,22 @@ test("canSign needs a name and no blockers", () => {
   assert.equal(canSign([], "Ana Lopez"), true);
   assert.equal(canSign([], "   "), false);
   assert.equal(canSign(["1 finding is undecided"], "Ana Lopez"), false);
+});
+
+test("lessonSource names the report, the section and the project, and only links to a World Bank page", () => {
+  const citation = { docId: "34209366", title: " Restructuring Paper - P164824 ", section: "I. Status ¶5", url: "http://documents.worldbank.org/x.pdf", projectId: "P164824", projectName: "Enabling Digital Governance Project" };
+  assert.deepEqual(lessonSource(citation), { text: "Restructuring Paper - P164824, I. Status ¶5", project: "Enabling Digital Governance Project (P164824)", url: "https://documents.worldbank.org/x.pdf" });
+  assert.equal(lessonSource({ ...citation, url: "javascript:alert(1)" }).url, undefined);
+  assert.equal(lessonSource({ ...citation, url: "https://evil.example/x.pdf" }).url, undefined);
+  assert.equal(lessonSource({ docId: "9" }).text, "Report 9");
+});
+
+test("findingSubject says which contract a finding is about, and nothing for a project-wide one", () => {
+  assert.equal(findingSubject({ ...finding("flag"), values: { title: "Harbour road" } }), "Harbour road");
+  assert.equal(findingSubject(finding("flag")), undefined);
+});
+
+test("fieldText shows award figures the way a person writes them", () => {
+  assert.deepEqual(fieldText("recommendedAmountUsd", 3216900), { label: "Recommended amount", value: "US$3,216,900" });
+  assert.deepEqual(fieldText("awardDate", "2025-11-13"), { label: "Contract award date", value: "2025-11-13" });
 });

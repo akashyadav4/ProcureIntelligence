@@ -38,7 +38,7 @@ export function StepOutcome({ packageId, notChecked, onChanged }: StepProps) {
   const setM = (i: number, patch: Partial<Milestone>) => setMilestones(milestones.map((m, n) => (n === i ? { ...m, ...patch } : m)));
   const setI = (i: number, patch: Partial<Intervention>) => setInterventions(interventions.map((m, n) => (n === i ? { ...m, ...patch } : m)));
   return <JourneyPanel title="Learn from the outcome" purpose="Record what happened against what was planned, and what you did about it, so the next plan starts from evidence."
-    notChecked={notChecked} findings={[]} onDecide={async () => undefined} footer={<StepDone packageId={packageId} step={8} onChanged={onChanged} />}>
+    loading={saved.loading} notChecked={notChecked} findings={[]} onDecide={async () => undefined} footer={<StepDone packageId={packageId} step={8} onChanged={onChanged} />}>
     <div className="journey-form">
       <h3>Planned against actual</h3>
       {milestones.map((m, i) => <div key={i} className="journey-fields">
