@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ClauseDifferences } from "./clause-differences";
 import { journeyRequest, journeyUpload, useJourney } from "./journey-client";
 import { biddingEntryToForm, biddingFormToBody, blankBiddingForm, businessDayText, dateList, fillBidding, type BiddingEntry, type BiddingForm, type BiddingReading, type Finding, type StepProps } from "./journey-data";
 import { useFindings } from "./journey-findings";
@@ -48,7 +49,7 @@ export function StepBidding({ packageId, method, notChecked, onChanged }: StepPr
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not run the checks."); } finally { setBusy(false); }
   }
   const set = (patch: Partial<BiddingForm>) => setF({ ...f, ...patch });
-  return <JourneyPanel title="Prior review of bidding documents" purpose="Read the key facts of the bidding document and check them against the rules, the plan and the PPSD. PRISM does not review the document's clauses."
+  return <JourneyPanel title="Prior review of bidding documents" purpose="Read the bidding document, check its key facts against the rules, the plan and the PPSD, and see where its fixed clauses differ from the Bank's standard document. Whether a difference is acceptable is for you and the Bank."
     loading={saved.loading} notChecked={list ?? notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={4} onChanged={onChanged} />}>
     <div className="journey-note">
       <label>Fill in from the bidding document (PDF or Word)<input type="file" accept=".pdf,.docx,.txt" disabled={readBusy} onChange={(event) => {
@@ -67,6 +68,7 @@ export function StepBidding({ packageId, method, notChecked, onChanged }: StepPr
         {reading.words.length > 0 && <details><summary>The words each value came from</summary><ul>{reading.words.map((w) => <li key={w.field}>{LABELS[w.field] ?? w.field}: <q>{w.text}</q>{w.page ? ` (page ${w.page})` : ""}</li>)}</ul></details>}
       </>}
     </div>
+    {reading && !readBusy && <ClauseDifferences comparison={reading.clauses} />}
     <div className="journey-form">
       <div className="journey-fields">
         <label>Competition<select value={f.competition} onChange={(e) => set({ competition: e.target.value })}><option value="">Not stated</option><option value="international">Open international</option><option value="national">National</option><option value="limited">Limited</option><option value="direct">Direct</option></select></label>

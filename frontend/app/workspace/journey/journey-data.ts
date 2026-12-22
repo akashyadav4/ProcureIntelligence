@@ -380,15 +380,15 @@ type Blank = { text: string; page?: number };
 /** Step 4 as it is sent and saved: only what is known. */
 export type BiddingEntry = {
   competition?: string; noticeDate?: string; submissionDate?: string; method?: string; planMethod?: string; ratedCriteria?: boolean; ratedCriteriaWeightPercent?: number;
-  envelopes?: string; reference?: string; agreedShorterWithBank?: boolean; holidays?: string[]; deadlines?: Deadlines; blanks?: Blank[];
+  envelopes?: string; reference?: string; agreedShorterWithBank?: boolean; holidays?: string[]; deadlines?: Deadlines; blanks?: Blank[]; clauses?: ClauseSummary;
 };
 export type BiddingReading = {
   entry: BiddingEntry; words: { field: string; text: string; page?: number }[]; deadlines: Deadlines; blanks: Blank[]; missing: string[]; isBiddingDocument: boolean;
-  source: { kind: "file"; title: string };
+  source: { kind: "file"; title: string }; clauses: ClauseComparison;
 };
 export type BiddingForm = {
   competition: string; noticeDate: string; submissionDate: string; method: string; planMethod: string; ratedCriteria: "" | "yes" | "no"; ratedCriteriaWeightPercent: string;
-  envelopes: string; reference: string; agreedShorterWithBank: boolean; holidays: string; deadlines?: Deadlines; blanks?: Blank[];
+  envelopes: string; reference: string; agreedShorterWithBank: boolean; holidays: string; deadlines?: Deadlines; blanks?: Blank[]; clauses?: ClauseSummary;
 };
 const BIDDING_TEXT = ["competition", "noticeDate", "submissionDate", "method", "planMethod", "envelopes", "reference"] as const;
 
@@ -407,13 +407,14 @@ export function biddingEntryToForm(form: BiddingForm, entry: BiddingEntry): Bidd
   if (entry.holidays) next.holidays = entry.holidays.join(", ");
   if (entry.deadlines) next.deadlines = entry.deadlines;
   if (entry.blanks) next.blanks = entry.blanks;
+  if (entry.clauses) next.clauses = entry.clauses;
   return next;
 }
 
-/** Put what the document states in the form, with its two deadlines and the blanks left in it. */
+/** Put what the document states in the form, with its two deadlines, the blanks left in it and how its fixed clauses compare. */
 export function fillBidding(form: BiddingForm, reading: BiddingReading): BiddingForm {
   const deadlines = Object.fromEntries(Object.entries(reading.deadlines).filter(([, day]) => day));
-  return { ...biddingEntryToForm(form, reading.entry), deadlines, blanks: reading.blanks };
+  return { ...biddingEntryToForm(form, reading.entry), deadlines, blanks: reading.blanks, clauses: reading.clauses.summary };
 }
 
 export function biddingFormToBody(form: BiddingForm): BiddingEntry {
@@ -427,6 +428,7 @@ export function biddingFormToBody(form: BiddingForm): BiddingEntry {
   }
   if (form.deadlines) body.deadlines = form.deadlines;
   if (form.blanks) body.blanks = form.blanks;
+  if (form.clauses) body.clauses = form.clauses;
   return { ...body, agreedShorterWithBank: form.agreedShorterWithBank, holidays: dateList(form.holidays) };
 }
 
@@ -516,4 +518,32 @@ export function findRules(rules: LookupRule[], step: number, question: string): 
 
 export function groupRules(rules: LookupRule[]): { applies: LookupRule["applies"]; rules: LookupRule[] }[] {
   return (["yes", "depends", "no"] as const).map((applies) => ({ applies, rules: rules.filter((r) => r.applies === applies) })).filter((g) => g.rules.length);
+}
+
+// ---- The bidding document's fixed clauses beside the Bank's standard document ----
+
+/** A piece of a clause: in both documents, or only in the one it is shown for. */
+export type ClausePiece = ["both" | "only", string];
+export type StandardDocument = { title: string; edition: string; url: string };
+export type ClauseDifference = { part: string; clause: string; heading: string; kind: "changed" | "missing" | "added"; page?: number | null; standard: ClausePiece[]; document: ClausePiece[] };
+export type ClauseSummary = { standard: string | null; edition: string | null; laterEditions: string[]; clauses: string[]; count: number; partsNotFound: string[] };
+export type ClauseComparison = {
+  standard: (StandardDocument & { id: string }) | null; later: StandardDocument[]; parts: { part: string; name: string; found: boolean; clauses: number; same: number }[];
+  differences: ClauseDifference[]; summary: ClauseSummary;
+};
+
+/** "2025-03" as "March 2025". */
+export function monthYear(edition: string): string {
+  return new Date(`${edition}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** The pieces with each long stretch that is the same in both cut to the words next to a change. */
+export function shorten(pieces: ClausePiece[], keep = 25): ClausePiece[] {
+  return pieces.map(([mark, text], at) => {
+    const words = text.trim().split(/\s+/);
+    const first = at === 0, last = at === pieces.length - 1;
+    if (mark === "only" || words.length <= keep * (first || last ? 1 : 2) + 5) return [mark, text];
+    const head = first ? "" : `${words.slice(0, keep).join(" ")} `, tail = last ? "" : ` ${words.slice(-keep).join(" ")} `;
+    return [mark, `${head}…${tail}`];
+  });
 }

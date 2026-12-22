@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding, blankEvaluationForm, evaluationFactsToForm, evaluationFormToBody, fillEvaluation, findRules, groupRules, type LookupRule } from "./journey-data";
+import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding, blankEvaluationForm, evaluationFactsToForm, evaluationFormToBody, fillEvaluation, findRules, groupRules, monthYear, shorten, type BiddingReading, type LookupRule } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -239,7 +239,7 @@ test("fillPpsd keeps what was typed unless asked to replace it", () => {
 const bidding = {
   entry: { method: "RFB", competition: "national", envelopes: "single", noticeDate: "2025-01-07", submissionDate: "2025-02-19", reference: "KE-1" },
   words: [{ field: "competition", text: "Bidding will be conducted through national competitive procurement", page: 4 }], deadlines: { notice: "2025-02-19", dataSheet: null },
-  blanks: [{ text: "[insert rate]", page: 47 }], missing: [], isBiddingDocument: true, source: { kind: "file" as const, title: "bid.pdf" },
+  blanks: [{ text: "[insert rate]", page: 47 }], missing: [], isBiddingDocument: true, clauses: { standard: null, later: [], parts: [], differences: [], summary: { standard: null, edition: null, laterEditions: [], clauses: [], count: 0, partsNotFound: [] } }, source: { kind: "file" as const, title: "bid.pdf" },
 };
 
 test("a blank bidding form states nothing about the document", () => {
@@ -327,4 +327,23 @@ test("a question searches every step, best match first, and small words do not c
 test("groupRules separates what applies, what depends and what does not, and leaves out empty groups", () => {
   assert.deepEqual(groupRules(lookup).map((g) => [g.applies, g.rules.length]), [["yes", 1], ["depends", 1], ["no", 1]]);
   assert.deepEqual(groupRules([lookup[0]]).map((g) => g.applies), ["yes"]);
+});
+
+test("a long unchanged stretch is cut, keeping the words next to a change", () => {
+  const long = Array.from({ length: 60 }, (_, i) => `w${i}`).join(" ") + " ";
+  assert.deepEqual(shorten([["both", long], ["only", "90 "], ["both", "days "]], 3), [["both", "… w57 w58 w59 "], ["only", "90 "], ["both", "days "]]);
+  assert.deepEqual(shorten([["only", "a "], ["both", long], ["only", "b "]], 3)[1], ["both", "w0 w1 w2 … w57 w58 w59 "]);
+  assert.deepEqual(shorten([["only", "a "], ["both", long]], 3)[1], ["both", "w0 w1 w2 …"]);
+  assert.deepEqual(shorten([["only", long]], 3), [["only", long]]);
+});
+
+test("monthYear writes an edition out", () => assert.equal(monthYear("2025-03"), "March 2025"));
+
+test("the comparison's summary is sent with the checks and comes back from what was saved", () => {
+  const summary = { standard: "Request for Bids Goods", edition: "2023-07", laterEditions: ["2025-03"], clauses: ["ITB 3"], count: 1, partsNotFound: [] };
+  const reading = { entry: {}, words: [], deadlines: {}, blanks: [], missing: [], isBiddingDocument: true, source: { kind: "file", title: "a.pdf" }, clauses: { standard: null, later: [], parts: [], differences: [], summary } } as BiddingReading;
+  const form = fillBidding(blankBiddingForm("RFB"), reading);
+  assert.deepEqual(biddingFormToBody(form).clauses, summary);
+  assert.deepEqual(biddingEntryToForm(blankBiddingForm("RFB"), { clauses: summary }).clauses, summary);
+  assert.equal(biddingFormToBody(blankBiddingForm("RFB")).clauses, undefined);
 });
