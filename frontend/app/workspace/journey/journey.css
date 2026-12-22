@@ -44,3 +44,8 @@
 .journey-source a { text-decoration: underline; }
 .journey-body { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .journey-body[disabled] { opacity: .6; }
+.journey-plan-words { padding: .75rem 1rem; border: 1px solid var(--wb-line, #dae3eb); border-radius: var(--wb-radius-sm, 4px); font-size: .8125rem; }
+.journey-plan-words summary { cursor: pointer; font-weight: 650; }
+.journey-plan-words ul { margin: .25rem 0 0 1rem; }
+.journey-note .ui-button { margin-top: .5rem; }
+.journey-note a { text-decoration: underline; }

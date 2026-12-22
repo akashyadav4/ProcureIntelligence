@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
+import { blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -164,4 +164,36 @@ test("findingSubject says which contract a finding is about, and nothing for a p
 test("fieldText shows award figures the way a person writes them", () => {
   assert.deepEqual(fieldText("recommendedAmountUsd", 3216900), { label: "Recommended amount", value: "US$3,216,900" });
   assert.deepEqual(fieldText("awardDate", "2025-11-13"), { label: "Contract award date", value: "2025-11-13" });
+});
+
+const published = { id: "G-1", title: "Data system", method: "RFB", reviewType: "prior", competition: "international", estimatedCostUsd: 3000000,
+  plannedDates: { notice: "2025-06-06", evaluationReport: "2025-09-30" }, planDate: "2026-02-23", planVersion: "update", sourceText: "Review Type: Prior" };
+
+test("fillFromPlan fills only the blanks, so nothing typed is lost", () => {
+  const typed = { ...blankPlanForm(), title: "My title", method: "Request for bids", estimatedCostUsd: "5", dates: { notice: "2025-07-20" } };
+  const filled = fillFromPlan(typed, published, false);
+  assert.equal(filled.title, "My title");
+  assert.equal(filled.method, "Request for bids");
+  assert.equal(filled.estimatedCostUsd, "5");
+  assert.equal(filled.reviewType, "prior");
+  assert.deepEqual(filled.dates, { notice: "2025-07-20", evaluationReport: "2025-09-30" });
+  assert.equal(filled.planVersion, "update");
+});
+
+test("fillFromPlan replaces the values the plan gives when asked, and leaves the rest", () => {
+  const typed = { ...blankPlanForm(), title: "My title", estimatedCostUsd: "5", periodFrom: "2025-01-01", dates: { notice: "2025-07-20", award: "2025-11-13" } };
+  const filled = fillFromPlan(typed, published, true);
+  assert.equal(filled.estimatedCostUsd, "3000000");
+  assert.equal(filled.periodFrom, "2025-01-01");
+  assert.deepEqual(filled.dates, { notice: "2025-06-06", award: "2025-11-13", evaluationReport: "2025-09-30" });
+  assert.equal(filled.title, "My title");   // a plan cuts long titles short; the package's own name stays
+});
+
+test("a plan form survives being sent and loaded again", () => {
+  const form = fillFromPlan(blankPlanForm(), published, false);
+  const row = planFormToRow("G-1", form);
+  assert.equal(row.estimatedCostUsd, 3000000);
+  assert.ok(!("periodFrom" in row));
+  assert.deepEqual(planRowToForm(row), form);
+  assert.throws(() => planFormToRow("G-1", { ...form, estimatedCostUsd: "lots" }), /number/);
 });

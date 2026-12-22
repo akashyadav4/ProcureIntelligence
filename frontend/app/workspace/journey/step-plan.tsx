@@ -1,36 +1,51 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { journeyRequest, useJourney } from "./journey-client";
-import { closestContract, type Finding, type StepProps } from "./journey-data";
+import { blankPlanForm, closestContract, fillFromPlan, planFormToRow, planRowToForm, type Finding, type PlanForm, type PlanRow, type PublishedPlanRow, type StepProps } from "./journey-data";
 import { useFindings } from "./journey-findings";
 import { JourneyPanel } from "./journey-panel";
 import { Status, StepDone } from "./step-controls";
 
 type Links = { links: Record<string, { ppsdContractId: string }>; unlinkedPpsdContracts: { id: string; title: string }[] };
-type SavedRow = { title?: string; method?: string; reviewType?: string; competition?: string; estimatedCostUsd?: number; plannedDates?: Record<string, string>; periodFrom?: string; periodTo?: string; planDate?: string; sourceText?: string };
 type Ppsd = { contracts: { id: string; title: string }[] };
 const dateKeys = [["notice", "Notice"], ["bidOpening", "Bid opening"], ["evaluationReport", "Evaluation report"], ["award", "Award"], ["contractSigning", "Contract signing"]] as const;
 
-export function StepPlan({ packageId, projectId, name, method, reviewType, tenderDate, notChecked, onChanged }: StepProps) {
+export function StepPlan({ packageId, projectId, name, method, reviewType, notChecked, onChanged }: StepProps) {
   const rowId = packageId.split("/").slice(1).join("/");
   const ppsd = useJourney<Ppsd>("projects/ppsd", projectId);
   const links = useJourney<Links>("packages/plan-links", packageId);
   const { findings, setFindings, decide } = useFindings("package", packageId, 3, onChanged);
-  const [row, setRow] = useState({ title: name ?? "", method: method ?? "", reviewType: reviewType ?? "", competition: "", estimatedCostUsd: "", periodFrom: "", periodTo: "", planDate: "", sourceText: "" });
-  const [dates, setDates] = useState<Record<string, string>>({ notice: tenderDate ?? "" });
+  const [row, setRow] = useState<PlanForm>({ ...blankPlanForm(), title: name ?? "", method: method ?? "", reviewType: reviewType ?? "" });
   const [link, setLink] = useState<string>();
-  const entered = useJourney<{ entry: SavedRow }>("packages/entries/3", packageId);
+  const entered = useJourney<{ entry: PlanRow }>("packages/entries/3", packageId);
+  const [published, setPublished] = useState<PublishedPlanRow>();
+  const [reading, setReading] = useState<"reading" | "failed" | "done">();
+  const [readError, setReadError] = useState("");
   useEffect(() => {
-    const entry = entered.data?.entry;
-    if (!entry) return;
-    const { plannedDates, estimatedCostUsd, ...rest } = entry;
-    /* eslint-disable react-hooks/set-state-in-effect */
-    setRow((now) => ({ ...now, ...Object.fromEntries(Object.entries(rest).filter(([key]) => key in now)), estimatedCostUsd: String(estimatedCostUsd ?? "") }));
-    if (plannedDates) setDates(plannedDates);
-    /* eslint-enable react-hooks/set-state-in-effect */
+    if (entered.data?.entry) setRow(planRowToForm(entered.data.entry));   // eslint-disable-line react-hooks/set-state-in-effect
   }, [entered.data]);
+
+  /** Read the package's row in the published plan; fill the blanks, or replace what is there when asked. */
+  const readPlan = useCallback(async (replace: boolean) => {
+    setReading("reading"); setReadError("");
+    try {
+      const found = await journeyRequest<PublishedPlanRow>("GET", "packages/plan-row", { id: packageId });
+      setPublished(found);
+      setRow((now) => fillFromPlan(now, found.planRow, replace));
+      setReading("done");
+    } catch (failure) {
+      setReadError(failure instanceof Error ? failure.message : "Could not read the published plan.");
+      setReading("failed");
+    }
+  }, [packageId]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!entered.empty || started.current) return;   // nothing saved yet: start from the published plan
+    started.current = true;
+    void readPlan(false);
+  }, [entered.empty, readPlan]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -43,11 +58,7 @@ export function StepPlan({ packageId, projectId, name, method, reviewType, tende
     setBusy(true); setError(""); setMessage("");
     try {
       if ((link ?? saved ?? "") !== (saved ?? "")) await journeyRequest("PUT", "packages/plan-links", { id: packageId, body: { planRowId: rowId, ppsdContractId: link || null } });
-      const cost = row.estimatedCostUsd.trim() ? Number(row.estimatedCostUsd.replace(/[,_\s]/g, "")) : undefined;
-      if (cost !== undefined && !Number.isFinite(cost)) throw new Error("The estimated cost must be a number.");
-      const planRow = { id: rowId, title: row.title, method: row.method || undefined, reviewType: row.reviewType || undefined, competition: row.competition || undefined,
-        estimatedCostUsd: cost, plannedDates: Object.fromEntries(Object.entries(dates).filter(([, v]) => v)), periodFrom: row.periodFrom || undefined,
-        periodTo: row.periodTo || undefined, planDate: row.planDate || undefined, sourceText: row.sourceText };
+      const planRow = planFormToRow(rowId, row);
       const result = await journeyRequest<{ findings: Finding[] }>("POST", "packages/plan-checks", { id: packageId, body: { planRow } });
       setFindings(result.findings);
       await journeyRequest("PUT", "packages/state/3", { id: packageId, body: { status: "in_progress" } });
@@ -60,7 +71,20 @@ export function StepPlan({ packageId, projectId, name, method, reviewType, tende
     loading={entered.loading} notChecked={notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={3} onChanged={onChanged} />}>
     {!contracts.length && !ppsd.loading && <p className="journey-note">There is no PPSD record yet. Enter it in step 2 so the plan row can be linked to its PPSD contract.</p>}
     <div className="journey-form">
-      <p className="journey-note">The plan row below is for this package ({rowId}). Complete it from the Bank&apos;s published plan; the words from the plan help show where each value came from.</p>
+      <div className="journey-note">
+        {reading === "reading" ? <p role="status">Reading this package&apos;s row in the Bank&apos;s published plan…</p>
+          : reading === "failed" ? <p role="status">The row could not be filled in from the published plan: {readError}. Type it in below.</p>
+          : published ? <p>Filled in from the <a href={published.plan.url} target="_blank" rel="noreferrer">published plan dated {published.plan.date}</a>. Check each value before you run the checks.</p>
+          : <p>These are the values you last checked for {rowId}.</p>}
+        <Button type="button" variant="outline" disabled={reading === "reading"} onClick={() => void readPlan(true)}>{published ? "Put the plan's values back" : "Fill in from the published plan"}</Button>
+      </div>
+      {published?.cancelled && <p className="journey-note" role="alert"><strong>The published plan shows this package as cancelled</strong> ({published.status}).</p>}
+      {published && <details className="journey-plan-words" open>
+        <summary>What the plan says{published.status ? ` · status: ${published.status}` : ""}</summary>
+        <table className="journey-table"><thead><tr><th>Plan column</th><th>Words in the plan</th></tr></thead>
+          <tbody>{published.words.map((w) => <tr key={w.field}><td>{w.column}</td><td>{w.text}</td></tr>)}</tbody></table>
+        {published.missing.length > 0 && <><strong>Not filled in</strong><ul>{published.missing.map((m) => <li key={m}>{m}</li>)}</ul></>}
+      </details>}
       <div className="journey-fields">
         <label>Title<input value={row.title} onChange={(e) => set({ title: e.target.value })} /></label>
         <label>Method<input value={row.method} onChange={(e) => set({ method: e.target.value })} /></label>
@@ -70,7 +94,8 @@ export function StepPlan({ packageId, projectId, name, method, reviewType, tende
         <label>Plan period from<input type="date" value={row.periodFrom} onChange={(e) => set({ periodFrom: e.target.value })} /></label>
         <label>Plan period to<input type="date" value={row.periodTo} onChange={(e) => set({ periodTo: e.target.value })} /></label>
         <label>Date of the plan<input type="date" value={row.planDate} onChange={(e) => set({ planDate: e.target.value })} /></label>
-        {dateKeys.map(([key, label]) => <label key={key}>Planned {label.toLowerCase()}<input type="date" value={dates[key] ?? ""} onChange={(e) => setDates({ ...dates, [key]: e.target.value })} /></label>)}
+        <label>This plan is<select value={row.planVersion} onChange={(e) => set({ planVersion: e.target.value })}><option value="">Not stated</option><option value="initial">The initial plan</option><option value="update">An update</option></select></label>
+        {dateKeys.map(([key, label]) => <label key={key}>Planned {label.toLowerCase()}<input type="date" value={row.dates[key] ?? ""} onChange={(e) => set({ dates: { ...row.dates, [key]: e.target.value } })} /></label>)}
       </div>
       <label>Words from the plan for this row<textarea rows={2} value={row.sourceText} onChange={(e) => set({ sourceText: e.target.value })} /></label>
       <label>PPSD contract this row carries out

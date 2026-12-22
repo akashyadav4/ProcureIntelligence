@@ -220,7 +220,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
           </> : <p>No comparable packages are linked to this package.</p>}
         </Tabs.Content>
         <Tabs.Content value="journey" className="package-view">
-          {view === "journey" && <JourneyTab packageId={details.id} method={details.method} name={details.name} tenderDate={details.tenderDate} />}
+          {view === "journey" && <JourneyTab packageId={details.id} method={details.method} name={details.name} />}
         </Tabs.Content>
         <Tabs.Content value="lessons" className="package-view">
           {evidenceRequest ? <PackageRisksAndLessons packageId={details.id} request={evidenceRequest} isSample={isSample} /> : isSample ? <>

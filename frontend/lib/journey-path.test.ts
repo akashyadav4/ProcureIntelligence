@@ -25,6 +25,7 @@ test("only the listed endpoints are reachable", () => {
   assert.equal(journeyBackendPath(["findings", "0123456789ab"], q({})), "/v1/journey/findings/0123456789ab");
   assert.equal(journeyBackendPath(["findings", "../x"], q({})), undefined);
   assert.equal(journeyBackendPath(["admin"], q({})), undefined);
+  assert.equal(journeyBackendPath(["packages", "plan-row"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/plan-row");
 });
 
 test("the findings list needs a project or package scope with a valid id", () => {

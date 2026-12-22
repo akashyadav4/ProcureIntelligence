@@ -1,7 +1,7 @@
 // The backend path for a journey call, or undefined when the call is not one of the journey's own. The package or project id comes from the browser, so it is
 // checked segment by segment and encoded: it can never add a query, a fragment or a ".." that leaves /v1/journey.
 
-const PACKAGE_PATHS = new Set(["plan-links", "plan-checks", "award", "bidding-checks", "evaluation", "evaluation-checks", "brief", "brief/sign",
+const PACKAGE_PATHS = new Set(["plan-row", "plan-links", "plan-checks", "award", "bidding-checks", "evaluation", "evaluation-checks", "brief", "brief/sign",
   "brief/export", "outcome", "evidence-pack", "evidence-pack/export", "state"]);
 const PROJECT_PATHS = new Set(["ppsd", "ppsd/history", "ppsd-checks"]);
 

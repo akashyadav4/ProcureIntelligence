@@ -196,7 +196,7 @@ export function closestContract<T extends { id: string; title: string }>(title: 
 // ---- What every step panel receives ----
 
 export type StepProps = {
-  packageId: string; projectId: string; name?: string; method?: string; reviewType?: string; tenderDate?: string;
+  packageId: string; projectId: string; name?: string; method?: string; reviewType?: string;
   /** What the rule pack says this step does not check yet. */
   notChecked: string[];
   /** Call after something the rail shows (a step status, an open finding) changed. */
@@ -296,4 +296,54 @@ export function fieldText(field: string, value: unknown): { label: string; value
 /** Dates typed in one box, separated by spaces, commas or semicolons. */
 export function dateList(text: string): string[] {
   return text.split(/[\s,;]+/).filter(Boolean);
+}
+
+// ---- Step 3: the plan row, typed or read from the published plan ----
+
+export type PlanForm = {
+  title: string; method: string; reviewType: string; competition: string; estimatedCostUsd: string; periodFrom: string; periodTo: string; planDate: string;
+  planVersion: string; sourceText: string; dates: Record<string, string>;
+};
+
+/** The plan row as the backend takes and returns it. */
+export type PlanRow = Partial<Omit<PlanForm, "estimatedCostUsd" | "dates">> & { id?: string; estimatedCostUsd?: number; plannedDates?: Record<string, string> };
+
+/** What was read from the project's latest published plan, with the column and the words behind each value. */
+export type PublishedPlanRow = {
+  planRow: PlanRow; words: { field: string; column: string; text: string }[]; missing: string[]; status: string | null; cancelled: boolean;
+  plan: { title: string | null; date: string | null; url: string };
+};
+
+const planTextFields = ["title", "method", "reviewType", "competition", "periodFrom", "periodTo", "planDate", "planVersion", "sourceText"] as const;
+
+export function blankPlanForm(): PlanForm {
+  return { title: "", method: "", reviewType: "", competition: "", estimatedCostUsd: "", periodFrom: "", periodTo: "", planDate: "", planVersion: "", sourceText: "", dates: {} };
+}
+
+export function planRowToForm(row: PlanRow): PlanForm {
+  const form = blankPlanForm();
+  for (const key of planTextFields) form[key] = row[key] ?? "";
+  form.estimatedCostUsd = row.estimatedCostUsd === undefined ? "" : String(row.estimatedCostUsd);
+  form.dates = { ...row.plannedDates };
+  return form;
+}
+
+/** Put the published plan's values in the form: only where it is blank, or over what is there when the specialist asks for it. A typed title always stays (plans cut
+ * long ones short), and so does every value the plan does not give. */
+export function fillFromPlan(form: PlanForm, row: PlanRow, replace: boolean): PlanForm {
+  const plan = planRowToForm(row);
+  const pick = (now: string, read: string) => (read && (replace || !now.trim()) ? read : now);
+  const out = { ...form, estimatedCostUsd: pick(form.estimatedCostUsd, plan.estimatedCostUsd), dates: { ...form.dates } };
+  for (const key of planTextFields) out[key] = key === "title" ? form.title || plan.title : pick(form[key], plan[key]);
+  for (const [key, date] of Object.entries(plan.dates)) out.dates[key] = pick(form.dates[key] ?? "", date);
+  return out;
+}
+
+/** The body for the plan checks; blank fields are left out. */
+export function planFormToRow(id: string, form: PlanForm): PlanRow {
+  const row: PlanRow = { id, plannedDates: Object.fromEntries(Object.entries(form.dates).filter(([, date]) => date)) };
+  for (const key of planTextFields) if (form[key].trim()) row[key] = form[key].trim();
+  const cost = number("The estimated cost", form.estimatedCostUsd);
+  if (cost !== undefined) row.estimatedCostUsd = cost;
+  return row;
 }

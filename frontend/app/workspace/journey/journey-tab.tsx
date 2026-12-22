@@ -14,7 +14,7 @@ function initialStep(): number {
   return Number.isInteger(n) && n >= 1 && n <= 8 ? n : 1;
 }
 
-export function JourneyTab({ packageId, method, name, tenderDate }: { packageId: string; method?: string; name?: string; tenderDate?: string }) {
+export function JourneyTab({ packageId, method, name }: { packageId: string; method?: string; name?: string }) {
   const live = /^P\d{6}\/.+/.test(packageId);
   const [reviewType, setReviewType] = useState<"" | "prior" | "post">("");
   const [step, setStep] = useState(initialStep);
@@ -51,7 +51,7 @@ export function JourneyTab({ packageId, method, name, tenderDate }: { packageId:
     <JourneyRail steps={railSteps(parsed)} current={step} onSelect={select} />
     <JourneyNav.Provider value={{ goTo: select }}>
     {Panel ? <Panel key={step} packageId={packageId} projectId={parsed.projectId} name={name} method={method} reviewType={route || undefined}
-      tenderDate={tenderDate} notChecked={pack.data?.notChecked?.[String(step)] ?? []} onChanged={loaded.reload} />
+      notChecked={pack.data?.notChecked?.[String(step)] ?? []} onChanged={loaded.reload} />
       : <p role="status">The {stepTitles[step - 1]} panel is not available yet.</p>}
     </JourneyNav.Provider>
   </div>;
