@@ -53,7 +53,6 @@ def run_ppsd_checks(project_id: str, today: date | None = None) -> list[dict]:
         for fn in (thresholds.long_form_required, thresholds.prior_review, thresholds.oprc_level):
             f = fn(cat, cost, risk)
             f["subject"] = sid
-            f["values"] = {**f["values"], "title": c["title"]}
             out.append(f)
         intl = _international(c)
         big = cost is not None and cost >= HIGH_VALUE_USD
@@ -110,6 +109,7 @@ def run_ppsd_checks(project_id: str, today: date | None = None) -> list[dict]:
     else:
         out.append(make("R-27", "not_checkable", "The PPSD record has no document date.", subject="project"))
 
+    titles = {c["id"]: c["title"] for c in contracts}
     for f in out:
-        f["values"] = {**f["values"], "ppsdVersion": record["version"]}
+        f["values"] = {**f["values"], "ppsdVersion": record["version"], **({"title": titles[f["subject"]]} if f["subject"] in titles else {})}
     return findings.replace("project", project_id, STEP, out)

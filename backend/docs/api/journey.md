@@ -428,3 +428,16 @@ A brief is assembled from the findings the specialist accepted or edited, each l
 | `step` | query | integer or null | no | Only this step, 1 to 8 |
 
 <!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/entries/{step}` — what was entered in step 3 or 4
+
+<!-- api:generated GET /journey/packages/{package_id}/entries/{step} -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `step` | path | integer | yes | The step number: 3 or 4 |
+
+<!-- /api:generated -->

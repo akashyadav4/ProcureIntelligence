@@ -27,6 +27,8 @@ def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], le
     gaps.append("PRISM holds no bid counts for comparable packages, so the number of bids cannot be compared yet.")
     if ppsd.current(step_state.project_of(package_id)) is None:
         gaps.append("There is no PPSD record for the project yet.")
+    if lessons and all((l.get("citation") or {}).get("projectId") == step_state.project_of(package_id) for l in lessons):
+        gaps.append("Every lesson below comes from this project's own reports; none from another project was found.")
     if lessons is None:
         gaps.append("Lessons are unavailable: they need a language model and report data.")
     return {"packageId": package_id, "rulePackVersion": rulepack.get().version, "comparables": comparables,

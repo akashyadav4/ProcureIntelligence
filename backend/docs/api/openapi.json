@@ -11041,6 +11041,67 @@
         ]
       }
     },
+    "/v1/journey/packages/{package_id}/entries/{step}": {
+      "get": {
+        "description": "What the specialist last sent to a step's checks: `3` the plan row, `4` the bidding document facts. The page fills its form from it, so nothing is lost on a reload.\n\n**Who:** planner. **Errors:** 404 nothing entered for that step.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_entry",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The step number: 3 or 4",
+            "in": "path",
+            "name": "step",
+            "required": true,
+            "schema": {
+              "description": "The step number: 3 or 4",
+              "title": "Step",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Entry",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Nothing entered for that step"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get what was entered in a step",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
     "/v1/journey/packages/{package_id}/evaluation": {
       "get": {
         "description": "The evaluation report facts saved for the package.\n\n**Who:** planner. **Errors:** 404 nothing saved yet.\n\nFull guide: docs/api/journey.md",
@@ -11572,7 +11633,7 @@
     },
     "/v1/journey/packages/{package_id}/state": {
       "get": {
-        "description": "The eight journey steps for a package: each step's status (`not_started`, `in_progress`, `done`), whether it applies (`applies`, `sampled` under\npost review, `not_applicable`) with the reason, and the number of findings still undecided. Pass the plan row's `reviewType` (`prior` or `post`) and `method`\n(for example `RFB`, `RFQ`) so the applicability is right; without them every step applies and the reason says the review route is not set.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "description": "The eight journey steps for a package: each step's status (`not_started`, `in_progress`, `done`), whether it applies (`applies`, `sampled` under\npost review, `not_applicable`) with the reason, and the number of findings still undecided. Pass the plan row's `reviewType` (`prior` or `post`) and `method`\n(for example `RFB`, `RFQ`) so the applicability is right; without them the saved plan row is used, and failing that every step applies and the reason says the review route is not set. `reviewType` in the answer is the one used.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_get_state",
         "parameters": [
           {

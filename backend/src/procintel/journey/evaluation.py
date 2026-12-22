@@ -26,6 +26,12 @@ def _d(v) -> date | None:
     return date.fromisoformat(v) if v else None
 
 
+def _differs(c: dict) -> str:
+    if c["field"] == "recommendedAmountUsd":
+        return f"The recommended amount entered (US${c['entered']:,.0f}) differs from the award record (US${c['record']:,.0f})"
+    return f"The contract award date entered ({c['entered']}) differs from the award record ({c['record']})"
+
+
 def check_evaluation(facts: dict, record: dict | None = None, comparable_bid_counts: list[int] | None = None) -> list[dict]:
     sid, out = "evaluation", []
     given = [(label, _d(facts.get(k))) for k, label in ORDER if facts.get(k)]
@@ -60,7 +66,7 @@ def check_evaluation(facts: dict, record: dict | None = None, comparable_bid_cou
     if facts.get("awardDate") and rec.get("awardDate") and facts["awardDate"] != rec["awardDate"]:
         conflicts.append({"field": "awardDate", "entered": facts["awardDate"], "record": rec["awardDate"], "source": "World Bank contract award records"})
     if conflicts:
-        out.append(make("R-36", "flag", f"The entered {conflicts[0]['field']} differs from the award record: {conflicts[0]['entered']} against {conflicts[0]['record']}.",
+        out.append(make("R-36", "flag", "; ".join(_differs(c) for c in conflicts) + ".",
                         {"conflict": conflicts[0], "conflicts": conflicts}, "Check which figure is right.", sid))
     elif entered is None or not rec.get("valueUsd"):
         out.append(make("R-36", "not_checkable", "There is no entered amount or no award record amount to compare.", subject=sid))

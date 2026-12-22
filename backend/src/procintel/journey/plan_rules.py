@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timezone
 
-from procintel.journey import findings, ppsd, step_state, store, thresholds
+from procintel.journey import findings, methods, ppsd, step_state, store, thresholds
 from procintel.journey.findings import make
 
 store.register("""CREATE TABLE IF NOT EXISTS plan_link (package_id VARCHAR, plan_row_id VARCHAR, ppsd_contract_id VARCHAR, confirmed_by VARCHAR, confirmed_at TIMESTAMP)""")
@@ -117,7 +117,7 @@ def run_plan_checks(package_id: str, plan_row: dict, today: date | None = None, 
         else:
             out.append(make("R-21", "flag", "The PPSD does not justify the selection method for this contract; the plan's methods must be justified in it.", {},
                             "Add the justification to the PPSD.", row_id))
-        for rule, label, plan_v, ppsd_v in (("R-22", "selection method", _norm(plan_row.get("method")), _norm(contract.get("selectionMethod"))),
+        for rule, label, plan_v, ppsd_v in (("R-22", "selection method", methods.code(plan_row.get("method")), methods.code(contract.get("selectionMethod"))),
                                             ("R-24", "competition type", _norm(plan_row.get("competition")), _norm(contract.get("competition")))):
             vals = {"plan": plan_v, "ppsd": ppsd_v, "planSource": plan_row.get("sourceText", ""), "ppsdSource": contract["sourceText"]}
             if not plan_v or not ppsd_v:

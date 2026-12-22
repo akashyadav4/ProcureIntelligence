@@ -1,0 +1,13 @@
+{
+  "note": "Each selection method's code with the other ways it is written. Compared without case, punctuation or a code in brackets.",
+  "RFB": ["request for bids"],
+  "RFQ": ["request for quotations"],
+  "RFP": ["request for proposals"],
+  "QCBS": ["quality and cost based selection", "quality cost based selection"],
+  "CQS": ["consultant qualifications selection", "consultants qualifications based selection", "consultant s qualifications based selection"],
+  "LCS": ["least cost selection", "least cost based selection"],
+  "QBS": ["quality based selection"],
+  "FBS": ["fixed budget selection", "fixed budget based selection"],
+  "INDV": ["individual consultant selection", "individual consultant", "individual consultants"],
+  "DIR": ["direct selection", "direct", "cds", "ds", "direct contracting"]
+}

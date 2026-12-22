@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, brief, evaluation, evidence, findings, outcome, plan_rules, ppsd, ppsd_rules, rulepack, step_state
+from procintel.journey import applicability, award, bidding, brief, entries, evaluation, evidence, findings, outcome, plan_rules, ppsd, ppsd_rules, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -108,7 +108,7 @@ PACKAGE = Path(description="The package id, as the monitoring and project calls 
 @router.get("/journey/packages/{package_id:path}/state", summary="Get a package's journey state",
             description="""The eight journey steps for a package: each step's status (`not_started`, `in_progress`, `done`), whether it applies (`applies`, `sampled` under
 post review, `not_applicable`) with the reason, and the number of findings still undecided. Pass the plan row's `reviewType` (`prior` or `post`) and `method`
-(for example `RFB`, `RFQ`) so the applicability is right; without them every step applies and the reason says the review route is not set.
+(for example `RFB`, `RFQ`) so the applicability is right; without them the saved plan row is used, and failing that every step applies and the reason says the review route is not set. `reviewType` in the answer is the one used.
 
 **Who:** planner.
 
@@ -116,6 +116,8 @@ Full guide: docs/api/journey.md""")
 def get_state(package_id: str = PACKAGE, reviewType: str | None = Query(default=None, description="prior or post, from the plan row"),
               method: str | None = Query(default=None, description="The procurement method, for example RFB or RFQ")) -> dict:
     project = step_state.project_of(package_id)
+    row = entries.get(package_id, plan_rules.STEP) or {}
+    reviewType, method = reviewType or row.get("reviewType"), method or row.get("method")
     applies, status = applicability.for_package(reviewType, method), step_state.get(package_id)
     open_by_step: dict[int, int] = {}
     for f in findings.for_scope("project", project) + findings.for_scope("package", package_id):
@@ -124,7 +126,7 @@ def get_state(package_id: str = PACKAGE, reviewType: str | None = Query(default=
     steps = [{"step": n, "title": applicability.TITLES[n], "status": status.get(n, {}).get("status", "not_started"),
               "applicability": applies[n]["state"], "reason": applies[n]["reason"], "openFindings": open_by_step.get(n, 0),
               "changedBy": status.get(n, {}).get("changedBy"), "changedAt": status.get(n, {}).get("changedAt")} for n in applicability.TITLES]
-    return {"packageId": package_id, "projectId": project, "steps": steps}
+    return {"packageId": package_id, "projectId": project, "reviewType": reviewType, "steps": steps}
 
 
 class StepStatus(BaseModel):
@@ -201,10 +203,12 @@ comparables it rests on). Findings replace the previous run's; decisions carry o
 **Who:** planner. **Errors:** 400 the plan row has no `id`.
 
 Full guide: docs/api/journey.md""", responses={400: {"description": "The plan row has no id"}})
-def post_plan_checks(body: PlanChecks, package_id: str = PACKAGE) -> dict:
+def post_plan_checks(body: PlanChecks, request: Request, package_id: str = PACKAGE) -> dict:
     if not body.planRow.id.strip():
         return JSONResponse({"error": "the plan row needs an id"}, status_code=400)
-    return {"rulePackVersion": rulepack.get().version, "findings": plan_rules.run_plan_checks(package_id, body.planRow.model_dump(exclude_none=True), stage_rows=plan_rules.stage_rows(package_id))}
+    row = body.planRow.model_dump(exclude_none=True)
+    entries.save(package_id, plan_rules.STEP, row, _user(request))
+    return {"rulePackVersion": rulepack.get().version, "findings": plan_rules.run_plan_checks(package_id, row, stage_rows=plan_rules.stage_rows(package_id))}
 
 
 class Complaint(BaseModel):
@@ -274,8 +278,10 @@ yet (clause comparison with the Standard Procurement Document, guidance retrieva
 **Who:** planner. **Errors:** 400 an unreadable date.
 
 Full guide: docs/api/journey.md""", responses={400: {"description": "An unreadable date or unknown envelope value"}})
-def post_bidding_checks(body: BiddingEntry, package_id: str = PACKAGE) -> dict:
-    return bidding.run(package_id, body.model_dump(exclude_none=True))
+def post_bidding_checks(body: BiddingEntry, request: Request, package_id: str = PACKAGE) -> dict:
+    entry = body.model_dump(exclude_none=True)
+    entries.save(package_id, bidding.STEP, entry, _user(request))
+    return bidding.run(package_id, entry)
 
 
 class EvaluationFacts(BaseModel):
@@ -482,3 +488,14 @@ def get_findings(scope: str = Query(description="project or package"), id: str =
     if scope not in ("project", "package"):
         return JSONResponse({"error": "scope must be project or package"}, status_code=400)
     return {"findings": findings.for_scope(scope, id, step)}
+
+
+@router.get("/journey/packages/{package_id:path}/entries/{step}", summary="Get what was entered in a step",
+            description="""What the specialist last sent to a step's checks: `3` the plan row, `4` the bidding document facts. The page fills its form from it, so nothing is lost on a reload.
+
+**Who:** planner. **Errors:** 404 nothing entered for that step.
+
+Full guide: docs/api/journey.md""", responses={404: {"description": "Nothing entered for that step"}})
+def get_entry(package_id: str = PACKAGE, step: int = Path(description="The step number: 3 or 4")) -> dict:
+    entry = entries.get(package_id, step)
+    return {"step": step, "entry": entry} if entry is not None else JSONResponse({"error": "nothing entered for this step"}, status_code=404)

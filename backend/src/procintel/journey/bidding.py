@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from procintel.journey import calendar, findings, rulepack
+from procintel.journey import calendar, findings, methods, rulepack
 from procintel.journey.findings import make
 
 STEP = 4
@@ -46,7 +46,7 @@ def check_bidding(entry: dict) -> list[dict]:
         else:
             out.append(make("R-11", "pass", "Rated Criteria are evaluated in two envelopes.", {"envelopes": entry["envelopes"]}, subject=sid))
     if entry.get("method") and entry.get("planMethod"):
-        a, b = entry["method"].strip().upper(), entry["planMethod"].strip().upper()
+        a, b = methods.code(entry["method"]), methods.code(entry["planMethod"])
         out.append(make("R-22", "pass" if a == b else "flag", "The method matches the plan." if a == b else f"The bidding document uses {a}; the plan says {b}.",
                         {"bidding": a, "plan": b}, "" if a == b else "Change the document or the plan.", sid))
     return out
