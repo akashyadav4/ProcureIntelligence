@@ -8,7 +8,7 @@ import { StepDone } from "./step-controls";
 
 type Pack = {
   gaps: string[];
-  comparables: { packageId: string; projectName?: string; method?: string; tenderToAwardDays: number | null; valueUsd: number | null; reason?: string }[];
+  comparables: { packageId: string; projectName?: string; method?: string; tenderToAwardDays: number | null; valueUsd: number | null; bidsReceived?: number | null; reason?: string }[];
   lessons: { text: string; cited: boolean; citation?: LessonCitation | null; why?: string[] }[];
 };
 
@@ -38,8 +38,8 @@ export function StepEvidence({ packageId, notChecked, onChanged }: StepProps) {
         {benchmarkWarning(data.comparables.length) && <p>{benchmarkWarning(data.comparables.length)}</p>}
       </div>
       <h3>Comparable packages</h3>
-      {data.comparables.length ? <table className="journey-table"><thead><tr><th>Package</th><th>Project</th><th>Method</th><th>Tender to award (days)</th><th>Value (US$)</th></tr></thead>
-        <tbody>{data.comparables.map((c) => <tr key={c.packageId}><td>{c.packageId}</td><td>{c.projectName}</td><td>{c.method}</td><td>{c.tenderToAwardDays ?? "not timed"}</td><td>{c.valueUsd?.toLocaleString("en-US") ?? "unknown"}</td></tr>)}</tbody></table>
+      {data.comparables.length ? <table className="journey-table"><thead><tr><th>Package</th><th>Project</th><th>Method</th><th>Tender to award (days)</th><th>Bids</th><th>Value (US$)</th></tr></thead>
+        <tbody>{data.comparables.map((c) => <tr key={c.packageId}><td>{c.packageId}</td><td>{c.projectName}</td><td>{c.method}</td><td>{c.tenderToAwardDays ?? "not timed"}</td><td>{c.bidsReceived ?? "not listed"}</td><td>{c.valueUsd?.toLocaleString("en-US") ?? "unknown"}</td></tr>)}</tbody></table>
         : <p>No comparable packages were found.</p>}
       <h3>Lessons from past reports</h3>
       {data.lessons.length ? <ul className="journey-lessons">{data.lessons.map((l) => <Lesson key={l.text} lesson={l} />)}</ul>

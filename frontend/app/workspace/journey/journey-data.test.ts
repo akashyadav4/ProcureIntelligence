@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding } from "./journey-data";
+import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding, blankEvaluationForm, evaluationFactsToForm, evaluationFormToBody, fillEvaluation } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -264,4 +264,41 @@ test("a bidding form survives being sent and loaded again", () => {
   assert.equal(biddingFormToBody({ ...form, ratedCriteria: "no" }).ratedCriteria, false);
   assert.ok(!("ratedCriteriaWeightPercent" in biddingFormToBody({ ...form, ratedCriteria: "no" })));
   assert.throws(() => biddingFormToBody({ ...form, ratedCriteriaWeightPercent: "lots" }), /number/);
+});
+
+const evaluationFacts = { bidsReceived: 5, evaluationReportDate: "2025-04-14", submissionDate: "2025-02-19", openingDate: "2025-02-19", method: "RFB", reference: "KE-1", recommendedAmount: 45300000.5, recommendedCurrency: "KES" };
+
+test("a blank evaluation form sends no facts", () => {
+  assert.deepEqual(evaluationFormToBody(blankEvaluationForm()), { holidays: [] });
+});
+
+test("fillEvaluation puts what the report states in the form and keeps what it does not", () => {
+  const form = fillEvaluation({ ...blankEvaluationForm(), awardDate: "2025-06-01", bidsReceived: "3" }, evaluationFacts);
+  assert.equal(form.bidsReceived, "5");
+  assert.equal(form.awardDate, "2025-06-01");
+  assert.equal(form.recommendedAmount, "45300000.5");
+  assert.equal(form.recommendedCurrency, "KES");
+});
+
+test("evaluation facts survive saving and loading", () => {
+  const form = { ...fillEvaluation(blankEvaluationForm(), evaluationFacts), technicalResultsDate: "2025-03-01", holidays: "2025-01-20" };
+  assert.deepEqual(evaluationFactsToForm(blankEvaluationForm(), evaluationFormToBody(form)), form);
+});
+
+test("an amount in US dollars is also sent as the US$ amount, and one saved before currencies existed is still shown", () => {
+  const body = evaluationFormToBody({ ...blankEvaluationForm(), recommendedAmount: "1,200,000", recommendedCurrency: "usd" });
+  assert.deepEqual(body, { recommendedAmount: 1200000, recommendedCurrency: "USD", recommendedAmountUsd: 1200000, holidays: [] });
+  const old = evaluationFactsToForm(blankEvaluationForm(), { recommendedAmountUsd: 900 });
+  assert.deepEqual([old.recommendedAmount, old.recommendedCurrency], ["900", "USD"]);
+});
+
+test("the evaluation form refuses what it cannot send", () => {
+  assert.throws(() => evaluationFormToBody({ ...blankEvaluationForm(), recommendedAmount: "5000" }), /currency/);
+  assert.throws(() => evaluationFormToBody({ ...blankEvaluationForm(), recommendedAmount: "5000", recommendedCurrency: "shillings" }), /three letters/);
+  assert.throws(() => evaluationFormToBody({ ...blankEvaluationForm(), recommendedAmount: "about 5", recommendedCurrency: "KES" }), /number/);
+  assert.throws(() => evaluationFormToBody({ ...blankEvaluationForm(), bidsReceived: "2.5" }), /whole number/);
+});
+
+test("fieldText shows an amount in its own currency as it comes", () => {
+  assert.deepEqual(fieldText("recommendedAmount", "KES 45,300,000"), { label: "Recommended amount", value: "KES 45,300,000" });
 });

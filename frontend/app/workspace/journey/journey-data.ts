@@ -289,6 +289,7 @@ export function lessonSource(citation: LessonCitation): { text: string; project?
 
 export function fieldText(field: string, value: unknown): { label: string; value: string } {
   if (field === "recommendedAmountUsd") return { label: "Recommended amount", value: "US$" + Number(value).toLocaleString("en-US", { maximumFractionDigits: 0 }) };
+  if (field === "recommendedAmount") return { label: "Recommended amount", value: String(value) };
   if (field === "awardDate") return { label: "Contract award date", value: String(value) };
   return { label: field, value: String(value) };
 }
@@ -427,4 +428,54 @@ export function biddingFormToBody(form: BiddingForm): BiddingEntry {
   if (form.deadlines) body.deadlines = form.deadlines;
   if (form.blanks) body.blanks = form.blanks;
   return { ...body, agreedShorterWithBank: form.agreedShorterWithBank, holidays: dateList(form.holidays) };
+}
+
+// ---- Step 5: the facts of the evaluation report. No field names a bidder. ----
+
+const EVALUATION_TEXT = ["evaluationReportDate", "noaDate", "awardDate", "submissionDate", "openingDate", "technicalResultsDate", "financialOpeningDate", "bidValidUntil", "method", "reference"] as const;
+
+export type EvaluationFacts = Partial<Record<(typeof EVALUATION_TEXT)[number], string>> & {
+  bidsReceived?: number; recommendedAmount?: number; recommendedCurrency?: string; recommendedAmountUsd?: number; holidays?: string[];
+};
+export type EvaluationReading = {
+  entry: EvaluationFacts; words: { field: string; text: string; page?: number }[]; missing: string[]; isEvaluationReport: boolean; source: { kind: "file"; title: string };
+};
+export type EvaluationForm = Record<(typeof EVALUATION_TEXT)[number] | "bidsReceived" | "recommendedAmount" | "recommendedCurrency" | "holidays", string>;
+
+export function blankEvaluationForm(): EvaluationForm {
+  return { bidsReceived: "", evaluationReportDate: "", noaDate: "", awardDate: "", submissionDate: "", openingDate: "", technicalResultsDate: "", financialOpeningDate: "", bidValidUntil: "",
+    method: "", reference: "", recommendedAmount: "", recommendedCurrency: "", holidays: "" };
+}
+
+/** The facts over the form's values; what the facts do not hold stays as it is. The amount and its currency always go together. */
+export function evaluationFactsToForm(form: EvaluationForm, facts: EvaluationFacts): EvaluationForm {
+  const next = { ...form };
+  for (const field of EVALUATION_TEXT) { const value = facts[field]; if (value) next[field] = value; }
+  if (facts.bidsReceived != null) next.bidsReceived = String(facts.bidsReceived);
+  if (facts.recommendedAmount != null) { next.recommendedAmount = String(facts.recommendedAmount); next.recommendedCurrency = facts.recommendedCurrency ?? ""; }
+  else if (facts.recommendedAmountUsd != null) { next.recommendedAmount = String(facts.recommendedAmountUsd); next.recommendedCurrency = "USD"; }
+  if (facts.holidays?.length) next.holidays = facts.holidays.join(", ");
+  return next;
+}
+
+/** Put what the report states in the form. */
+export const fillEvaluation = evaluationFactsToForm;
+
+export function evaluationFormToBody(form: EvaluationForm): EvaluationFacts {
+  const body: EvaluationFacts = {};
+  for (const field of EVALUATION_TEXT) if (form[field].trim()) body[field] = form[field].trim();
+  if (form.bidsReceived.trim()) {
+    if (!/^\d+$/.test(form.bidsReceived.trim())) throw new Error("Bids received must be a whole number.");
+    body.bidsReceived = Number(form.bidsReceived);
+  }
+  if (form.recommendedAmount.trim()) {
+    const amount = Number(form.recommendedAmount.replace(/[,_\s]/g, "")), currency = form.recommendedCurrency.trim().toUpperCase();
+    if (!(amount >= 0 && Number.isFinite(amount))) throw new Error("The recommended amount must be a number.");
+    if (!currency) throw new Error("Give the currency of the recommended amount.");
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Write the currency in three letters, such as USD or KES.");
+    body.recommendedAmount = amount;
+    body.recommendedCurrency = currency;
+    if (currency === "USD") body.recommendedAmountUsd = amount;
+  }
+  return { ...body, holidays: dateList(form.holidays) };
 }

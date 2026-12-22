@@ -1,7 +1,7 @@
 // The backend path for a journey call, or undefined when the call is not one of the journey's own. The package or project id comes from the browser, so it is
 // checked segment by segment and encoded: it can never add a query, a fragment or a ".." that leaves /v1/journey.
 
-const PACKAGE_PATHS = new Set(["plan-row", "plan-links", "plan-checks", "award", "bidding-reading", "bidding-checks", "evaluation", "evaluation-checks", "brief", "brief/sign",
+const PACKAGE_PATHS = new Set(["plan-row", "plan-links", "plan-checks", "award", "bidding-reading", "bidding-checks", "evaluation", "evaluation-reading", "evaluation-checks", "brief", "brief/sign",
   "brief/export", "outcome", "evidence-pack", "evidence-pack/export", "state"]);
 const PROJECT_PATHS = new Set(["ppsd", "ppsd/history", "ppsd-checks", "ppsd-reading"]);
 
@@ -21,9 +21,9 @@ function scopedId(scope: string | null, id: string): boolean {
   return false;
 }
 
-/** Whether a call carries a file: only a PPSD or a bidding document to read does. Everything else is JSON. */
+/** Whether a call carries a file: only a PPSD, a bidding document or an evaluation report to read does. Everything else is JSON. */
 export function takesFile(path: string, method: string, contentType: string | null): boolean {
-  return method === "POST" && /\/(ppsd|bidding)-reading$/.test(path) && !!contentType?.startsWith("multipart/form-data;");
+  return method === "POST" && /\/(ppsd|bidding|evaluation)-reading$/.test(path) && !!contentType?.startsWith("multipart/form-data;");
 }
 
 export function journeyBackendPath(resource: string[], query: URLSearchParams): string | undefined {
