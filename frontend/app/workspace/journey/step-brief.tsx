@@ -51,6 +51,7 @@ export function StepBrief({ packageId, notChecked, onChanged }: StepProps) {
     {saved.empty && !current && <p className="journey-note">No brief yet. Decide your findings in the other steps, then draft the brief here.</p>}
     {current && <article aria-label={`Planning brief, version ${current.version}`}>
       <h3>Version {current.version} · {current.status === "signed" ? "signed and locked" : "draft"}</h3>
+      {current.changedSince && <p className="journey-note" role="alert"><strong>{current.changedSince}</strong></p>}
       <p className="journey-source">Data cut-off {current.dataCutOff.date} · rule pack {current.dataCutOff.rulePackVersion} · PPSD record version {current.sourceCoverage.ppsdVersion ?? "none"} · steps with findings: {current.sourceCoverage.stepsWithFindings.join(", ") || "none"}</p>
       {current.narrative.length > 0 && <section className="journey-narrative" aria-label="Narrative"><h4>Narrative</h4>
         <ol>{current.narrative.map((n, i) => <li key={n.text}><p>{n.text}</p>

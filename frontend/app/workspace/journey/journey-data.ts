@@ -286,7 +286,7 @@ export type OutcomeCase = {
 export type Brief = {
   packageId: string; version: number; status: "draft" | "signed";
   lines: { text: string; source: Source; ruleId: string | null }[];
-  narrative: { text: string; sources: Source[] }[]; narrativeNote?: string | null;
+  narrative: { text: string; sources: Source[] }[]; narrativeNote?: string | null; changedSince?: string | null;
   dataCutOff: { date: string; rulePackVersion: string };
   sourceCoverage: { ppsdVersion: number | null; stepsWithFindings: number[]; notChecked: Record<string, string[]> };
   blockers: string[]; signedBy: string | null; signedAccount?: string | null; signedAt: string | null; contentHash: string | null; signatureLabel?: string;
