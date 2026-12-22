@@ -347,3 +347,29 @@ export function planFormToRow(id: string, form: PlanForm): PlanRow {
   if (cost !== undefined) row.estimatedCostUsd = cost;
   return row;
 }
+
+// ---- Step 2: what was read from the PPSD document ----
+
+export type Passage = { text: string; page?: number };
+
+/** What a PPSD states, proposed for the specialist to confirm; `passages` are text to choose from where a judgement is needed. */
+export type PpsdReading = {
+  record: Omit<PpsdRecord, "contracts"> & { contracts?: object[] };
+  passages: Partial<Record<"overallRiskRating" | "earlyMarketEngagement" | "localLabourAssessment" | "ratedCriteriaDescribed", Passage[]>>;
+  missing: string[]; isPpsd: boolean;
+  source: { kind: "file" | "published"; title: string | null; date: string | null; url: string | null };
+};
+
+/** Put what was read in the form: only where it is blank, or over what is there when the specialist asks for it. What the document does not give stays as it is. */
+export function fillPpsd(form: PpsdForm, reading: PpsdReading, replace: boolean): PpsdForm {
+  const read = ppsdRecordToForm(reading.record);
+  const empty = JSON.stringify(blankContract());
+  const untouched = JSON.stringify(form) === JSON.stringify(blankPpsdForm());
+  return {
+    ...form,
+    form: reading.record.form && (replace || untouched) ? read.form : form.form,
+    documentDate: read.documentDate && (replace || !form.documentDate) ? read.documentDate : form.documentDate,
+    rating: read.rating.value && (replace || !form.rating.value) ? read.rating : form.rating,
+    contracts: reading.record.contracts?.length && (replace || form.contracts.every((c) => JSON.stringify(c) === empty)) ? read.contracts : form.contracts,
+  };
+}

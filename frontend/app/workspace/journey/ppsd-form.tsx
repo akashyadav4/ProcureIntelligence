@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { blankContract, type Category, type ContractForm, type PpsdForm } from "./journey-data";
+import { blankContract, type Category, type ContractForm, type Passage, type PpsdForm, type PpsdReading } from "./journey-data";
 
 const categories: [Category, string][] = [["works", "Works"], ["goods", "Goods"], ["non_consulting", "Non-consulting services"], ["consulting_firm", "Consulting firm"],
   ["consulting_individual", "Individual consultant"], ["un_agency", "UN agency"]];
@@ -15,14 +15,18 @@ function Text({ label, value, onChange, type = "text" }: { label: string; value:
   return <label>{label}<input type={type} value={value} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 
-function Sourced({ label, value, sourceText, options, onValue, onSource }: { label: string; value: string; sourceText: string; options: [string, string][]; onValue: (v: string) => void; onSource: (v: string) => void }) {
+function Sourced({ label, value, sourceText, options, passages, onValue, onSource }: { label: string; passages?: Passage[]; value: string; sourceText: string; options: [string, string][]; onValue: (v: string) => void; onSource: (v: string) => void }) {
   return <fieldset className="journey-fields"><legend>{label}</legend>
     <Select label="Value" value={value} options={options} onChange={onValue} />
     <label>Words from the PPSD{value ? " (required)" : ""}<textarea rows={2} value={sourceText} onChange={(event) => onSource(event.target.value)} /></label>
+    {!!passages?.length && <div className="journey-passages">
+      <strong>The document says</strong>
+      <ul>{passages.map((p) => <li key={p.text}><q>{p.text}</q>{p.page ? ` (page ${p.page})` : ""} <button type="button" onClick={() => onSource(p.text)}>Use these words</button></li>)}</ul>
+    </div>}
   </fieldset>;
 }
 
-export function PpsdFormFields({ form, onChange }: { form: PpsdForm; onChange: (form: PpsdForm) => void }) {
+export function PpsdFormFields({ form, passages = {}, onChange }: { form: PpsdForm; passages?: PpsdReading["passages"]; onChange: (form: PpsdForm) => void }) {
   const set = (patch: Partial<PpsdForm>) => onChange({ ...form, ...patch });
   const setContract = (index: number, patch: Partial<ContractForm>) => set({ contracts: form.contracts.map((c, i) => (i === index ? { ...c, ...patch } : c)) });
   return <div className="journey-form">
@@ -30,14 +34,14 @@ export function PpsdFormFields({ form, onChange }: { form: PpsdForm; onChange: (
       <Select label="Form" value={form.form} options={[["short", "Short form"], ["long", "Long form"]]} onChange={(v) => set({ form: v === "long" ? "long" : "short" })} />
       <Text label="Date of the PPSD" type="date" value={form.documentDate} onChange={(v) => set({ documentDate: v })} />
     </div>
-    <Sourced label="Procurement risk rating (not a risk register score)" value={form.rating.value} sourceText={form.rating.sourceText} options={risks.map((r) => [r, r])}
+    <Sourced label="Procurement risk rating (not a risk register score)" passages={passages.overallRiskRating} value={form.rating.value} sourceText={form.rating.sourceText} options={risks.map((r) => [r, r])}
       onValue={(v) => set({ rating: { ...form.rating, value: v as PpsdForm["rating"]["value"] } })} onSource={(v) => set({ rating: { ...form.rating, sourceText: v } })} />
-    <Sourced label="Early Market Engagement" value={form.emm.value} sourceText={form.emm.sourceText} options={[["planned", "Planned"], ["not_planned", "Not planned"], ["not_stated", "Not stated in the PPSD"]]}
+    <Sourced label="Early Market Engagement" passages={passages.earlyMarketEngagement} value={form.emm.value} sourceText={form.emm.sourceText} options={[["planned", "Planned"], ["not_planned", "Not planned"], ["not_stated", "Not stated in the PPSD"]]}
       onValue={(v) => set({ emm: { ...form.emm, value: v as PpsdForm["emm"]["value"] } })} onSource={(v) => set({ emm: { ...form.emm, sourceText: v } })} />
-    <Sourced label="Local labour market assessment (international works)" value={form.labour.value} sourceText={form.labour.sourceText}
+    <Sourced label="Local labour market assessment (international works)" passages={passages.localLabourAssessment} value={form.labour.value} sourceText={form.labour.sourceText}
       options={[["present", "Present"], ["absent", "Absent"], ["not_applicable", "Not applicable"], ["not_stated", "Not stated in the PPSD"]]}
       onValue={(v) => set({ labour: { ...form.labour, value: v as PpsdForm["labour"]["value"] } })} onSource={(v) => set({ labour: { ...form.labour, sourceText: v } })} />
-    <Sourced label="Rated Criteria described" value={form.ratedCriteria.value} sourceText={form.ratedCriteria.sourceText} options={[["yes", "Yes"], ["no", "No"]]}
+    <Sourced label="Rated Criteria described" passages={passages.ratedCriteriaDescribed} value={form.ratedCriteria.value} sourceText={form.ratedCriteria.sourceText} options={[["yes", "Yes"], ["no", "No"]]}
       onValue={(v) => set({ ratedCriteria: { ...form.ratedCriteria, value: v as PpsdForm["ratedCriteria"]["value"] } })} onSource={(v) => set({ ratedCriteria: { ...form.ratedCriteria, sourceText: v } })} />
     <h3>Contracts (the PPSD&apos;s summary table)</h3>
     {form.contracts.map((c, i) => <fieldset key={i} className="journey-fields"><legend>Contract {i + 1}</legend>

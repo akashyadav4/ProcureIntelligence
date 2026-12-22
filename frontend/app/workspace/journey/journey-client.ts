@@ -15,13 +15,7 @@ export function journeyUrl(path: string, id?: string, query: Record<string, stri
   return "/api/journey/" + path + (params.size ? "?" + params : "");
 }
 
-export async function journeyRequest<T>(method: "GET" | "PUT" | "POST" | "PATCH", path: string, options: { id?: string; query?: Record<string, string | undefined>; body?: unknown } = {}): Promise<T> {
-  const response = await fetch(journeyUrl(path, options.id, options.query), {
-    method,
-    headers: { Accept: "application/json", ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}) },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    cache: "no-store",
-  });
+async function answer<T>(response: Response): Promise<T> {
   const text = await response.text();
   let body: unknown;
   try { body = text ? JSON.parse(text) : undefined; } catch { body = undefined; }
@@ -30,6 +24,23 @@ export async function journeyRequest<T>(method: "GET" | "PUT" | "POST" | "PATCH"
     throw new JourneyError(message, response.status, body);
   }
   return body as T;
+}
+
+/** Send a file to be read; nothing is saved. */
+export async function journeyUpload<T>(path: string, id: string, file: File): Promise<T> {
+  const body = new FormData();
+  body.set("file", file);
+  return answer<T>(await fetch(journeyUrl(path, id), { method: "POST", headers: { Accept: "application/json" }, body, cache: "no-store" }));
+}
+
+export async function journeyRequest<T>(method: "GET" | "PUT" | "POST" | "PATCH", path: string, options: { id?: string; query?: Record<string, string | undefined>; body?: unknown } = {}): Promise<T> {
+  const response = await fetch(journeyUrl(path, options.id, options.query), {
+    method,
+    headers: { Accept: "application/json", ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    cache: "no-store",
+  });
+  return answer<T>(response);
 }
 
 /** Load one journey resource. A 404 is not an error: nothing is saved yet (`empty`). `reload` fetches again. */

@@ -1,4 +1,4 @@
-import { journeyBackendPath } from "@/lib/journey-path";
+import { journeyBackendPath, takesFile } from "@/lib/journey-path";
 import { journeyApiUrl, journeyToken } from "@/lib/server-config";
 
 // The specialist journey: forwards a fixed set of calls to the PRISM backend that keeps the journey records. The package or project id
@@ -21,15 +21,17 @@ async function forward(request: Request, { params }: { params: Promise<{ resourc
   for (const key of FORWARDED_QUERY) if (query.has(key)) forwarded.set(key, query.get(key)!);
   if (path === "/v1/journey/findings") for (const key of ["scope", "id", "step"]) if (query.has(key)) forwarded.set(key, query.get(key)!);
   const hasBody = request.method !== "GET";
+  const sent = request.headers.get("content-type");
+  const file = takesFile(path, request.method, sent);
   try {
     const response = await fetch(journeyApiUrl() + path + (forwarded.size ? "?" + forwarded : ""), {
       method: request.method,
       headers: {
         Accept: "application/json, application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        ...(hasBody ? { "Content-Type": "application/json" } : {}),
+        ...(hasBody ? { "Content-Type": file ? sent! : "application/json" } : {}),
         ...(token ? { Authorization: "Bearer " + token } : {}),
       },
-      body: hasBody ? await request.text() : undefined,
+      body: hasBody ? (file ? await request.arrayBuffer() : await request.text()) : undefined,
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(90_000),

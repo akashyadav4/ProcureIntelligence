@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { journeyBackendPath } from "./journey-path";
+import { journeyBackendPath, takesFile } from "./journey-path";
 
 const q = (params: Record<string, string>) => new URLSearchParams(params);
 
@@ -21,6 +21,7 @@ test("only the listed endpoints are reachable", () => {
   assert.equal(journeyBackendPath(["packages", "state", "9"], q({ id: "P123456/X-1" })), undefined);
   assert.equal(journeyBackendPath(["projects", "ppsd"], q({ id: "P123456" })), "/v1/journey/projects/P123456/ppsd");
   assert.equal(journeyBackendPath(["projects", "ppsd"], q({ id: "P12345" })), undefined);
+  assert.equal(journeyBackendPath(["projects", "ppsd-reading"], q({ id: "P123456" })), "/v1/journey/projects/P123456/ppsd-reading");
   assert.equal(journeyBackendPath(["rule-pack"], q({})), "/v1/journey/rule-pack");
   assert.equal(journeyBackendPath(["findings", "0123456789ab"], q({})), "/v1/journey/findings/0123456789ab");
   assert.equal(journeyBackendPath(["findings", "../x"], q({})), undefined);
@@ -46,4 +47,10 @@ test("real package ids with accents and punctuation are accepted, and encoded", 
 test("the saved entries of steps 3 and 4 are reachable, no other step", () => {
   assert.equal(journeyBackendPath(["packages", "entries", "3"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/entries/3");
   assert.equal(journeyBackendPath(["packages", "entries", "5"], q({ id: "P123456/X-1" })), undefined);
+});
+
+test("only the PPSD reading takes a file", () => {
+  assert.equal(takesFile("/v1/journey/projects/P123456/ppsd-reading", "POST", "multipart/form-data; boundary=x"), true);
+  assert.equal(takesFile("/v1/journey/projects/P123456/ppsd", "PUT", "multipart/form-data; boundary=x"), false);
+  assert.equal(takesFile("/v1/journey/projects/P123456/ppsd-reading", "POST", "application/json"), false);
 });

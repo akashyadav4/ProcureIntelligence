@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
+import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -196,4 +196,42 @@ test("a plan form survives being sent and loaded again", () => {
   assert.ok(!("periodFrom" in row));
   assert.deepEqual(planRowToForm(row), form);
   assert.throws(() => planFormToRow("G-1", { ...form, estimatedCostUsd: "lots" }), /number/);
+});
+
+const reading = {
+  record: {
+    form: "long" as const, documentDate: "2025-06-23", overallRiskRating: { value: "substantial", sourceText: "Overall Procurement Risk Rating: Substantial", page: 12 },
+    contracts: [{ title: "Office Equipment", category: "goods", estimatedCostUsd: 30000, bankOversight: "post", competition: "limited", selectionMethod: "RFQ", sourceText: "Office Equipment | $30,000", page: 30 },
+      { title: "Project Manager", category: null, sourceText: "Project Manager | $1", page: 30 }],
+  },
+  passages: { earlyMarketEngagement: [{ text: "Market engagement was limited.", page: 4 }] }, missing: ["No date"], isPpsd: true,
+  source: { kind: "published" as const, title: "Plan", date: "2026-11-02", url: "https://documents.worldbank.org/x.pdf" },
+};
+
+test("fillPpsd puts what was read in a blank form, each value with its words", () => {
+  const form = fillPpsd(blankPpsdForm(), reading, false);
+  assert.equal(form.form, "long");
+  assert.equal(form.documentDate, "2025-06-23");
+  assert.deepEqual(form.rating, { value: "substantial", sourceText: "Overall Procurement Risk Rating: Substantial" });
+  assert.equal(form.contracts.length, 2);
+  assert.equal(form.contracts[0].estimatedCostUsd, "30000");
+  assert.equal(form.contracts[1].category, "");      // not guessed: saving asks for it
+  assert.deepEqual(form.emm, { value: "", sourceText: "" });      // a passage is never a value
+  assert.throws(() => ppsdFormToBody(form), /Contract 2 needs a category/);
+});
+
+test("fillPpsd keeps what was typed unless asked to replace it", () => {
+  const typed = blankPpsdForm();
+  typed.rating = { value: "high", sourceText: "my words" };
+  typed.contracts = [{ ...typed.contracts[0], title: "Mine", category: "works", sourceText: "x" }];
+  const kept = fillPpsd(typed, reading, false);
+  assert.equal(kept.rating.value, "high");
+  assert.deepEqual(kept.contracts.map((c) => c.title), ["Mine"]);
+  assert.equal(kept.form, "short");
+  assert.equal(kept.documentDate, "2025-06-23");
+  const replaced = fillPpsd(typed, reading, true);
+  assert.equal(replaced.rating.value, "substantial");
+  assert.deepEqual(replaced.contracts.map((c) => c.title), ["Office Equipment", "Project Manager"]);
+  const nothing = fillPpsd(typed, { ...reading, record: {} }, true);
+  assert.deepEqual(nothing, typed);      // a document that gives nothing takes nothing away
 });

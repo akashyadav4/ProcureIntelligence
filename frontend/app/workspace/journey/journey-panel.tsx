@@ -65,6 +65,7 @@ export function JourneyPanel({ title, purpose, notChecked, findings, onDecide, c
   const nav = useJourneyNav();
   const rules = [...new Set(findings.map((f) => f.ruleId))];
   const open = findings.filter(isOpen).length;
+  const attention = findings.filter((f) => f.result !== "pass"), passed = findings.filter((f) => f.result === "pass");
   return <section className="journey-panel" aria-label={title}>
     <header><h2>{title}</h2><p>{purpose}</p></header>
     {loading && <p role="status">Loading what you entered before…</p>}
@@ -79,7 +80,11 @@ export function JourneyPanel({ title, purpose, notChecked, findings, onDecide, c
         {notChecked.length ? <ul>{notChecked.map((item) => <li key={item}>{item}</li>)}</ul> : <p>Nothing outstanding for this step.</p>}
       </div>
     </div>
-    {findings.length > 0 && <ul className="journey-findings">{findings.map((f) => <FindingRow key={f.id} finding={f} onDecide={onDecide} />)}</ul>}
+    {attention.length > 0 && <ul className="journey-findings">{attention.map((f) => <FindingRow key={f.id} finding={f} onDecide={onDecide} />)}</ul>}
+    {passed.length > 0 && <details className="journey-passed" open={!attention.length && passed.length < 10}>
+      <summary>{passed.length} check{passed.length === 1 ? "" : "s"} passed</summary>
+      <ul className="journey-findings">{passed.map((f) => <FindingRow key={f.id} finding={f} onDecide={onDecide} />)}</ul>
+    </details>}
     {footer}
     {canStartBrief && <div><Button type="button" variant="outline" onClick={() => nav.goTo(7)}>Start the planning brief from these findings</Button></div>}
     <p className="journey-disclaimer">PRISM recommends and verifies. You decide and sign.</p>

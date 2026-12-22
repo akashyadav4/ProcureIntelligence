@@ -49,3 +49,9 @@
 .journey-plan-words ul { margin: .25rem 0 0 1rem; }
 .journey-note .ui-button { margin-top: .5rem; }
 .journey-note a { text-decoration: underline; }
+.journey-passages { grid-column: 1 / -1; font-size: .8125rem; }
+.journey-passages ul { display: grid; gap: .375rem; margin: .25rem 0 0; padding: 0; list-style: none; }
+.journey-passages button { padding: 0; border: 0; background: none; color: var(--wb-primary, #004370); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.journey-note details { margin-top: .5rem; }
+.journey-note summary { cursor: pointer; font-weight: 650; }
+.journey-passed summary { margin-bottom: .75rem; cursor: pointer; font-size: .875rem; font-weight: 650; }

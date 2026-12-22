@@ -3,7 +3,7 @@
 
 const PACKAGE_PATHS = new Set(["plan-row", "plan-links", "plan-checks", "award", "bidding-checks", "evaluation", "evaluation-checks", "brief", "brief/sign",
   "brief/export", "outcome", "evidence-pack", "evidence-pack/export", "state"]);
-const PROJECT_PATHS = new Set(["ppsd", "ppsd/history", "ppsd-checks"]);
+const PROJECT_PATHS = new Set(["ppsd", "ppsd/history", "ppsd-checks", "ppsd-reading"]);
 
 /** "P181295/SB-1": a project id and one or more segments. Real ids hold accents and punctuation ("SDP N° 004", "PI,IV"), so everything is allowed except what
  * could change the path: control characters, "?", "#", "%", a backslash, and empty, "." or ".." segments. The caller encodes each segment. */
@@ -19,6 +19,11 @@ function scopedId(scope: string | null, id: string): boolean {
   if (scope === "project") return /^P\d{6}$/.test(id);
   if (scope === "package") return !!packageSegments(id);
   return false;
+}
+
+/** Whether a call carries a file: only a PPSD to read does. Everything else is JSON. */
+export function takesFile(path: string, method: string, contentType: string | null): boolean {
+  return method === "POST" && path.endsWith("/ppsd-reading") && !!contentType?.startsWith("multipart/form-data;");
 }
 
 export function journeyBackendPath(resource: string[], query: URLSearchParams): string | undefined {
