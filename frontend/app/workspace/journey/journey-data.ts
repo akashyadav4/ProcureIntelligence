@@ -479,3 +479,41 @@ export function evaluationFormToBody(form: EvaluationForm): EvaluationFacts {
   }
   return { ...body, holidays: dateList(form.holidays) };
 }
+
+// ---- Which rules apply here? ----
+
+export type LookupRule = {
+  id: string; steps: number[]; title: string; says: string; when: string; applies: "yes" | "no" | "depends"; checks: string[]; words: string;
+  source: { document: string; edition: string; effective: string; paragraph: string; page: number; url: string | null };
+};
+const SMALL_WORDS = new Set(("a about an and any apply applies are as at be before by can do does for from get gets happen happens has have how i if in is it its long many much must need needs of on or "
+  + "rule rules should that the there this to under what when where which who why will with").split(" "));
+
+/** The words of a question that say something; the plural "s" is dropped so "complaints" finds "complaint". */
+function searchWords(text: string): string[] {
+  const words = text.toLowerCase().match(/\d+(?:\.\d+)+|[\p{L}\d]+/gu) ?? [];
+  return words.filter((w) => !SMALL_WORDS.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
+}
+
+/** Every paragraph a citation covers: "5.78 to 5.80" is 5.78, 5.79 and 5.80. */
+function paragraphs(citation: string): string {
+  return citation.replace(/(\d+)\.(\d+) to (\d+)\.(\d+)/g, (all, a, from, b, to) => a !== b ? all : Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => `${a}.${Number(from) + i}`).join(" "));
+}
+
+/** The rules of the step; or, once something is typed, the rules of any step that hold the most of its words, those with the words in the title first. */
+export function findRules(rules: LookupRule[], step: number, question: string): LookupRule[] {
+  if (!question.trim()) return rules.filter((r) => r.steps.includes(step));
+  const asked = searchWords(question);
+  const starts = (text: string, word: string) => searchWords(text).some((w) => w.startsWith(word));
+  const scored = rules.map((r, at) => {
+    const cited = searchWords(paragraphs(r.source.paragraph));
+    const found = asked.filter((w) => cited.includes(w) || starts(`${r.title} ${r.says} ${r.when} ${r.words}`, w));
+    return { r, at, found: found.length, titled: found.filter((w) => starts(r.title, w)).length };
+  });
+  const most = Math.max(0, ...scored.map((s) => s.found));
+  return scored.filter((s) => s.found && s.found === most).sort((a, b) => b.titled - a.titled || a.at - b.at).map((s) => s.r);
+}
+
+export function groupRules(rules: LookupRule[]): { applies: LookupRule["applies"]; rules: LookupRule[] }[] {
+  return (["yes", "depends", "no"] as const).map((applies) => ({ applies, rules: rules.filter((r) => r.applies === applies) })).filter((g) => g.rules.length);
+}

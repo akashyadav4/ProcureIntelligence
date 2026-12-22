@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding, blankEvaluationForm, evaluationFactsToForm, evaluationFormToBody, fillEvaluation } from "./journey-data";
+import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding, blankEvaluationForm, evaluationFactsToForm, evaluationFormToBody, fillEvaluation, findRules, groupRules, type LookupRule } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -301,4 +301,30 @@ test("the evaluation form refuses what it cannot send", () => {
 
 test("fieldText shows an amount in its own currency as it comes", () => {
   assert.deepEqual(fieldText("recommendedAmount", "KES 45,300,000"), { label: "Recommended amount", value: "KES 45,300,000" });
+});
+
+const at = (paragraph: string) => ({ document: "Procurement Regulations", edition: "Seventh Edition", effective: "2025-09", paragraph, page: 51, url: null });
+const rule = (id: string, over: Partial<LookupRule> = {}): LookupRule => ({ id, steps: [6], title: "Standstill period", says: "No award until 10 Business Days have passed.", when: "Every contract", applies: "yes",
+  checks: [], words: "wait", source: { document: "Procurement Regulations", edition: "Seventh Edition", effective: "2025-09", paragraph: "5.78 to 5.80", page: 51, url: "https://x.worldbank.org/a.pdf#page=51" }, ...over });
+const lookup = [rule("standstill"), rule("late-bids", { steps: [5], title: "Late bids", says: "A bid received after the deadline is not considered.", words: "late", applies: "no", source: at("5.49") }),
+  rule("complaint-award", { title: "Complaints about the award", says: "Made within the standstill period.", words: "complain protest", applies: "depends", source: at("Annex III, 3.1(c)") })];
+
+test("with nothing typed, findRules gives the rules of the step", () => {
+  assert.deepEqual(findRules(lookup, 6, "  ").map((r) => r.id), ["standstill", "complaint-award"]);
+  assert.deepEqual(findRules(lookup, 7, ""), []);
+});
+
+test("a question searches every step, best match first, and small words do not count", () => {
+  assert.deepEqual(findRules(lookup, 6, "What happens to a late bid?").map((r) => r.id), ["late-bids"]);
+  assert.deepEqual(findRules(lookup, 1, "how long is the standstill").map((r) => r.id), ["standstill", "complaint-award"]);
+  assert.deepEqual(findRules(lookup, 1, "complaints").map((r) => r.id), ["complaint-award"]);
+  assert.deepEqual(findRules(lookup, 1, "5.79").map((r) => r.id), ["standstill"]);   // inside 5.78 to 5.80
+  assert.deepEqual(findRules(lookup, 1, "5.78").map((r) => r.id), ["standstill"]);
+  assert.deepEqual(findRules(lookup, 1, "helicopter"), []);
+  assert.deepEqual(findRules(lookup, 1, "what is the").map((r) => r.id), []);
+});
+
+test("groupRules separates what applies, what depends and what does not, and leaves out empty groups", () => {
+  assert.deepEqual(groupRules(lookup).map((g) => [g.applies, g.rules.length]), [["yes", 1], ["depends", 1], ["no", 1]]);
+  assert.deepEqual(groupRules([lookup[0]]).map((g) => g.applies), ["yes"]);
 });

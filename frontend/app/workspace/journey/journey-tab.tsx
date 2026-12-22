@@ -7,6 +7,7 @@ import { JourneyNav } from "./journey-context";
 import { railSteps, readJourneyState, stepTitles } from "./journey-data";
 import { stepPanels } from "./journey-steps";
 import { JourneyRail } from "./journey-rail";
+import { RuleLookup } from "./rule-lookup";
 
 function initialStep(): number {
   if (typeof window === "undefined") return 1;
@@ -18,6 +19,7 @@ export function JourneyTab({ packageId, method, name }: { packageId: string; met
   const live = /^P\d{6}\/.+/.test(packageId);
   const [reviewType, setReviewType] = useState<"" | "prior" | "post">("");
   const [step, setStep] = useState(initialStep);
+  const [version, setVersion] = useState(0);
   const loaded = useJourney<unknown>(live ? "packages/state" : null, packageId, { reviewType: reviewType || undefined, method });
   const pack = useJourney<{ notChecked: Record<string, string[]> }>(live ? "rule-pack" : null, "");
   const parsed = useMemo(() => {
@@ -49,9 +51,10 @@ export function JourneyTab({ packageId, method, name }: { packageId: string; met
       </label>
     </div>
     <JourneyRail steps={railSteps(parsed)} current={step} onSelect={select} />
+    <RuleLookup packageId={packageId} step={step} method={method} reviewType={route || undefined} version={version} />
     <JourneyNav.Provider value={{ goTo: select }}>
     {Panel ? <Panel key={step} packageId={packageId} projectId={parsed.projectId} name={name} method={method} reviewType={route || undefined}
-      notChecked={pack.data?.notChecked?.[String(step)] ?? []} onChanged={loaded.reload} />
+      notChecked={pack.data?.notChecked?.[String(step)] ?? []} onChanged={() => { loaded.reload(); setVersion((n) => n + 1); }} />
       : <p role="status">The {stepTitles[step - 1]} panel is not available yet.</p>}
     </JourneyNav.Provider>
   </div>;

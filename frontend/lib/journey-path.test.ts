@@ -49,6 +49,10 @@ test("the saved entries of steps 3 and 4 are reachable, no other step", () => {
   assert.equal(journeyBackendPath(["packages", "entries", "5"], q({ id: "P123456/X-1" })), undefined);
 });
 
+test("the rule lookup of a package is reachable", () => {
+  assert.equal(journeyBackendPath(["packages", "rules"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/rules");
+});
+
 test("only the three document readings take a file", () => {
   assert.equal(journeyBackendPath(["packages", "bidding-reading"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/bidding-reading");
   assert.equal(takesFile("/v1/journey/packages/P123456/X-1/bidding-reading", "POST", "multipart/form-data; boundary=x"), true);
