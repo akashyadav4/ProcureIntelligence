@@ -286,7 +286,7 @@ export type OutcomeCase = {
 export type Brief = {
   packageId: string; version: number; status: "draft" | "signed";
   lines: { text: string; source: Source; ruleId: string | null }[];
-  narrative: { text: string; sources: Source[]; written?: boolean }[]; narrativeNote?: string | null;
+  narrative: { text: string; sources: Source[] }[]; narrativeNote?: string | null;
   dataCutOff: { date: string; rulePackVersion: string };
   sourceCoverage: { ppsdVersion: number | null; stepsWithFindings: number[]; notChecked: Record<string, string[]> };
   blockers: string[]; signedBy: string | null; signedAccount?: string | null; signedAt: string | null; contentHash: string | null; signatureLabel?: string;
@@ -386,7 +386,7 @@ export type Passage = { text: string; page?: number };
 export type PpsdReading = {
   record: Omit<PpsdRecord, "contracts"> & { contracts?: object[] };
   passages: Partial<Record<"overallRiskRating" | "earlyMarketEngagement" | "localLabourAssessment" | "ratedCriteriaDescribed", Passage[]>>;
-  missing: string[]; isPpsd: boolean;
+  missing: string[]; isPpsd: boolean; warnings?: string[];
   source: { kind: "file" | "published"; title: string | null; date: string | null; url: string | null };
 };
 
@@ -412,7 +412,7 @@ export type BiddingEntry = {
   envelopes?: string; reference?: string; agreedShorterWithBank?: boolean; holidays?: string[]; deadlines?: Deadlines; blanks?: Blank[]; clauses?: ClauseSummary;
 };
 export type BiddingReading = {
-  entry: BiddingEntry; words: { field: string; text: string; page?: number }[]; deadlines: Deadlines; blanks: Blank[]; missing: string[]; isBiddingDocument: boolean;
+  entry: BiddingEntry; words: { field: string; text: string; page?: number }[]; deadlines: Deadlines; blanks: Blank[]; missing: string[]; isBiddingDocument: boolean; warnings?: string[];
   source: { kind: "file"; title: string }; clauses: ClauseComparison;
 };
 export type BiddingForm = {
@@ -469,7 +469,7 @@ export type EvaluationFacts = Partial<Record<(typeof EVALUATION_TEXT)[number], s
   bidsReceived?: number; recommendedAmount?: number; recommendedCurrency?: string; recommendedAmountUsd?: number; holidays?: string[];
 };
 export type EvaluationReading = {
-  entry: EvaluationFacts; words: { field: string; text: string; page?: number }[]; missing: string[]; isEvaluationReport: boolean; source: { kind: "file"; title: string };
+  entry: EvaluationFacts; words: { field: string; text: string; page?: number }[]; missing: string[]; isEvaluationReport: boolean; warnings?: string[]; source: { kind: "file"; title: string };
 };
 export type EvaluationForm = Record<(typeof EVALUATION_TEXT)[number] | "bidsReceived" | "recommendedAmount" | "recommendedCurrency" | "holidays", string>;
 

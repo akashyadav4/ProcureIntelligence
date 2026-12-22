@@ -45,7 +45,7 @@ export function StepBrief({ packageId, notChecked, onChanged }: StepProps) {
   const stand = blockers ?? current?.blockers ?? [];
   return <JourneyPanel title="Sign the planning brief" purpose="A brief of what you confirmed, each line with its source. Signing records that you confirmed it and locks that version."
     notChecked={notChecked} findings={[]} onDecide={async () => undefined} canStartBrief={false}>
-    <label className="journey-check"><input type="checkbox" checked={tell} onChange={(event) => setTell(event.target.checked)} /> Add a written narrative, each sentence with its source (can take a minute)</label>
+    <label className="journey-check"><input type="checkbox" checked={tell} onChange={(event) => setTell(event.target.checked)} /> Add a narrative: the records and findings in sentences, each with its source</label>
     <div className="journey-finding-actions"><Button type="button" disabled={busy} onClick={() => void draft({ writeNarrative: tell })}>{current?.status === "signed" ? "Make a new version" : "Draft the brief from my decisions"}</Button></div>
     <Status error={error} busy={busy} />
     {saved.empty && !current && <p className="journey-note">No brief yet. Decide your findings in the other steps, then draft the brief here.</p>}
@@ -54,7 +54,7 @@ export function StepBrief({ packageId, notChecked, onChanged }: StepProps) {
       <p className="journey-source">Data cut-off {current.dataCutOff.date} · rule pack {current.dataCutOff.rulePackVersion} · PPSD record version {current.sourceCoverage.ppsdVersion ?? "none"} · steps with findings: {current.sourceCoverage.stepsWithFindings.join(", ") || "none"}</p>
       {current.narrative.length > 0 && <section className="journey-narrative" aria-label="Narrative"><h4>Narrative</h4>
         <ol>{current.narrative.map((n, i) => <li key={n.text}><p>{n.text}</p>
-          <p className="journey-source">{n.written && <strong>Written by a language model · </strong>}Source: {n.sources.map((s, j) => <span key={j}>{j > 0 && "; "}<SourceName source={s} /></span>)}
+          <p className="journey-source">Source: {n.sources.map((s, j) => <span key={j}>{j > 0 && "; "}<SourceName source={s} /></span>)}
             {current.status === "draft" && <> <button type="button" disabled={busy} aria-label={`Take out sentence ${i + 1}`} onClick={() => void draft({ keepNarrative: current.narrative.map((_, k) => k).filter((k) => k !== i) })}>Take out</button></>}</p></li>)}</ol>
         {current.narrativeNote && <p className="journey-source">{current.narrativeNote}</p>}
       </section>}

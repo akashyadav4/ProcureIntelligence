@@ -77,6 +77,7 @@ export function StepPpsd({ packageId, projectId, notChecked, onChanged }: StepPr
       {reading && !readState && <>
         <p role="status">Filled in from {reading.source.url ? <a href={reading.source.url} target="_blank" rel="noreferrer">the PPSD published with the plan of {reading.source.date}</a> : reading.source.title}. Check each value before you save.</p>
         {!reading.isPpsd && <p role="alert"><strong>This file does not look like a PPSD.</strong> Check that it is the right one.</p>}
+        {reading.warnings?.map((warning) => <p key={warning} role="alert"><strong>{warning}</strong></p>)}
         <Button type="button" variant="outline" onClick={() => setForm((now) => fillPpsd(now, reading, true))}>Put the document&apos;s values back</Button>
         {reading.missing.length > 0 && <details open><summary>What to check or add yourself</summary><ul>{reading.missing.map((m) => <li key={m}>{m}</li>)}</ul></details>}
       </>}

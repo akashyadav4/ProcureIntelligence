@@ -68,6 +68,7 @@ export function StepEvaluation({ packageId, notChecked, onChanged }: StepProps) 
       {reading && !readBusy && <>
         <p role="status">Filled in from {reading.source.title}. Check each value before you run the checks.</p>
         {!reading.isEvaluationReport && <p role="alert"><strong>This file does not look like an evaluation report.</strong> Check that it is the right one.</p>}
+        {reading.warnings?.map((warning) => <p key={warning} role="alert"><strong>{warning}</strong></p>)}
         <Button type="button" variant="outline" onClick={() => setF((now) => fillEvaluation(now, reading.entry))}>Put the report&apos;s values back</Button>
         {reading.missing.length > 0 && <details open><summary>What to check or add yourself</summary><ul>{reading.missing.map((m) => <li key={m}>{m}</li>)}</ul></details>}
         {reading.words.length > 0 && <details><summary>The words each value came from</summary><ul>{reading.words.map((w) => <li key={w.field}>{LABELS[w.field] ?? w.field}: <q>{w.text}</q>{w.page ? ` (page ${w.page})` : ""}</li>)}</ul></details>}
