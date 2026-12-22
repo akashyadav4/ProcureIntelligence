@@ -363,9 +363,9 @@ Contracts are the rows of the PPSD's summary table.
 A brief is assembled from the findings the specialist accepted or edited, each line with its source. Signing locks a version; the signature is a record of confirmation,
 **not an approval**.
 
-With `{"writeNarrative": true}` the draft also gets a narrative: what is bought, what the checks found, how comparable packages ran, quotes from past reports and the recorded
-outcomes of similar packages, each sentence with its `sources`. All of that is stated from the records as it stands. When an answer model is set, it condenses only the findings that need
-attention, in at most six sentences marked `written`; a sentence whose words, numbers or "not" the cited findings do not hold is left out. `narrativeNote` says how it was made.
+With `{"writeNarrative": true}` the draft also gets a narrative: what is bought, what the checks found, every confirmed finding that needs attention (latest step first), how
+comparable packages ran, quotes from past reports and the recorded outcomes of similar packages. Each sentence is stated from the records as it stands, with its `sources`; no
+language model writes any of it.
 `{"keepNarrative": [0, 2]}` keeps only those sentences of the current draft. A narrative written before the checks changed blocks signing until a new draft is made.
 
 ### `POST /journey/packages/{package_id}/brief` — draft the brief

@@ -1,5 +1,6 @@
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
 
 from procintel.journey import award
@@ -81,3 +82,14 @@ def test_the_response_states_the_business_day_assumption(journey_db):
     c = TestClient(__import__("procintel.api.app", fromlist=["app"]).app)
     assert "no public holidays entered" in c.put(f"/v1/journey/packages/{pid}/award", json={"notificationDate": "2026-12-18"}).json()["timeline"]["businessDays"]
     assert "1 public holiday you entered" in c.put(f"/v1/journey/packages/{pid}/award", json={"notificationDate": "2026-12-18", "holidays": ["2026-12-25"]}).json()["timeline"]["businessDays"]
+
+
+@pytest.mark.parametrize("record, words", [
+    ({"notificationDate": "2099-01-01"}, "Notification of Intention to Award (2099-01-01) is in the future"),
+    ({"notificationDate": "2026-06-01", "awardNotifiedDate": "2026-05-01"}, "before the Notification of Intention to Award"),
+    ({"notificationDate": "2026-06-01", "canPublishedDate": "2099-01-01"}, "Contract Award Notice (2099-01-01) is in the future"),
+])
+def test_impossible_award_dates_are_refused(journey_db, record, words):
+    with pytest.raises(ValueError) as e:
+        award.save("P1/A-1", record, "ana")
+    assert words in str(e.value) and award.get("P1/A-1") is None

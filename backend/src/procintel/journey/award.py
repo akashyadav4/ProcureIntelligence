@@ -90,8 +90,21 @@ def compute(record: dict) -> dict:
     return {k: (v.isoformat() if isinstance(v, date) else v) for k, v in t.items()}
 
 
+def _possible(record: dict, today: date) -> None:
+    """Refuses dates that cannot be: an event entered as done on a day still to come, or a winner told before the Notification of Intention to Award."""
+    done = {"notificationDate": "Notification of Intention to Award", "awardNotifiedDate": "Successful bidder notified", "debriefRequested": "Debrief requested",
+            "canPublishedDate": "Contract Award Notice"}   # the contract award date may be a planned one
+    wrong = [f"{name} ({record[key]}) is in the future" for key, name in done.items() if record.get(key) and date.fromisoformat(record[key]) > today]
+    told, sent = _d(record.get("awardNotifiedDate")), _d(record.get("notificationDate"))
+    if told and sent and told < sent:
+        wrong.append(f"the successful bidder was notified ({told.isoformat()}) before the Notification of Intention to Award ({sent.isoformat()})")
+    if wrong:
+        raise ValueError(f"Check the dates: {'; '.join(wrong)}.")
+
+
 def save(package_id: str, record: dict, user: str | None) -> dict:
     t = compute(record)
+    _possible(record, date.today())
     con = store.connect()
     try:
         con.execute("DELETE FROM award_record WHERE package_id = ?", [package_id])

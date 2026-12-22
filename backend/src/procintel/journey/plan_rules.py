@@ -17,6 +17,7 @@ store.register("""CREATE TABLE IF NOT EXISTS plan_link (package_id VARCHAR, plan
 STEP = 3
 COST_TOLERANCE = 0.10
 DATE_ORDER = ("notice", "bidOpening", "evaluationReport", "award", "contractSigning")
+DATE_WORDS = {"notice": "notice", "bidOpening": "bid opening", "evaluationReport": "evaluation report", "award": "award", "contractSigning": "contract signing"}
 _STOP = {"of", "the", "and", "for", "to", "in", "a", "an", "supply", "provision"}   # "supply" stays out of the overlap: it names the kind, not the item
 
 
@@ -181,7 +182,7 @@ def _date_logic(dates: dict, row_id: str) -> dict:
         return make("R-28", "not_checkable", "Fewer than two planned dates are given, so their order cannot be checked.", subject=row_id)
     for (ka, da), (kb, db) in zip(given, given[1:]):
         if db < da:
-            return make("R-28", "flag", f"Planned {kb} ({db.isoformat()}) is before planned {ka} ({da.isoformat()}).", {ka: da.isoformat(), kb: db.isoformat()},
+            return make("R-28", "flag", f"Planned {DATE_WORDS[kb]} ({db.isoformat()}) is before planned {DATE_WORDS[ka]} ({da.isoformat()}).", {ka: da.isoformat(), kb: db.isoformat()},
                         "Correct the dates.", row_id)
     return make("R-28", "pass", "The planned dates are in order.", {k: d.isoformat() for k, d in given}, subject=row_id)
 
@@ -191,6 +192,8 @@ def _benchmark(dates: dict, stage_rows: list[dict] | None, row_id: str) -> dict:
     end = award or _day(dates.get("evaluationReport"))   # published plans date the recommendation for award, not the award
     if not (start and end):
         return make("R-29", "not_checkable", "The planned notice and award (or evaluation report) dates are needed to compare with comparable packages.", subject=row_id)
+    if end < start:
+        return make("R-29", "not_checkable", f"The planned {'award' if award else 'evaluation report'} is before the planned notice, so the time cannot be compared. Correct the dates.", subject=row_id)
     row = next((s for s in stage_rows or [] if s["key"] == "bidding"), None)
     if not row or not row.get("n") or row.get("median") is None:
         return make("R-29", "not_checkable", "Fewer than 10 comparable packages have this stage timed, so there is no benchmark.", subject=row_id)

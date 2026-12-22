@@ -1,4 +1,5 @@
 """Step 8: dates to start from, actual time against the benchmark, the labelled case and its reuse for a similar package."""
+import pytest
 from fastapi.testclient import TestClient
 
 from procintel.journey import award, brief, entries, evidence, outcome, plan_rules, ppsd
@@ -29,10 +30,31 @@ def test_a_time_beyond_nine_in_ten_an_equal_one_and_one_without_a_benchmark(jour
     assert outcome.save(PID, body(), "ana", None)["timing"]["text"] == "From tender notice to contract award took 140 days: 50 more than the 90 planned. No benchmark was available."
 
 
-def test_no_comparison_without_both_dates_or_when_the_award_comes_first(journey_db):
+def test_no_comparison_without_both_dates(journey_db):
     assert outcome.save(PID, body(notice=None), "ana", BENCH)["timing"] is None
-    t = outcome.save(PID, body(notice="2025-06-01"), "ana", BENCH)["timing"]
-    assert t["actualDays"] is None and "before the tender notice" in t["text"]
+
+
+@pytest.mark.parametrize("over, words", [
+    ({"notice": "2025-06-01"}, "Contract award (2025-05-21) is before Tender notice (2025-06-01)"),
+    ({"awarded": "2099-01-01"}, "Contract award (2099-01-01) is in the future"),
+])
+def test_impossible_actual_dates_are_refused_and_nothing_is_saved(journey_db, over, words):
+    with pytest.raises(ValueError) as e:
+        outcome.save(PID, body(**over), "ana", BENCH)
+    assert words in str(e.value) and outcome.get(PID) is None
+
+
+def test_a_completion_before_the_signing_is_refused_and_a_planned_date_may_be_anywhere(journey_db):
+    rows = [{"name": "Contract signing", "actual": "2025-07-24"}, {"name": "Completion", "planned": "2099-01-01", "actual": "2020-01-01"}]
+    with pytest.raises(ValueError, match="Completion"):
+        outcome.save(PID, {"milestones": rows, "interventions": []}, "ana")
+    assert outcome.save(PID, {"milestones": [{**rows[1], "actual": "2025-08-01"}, rows[0]], "interventions": []}, "ana")["milestones"]
+
+
+def test_a_missing_field_is_named(journey_db):
+    with pytest.raises(ValueError) as e:
+        outcome.save(PID, {"milestones": [], "interventions": [{"date": "", "what": "Chased", "result": "Done"}]}, "ana")
+    assert str(e.value) == "Intervention 1: date is missing or not a date."
 
 
 def test_the_case_keeps_its_contract_plan_row_and_signed_brief(journey_db):

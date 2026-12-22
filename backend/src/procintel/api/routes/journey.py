@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evaluation_source, evidence, findings, narrative, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rule_lookup, rulepack, step_state
+from procintel.journey import applicability, award, bidding, bidding_source, brief, document_match, document_text, entries, evaluation, evaluation_source, evidence, findings, narrative, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rule_lookup, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -319,7 +319,7 @@ class BiddingEntry(BaseModel):
              description="""Read a bidding document you upload (PDF, Word or text, up to 50 MB) and get step 4 filled in for the specialist to confirm. No AI model is used and nothing
 is stored. `entry` holds only what the document states in the standard sentences: method, competition, envelopes, Rated Criteria and their weighting, date of issue, submission
 deadline and reference. `words` gives the sentence and page of each, `deadlines` the deadline as the notice and as the Bid Data Sheet give it, `blanks` the template's blanks
-left before the bidders' forms, `missing` what could not be read. `isBiddingDocument` is false when the file does not look like one.
+left before the bidders' forms, `missing` what could not be read. `isBiddingDocument` is false when the file does not look like one. `warnings` says when the file does not seem to belong to this package.
 
 `clauses` compares the fixed parts (Instructions to Bidders, Fraud and Corruption, General Conditions) with the Bank's Standard Procurement Document the file shares most words with:
 `standard` (null when none is close), `later` editions, `parts` with how many clauses are the same, and `differences`, each with the clause, the page and both texts in pieces marked
@@ -333,7 +333,7 @@ def post_bidding_reading(package_id: str = PACKAGE, file: UploadFile = File(desc
     if len(content) > bidding_source.MAX_BYTES:
         return JSONResponse({"error": f"the file is larger than {bidding_source.MAX_BYTES // 2**20} MB"}, status_code=413)
     try:
-        return bidding_source.from_file(file.filename or "", content)
+        return _matched(bidding_source.from_file(file.filename or "", content), file.filename or "", content, package_id)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
 
@@ -374,7 +374,7 @@ class EvaluationFacts(BaseModel):
 @router.post("/journey/packages/{package_id:path}/evaluation-reading", summary="Read an evaluation report file",
              description="""Read an evaluation report you upload (PDF, Word or text, up to 50 MB) and get step 5 filled in for the specialist to confirm. It reads the labels of the Bank's
 Procurement Evaluation Report template (May 2024) and of the older Standard Bid Evaluation Form. No AI model is used, nothing is stored, and **no bidder is named** in the
-response. `entry` holds the facts found, `words` the label, value and page of each, `missing` what could not be read. `isEvaluationReport` is false when the file does not look like one.
+response. `entry` holds the facts found, `words` the label, value and page of each, `missing` what could not be read. `isEvaluationReport` is false when the file does not look like one. `warnings` says when the file does not seem to belong to this package.
 
 **Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.
 
@@ -384,7 +384,7 @@ def post_evaluation_reading(package_id: str = PACKAGE, file: UploadFile = File(d
     if len(content) > evaluation_source.MAX_BYTES:
         return JSONResponse({"error": f"the file is larger than {evaluation_source.MAX_BYTES // 2**20} MB"}, status_code=413)
     try:
-        return evaluation_source.from_file(file.filename or "", content)
+        return _matched(evaluation_source.from_file(file.filename or "", content), file.filename or "", content, package_id)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
 
@@ -456,8 +456,8 @@ def post_brief_sign(body: BriefSign, request: Request, package_id: str = PACKAGE
 @router.post("/journey/packages/{package_id:path}/brief", summary="Draft the planning brief",
              description="""Assemble the planning brief from the findings the specialist accepted or edited, each line with the document, edition and paragraph it comes from, plus
 the PPSD record used, the data cut-off and what is not checked. With `writeNarrative` the brief gets a narrative: sentences written from the package's own records (the
-checks, the confirmed findings, comparable packages, past reports, recorded outcomes of similar packages), each with its `sources`; a sentence its records do not support is left
-out, and `narrativeNote` says how it was made. `keepNarrative` takes sentences out of the current draft. `narrative` sentences sent in are kept only when they carry a source. If the latest version is signed,
+check counts, every confirmed finding that needs attention, comparable packages, past reports, recorded outcomes of similar packages), stated word for word, each with its
+`sources`; no language model writes any of it, and `narrativeNote` says so. `keepNarrative` takes sentences out of the current draft. `narrative` sentences sent in are kept only when they carry a source. If the latest version is signed,
 the draft is the next version; otherwise it replaces the current draft. A draft lists its `blockers`: what stands in the way of signing it.
 
 **Who:** planner.
@@ -525,7 +525,7 @@ def put_outcome(body: dict, request: Request, package_id: str = PACKAGE) -> dict
     try:
         return outcome.save(package_id, body, _user(request), benchmark=bench, labels=outcome.labels(package_id, _package(package_id)))
     except ValueError as e:
-        return JSONResponse({"error": "invalid outcome", "detail": str(e)[:500]}, status_code=400)
+        return JSONResponse({"error": str(e)[:500]}, status_code=400)
 
 
 @router.get("/journey/packages/{package_id:path}/outcome/suggestion", summary="Get dates to start an outcome from",
@@ -562,6 +562,28 @@ def post_feedback(body: dict, request: Request) -> dict:
         return outcome.rate(body, _user(request))
     except ValueError as e:
         return JSONResponse({"error": "invalid rating", "detail": str(e)[:500]}, status_code=400)
+
+
+def _identity(package_id: str) -> tuple[str | None, str | None]:
+    """(project name, country) of a package, or of a project when the id has no package part; None where the records are not there."""
+    from procintel.core import db
+    try:
+        con = db.connect(read_only=True)
+        try:
+            row = con.execute("SELECT p.name, c.name FROM project p LEFT JOIN country c USING (country_code) WHERE p.project_id = ?", [package_id.split("/")[0]]).fetchone()
+        finally:
+            con.close()
+    except Exception:   # no data yet
+        row = None
+    return (row[0], row[1]) if row else (None, None)
+
+
+def _matched(reading: dict, filename: str, content: bytes, package_id: str) -> dict:
+    """The reading with `warnings` when the file does not look like it belongs to the package (or project)."""
+    name, country = _identity(package_id)
+    pages = document_text.pages_of(filename, content)
+    reference = (reading.get("entry") or {}).get("reference")
+    return reading | {"warnings": document_match.check(pages, package_id=package_id, project_name=name, country=country, reference=reference)}
 
 
 def _comparables(package_id: str) -> list[dict] | None:
@@ -703,7 +725,7 @@ def get_ppsd_reading(project_id: str = PROJECT) -> dict:
 
 
 @router.post("/journey/projects/{project_id}/ppsd-reading", summary="Read a PPSD file",
-             description="""The same reading for a file you send as `file` (PDF, Word or text, up to 50 MB). `isPpsd` is false when the document does not look like a PPSD. The file is read on
+             description="""The same reading for a file you send as `file` (PDF, Word or text, up to 50 MB). `isPpsd` is false when the document does not look like a PPSD. `warnings` says when it does not seem to be this project's. The file is read on
 this server and not kept, and nothing is saved until you save the record.
 
 **Who:** planner. **Errors:** 400 a type that is not read or no readable text; 413 the file is too large.
@@ -714,6 +736,6 @@ def post_ppsd_reading(project_id: str = PROJECT, file: UploadFile = File(descrip
     if len(content) > ppsd_source.MAX_BYTES:
         return JSONResponse({"error": f"the file is larger than {ppsd_source.MAX_BYTES // 2**20} MB"}, status_code=413)
     try:
-        return ppsd_source.from_file(file.filename or "", content)
+        return _matched(ppsd_source.from_file(file.filename or "", content), file.filename or "", content, project_id)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)

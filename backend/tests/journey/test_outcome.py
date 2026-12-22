@@ -4,10 +4,10 @@ from fastapi.testclient import TestClient
 from procintel.journey import outcome
 
 PID = "P181295/SB-HCC-458890-CS-CDS"
-BODY = {"milestones": [{"name": "Contract signing", "planned": "2027-08-01", "actual": "2027-08-04"},
-                       {"name": "Award", "planned": "2027-07-10", "actual": "2027-07-08"},
+BODY = {"milestones": [{"name": "Contract signing", "planned": "2025-08-01", "actual": "2025-08-04"},
+                       {"name": "Award", "planned": "2025-07-10", "actual": "2025-07-08"},
                        {"name": "Completion", "planned": "2028-12-01"}],
-        "interventions": [{"date": "2027-05-02", "what": "Extended the bidding period by two weeks", "result": "Four bids received instead of two"}]}
+        "interventions": [{"date": "2025-05-02", "what": "Extended the bidding period by two weeks", "result": "Four bids received instead of two"}]}
 
 
 def test_variance_days_is_actual_minus_planned(journey_db):
@@ -21,9 +21,9 @@ def test_actual_missing_gives_no_variance(journey_db):
 
 def test_intervention_requires_what_and_result(journey_db):
     with pytest.raises(ValueError):
-        outcome.save(PID, {"interventions": [{"date": "2027-05-02", "what": "", "result": "x"}]}, "ana")
+        outcome.save(PID, {"interventions": [{"date": "2025-05-02", "what": "", "result": "x"}]}, "ana")
     with pytest.raises(ValueError):
-        outcome.save(PID, {"interventions": [{"date": "2027-05-02", "what": "x", "result": ""}]}, "ana")
+        outcome.save(PID, {"interventions": [{"date": "2025-05-02", "what": "x", "result": ""}]}, "ana")
 
 
 def test_outcome_is_stored_with_the_benchmark_at_save_time(journey_db):

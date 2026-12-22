@@ -8,7 +8,7 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Callable, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from procintel.journey import award, brief, entries, plan_reading, plan_rules, ppsd, step_state, store
 from procintel.journey.validators import Iso
@@ -50,6 +50,24 @@ def _with_variance(body: dict) -> dict:
 
 
 NOTICE, AWARD, SIGNING, COMPLETION = "Tender notice", "Contract award", "Contract signing", "Completion"
+
+
+def _said(e: ValidationError) -> str:
+    where, what = e.errors()[0]["loc"], {"interventions": "Intervention", "milestones": "Milestone"}
+    if len(where) == 3 and where[0] in what:
+        return f"{what[where[0]]} {where[1] + 1}: {where[2]} is missing{' or not a date' if where[2] in ('date', 'planned', 'actual') else ''}."
+    return "The outcome could not be read."
+
+
+def _possible(milestones: list[dict], today: date) -> None:
+    """Refuses actual dates that cannot have happened: one in the future, anything before the tender notice, a completion before the award or signing.
+    Award and signing are not held to each other: the records date them either way round."""
+    happened = {m["name"]: date.fromisoformat(m["actual"]) for m in milestones if m.get("actual")}
+    wrong = [f"{name} ({d.isoformat()}) is in the future" for name, d in happened.items() if d > today]
+    wrong += [f"{name} ({d.isoformat()}) is before {first} ({happened[first].isoformat()})" for first in (NOTICE, AWARD, SIGNING) if first in happened
+              for name, d in happened.items() if d < happened[first] and (first == NOTICE or name == COMPLETION)]
+    if wrong:
+        raise ValueError(f"Check the actual dates: {'; '.join(wrong)}. Correct them, or leave a date you are not sure of empty.")
 
 
 def _span(milestones: list[dict], which: str) -> int | None:
@@ -149,8 +167,12 @@ def suggest(package_id: str, package: dict | None, plan_fn: Callable[[str], dict
 
 
 def save(package_id: str, body: dict, user: str | None, benchmark: dict | None = None, labels: dict | None = None) -> dict:
-    """ValueError for a milestone date that is not a date or an intervention without what or result."""
-    clean = OutcomeBody.model_validate(body).model_dump(exclude_none=True)
+    """ValueError, in words for the specialist, for a field that is missing or unreadable and for actual dates that cannot have happened."""
+    try:
+        clean = OutcomeBody.model_validate(body).model_dump(exclude_none=True)
+    except ValidationError as e:
+        raise ValueError(_said(e)) from e
+    _possible(clean.get("milestones", []), date.today())
     clean = _with_variance({**clean, "milestones": clean.get("milestones", []), "interventions": clean.get("interventions", [])})
     clean |= {"benchmark": benchmark, "timing": _timing(clean["milestones"], benchmark), "labels": labels}
     con = store.connect()

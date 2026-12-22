@@ -91,7 +91,7 @@ def test_r26_needs_18_months_and_a_plan_under_12_months_old(journey_db):
 def test_date_logic_flags_award_before_evaluation(journey_db):
     d = {"notice": "2027-03-01", "bidOpening": "2027-04-15", "evaluationReport": "2027-06-30", "award": "2027-06-01"}
     f = one(run(row(plannedDates=d)), "R-28")[0]
-    assert f["result"] == "flag" and "evaluationReport" in f["message"] and "award" in f["message"]
+    assert f["result"] == "flag" and "evaluation report" in f["message"] and "award" in f["message"]
     ok = {"notice": "2027-03-01", "bidOpening": "2027-04-15", "evaluationReport": "2027-06-01", "award": "2027-06-30"}
     assert one(run(row(plannedDates=ok)), "R-28")[0]["result"] == "pass"
 
@@ -140,3 +140,12 @@ def test_package_id_with_slash_round_trips_through_the_routes(journey_db):
     out = c.post(f"/v1/journey/packages/{PID}/plan-checks", json={"planRow": row()})
     assert out.status_code == 200 and {f["ruleId"] for f in out.json()["findings"]} >= {"R-20", "R-26", "R-28"}
     assert c.post(f"/v1/journey/packages/{PID}/plan-checks", json={"planRow": {"title": "no id"}}).status_code == 400
+
+
+def test_an_award_planned_before_the_notice_gives_no_timing_and_names_the_dates_in_words(journey_db):
+    """Seen on screen: "-347 days from notice to award", and the code name `evaluationReport`."""
+    d = {"notice": "2027-03-01", "evaluationReport": "2027-05-01", "award": "2027-01-01"}
+    out = run(row(plannedDates=d), stage_rows=STAGES)
+    logic, bench = one(out, "R-28")[0], one(out, "R-29")[0]
+    assert logic["message"] == "Planned award (2027-01-01) is before planned evaluation report (2027-05-01)."
+    assert bench["result"] == "not_checkable" and "-" not in bench["message"].split("2027")[0] and "before the planned notice" in bench["message"]

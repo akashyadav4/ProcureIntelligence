@@ -99,7 +99,7 @@ def _narrative(raw: list[dict] | None) -> list[dict]:
     for s in raw or []:
         sources = [x for x in s.get("sources") or [s.get("source") or {}] if x.get("recordId") or (x.get("document") and x.get("paragraph"))]
         if s.get("text") and sources:
-            keep.append({"text": s["text"], "sources": sources, **({"written": True} if s.get("written") else {})})
+            keep.append({"text": s["text"], "sources": sources})
     return keep
 
 
