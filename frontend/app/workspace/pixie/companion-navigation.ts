@@ -1,4 +1,4 @@
-export const packageTabs = ["overview", "plan", "next-steps", "timeline", "map", "comparables", "lessons"] as const;
+export const packageTabs = ["overview", "plan", "next-steps", "timeline", "map", "comparables", "lessons", "journey"] as const;
 export const workspaceViews = ["home", "projects", "pinned", "archived", "chats"] as const;
 export const navigationTargets = [...workspaceViews, "packages", "documents", "record", ...packageTabs] as const;
 
@@ -21,6 +21,7 @@ export const packageTabLabels: Record<PackageTab, string> = {
   map: "Map",
   comparables: "Comparable packages",
   lessons: "Risks and lessons",
+  journey: "Journey",
 };
 
 const views = {

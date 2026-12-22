@@ -1,7 +1,7 @@
 "use client";
 
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Map as MapIcon, Plus, RefreshCw } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Map as MapIcon, Route, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { MonitoringState, PackageMonitoringTimeline, SourceValue } from "../monitoring/monitoring-detail";
@@ -12,6 +12,7 @@ import { PackageNextSteps } from "./package-next-steps";
 import { PackagePlan } from "./package-plan";
 import { PackageMap } from "./package-map";
 import { PackageComparables } from "./package-comparables";
+import { JourneyTab } from "../journey/journey-tab";
 import { formatDate, stageLabel, type PackageRecord, type ProjectDocument } from "../monitoring/monitoring-data";
 import { packageTabs, packageTabLabels, type PackageTab } from "../pixie/companion-navigation";
 
@@ -28,6 +29,7 @@ const tabIcons = {
   map: MapIcon,
   comparables: Layers3,
   lessons: BookOpen,
+  journey: Route,
 };
 
 const exampleComparables = ["Regional roads improvement", "District roads renewal"];
@@ -216,6 +218,9 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
               {exampleComparables.map((name) => <li key={name}><strong>{name}</strong><span>{details.category} · Example package</span></li>)}
             </ul>
           </> : <p>No comparable packages are linked to this package.</p>}
+        </Tabs.Content>
+        <Tabs.Content value="journey" className="package-view">
+          {view === "journey" && <JourneyTab packageId={details.id} method={details.method} name={details.name} tenderDate={details.tenderDate} />}
         </Tabs.Content>
         <Tabs.Content value="lessons" className="package-view">
           {evidenceRequest ? <PackageRisksAndLessons packageId={details.id} request={evidenceRequest} isSample={isSample} /> : isSample ? <>

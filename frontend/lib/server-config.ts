@@ -13,3 +13,13 @@ export function apiUrl(fallback = HOSTED_API_URL): string {
 export function apiToken(): string | undefined {
   return process.env.PROCINTEL_MONITORING_TOKEN?.trim() || undefined;
 }
+
+/** The backend that holds the specialist journey records (rule checks, signed briefs). They live in the PRISM backend's own journey database, which the hosted demo backend does not have: PROCINTEL_JOURNEY_API_URL, default the local API. */
+export function journeyApiUrl(): string {
+  return (process.env.PROCINTEL_JOURNEY_API_URL?.trim() || "http://127.0.0.1:8100").replace(/\/+$/, "");
+}
+
+/** The bearer token for that backend: PROCINTEL_JOURNEY_TOKEN, else the monitoring token. */
+export function journeyToken(): string | undefined {
+  return process.env.PROCINTEL_JOURNEY_TOKEN?.trim() || apiToken();
+}

@@ -1,0 +1,59 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+export class JourneyError extends Error {
+  constructor(message: string, readonly status: number, readonly body: unknown) {
+    super(message);
+  }
+}
+
+export function journeyUrl(path: string, id?: string, query: Record<string, string | undefined> = {}): string {
+  const params = new URLSearchParams();
+  if (id) params.set("id", id);
+  for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);
+  return "/api/journey/" + path + (params.size ? "?" + params : "");
+}
+
+export async function journeyRequest<T>(method: "GET" | "PUT" | "POST" | "PATCH", path: string, options: { id?: string; query?: Record<string, string | undefined>; body?: unknown } = {}): Promise<T> {
+  const response = await fetch(journeyUrl(path, options.id, options.query), {
+    method,
+    headers: { Accept: "application/json", ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    cache: "no-store",
+  });
+  const text = await response.text();
+  let body: unknown;
+  try { body = text ? JSON.parse(text) : undefined; } catch { body = undefined; }
+  if (!response.ok) {
+    const message = (body as { error?: string; message?: string } | undefined)?.error ?? (body as { message?: string } | undefined)?.message ?? "The request failed. Try again.";
+    throw new JourneyError(message, response.status, body);
+  }
+  return body as T;
+}
+
+/** Load one journey resource. A 404 is not an error: nothing is saved yet (`empty`). `reload` fetches again. */
+export function useJourney<T>(path: string | null, id: string, query?: Record<string, string | undefined>) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; base: string; data?: T; error?: string; empty?: boolean }>();
+  const base = path ? journeyUrl(path, id, query) : "";
+  const key = base + "#" + attempt;
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    journeyRequest<T>("GET", path, { id, query })
+      .then((data) => live && setResult({ key, base, data }))
+      .catch((error: unknown) => {
+        if (!live) return;
+        if (error instanceof JourneyError && error.status === 404) setResult({ key, base, empty: true });
+        else setResult({ key, base, error: error instanceof Error ? error.message : "Could not load. Try again." });
+      });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const current = result?.key === key ? result : undefined;
+  // while a reload is under way, keep showing the last answer for the same request: a panel must not unmount and lose what the specialist typed
+  const shown = current ?? (result?.base === base ? result : undefined);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  return { data: shown?.data, error: shown?.error, empty: !!shown?.empty, loading: !!path && !shown, reload };
+}

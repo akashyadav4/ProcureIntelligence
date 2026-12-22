@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
+
+const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
+  "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
+
+function state(over: Record<number, object> = {}) {
+  return {
+    packageId: "P181295/SB-1", projectId: "P181295",
+    steps: titles.map((title, i) => ({ step: i + 1, title, status: "not_started", applicability: "applies", reason: "", openFindings: 0,
+      changedBy: null, changedAt: null, ...over[i + 1] })),
+  };
+}
+
+function finding(result: Finding["result"], decision?: Finding["decision"]): Finding {
+  return { id: "x", ruleId: "R-01", result, message: "m", source: { document: "d", edition: "e", paragraph: "p" }, decision: decision ?? null, values: {}, action: "", subject: "" };
+}
+
+test("railSteps returns eight steps in journey order", () => {
+  const steps = railSteps(readJourneyState(state()));
+  assert.deepEqual(steps.map((s) => s.step), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(steps.map((s) => s.title), titles);
+  assert.ok(steps.every((s) => s.status === "not_started"));
+});
+
+test("railSteps marks post-review steps 4 and 5 as sampled with the reason", () => {
+  const steps = railSteps(readJourneyState(state({ 4: { applicability: "sampled", reason: "Bank reviews a sample after award" }, 5: { applicability: "sampled", reason: "Bank reviews a sample after award" } })));
+  assert.equal(steps[3].status, "sampled");
+  assert.equal(steps[3].reason, "Bank reviews a sample after award");
+  assert.equal(steps[4].status, "sampled");
+  assert.equal(steps[2].status, "not_started");
+});
+
+test("railSteps shows not applicable ahead of progress already recorded", () => {
+  const steps = railSteps(readJourneyState(state({ 4: { applicability: "not_applicable", status: "done", reason: "no review for quotations" } })));
+  assert.equal(steps[3].status, "not_applicable");
+});
+
+test("readJourneyState rejects a state with an unknown status", () => {
+  assert.throws(() => readJourneyState(state({ 3: { status: "finished" } })));
+  assert.throws(() => readJourneyState({ packageId: "x" }));
+});
+
+test("openFindingCount counts only undecided flag and not_checkable findings", () => {
+  const list = [finding("flag"), finding("not_checkable"), finding("pass"), finding("flag", "accept"), finding("not_checkable", "reject")];
+  assert.equal(openFindingCount(list), 2);
+});
+
+test("ppsdFormToBody rejects a value with empty source words", () => {
+  const form = blankPpsdForm();
+  form.rating = { value: "substantial", sourceText: "  " };
+  assert.throws(() => ppsdFormToBody(form), /words from the PPSD/);
+});
+
+test("ppsdFormToBody maps contracts and omits blank optional fields", () => {
+  const form = blankPpsdForm();
+  form.form = "long";
+  form.rating = { value: "substantial", sourceText: "rated substantial" };
+  form.contracts = [{ ...blankPpsdForm().contracts[0], title: "Works A", category: "works", estimatedCostUsd: "62000000", competition: "international", sourceText: "Works A 62,000,000" }];
+  const body = ppsdFormToBody(form) as Record<string, unknown>;
+  assert.deepEqual(body.overallRiskRating, { value: "substantial", sourceText: "rated substantial" });
+  assert.ok(!("earlyMarketEngagement" in body) && !("documentDate" in body));
+  assert.deepEqual(body.contracts, [{ title: "Works A", category: "works", estimatedCostUsd: 62000000, competition: "international", lowValueLowRisk: false, sourceText: "Works A 62,000,000" }]);
+});
+
+test("ppsdFormToBody rejects a contract with no title or no source words and a cost that is not a number", () => {
+  const form = blankPpsdForm();
+  form.contracts = [{ ...form.contracts[0], title: "", sourceText: "x" }];
+  assert.throws(() => ppsdFormToBody(form), /title/);
+  form.contracts = [{ ...form.contracts[0], title: "A", sourceText: "" }];
+  assert.throws(() => ppsdFormToBody(form), /words from the PPSD/);
+  form.contracts = [{ ...form.contracts[0], title: "A", sourceText: "x", estimatedCostUsd: "lots" }];
+  assert.throws(() => ppsdFormToBody(form), /number/);
+});
+
+test("ppsdRecordToForm turns a saved record back into the form it came from", () => {
+  const form = blankPpsdForm();
+  form.form = "long";
+  form.documentDate = "2026-09-01";
+  form.emm = { value: "planned", sourceText: "EME planned" };
+  form.contracts = [{ ...form.contracts[0], title: "Works A", category: "works", estimatedCostUsd: "62000000", riskRating: "high", sourceText: "row" }];
+  const back = ppsdRecordToForm({ ...(ppsdFormToBody(form) as object), version: 3, contracts: (ppsdFormToBody(form) as { contracts: object[] }).contracts.map((c, i) => ({ ...c, id: `P1:3:${i + 1}`, rowNo: i + 1 })) });
+  assert.deepEqual(back, form);
+});
+
+test("benchmarkWarning returns the under-10 text for n 9 and none for n 10", () => {
+  assert.match(benchmarkWarning(9) ?? "", /fewer than 10 comparable packages/i);
+  assert.equal(benchmarkWarning(10), undefined);
+  assert.match(benchmarkWarning(0) ?? "", /no benchmark/i);
+});
+
+test("closestContract suggests the contract with the most title words in common and none when nothing overlaps", () => {
+  const contracts = [{ id: "a", title: "Rehabilitation of rural roads" }, { id: "b", title: "Supply of laptops" }];
+  assert.equal(closestContract("Laptops supply for schools", contracts)?.id, "b");
+  assert.equal(closestContract("Consulting for audits", contracts), undefined);
+});
+
+test("businessDayText states the Monday to Friday assumption whenever no holidays are entered", () => {
+  assert.match(businessDayText([]), /Monday to Friday/);
+  assert.match(businessDayText([]), /no public holidays/);
+  assert.match(businessDayText(["2026-12-25", "2027-01-01"]), /2 public holidays/);
+  assert.match(businessDayText(["2026-12-25"]), /1 public holiday\b/);
+});
+
+test("conflictRows pairs entered and record values and omits matching fields", () => {
+  const rows = conflictRows({ recommendedAmountUsd: 1_000_000, awardDate: "2027-07-01", bidsReceived: 3 }, { recommendedAmountUsd: 1_200_000, awardDate: "2027-07-01" });
+  assert.deepEqual(rows, [{ field: "recommendedAmountUsd", entered: 1_000_000, record: 1_200_000 }]);
+  assert.deepEqual(conflictRows({}, { awardDate: "2027-07-01" }), []);
+});
+
+test("awardRows orders the deadlines by date and leaves out the ones that do not apply", () => {
+  const rows = awardRows({ standstillEnd: "2027-01-01", debriefRequestDeadline: "2026-12-23", debriefDue: "2026-12-30", contractAwardNoticeDue: null });
+  assert.deepEqual(rows.map((r) => r.date), ["2026-12-23", "2026-12-30", "2027-01-01"]);
+  assert.equal(rows[0].label, "Last day to ask for a debrief");
+  assert.deepEqual(awardRows({ standstillEnd: null, debriefRequestDeadline: "2026-12-23", debriefDue: "2026-12-30", contractAwardNoticeDue: null }).map((r) => r.date), ["2026-12-23", "2026-12-30"]);
+});
+
+test("signLabel never says approved or cleared and always says it is a record of confirmation", () => {
+  const label = signLabel("Ana", "2026-12-21");
+  assert.equal(label, "Signed by Ana on 2026-12-21. Record of confirmation, not an approval.");
+  assert.doesNotMatch(label, /\b(approved|cleared|clearance)\b/i);
+});
+
+test("varianceText formats +3 and -2 with signs and is blank when the actual date is missing", () => {
+  assert.equal(varianceText(3), "+3 days");
+  assert.equal(varianceText(-2), "-2 days");
+  assert.equal(varianceText(0), "on the planned date");
+  assert.equal(varianceText(1), "+1 day");
+  assert.equal(varianceText(null), "");
+  assert.equal(varianceText(undefined), "");
+});
+
+test("signButtonDisabled is true while blockers exist", () => {
+  assert.equal(signButtonDisabled(["1 finding is undecided"]), true);
+  assert.equal(signButtonDisabled([]), false);
+});
+
+test("awardRows adds the debrief for a late request when its date is known", () => {
+  const rows = awardRows({ standstillEnd: "2027-01-18", debriefRequestDeadline: "2027-01-07", debriefDue: "2027-01-14", contractAwardNoticeDue: null, lateDebriefDue: "2027-02-15" });
+  assert.equal(rows.at(-1)?.label, "Debrief for a late request, due");
+  assert.match(rows.at(-1)?.rule ?? "", /5\.84/);
+});
+
+test("canSign needs a name and no blockers", () => {
+  assert.equal(canSign([], "Ana Lopez"), true);
+  assert.equal(canSign([], "   "), false);
+  assert.equal(canSign(["1 finding is undecided"], "Ana Lopez"), false);
+});

@@ -1,0 +1,40 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { journeyUrl, useJourney } from "./journey-client";
+import { benchmarkWarning, type StepProps } from "./journey-data";
+import { JourneyPanel } from "./journey-panel";
+import { StepDone } from "./step-controls";
+
+type Pack = {
+  gaps: string[];
+  comparables: { packageId: string; projectName?: string; method?: string; tenderToAwardDays: number | null; valueUsd: number | null; reason?: string }[];
+  lessons: { text: string; cited: boolean; citation?: { docId?: string; id?: string } | null }[];
+};
+
+export function StepEvidence({ packageId, notChecked, onChanged }: StepProps) {
+  const pack = useJourney<Pack>("packages/evidence-pack", packageId);
+  const data = pack.data;
+  return <JourneyPanel title="Support the PPSD" purpose="Evidence for choosing a procurement approach: how comparable procurements ran, what past projects learned, and where the evidence has gaps."
+    notChecked={notChecked} findings={[]} onDecide={async () => undefined}
+    footer={<StepDone packageId={packageId} step={1} onChanged={onChanged} />}>
+    {pack.loading && <p role="status">Building the evidence pack. Lessons take several seconds.</p>}
+    {pack.error && <p role="alert" className="journey-error">{pack.error}</p>}
+    {pack.empty && <p>No such package in the data.</p>}
+    {data && <>
+      <div className="journey-note">
+        <strong>Gaps in the evidence</strong>
+        <ul>{data.gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
+        {benchmarkWarning(data.comparables.length) && <p>{benchmarkWarning(data.comparables.length)}</p>}
+      </div>
+      <h3>Comparable packages</h3>
+      {data.comparables.length ? <table className="journey-table"><thead><tr><th>Package</th><th>Project</th><th>Method</th><th>Tender to award (days)</th><th>Value (US$)</th></tr></thead>
+        <tbody>{data.comparables.map((c) => <tr key={c.packageId}><td>{c.packageId}</td><td>{c.projectName}</td><td>{c.method}</td><td>{c.tenderToAwardDays ?? "not timed"}</td><td>{c.valueUsd?.toLocaleString("en-US") ?? "unknown"}</td></tr>)}</tbody></table>
+        : <p>No comparable packages were found.</p>}
+      <h3>Lessons from past reports</h3>
+      {data.lessons.length ? <ul>{data.lessons.map((l) => <li key={l.text}>{l.text} <span className="journey-source">{l.cited ? `Source: ${l.citation?.docId ?? l.citation?.id}` : "No citation: treat as unsupported."}</span></li>)}</ul>
+        : <p>No lessons are available.</p>}
+      <p><Button type="button" variant="outline" onClick={() => { window.location.href = journeyUrl("packages/evidence-pack/export", packageId); }}>Download as Word</Button></p>
+    </>}
+  </JourneyPanel>;
+}

@@ -1,0 +1,262 @@
+// The specialist journey: types, readers and the small rules the panels share. Relative imports only: node --test does not resolve "@/".
+import { z } from "zod";
+
+export const stepTitles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents",
+  "Review the evaluation report", "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"] as const;
+
+export type StepState = "not_started" | "in_progress" | "done" | "not_applicable" | "sampled";
+
+export type Finding = {
+  id: string;
+  ruleId: string;
+  result: "pass" | "flag" | "not_checkable";
+  message: string;
+  values: Record<string, unknown>;
+  source: { document: string; edition: string; paragraph: string; effective?: string };
+  action: string;
+  subject: string;
+  decision?: "accept" | "edit" | "reject" | null;
+  reason?: string | null;
+  step?: number;
+};
+
+const stateSchema = z.object({
+  packageId: z.string(),
+  projectId: z.string(),
+  steps: z.array(z.object({
+    step: z.number().int().min(1).max(8),
+    title: z.string(),
+    status: z.enum(["not_started", "in_progress", "done"]),
+    applicability: z.enum(["applies", "not_applicable", "sampled"]),
+    reason: z.string(),
+    openFindings: z.number().int().min(0),
+    changedBy: z.string().nullable(),
+    changedAt: z.string().nullable(),
+  })).length(8),
+});
+
+export type JourneyState = z.infer<typeof stateSchema>;
+
+export function readJourneyState(value: unknown): JourneyState {
+  return stateSchema.parse(value);
+}
+
+export type RailStep = { step: number; title: string; status: StepState; openFindings: number; reason?: string };
+
+/** The eight steps for the rail. A step that does not apply, or is only sampled, shows that instead of the progress recorded for it. */
+export function railSteps(state: JourneyState): RailStep[] {
+  return [...state.steps].sort((a, b) => a.step - b.step).map(({ step, title, status, applicability, reason, openFindings }) => ({
+    step, title, openFindings, reason: reason || undefined,
+    status: applicability === "applies" ? status : applicability,
+  }));
+}
+
+export function isOpen(finding: Finding): boolean {
+  return !finding.decision && finding.result !== "pass";
+}
+
+export function openFindingCount(findings: Finding[]): number {
+  return findings.filter(isOpen).length;
+}
+
+// ---- Step 2: the PPSD record form ----
+
+export type Risk = "low" | "moderate" | "substantial" | "high";
+export type Category = "works" | "goods" | "non_consulting" | "consulting_firm" | "consulting_individual" | "un_agency";
+type Sourced<T extends string> = { value: T | ""; sourceText: string };
+
+export type ContractForm = {
+  title: string; category: Category | ""; estimatedCostUsd: string; riskRating: Risk | ""; bankOversight: "" | "prior" | "post";
+  competition: "" | "international" | "national" | "open" | "limited" | "direct"; selectionMethod: string; evaluationMethod: string;
+  envelopes: "" | "single" | "two"; ratedCriteriaWeightPercent: string; exemption: "" | "pharmaceutical" | "vaccine" | "commodity";
+  justification: string; lowValueLowRisk: boolean; sourceText: string;
+};
+
+export type PpsdForm = {
+  form: "short" | "long"; documentDate: string;
+  rating: Sourced<Risk>; emm: Sourced<"planned" | "not_planned" | "not_stated">;
+  labour: Sourced<"present" | "absent" | "not_applicable" | "not_stated">; ratedCriteria: Sourced<"yes" | "no">;
+  contracts: ContractForm[];
+};
+
+export function blankContract(): ContractForm {
+  return { title: "", category: "", estimatedCostUsd: "", riskRating: "", bankOversight: "", competition: "", selectionMethod: "", evaluationMethod: "",
+    envelopes: "", ratedCriteriaWeightPercent: "", exemption: "", justification: "", lowValueLowRisk: false, sourceText: "" };
+}
+
+export function blankPpsdForm(): PpsdForm {
+  const sourced = { value: "" as const, sourceText: "" };
+  return { form: "short", documentDate: "", rating: { ...sourced }, emm: { ...sourced }, labour: { ...sourced }, ratedCriteria: { ...sourced }, contracts: [blankContract()] };
+}
+
+const sourcedLabels: Record<"rating" | "emm" | "labour" | "ratedCriteria", string> = {
+  rating: "the procurement risk rating", emm: "Early Market Engagement", labour: "the local labour assessment", ratedCriteria: "Rated Criteria",
+};
+
+function number(label: string, text: string): number | undefined {
+  if (!text.trim()) return undefined;
+  const value = Number(text.replace(/[,_\s]/g, ""));
+  if (!Number.isFinite(value) || value < 0) throw new Error(`${label} must be a number, for example 62000000.`);
+  return value;
+}
+
+/** The request body for PUT /journey/projects/{id}/ppsd. A value you give must come with the words it came from; blank optional fields are left out. */
+export function ppsdFormToBody(form: PpsdForm): object {
+  const body: Record<string, unknown> = { form: form.form };
+  if (form.documentDate) body.documentDate = form.documentDate;
+  const sourced = (key: keyof typeof sourcedLabels, name: string, convert: (value: string) => unknown = (v) => v) => {
+    const { value, sourceText } = form[key];
+    if (!value) return;
+    if (!sourceText.trim()) throw new Error(`Add the words from the PPSD that state ${sourcedLabels[key]}.`);
+    body[name] = { value: convert(value), sourceText: sourceText.trim() };
+  };
+  sourced("rating", "overallRiskRating");
+  sourced("emm", "earlyMarketEngagement");
+  sourced("labour", "localLabourAssessment");
+  sourced("ratedCriteria", "ratedCriteriaDescribed", (v) => v === "yes");
+  const contracts = [];
+  for (const [index, c] of form.contracts.entries()) {
+    if (JSON.stringify(c) === JSON.stringify(blankContract())) continue;
+    const row = `Contract ${index + 1}`;
+    if (!c.title.trim()) throw new Error(`${row} needs a title.`);
+    if (!c.sourceText.trim()) throw new Error(`Add the words from the PPSD for "${c.title}" (its row in the summary table).`);
+    const cost = number(`${row} estimated cost`, c.estimatedCostUsd);
+    const weight = number(`${row} Rated Criteria weighting`, c.ratedCriteriaWeightPercent);
+    if (!c.category) throw new Error(`${row} needs a category.`);
+    const out: Record<string, unknown> = { title: c.title.trim(), category: c.category, lowValueLowRisk: c.lowValueLowRisk, sourceText: c.sourceText.trim() };
+    if (cost !== undefined) out.estimatedCostUsd = cost;
+    if (weight !== undefined) out.ratedCriteriaWeightPercent = weight;
+    for (const key of ["riskRating", "bankOversight", "competition", "envelopes", "exemption"] as const) if (c[key]) out[key] = c[key];
+    for (const key of ["selectionMethod", "evaluationMethod", "justification"] as const) if (c[key].trim()) out[key] = c[key].trim();
+    contracts.push(out);
+  }
+  body.contracts = contracts;
+  return body;
+}
+
+type SavedValue = { value: string | boolean; sourceText: string };
+export type PpsdRecord = {
+  version?: number; form?: "short" | "long"; documentDate?: string; overallRiskRating?: SavedValue; earlyMarketEngagement?: SavedValue;
+  localLabourAssessment?: SavedValue; ratedCriteriaDescribed?: SavedValue; contracts?: (Partial<Record<keyof ContractForm | "estimatedCostUsd" | "ratedCriteriaWeightPercent", unknown>> & { id: string })[];
+  createdBy?: string | null; createdAt?: string;
+};
+
+/** The form for a saved record, so a new version starts from the last one. */
+export function ppsdRecordToForm(record: object): PpsdForm {
+  const r = record as PpsdRecord;
+  const form = blankPpsdForm();
+  const sourced = <T extends string>(saved?: SavedValue, convert: (value: string | boolean) => string = String): Sourced<T> =>
+    saved ? { value: convert(saved.value) as T, sourceText: saved.sourceText } : { value: "", sourceText: "" };
+  form.form = r.form ?? "short";
+  form.documentDate = r.documentDate ?? "";
+  form.rating = sourced(r.overallRiskRating);
+  form.emm = sourced(r.earlyMarketEngagement);
+  form.labour = sourced(r.localLabourAssessment);
+  form.ratedCriteria = sourced(r.ratedCriteriaDescribed, (v) => (v ? "yes" : "no"));
+  form.contracts = (r.contracts ?? []).map((c) => {
+    const blank = blankContract();
+    const out: Record<string, unknown> = { ...blank };
+    for (const key of Object.keys(blank) as (keyof ContractForm)[]) {
+      const v = c[key];
+      if (v === undefined || v === null) continue;
+      out[key] = typeof blank[key] === "boolean" ? Boolean(v) : String(v);
+    }
+    return out as ContractForm;
+  });
+  if (!form.contracts.length) form.contracts = [blankContract()];
+  return form;
+}
+
+// ---- Step 3: benchmarks and links ----
+
+export function benchmarkWarning(n: number): string | undefined {
+  if (n <= 0) return "No benchmark: fewer than 10 comparable packages have this stage timed.";
+  if (n < 10) return `Fewer than 10 comparable packages (${n}): treat this benchmark with care.`;
+  return undefined;
+}
+
+const stop = new Set(["of", "the", "and", "for", "to", "in", "a", "an", "supply", "provision"]);
+const words = (text: string) => new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => !stop.has(w)));
+
+/** The PPSD contract whose title shares the most words with the plan row's title (a suggestion the specialist confirms); none under 30% overlap. */
+export function closestContract<T extends { id: string; title: string }>(title: string, contracts: T[]): T | undefined {
+  const a = words(title);
+  let best: T | undefined, bestScore = 0;
+  for (const c of contracts) {
+    const b = words(c.title);
+    const union = new Set([...a, ...b]).size;
+    const score = union ? [...a].filter((w) => b.has(w)).length / union : 0;
+    if (score > bestScore) { best = c; bestScore = score; }
+  }
+  return bestScore >= 0.3 ? best : undefined;
+}
+
+// ---- What every step panel receives ----
+
+export type StepProps = {
+  packageId: string; projectId: string; name?: string; method?: string; reviewType?: string; tenderDate?: string;
+  /** What the rule pack says this step does not check yet. */
+  notChecked: string[];
+  /** Call after something the rail shows (a step status, an open finding) changed. */
+  onChanged: () => void;
+};
+
+// ---- Steps 4 to 6 ----
+
+/** The Business Day assumption the award dates rest on, stated on the page. */
+export function businessDayText(holidays: string[]): string {
+  return holidays.length
+    ? `Business Days: Monday to Friday, without the ${holidays.length} public holiday${holidays.length === 1 ? "" : "s"} you entered.`
+    : "Business Days: Monday to Friday, with no public holidays entered. Add the Borrower's public holidays to correct the dates.";
+}
+
+/** Entered figures that differ from the record, side by side; fields that agree (or that the record does not hold) are left out. */
+export function conflictRows(entered: Record<string, unknown>, record: Record<string, unknown>): { field: string; entered: unknown; record: unknown }[] {
+  return Object.keys(record).filter((field) => field in entered && entered[field] !== record[field]).map((field) => ({ field, entered: entered[field], record: record[field] }));
+}
+
+export type AwardTimeline = { standstillEnd: string | null; debriefRequestDeadline: string; debriefDue: string; contractAwardNoticeDue: string | null; lateDebriefDue?: string | null };
+
+/** The deadlines that follow the Notification of Intention to Award, earliest first. */
+export function awardRows(t: AwardTimeline): { label: string; date: string; rule: string }[] {
+  const rows = [
+    { label: "Last day to ask for a debrief", date: t.debriefRequestDeadline, rule: "Regulations 5.81: 3 Business Days" },
+    { label: "Debrief due", date: t.debriefDue, rule: "Regulations 5.82: 5 Business Days after the request" },
+    { label: "Standstill period ends", date: t.standstillEnd, rule: "Regulations 5.79: 10 Business Days; no award before or during it" },
+    { label: "Debrief for a late request, due", date: t.lateDebriefDue ?? null, rule: "Regulations 5.84: normally within 15 Business Days of the Contract Award Notice" },
+    { label: "Contract Award Notice due", date: t.contractAwardNoticeDue, rule: "Regulations 5.93: 10 Business Days after notifying the successful bidder" },
+  ];
+  return rows.filter((r): r is { label: string; date: string; rule: string } => !!r.date).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ---- Steps 7 and 8 ----
+
+/** What a signature says. It is a record that the specialist confirmed the content, never an approval or a clearance. */
+export function signLabel(by: string, date: string): string {
+  return `Signed by ${by} on ${date}. Record of confirmation, not an approval.`;
+}
+
+export function signButtonDisabled(blockers: string[]): boolean {
+  return blockers.length > 0;
+}
+
+/** Signing needs nothing standing in the way and the specialist's own name. */
+export function canSign(blockers: string[], name: string): boolean {
+  return !signButtonDisabled(blockers) && name.trim().length > 0;
+}
+
+/** Actual against planned, with its sign; blank when there is no actual date. */
+export function varianceText(days: number | null | undefined): string {
+  if (days === null || days === undefined) return "";
+  if (days === 0) return "on the planned date";
+  return `${days > 0 ? "+" : "-"}${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}`;
+}
+
+export type Brief = {
+  packageId: string; version: number; status: "draft" | "signed";
+  lines: { text: string; source: { document?: string; edition?: string; paragraph?: string; recordId?: string }; ruleId: string | null }[];
+  narrative: { text: string; source: { document?: string; recordId?: string } }[];
+  dataCutOff: { date: string; rulePackVersion: string };
+  sourceCoverage: { ppsdVersion: number | null; stepsWithFindings: number[]; notChecked: Record<string, string[]> };
+  blockers: string[]; signedBy: string | null; signedAccount?: string | null; signedAt: string | null; contentHash: string | null; signatureLabel?: string;
+};
