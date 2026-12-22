@@ -655,6 +655,16 @@
             ],
             "title": "Blanks"
           },
+          "clauses": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClauseSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "competition": {
             "anyOf": [
               {
@@ -1289,6 +1299,72 @@
           "overrides"
         ],
         "title": "ChecklistResponse",
+        "type": "object"
+      },
+      "ClauseSummary": {
+        "properties": {
+          "clauses": {
+            "default": [],
+            "items": {
+              "maxLength": 20,
+              "type": "string"
+            },
+            "maxItems": 300,
+            "title": "Clauses",
+            "type": "array"
+          },
+          "count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "pattern": "^20\\d\\d-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "laterEditions": {
+            "default": [],
+            "items": {
+              "pattern": "^20\\d\\d-(0[1-9]|1[0-2])$",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Latereditions",
+            "type": "array"
+          },
+          "partsNotFound": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Partsnotfound",
+            "type": "array"
+          },
+          "standard": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard"
+          }
+        },
+        "title": "ClauseSummary",
         "type": "object"
       },
       "ComparableRef": {
@@ -11006,7 +11082,7 @@
     },
     "/v1/journey/packages/{package_id}/bidding-checks": {
       "post": {
-        "description": "Check the facts of a bidding document that need only dates and a few answers: the bidding period against the 30-Business-Day minimum for open\ninternational competition (unless agreed shorter with the Bank); Rated Criteria, their envelopes and weighting; the method, competition and reference against the plan row saved in\nstep 3 and the package; the envelopes and weighting against the linked PPSD contract; the two places a submission deadline stands; and the template's blanks. A comparison\nruns only when both sides are known. The response lists what is **not** checked yet (clause comparison with the Standard Procurement Document, guidance retrieval).\n\n**Who:** planner. **Errors:** 400 an unreadable date.\n\nFull guide: docs/api/journey.md",
+        "description": "Check the facts of a bidding document that need only dates and a few answers: the bidding period against the 30-Business-Day minimum for open\ninternational competition (unless agreed shorter with the Bank); Rated Criteria, their envelopes and weighting; the method, competition and reference against the plan row saved in\nstep 3 and the package; the envelopes and weighting against the linked PPSD contract; the two places a submission deadline stands; the template's blanks; and the fixed clauses and\nedition against the Bank's standard document (`clauses`, the summary the reading gives). A comparison runs only when both sides are known. The response lists what is **not** checked.\n\n**Who:** planner. **Errors:** 400 an unreadable date.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_post_bidding_checks",
         "parameters": [
           {
@@ -11066,7 +11142,7 @@
     },
     "/v1/journey/packages/{package_id}/bidding-reading": {
       "post": {
-        "description": "Read a bidding document you upload (PDF, Word or text, up to 50 MB) and get step 4 filled in for the specialist to confirm. No AI model is used and nothing\nis stored. `entry` holds only what the document states in the standard sentences: method, competition, envelopes, Rated Criteria and their weighting, date of issue, submission\ndeadline and reference. `words` gives the sentence and page of each, `deadlines` the deadline as the notice and as the Bid Data Sheet give it, `blanks` the template's blanks\nleft before the bidders' forms, `missing` what could not be read. `isBiddingDocument` is false when the file does not look like one.\n\n**Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.\n\nFull guide: docs/api/journey.md",
+        "description": "Read a bidding document you upload (PDF, Word or text, up to 50 MB) and get step 4 filled in for the specialist to confirm. No AI model is used and nothing\nis stored. `entry` holds only what the document states in the standard sentences: method, competition, envelopes, Rated Criteria and their weighting, date of issue, submission\ndeadline and reference. `words` gives the sentence and page of each, `deadlines` the deadline as the notice and as the Bid Data Sheet give it, `blanks` the template's blanks\nleft before the bidders' forms, `missing` what could not be read. `isBiddingDocument` is false when the file does not look like one.\n\n`clauses` compares the fixed parts (Instructions to Bidders, Fraud and Corruption, General Conditions) with the Bank's Standard Procurement Document the file shares most words with:\n`standard` (null when none is close), `later` editions, `parts` with how many clauses are the same, and `differences`, each with the clause, the page and both texts in pieces marked\n`both` or `only`. A works document's General Conditions are the FIDIC ones, which are not held. Send `clauses.summary` with the checks.\n\n**Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_post_bidding_reading",
         "parameters": [
           {

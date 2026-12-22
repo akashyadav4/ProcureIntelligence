@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from fastapi import APIRouter, File, Path, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 
@@ -283,6 +283,21 @@ class Blank(BaseModel):
     page: int | None = None
 
 
+class ClauseSummary(BaseModel):
+    standard: str | None = Field(default=None, max_length=600)
+    edition: str | None = Field(default=None, pattern=r"^20\d\d-(0[1-9]|1[0-2])$")
+    laterEditions: list[Annotated[str, Field(pattern=r"^20\d\d-(0[1-9]|1[0-2])$")]] = Field(default=[], max_length=30)
+    clauses: list[Annotated[str, Field(max_length=20)]] = Field(default=[], max_length=300)
+    count: int = Field(default=0, ge=0)
+    partsNotFound: list[Annotated[str, Field(max_length=60)]] = Field(default=[], max_length=5)
+
+    @model_validator(mode="after")
+    def _has_edition(self):
+        if self.standard and not self.edition:
+            raise ValueError("a standard document needs its edition")
+        return self
+
+
 class BiddingEntry(BaseModel):
     competition: str | None = None
     noticeDate: Iso | None = None
@@ -297,6 +312,7 @@ class BiddingEntry(BaseModel):
     reference: str | None = Field(default=None, max_length=200)
     deadlines: Deadlines | None = None
     blanks: list[Blank] | None = Field(default=None, max_length=2000)
+    clauses: ClauseSummary | None = None
 
 
 @router.post("/journey/packages/{package_id:path}/bidding-reading", summary="Read a bidding document file",
@@ -304,6 +320,10 @@ class BiddingEntry(BaseModel):
 is stored. `entry` holds only what the document states in the standard sentences: method, competition, envelopes, Rated Criteria and their weighting, date of issue, submission
 deadline and reference. `words` gives the sentence and page of each, `deadlines` the deadline as the notice and as the Bid Data Sheet give it, `blanks` the template's blanks
 left before the bidders' forms, `missing` what could not be read. `isBiddingDocument` is false when the file does not look like one.
+
+`clauses` compares the fixed parts (Instructions to Bidders, Fraud and Corruption, General Conditions) with the Bank's Standard Procurement Document the file shares most words with:
+`standard` (null when none is close), `later` editions, `parts` with how many clauses are the same, and `differences`, each with the clause, the page and both texts in pieces marked
+`both` or `only`. A works document's General Conditions are the FIDIC ones, which are not held. Send `clauses.summary` with the checks.
 
 **Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.
 
@@ -321,8 +341,8 @@ def post_bidding_reading(package_id: str = PACKAGE, file: UploadFile = File(desc
 @router.post("/journey/packages/{package_id:path}/bidding-checks", summary="Check the bidding document facts",
              description="""Check the facts of a bidding document that need only dates and a few answers: the bidding period against the 30-Business-Day minimum for open
 international competition (unless agreed shorter with the Bank); Rated Criteria, their envelopes and weighting; the method, competition and reference against the plan row saved in
-step 3 and the package; the envelopes and weighting against the linked PPSD contract; the two places a submission deadline stands; and the template's blanks. A comparison
-runs only when both sides are known. The response lists what is **not** checked yet (clause comparison with the Standard Procurement Document, guidance retrieval).
+step 3 and the package; the envelopes and weighting against the linked PPSD contract; the two places a submission deadline stands; the template's blanks; and the fixed clauses and
+edition against the Bank's standard document (`clauses`, the summary the reading gives). A comparison runs only when both sides are known. The response lists what is **not** checked.
 
 **Who:** planner. **Errors:** 400 an unreadable date.
 

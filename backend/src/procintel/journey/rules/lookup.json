@@ -222,8 +222,30 @@
    "document": "regulations",
    "paragraph": "5.24",
    "page": 40,
-   "checks": [],
+   "checks": [
+    "R-47"
+   ],
    "words": "SPD template standard document"
+  },
+  {
+   "id": "standard-changes",
+   "steps": [
+    4
+   ],
+   "title": "Changing the Bank's standard documents",
+   "says": "The Borrower uses the standard document that fits the procurement and changes as little as possible: only what the project's own conditions make necessary, and only if the Bank accepts it.",
+   "when": "International competition",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "Annex IX, 2.2",
+   "page": 111,
+   "checks": [
+    "R-46",
+    "R-47"
+   ],
+   "words": "SPD template clause change modify amend GCC ITB general conditions instructions"
   },
   {
    "id": "advertising",

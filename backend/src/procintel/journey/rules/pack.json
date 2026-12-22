@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-22",
+  "version": "2026-12-22.2",
   "note": "Rules and the lists of what each journey step does not check yet. A rule's source names the document, its edition and the paragraph it comes from.",
   "rules": {
     "R-01": {
@@ -375,6 +375,28 @@
         "effective": "2026-12",
         "paragraph": "Numbers and dates checked against source records"
       }
+    },
+    "R-46": {
+      "id": "R-46",
+      "name": "Fixed clauses against the Bank's standard document",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "Annex IX, 2.2 (the applicable SPD with minimum changes, acceptable to the Bank)"
+      }
+    },
+    "R-47": {
+      "id": "R-47",
+      "name": "Edition of the Bank's standard document",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.24 and Annex IX, 2.2 (the applicable SPD)"
+      }
     }
   },
   "notChecked": {
@@ -384,7 +406,7 @@
     ],
     "3": [],
     "4": [
-      "Clause-level comparison with the Standard Procurement Document"
+      "What the Borrower wrote in the data sheet, the evaluation criteria, the requirements and the special conditions"
     ],
     "5": [
       "Reconciliation of prices and dates against the evaluation report's attachments",

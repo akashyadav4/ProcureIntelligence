@@ -266,6 +266,7 @@ Contracts are the rows of the PPSD's summary table.
 | `reference` | string or null | no |  |
 | `deadlines` | object (Deadlines) or null | no |  |
 | `blanks` | array of object (Blank) or null | no |  |
+| `clauses` | object (ClauseSummary) or null | no |  |
 
 <!-- /api:generated -->
 
