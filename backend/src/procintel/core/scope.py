@@ -4,11 +4,17 @@ PROCINTEL_ONLY_PROJECTS holds project ids separated by commas (for example P1331
 newest completion reports are loaded as before. With ids, the data build lists the completion report of each chosen project and drops
 the reports of every other project; reports uploaded by a person (no source address) are kept. The notices, contract awards and
 country indicators follow from the projects in the project table, so they are limited too.
+
+Dev mode (core/visibility.py) limits the download too: while it is on with a project list, and PROCINTEL_ONLY_PROJECTS is empty, the
+listings ask for those projects only, so a new install fetches just them, and a project added to the list is fetched at the next
+refresh. Unlike PROCINTEL_ONLY_PROJECTS it removes nothing: reports already loaded are kept and kept up to date.
 """
 from __future__ import annotations
 
 import os
 import re
+
+from procintel.core import visibility
 
 ENV = "PROCINTEL_ONLY_PROJECTS"
 PROJECT_ID = re.compile(r"^P\d{6}$")
@@ -24,9 +30,15 @@ def parse(text: str | None) -> list[str]:
     return found
 
 
-def projects() -> list[str]:
-    """The chosen projects; empty when there is no limit."""
+def only_projects() -> list[str]:
+    """The projects of PROCINTEL_ONLY_PROJECTS, the data set to hold; empty when it is not set."""
     return parse(os.environ.get(ENV))
+
+
+def projects() -> list[str]:
+    """The projects to download: those of PROCINTEL_ONLY_PROJECTS, else those of dev mode while it is on; empty when there is no
+    limit."""
+    return only_projects() or (sorted(visibility.projects()) if visibility.enabled() else [])
 
 
 def check(value) -> None:
@@ -46,7 +58,7 @@ def notice_cap(project_id: str) -> int:
 
 
 def covers(project_id: str | None) -> bool:
-    """True when a report of this project belongs to the data set: always without a limit; with one, when it names a chosen project
-    (a completion report can name several projects, separated by commas)."""
-    only = projects()
+    """True when a report of this project belongs to the data set: always without PROCINTEL_ONLY_PROJECTS; with it, when it names a
+    chosen project (a completion report can name several projects, separated by commas). Dev mode does not count: it removes nothing."""
+    only = only_projects()
     return not only or any(p in only for p in parse(project_id))

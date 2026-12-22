@@ -87,12 +87,11 @@ class Retriever:
         con = db.connect(db_path, read_only=True)
         rows = con.execute(_QUERY.format(chunk=chunk_table)).fetchall()
         cols = [d[0] for d in con.description]
-        if not rows:
-            con.close()
-            raise ValueError("no chunks to index; run `python -m procintel.ingestion.chunk` first")
+        # no rows: a data set without any report (a few ongoing projects, core/scope.py). The app serves their records and
+        # notices, and a search finds nothing
         ids = [r[0] for r in rows]
         # a numpy matrix (in memory) or a Qdrant index, by PROCINTEL_VECTOR_URL (procintel.core.vector_index)
-        if not embed.available():
+        if not embed.available() or not ids:
             self.vectors = None
         elif chunk_table == "chunk":
             self.vectors = vector_index.open_index("chunks", ids, lambda: embed.load(con, ids))
@@ -105,7 +104,7 @@ class Retriever:
         self.project_family = sectors.project_families(con)  # project_id -> major sector (procintel.ingestion.sectors)
         self.demoted: set[str] = set()  # set by the backend from the feedback review
         con.close()
-        if embed.available() and self.vectors is None:
+        if embed.available() and ids and self.vectors is None:
             log.warning("PROCINTEL_EMBED_MODEL is set but chunk_vec is missing or stale; run `python -m procintel.core.embed`")
 
         self.records = [dict(zip(cols, r)) for r in rows]
@@ -124,14 +123,14 @@ class Retriever:
                 excluded_llm_metadata_keys=["chunk_id", "doc_id", "para"],
             ))
         self._index = {r["chunk_id"]: i for i, r in enumerate(self.records)}
-        self._bm25 = BM25Retriever.from_defaults(nodes=nodes, similarity_top_k=10, token_pattern=language.TOKEN_PATTERN)
+        self._bm25 = None if not nodes else BM25Retriever.from_defaults(nodes=nodes, similarity_top_k=10, token_pattern=language.TOKEN_PATTERN)
 
     def _mask(self, country: str | None, proc_group: str | None, kinds: tuple[str, ...]) -> np.ndarray:
         """Which passages a query may return (the filters), as one boolean per record."""
         return np.array([r["kind"] in kinds
                          and (country is None or country in r["country_codes"])
                          and (proc_group is None or proc_group in r["groups"])
-                         for r in self.records])
+                         for r in self.records], dtype=bool)
 
     def _rankings(self, query: str, mask: np.ndarray) -> dict[str, list[int]]:
         """Each method's ranking of record indexes, best first: "bm25", and "vector" when vectors are there."""
@@ -194,6 +193,8 @@ class Retriever:
 
     def _bm25_ranking(self, query: str, mask: np.ndarray) -> list[int]:
         # shallow copy shares the index and corpus; only the mask and k differ per query
+        if self._bm25 is None:
+            return []
         r = copy.copy(self._bm25)
         r.corpus_weight_mask = mask.astype(int).tolist()
         r.similarity_top_k = min(POOL, len(mask))

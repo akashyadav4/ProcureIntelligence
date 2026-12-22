@@ -169,7 +169,10 @@ def run(n_icrs: int = 120, fetch: bool = True, db_path: Path = DB_PATH) -> dict:
 def _evaluate() -> int:
     from procintel.learning import evaluate  # imported here: it loads the retriever, which reads the refreshed tables
     from procintel.answering.retrieve import Retriever
-    evaluate.report(Retriever(), answers=False)
+    retriever = Retriever()
+    if not retriever.records:   # no report in the data set: there is no search to measure
+        return 0
+    evaluate.report(retriever, answers=False)
     return 1
 
 

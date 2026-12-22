@@ -373,7 +373,9 @@ def build(db_path: Path = DB_PATH) -> None:
         for i, c in enumerate(cuts):
             rows.append({"chunk_id": f"{doc_id}:{i}", "doc_id": doc_id, "seq": i, "section": c.section,
                          "para": c.para, "kind": c.kind, "text": c.text, "n_chars": len(c.text)})
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(rows) if rows else pd.DataFrame(   # no report at all (a small data set): the table is still there
+        {c: pd.Series(dtype="int64" if c in ("seq", "n_chars") else "string")
+         for c in ("chunk_id", "doc_id", "seq", "section", "para", "kind", "text", "n_chars")})
     con.execute("CREATE OR REPLACE TABLE chunk AS SELECT * FROM df")
     from procintel.core import embed  # imported here: semantic_chunk imports this module
     from procintel.ingestion import semantic_chunk

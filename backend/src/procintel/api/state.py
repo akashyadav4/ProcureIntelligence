@@ -21,10 +21,14 @@ class NoDataYet(RuntimeError):
 
 
 def _has_documents(db_path: Path) -> bool:
+    """True when there is something to serve: reports, or, after a finished build, project records alone (a data set of a few
+    ongoing projects has no completion report)."""
     try:
         con = db.connect(db_path, read_only=True)
         try:
-            return bool(con.execute("SELECT count(*) FROM documents").fetchone()[0])
+            if con.execute("SELECT count(*) FROM documents").fetchone()[0]:
+                return True
+            return intake.build_done(db_path) and bool(con.execute("SELECT count(*) FROM projects").fetchone()[0])
         finally:
             con.close()
     except Exception:  # noqa: BLE001 - no file or no table is the case this reports

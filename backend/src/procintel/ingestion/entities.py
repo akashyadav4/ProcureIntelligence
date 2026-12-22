@@ -84,7 +84,8 @@ def build(db_path: Path = DB_PATH) -> dict:
         GROUP BY 1, 2, 3""").fetchall()
     ent = resolve(rows)
     con.execute("CREATE OR REPLACE TABLE supplier_entity (firm_id INTEGER, entity_id INTEGER)")
-    con.executemany("INSERT INTO supplier_entity VALUES (?, ?)", list(ent.items()))
+    if ent:
+        con.executemany("INSERT INTO supplier_entity VALUES (?, ?)", list(ent.items()))
     con.execute("""
         CREATE OR REPLACE TABLE firm AS
         SELECT e.entity_id,
