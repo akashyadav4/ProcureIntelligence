@@ -79,6 +79,9 @@ def drift_decision(n_trained: int, n_new: int, mae_new: float | None, mae_cv: fl
 @_needs_data
 def drift_check(params: dict, cursor: dict | None, ctx: dict) -> Iterator[dict]:
     bundle = predict.load()
+    if bundle is None and not predict.enough(ctx.get("db_path", predict.DB_PATH)):
+        yield {"step": "checked"}
+        return {"retrain": False, "why": "too few projects with past tender timelines to train the models"}
     if bundle is None or "trained_ids" not in bundle:
         jid = store.enqueue("retrain", "drift check: the saved model does not record its training packages",
                             db_path=ctx.get("jobs_db"))

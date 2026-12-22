@@ -246,7 +246,17 @@ def predict_one(bundle: dict, row: dict) -> dict:
             "use": v["use"], "metrics": v["metrics"], "variant": "with project" if known else "without project"}
 
 
+FOLDS = 5      # cross-validation is grouped by project, so it needs at least this many projects with a labelled tender
+
+
+def enough(db_path: Path = DB_PATH) -> bool:
+    return load_frame(db_path)["project_id"].nunique() >= FOLDS
+
+
 def main() -> None:
+    if not enough():   # a small data set: the app runs without the models, or with the ones trained earlier
+        print(f"prediction models: not trained, past tender timelines of at least {FOLDS} projects are needed")
+        return
     retrain()
 
 

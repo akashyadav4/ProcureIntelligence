@@ -42,7 +42,12 @@ _FRAME = """
 def build(con: duckdb.DuckDBPyConnection) -> dict:
     """{scope key ("all", "<group>", "<group>/<method>"): {stage: {median, p90, n}}} for the timed stages."""
     if con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'contract_award'").fetchone():
-        df = con.execute(_FRAME).df()
+        query = _FRAME
+        # the column appears when contract dates are first filled in, which on a new install is after the first build
+        if not con.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'package' "
+                           "AND column_name = 'award_from_contract'").fetchone():
+            query = query.replace("coalesce(k.award_from_contract, false)", "false")
+        df = con.execute(query).df()
     else:  # no contract data: the signing stage stays without a duration
         df = con.execute("SELECT proc_group, method_code, tender_to_award_days, contract_duration_days, "
                          "NULL::INTEGER AS signing_days FROM package").df()

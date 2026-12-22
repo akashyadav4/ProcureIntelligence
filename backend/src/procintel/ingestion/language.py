@@ -183,7 +183,8 @@ def build_chunks(con) -> dict:
     rows = [(cid, passage_lang(text, docs.get(doc, DEFAULT)))
             for cid, doc, text in con.execute("SELECT chunk_id, doc_id, text FROM chunk").fetchall()]
     con.execute("CREATE OR REPLACE TABLE chunk_lang (chunk_id VARCHAR, lang VARCHAR)")
-    con.executemany("INSERT INTO chunk_lang VALUES (?, ?)", rows)
+    if rows:
+        con.executemany("INSERT INTO chunk_lang VALUES (?, ?)", rows)
     out: dict[str, int] = {}
     for _, lang in rows:
         out[lang] = out.get(lang, 0) + 1

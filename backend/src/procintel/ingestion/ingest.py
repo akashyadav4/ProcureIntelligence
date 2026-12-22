@@ -70,6 +70,20 @@ def notice_row(n: dict) -> dict:
     }
 
 
+DOCUMENT_COLUMNS = ("doc_id", "project_id", "doc_type", "doc_date", "title", "pdf_url", "txt_url", "text")
+NUMBERS = {"commitment_usd", "duration_days", "price_amount"}
+
+
+def frame(rows: list[dict], columns) -> pd.DataFrame:
+    """The rows as a table. With no rows (a small data set can have no report, or no notice) the columns are still there, typed,
+    so that the later steps find the table they expect."""
+    if rows:
+        return pd.DataFrame(rows)
+    dates = {"doc_date", "notice_date", "award_date", "board_approval", "closing_date"}
+    return pd.DataFrame({c: pd.Series(dtype="datetime64[ns, UTC]" if c in dates else "float64" if c in NUMBERS else "string")
+                         for c in columns})
+
+
 def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
     """fresh: re-fetch listings instead of reading the HTTP cache. keep_existing: start from the documents already in
     the database and add newly listed ones (the listing is newest-first, so a fresh top-N would drop older ICRs)."""
@@ -109,7 +123,9 @@ def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
 
     # with a limit, the reports of other projects that were kept from an earlier build are dropped; an uploaded report (no txt_url) stays
     documents = [d for d in documents if not d["txt_url"] or scope.covers(d["project_id"])]
-    all_pids = sorted({p for d in documents for p in d["project_id"].split(",") if p})  # an ICR can cover several projects
+    # an ICR can cover several projects. A chosen project belongs to the data set without one too: an ongoing project has no
+    # completion report yet, and its record and notices are still wanted
+    all_pids = sorted({p for d in documents for p in d["project_id"].split(",") if p} | set(only))
     for i, pid in enumerate(all_pids, 1):
         _, ps = c.projects(rows=1, id=pid)
         if not ps:
@@ -131,8 +147,9 @@ def run(n_icrs: int, fresh: bool = False, keep_existing: bool = False) -> None:
     documents = [d for d in documents if d.get("text")]
 
     con = db.connect(DB_PATH)
-    for name, rows in (("projects", list(projects.values())), ("documents", documents), ("notices", notices)):
-        df = pd.DataFrame(rows)
+    for name, rows, columns in (("projects", list(projects.values()), project_row({"id": ""})),
+                                ("documents", documents, DOCUMENT_COLUMNS), ("notices", notices, notice_row({"id": ""}))):
+        df = frame(rows, columns)
         con.execute(f"CREATE OR REPLACE TABLE {name} AS SELECT * FROM df")
         print(f"{name}: {len(df)} rows")
     con.close()

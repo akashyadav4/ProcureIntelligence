@@ -77,13 +77,17 @@ class Dashboard:
                 FROM procurement_check c JOIN document_project dp USING (doc_id)
                 WHERE c.lowest IS NOT NULL GROUP BY 1""").df()
             icr = supervision.completion_reports_only(con, "c.doc_id")   # "what the completion reports say"
+            # problem tags are made only when a tagging model is set; without one there is no table yet
+            tagged = con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'chunk_problem'").fetchone()
+            tags = "chunk_problem" if tagged else \
+                "(SELECT NULL::VARCHAR AS chunk_id, NULL::BOOLEAN AS problem, NULL::VARCHAR AS kind WHERE false)"
             problems = con.execute(f"""
                 SELECT dp.project_id, count(*) FILTER (WHERE cp.problem) AS problems, count(*) AS tagged
-                FROM chunk_problem cp JOIN chunk c USING (chunk_id) JOIN document_project dp USING (doc_id)
+                FROM {tags} cp JOIN chunk c USING (chunk_id) JOIN document_project dp USING (doc_id)
                 WHERE {icr} GROUP BY 1""").df()
             kinds = con.execute(f"""
                 SELECT dp.project_id, cp.kind, count(*) AS n
-                FROM chunk_problem cp JOIN chunk c USING (chunk_id) JOIN document_project dp USING (doc_id)
+                FROM {tags} cp JOIN chunk c USING (chunk_id) JOIN document_project dp USING (doc_id)
                 WHERE cp.problem AND cp.kind IS NOT NULL AND {icr} GROUP BY 1, 2""").df()
             gov = {m: dict(con.execute(f"""
                 SELECT country_code, value FROM {table} WHERE indicator = ? AND value IS NOT NULL

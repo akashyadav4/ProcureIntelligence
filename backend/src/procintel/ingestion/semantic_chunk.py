@@ -111,7 +111,8 @@ def cached_vectors(con, texts: list[str]) -> np.ndarray:
     if todo:
         new = embed.embed(todo)
         rows = [(_key(t), m, d, v.tolist()) for t, v in zip(todo, new)]
-        con.executemany("INSERT INTO text_vec VALUES (?, ?, ?, ?)", rows)
+        if rows:
+            con.executemany("INSERT INTO text_vec VALUES (?, ?, ?, ?)", rows)
         have.update({k: v for k, _, _, v in rows})
     return np.asarray([have[k] for k in keys], dtype=np.float32)
 
@@ -153,9 +154,11 @@ def write_table(con, target: str, parent_table: str) -> str:
         r.insert(2, seq[r[1]])
     con.execute(f"CREATE OR REPLACE TABLE {target} (chunk_id VARCHAR, doc_id VARCHAR, seq INTEGER, section VARCHAR, "
                 "para VARCHAR, kind VARCHAR, text VARCHAR, n_chars INTEGER)")
-    con.executemany(f"INSERT INTO {target} VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [r + [len(r[6])] for r in rows])
+    if rows:
+        con.executemany(f"INSERT INTO {target} VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [r + [len(r[6])] for r in rows])
     con.execute(f"CREATE OR REPLACE TABLE {parent_table} (chunk_id VARCHAR, parent_id VARCHAR)")
-    con.executemany(f"INSERT INTO {parent_table} VALUES (?, ?)", parents)
+    if parents:
+        con.executemany(f"INSERT INTO {parent_table} VALUES (?, ?)", parents)
     n_new = len({p for p, _ in parents})
     return (f"{len(gs)} paragraphs ({len(replaced)} passages) re-split into {n_new} passages; "
             f"{len(rows)} passages in all (before: {len(live)})")

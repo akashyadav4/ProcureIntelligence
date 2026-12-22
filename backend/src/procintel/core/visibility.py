@@ -8,7 +8,8 @@ How it is enforced, in one place. Every read of the main database goes through c
 request by the role check in api.security) connect() puts a temporary view in front of each table that carries project data, with the
 same name and columns but only the rows of the chosen projects. Code that reads `documents` or `notice_m` needs no change and cannot
 reach the other rows. The views are temporary and live in memory: the stored data is not touched, jobs and the intake keep the whole
-database, and it works the same on DuckDB files and on Postgres.
+database, and it works the same on DuckDB files and on Postgres. What the intake downloads is limited to the same projects
+(core/scope.py), without removing anything.
 
 Not limited: tables that hold no project data (exchange rates, firm and supplier names, text vectors) and the other databases (accounts,
 jobs, feedback, conversations). A scope that is on but has no project id is not applied (the setting says so).

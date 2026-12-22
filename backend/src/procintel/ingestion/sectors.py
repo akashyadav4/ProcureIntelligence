@@ -85,7 +85,8 @@ def build(db_path: Path = DB_PATH) -> dict:
     con = db.connect(db_path)
     fam = project_families(con)
     con.execute("CREATE OR REPLACE TEMP TABLE pfam (project_id VARCHAR, family VARCHAR)")
-    con.executemany("INSERT INTO pfam VALUES (?, ?)", list(fam.items()))
+    if fam:
+        con.executemany("INSERT INTO pfam VALUES (?, ?)", list(fam.items()))
     con.execute("""
         CREATE OR REPLACE TABLE package_icr_link AS
         SELECT k.package_id, dp.doc_id, dp.project_id AS icr_project_id, 'same_project' AS relation
