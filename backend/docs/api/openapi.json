@@ -12083,6 +12083,93 @@
         ]
       }
     },
+    "/v1/journey/packages/{package_id}/rules": {
+      "get": {
+        "description": "The paragraphs of the Procurement Regulations, the Bank Procedure and the PPSD guidance a specialist needs, each with the journey `steps` it belongs to, what\nit `says` in plain words, `when` it applies, the document, edition, paragraph and page (`source.url` opens that page), and the PRISM `checks` that use it. `applies` is `yes`,\n`no` or `depends` for this package, from the `facts` entered in steps 3 and 4 and the package's notices; a fact PRISM does not have gives `depends`, never a guess. `words` are extra\nsearch words.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_rules",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The review route, when the plan row does not say",
+            "in": "query",
+            "name": "reviewType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "prior",
+                    "post"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The review route, when the plan row does not say",
+              "title": "Reviewtype"
+            }
+          },
+          {
+            "description": "The procurement method, when no step says",
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The procurement method, when no step says",
+              "title": "Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Rules",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Look up a package's rules",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
     "/v1/journey/packages/{package_id}/state": {
       "get": {
         "description": "The eight journey steps for a package: each step's status (`not_started`, `in_progress`, `done`), whether it applies (`applies`, `sampled` under\npost review, `not_applicable`) with the reason, and the number of findings still undecided. Pass the plan row's `reviewType` (`prior` or `post`) and `method`\n(for example `RFB`, `RFQ`) so the applicability is right; without them the saved plan row is used, and failing that every step applies and the reason says the review route is not set. `reviewType` in the answer is the one used.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",

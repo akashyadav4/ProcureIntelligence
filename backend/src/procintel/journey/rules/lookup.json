@@ -1,0 +1,946 @@
+{
+ "note": "These are summaries in PRISM's words; the linked paragraph is what counts. PRISM holds only the editions named here. Check the project's Legal Agreement for the edition that governs it.",
+ "documents": {
+  "regulations": {
+   "document": "Procurement Regulations for IPF Borrowers",
+   "edition": "Seventh Edition (September 2025)",
+   "effective": "2025-09",
+   "url": "https://thedocs.worldbank.org/en/doc/c84273d1b230aeb2b0b8134de5dc8cd7-0290012025/original/Procurement-Regulations-7th-Edition-Sep-2025.pdf"
+  },
+  "procedure": {
+   "document": "Bank Procedure, Procurement in IPF and Other Operational Procurement Matters",
+   "edition": "effective 1 July 2026",
+   "effective": "2026-07-01",
+   "url": "https://thedocs.worldbank.org/en/doc/5fc27c01feed7d33e0e667d8d12f3d8c-0290012026/original/Bank-Procedure-Procurement-in-IPF-and-other-Operational-Procurement-Matters-2026.pdf"
+  },
+  "guidance": {
+   "document": "PPSD Procurement Guidance",
+   "edition": "Fourth Edition (August 2025)",
+   "effective": "2025-08",
+   "url": null
+  }
+ },
+ "rules": [
+  {
+   "id": "ppsd-content",
+   "steps": [
+    1,
+    2,
+    3
+   ],
+   "title": "What the PPSD must cover",
+   "says": "The strategy explains how procurement serves the project's objectives and gives value for money. It sets out the approach, market engagement, evaluation and Rated Criteria, and justifies each selection method used in the Procurement Plan.",
+   "when": "Every project",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "4.2",
+   "page": 33,
+   "checks": [
+    "R-20",
+    "R-21",
+    "R-22"
+   ],
+   "words": "strategy justification method"
+  },
+  {
+   "id": "ppsd-approval",
+   "steps": [
+    1,
+    2
+   ],
+   "title": "Bank approval and yearly update of the PPSD",
+   "says": "The Borrower prepares the PPSD during project preparation. The Bank reviews and approves it as part of loan negotiations, and again each time it is updated, which is at least once a year.",
+   "when": "Every project",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "4.3",
+   "page": 33,
+   "checks": [
+    "R-27"
+   ],
+   "words": "annual update clearance"
+  },
+  {
+   "id": "early-market-engagement",
+   "steps": [
+    1,
+    2
+   ],
+   "title": "Early Market Engagement",
+   "says": "Each internationally competed contract estimated at US$10 million or more needs Early Market Engagement, and the PPSD describes the plan for it.",
+   "when": "International competition, US$10 million or more",
+   "if": {
+    "competition": "international",
+    "minUsd": 10000000
+   },
+   "document": "regulations",
+   "paragraph": "4.4",
+   "page": 33,
+   "checks": [
+    "R-10"
+   ],
+   "words": "EME market consultation"
+  },
+  {
+   "id": "market-research",
+   "steps": [
+    1,
+    2
+   ],
+   "title": "Market research behind the approach",
+   "says": "The PPSD draws conclusions from market research: who could bid, what risks the market carries and how much it can take on. Those conclusions decide the approach to market, the method and the Rated Criteria.",
+   "when": "Every project",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "Annex V, 3.5 to 3.7",
+   "page": 97,
+   "checks": [],
+   "words": "market analysis suppliers"
+  },
+  {
+   "id": "local-labour-assessment",
+   "steps": [
+    1,
+    2
+   ],
+   "title": "Local labour market assessment",
+   "says": "The Borrower assesses whether local workers are available and able to do the work, and records the findings, any special circumstances and the indicators to monitor in the PPSD.",
+   "when": "Works under international competition with the Bank's standard documents",
+   "if": {
+    "competition": "international",
+    "category": "works"
+   },
+   "document": "regulations",
+   "paragraph": "Annex V, 3.14 and 3.15",
+   "page": 98,
+   "checks": [
+    "R-12"
+   ],
+   "words": "labor workers employment"
+  },
+  {
+   "id": "long-form-ppsd",
+   "steps": [
+    1,
+    2
+   ],
+   "title": "Short or long form PPSD",
+   "says": "Most projects use the short form. The long form is for projects with significant contracts; Table I gives the value for each type of contract and risk rating. The Borrower and the Bank agree which one is needed.",
+   "when": "Contracts above the Table I values for their type and risk",
+   "document": "guidance",
+   "paragraph": "Table I",
+   "page": 18,
+   "checks": [
+    "R-01"
+   ],
+   "words": "template threshold"
+  },
+  {
+   "id": "oprc-clearance",
+   "steps": [
+    2
+   ],
+   "title": "Clearance by the Chief Procurement Officer",
+   "says": "When a project has procurement at or above the OPRC thresholds, the task team leader sends the PPSD and the procurement risk rating to the Chief Procurement Officer, who completes the clearance within 7 Business Days.",
+   "when": "Projects with a contract at or above the OPRC thresholds",
+   "document": "procedure",
+   "paragraph": "Annex I, Table 2 and 6.3",
+   "page": 47,
+   "checks": [
+    "R-03",
+    "R-13"
+   ],
+   "words": "CPO threshold risk rating"
+  },
+  {
+   "id": "plan-approval",
+   "steps": [
+    3
+   ],
+   "title": "When the Procurement Plan is agreed and what it covers",
+   "says": "The plan is prepared before loan negotiations and approved by the Bank before they end. It is part of the Legal Agreement, so it binds the Borrower. The first plan normally covers at least 18 months.",
+   "when": "Every project",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "4.5",
+   "page": 33,
+   "checks": [
+    "R-26"
+   ],
+   "words": "months period negotiations"
+  },
+  {
+   "id": "plan-content",
+   "steps": [
+    3
+   ],
+   "title": "What the Procurement Plan lists",
+   "says": "For each contract: a short description, the selection method, how it will be evaluated, the cost estimate, the schedule, the Bank's review and the procurement documents.",
+   "when": "Every project",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "4.6",
+   "page": 34,
+   "checks": [
+    "R-20",
+    "R-22",
+    "R-24",
+    "R-25",
+    "R-28"
+   ],
+   "words": "schedule estimate dates contents"
+  },
+  {
+   "id": "prior-review-threshold",
+   "steps": [
+    2,
+    3
+   ],
+   "title": "Which contracts the Bank reviews beforehand",
+   "says": "Contracts estimated at or above the Table 1 value for their type and risk rating go to prior review, whatever the method. The estimate counts the whole package with taxes and duties. Some contracts are reviewed at any value, for example those with negotiations, a Competitive Dialogue or a best and final offer.",
+   "when": "Contracts at or above the Table 1 values, and the special cases of 3.3",
+   "document": "procedure",
+   "paragraph": "Annex I, Table 1, 3.1, 3.3 and 3.4",
+   "page": 44,
+   "checks": [
+    "R-02",
+    "R-23"
+   ],
+   "words": "no-objection threshold post review route"
+  },
+  {
+   "id": "standard-documents",
+   "steps": [
+    4
+   ],
+   "title": "Which procurement documents to use",
+   "says": "International competition uses the Bank's Standard Procurement Documents. National competition may use the Borrower's own documents if the Bank accepts them.",
+   "when": "Every competitive contract",
+   "if": {
+    "notDirect": true
+   },
+   "document": "regulations",
+   "paragraph": "5.24",
+   "page": 40,
+   "checks": [],
+   "words": "SPD template standard document"
+  },
+  {
+   "id": "advertising",
+   "steps": [
+    4
+   ],
+   "title": "Publishing the opportunity",
+   "says": "The Specific Procurement Notice is published on the Borrower's free-access website, in a national newspaper or in the official gazette. For open international competition the Bank also puts it on its own website.",
+   "when": "Competitive contracts that are advertised",
+   "if": {
+    "notDirect": true
+   },
+   "document": "regulations",
+   "paragraph": "5.22 and 5.23",
+   "page": 39,
+   "checks": [],
+   "words": "advertise notice SPN GPN newspaper publish"
+  },
+  {
+   "id": "brand-names",
+   "steps": [
+    4
+   ],
+   "title": "Brand names in the specifications",
+   "says": "Specifications describe what is needed by its characteristics or performance. Brand names are avoided; where one is unavoidable, the words \"or equivalent\" follow it.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.26",
+   "page": 40,
+   "checks": [],
+   "words": "specification catalogue equivalent"
+  },
+  {
+   "id": "clarifications",
+   "steps": [
+    4
+   ],
+   "title": "Answering bidders' questions",
+   "says": "Clarifications and addenda are given in writing, to everyone who holds the documents at the same time, and early enough for them to act. An answer must not give one bidder an advantage.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.30",
+   "page": 41,
+   "checks": [],
+   "words": "question clarification addendum"
+  },
+  {
+   "id": "amendments",
+   "steps": [
+    4
+   ],
+   "title": "Changing the documents after issue",
+   "says": "A change to documents already issued is made by a written addendum. The submission deadline is extended if bidders need the time.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.31",
+   "page": 41,
+   "checks": [],
+   "words": "amend modify addendum extend deadline"
+  },
+  {
+   "id": "bid-security",
+   "steps": [
+    4
+   ],
+   "title": "Bid security",
+   "says": "The Borrower may ask for a bid security. It generally stays valid for four weeks after the bids stop being valid.",
+   "when": "Goods, works and non-consulting services",
+   "if": {
+    "notCategory": "consulting"
+   },
+   "document": "regulations",
+   "paragraph": "5.33",
+   "page": 41,
+   "checks": [],
+   "words": "guarantee bond"
+  },
+  {
+   "id": "bidding-period",
+   "steps": [
+    4
+   ],
+   "title": "Minimum time to prepare bids",
+   "says": "Bidders get at least 30 Business Days under open international competition, unless the Bank agrees otherwise. In every case the time has to suit the size, risk and complexity of the contract.",
+   "when": "The 30-day minimum: open international competition",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "5.36",
+   "page": 42,
+   "checks": [
+    "R-30"
+   ],
+   "words": "submission deadline shorter days"
+  },
+  {
+   "id": "bid-validity",
+   "steps": [
+    4,
+    5
+   ],
+   "title": "How long bids stay valid",
+   "says": "The validity period in the bidding document is long enough to evaluate the bids, get the Borrower's approvals, allow for the Bank's prior review and award the contract.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.39",
+   "page": 43,
+   "checks": [
+    "R-43"
+   ],
+   "words": "validity expire extension"
+  },
+  {
+   "id": "rated-criteria",
+   "steps": [
+    2,
+    4
+   ],
+   "title": "Rated Criteria and their weighting",
+   "says": "International competition with the Bank's standard documents uses Rated Criteria, except for pharmaceuticals, vaccines and commodities, and they are evaluated in two envelopes. The weighting depends on risk and value: from 50 to 80% for high or substantial risk at US$10 million or more, down to 10 to 40% for moderate or low risk at that value.",
+   "when": "International competition with the Bank's standard documents",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "5.50",
+   "page": 45,
+   "checks": [
+    "R-11",
+    "R-14"
+   ],
+   "words": "evaluation criteria weight quality envelope"
+  },
+  {
+   "id": "local-labour",
+   "steps": [
+    4
+   ],
+   "title": "Share of labour cost for local workers",
+   "says": "Bidders must give at least a set percentage of the contract's labour cost to local workers. The Bank's standard document states the percentage.",
+   "when": "Works under international competition with the Bank's standard documents",
+   "if": {
+    "competition": "international",
+    "category": "works"
+   },
+   "document": "regulations",
+   "paragraph": "5.54",
+   "page": 46,
+   "checks": [
+    "R-12"
+   ],
+   "words": "labor employment local"
+  },
+  {
+   "id": "two-envelopes",
+   "steps": [
+    4
+   ],
+   "title": "One envelope or two",
+   "says": "In a two-envelope process the technical part is opened and evaluated before the price. It is required when Rated Criteria are used; one envelope is not suitable then.",
+   "when": "Contracts bid in one or two envelopes",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "6.28 and 6.29",
+   "page": 61,
+   "checks": [
+    "R-11"
+   ],
+   "words": "technical financial envelope single stage"
+  },
+  {
+   "id": "prior-review-documents",
+   "steps": [
+    4
+   ],
+   "title": "What goes to the Bank before issue",
+   "says": "Under prior review the Bank gives its no-objection to the notice and to the bidding document, with its evaluation criteria and weightings, and to every amendment of it.",
+   "when": "Prior review",
+   "if": {
+    "reviewType": "prior"
+   },
+   "document": "regulations",
+   "paragraph": "Annex II, 6.1(a) to (c)",
+   "page": 80,
+   "checks": [],
+   "words": "no-objection submit amendment"
+  },
+  {
+   "id": "complaint-documents",
+   "steps": [
+    4
+   ],
+   "title": "Complaints about the bidding document",
+   "says": "These should arrive at least 10 Business Days before the submission deadline, or within 5 Business Days of an amendment, whichever is later. The Borrower acknowledges in 3 Business Days and answers in 7.",
+   "when": "Contracts that must use the Bank's standard documents",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "Annex III, 3.1(a)",
+   "page": 86,
+   "checks": [],
+   "words": "complain protest challenge terms"
+  },
+  {
+   "id": "bid-opening",
+   "steps": [
+    5
+   ],
+   "title": "When bids are opened",
+   "says": "Bids, or first envelopes, are opened at the submission deadline or promptly after it. The date, time and place are announced beforehand.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.40",
+   "page": 43,
+   "checks": [
+    "R-41"
+   ],
+   "words": "opening deadline"
+  },
+  {
+   "id": "second-envelope",
+   "steps": [
+    5
+   ],
+   "title": "Opening the financial envelopes",
+   "says": "The second envelope waits at least 10 Business Days after bidders are told the result of the first. A complaint in that time moves the date. This does not cover a process with a best and final offer, negotiations or a Competitive Dialogue.",
+   "when": "Two envelopes",
+   "if": {
+    "envelopes": "two"
+   },
+   "document": "regulations",
+   "paragraph": "5.41",
+   "page": 43,
+   "checks": [
+    "R-42"
+   ],
+   "words": "financial technical results"
+  },
+  {
+   "id": "no-rejection-at-opening",
+   "steps": [
+    5
+   ],
+   "title": "What happens at the opening",
+   "says": "The Borrower does not discuss the merits of a bid at the opening and does not reject one that came on time.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.43",
+   "page": 43,
+   "checks": [],
+   "words": "reject opening"
+  },
+  {
+   "id": "opening-record",
+   "steps": [
+    5
+   ],
+   "title": "Record of the opening",
+   "says": "A copy of the opening record goes promptly to every bidder whose bid was opened and, under prior review, to the Bank. A bid that was not opened and read out is not considered.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.48",
+   "page": 44,
+   "checks": [],
+   "words": "minutes record opening"
+  },
+  {
+   "id": "late-bids",
+   "steps": [
+    5
+   ],
+   "title": "Late bids",
+   "says": "A bid received after the deadline is not considered.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.49",
+   "page": 44,
+   "checks": [],
+   "words": "late deadline received"
+  },
+  {
+   "id": "single-bid",
+   "steps": [
+    5
+   ],
+   "title": "Only one bid, or few",
+   "says": "The number of bids alone does not show a lack of competition. Even one bid can be valid if the contract was well advertised, the qualification criteria were not too strict and the price is reasonable for the market.",
+   "when": "Goods, works and non-consulting services",
+   "if": {
+    "notCategory": "consulting"
+   },
+   "document": "regulations",
+   "paragraph": "5.60",
+   "page": 47,
+   "checks": [],
+   "words": "one bidder competition single few"
+  },
+  {
+   "id": "reject-all",
+   "steps": [
+    5
+   ],
+   "title": "Rejecting all bids",
+   "says": "All bids may be rejected for lack of competition, when none is responsive, when prices are far above the estimate or budget, or when none reaches the technical minimum. They are not rejected just to get lower prices from the same documents. Prior review contracts need the Bank's no-objection.",
+   "when": "Goods, works and non-consulting services",
+   "if": {
+    "notCategory": "consulting"
+   },
+   "document": "regulations",
+   "paragraph": "5.59 and 5.61",
+   "page": 46,
+   "checks": [],
+   "words": "rebid cancel"
+  },
+  {
+   "id": "abnormally-low",
+   "steps": [
+    5
+   ],
+   "title": "Abnormally low bids",
+   "says": "When a price looks too low to deliver the contract, the Borrower asks the bidder in writing to explain it. The bid is rejected if the bidder cannot show it can deliver at that price.",
+   "when": "Goods, works and non-consulting services",
+   "if": {
+    "notCategory": "consulting"
+   },
+   "document": "regulations",
+   "paragraph": "5.65 to 5.67",
+   "page": 48,
+   "checks": [],
+   "words": "low price clarification"
+  },
+  {
+   "id": "most-advantageous",
+   "steps": [
+    5
+   ],
+   "title": "Who gets the contract",
+   "says": "The contract goes to the Most Advantageous Bid: qualified, substantially responsive and highest ranked where Rated Criteria are used, or lowest evaluated cost where they are not. For consulting services it is the best evaluated proposal.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.68 to 5.71",
+   "page": 48,
+   "checks": [],
+   "words": "winner award criteria ranking"
+  },
+  {
+   "id": "confidential-evaluation",
+   "steps": [
+    5
+   ],
+   "title": "Keeping the evaluation confidential",
+   "says": "What the evaluation contains is not disclosed to bidders or to anyone without authority to see it until the outcome is notified.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.20",
+   "page": 38,
+   "checks": [],
+   "words": "secret disclose confidentiality"
+  },
+  {
+   "id": "evaluation-report-review",
+   "steps": [
+    5
+   ],
+   "title": "The evaluation report under prior review",
+   "says": "The Borrower sends the report and its award recommendation to the Bank. With two envelopes there is a report for each, and each needs a no-objection before the next stage.",
+   "when": "Prior review",
+   "if": {
+    "reviewType": "prior"
+   },
+   "document": "regulations",
+   "paragraph": "Annex II, 6.1(e)",
+   "page": 81,
+   "checks": [],
+   "words": "no-objection report"
+  },
+  {
+   "id": "validity-extension",
+   "steps": [
+    5
+   ],
+   "title": "Extending the validity under prior review",
+   "says": "The Bank gives its no-objection before the first request to extend the bid validity if it is for more than four weeks, and before every later request.",
+   "when": "Prior review",
+   "if": {
+    "reviewType": "prior"
+   },
+   "document": "regulations",
+   "paragraph": "Annex II, 6.1(d)",
+   "page": 81,
+   "checks": [],
+   "words": "extend validity"
+  },
+  {
+   "id": "sanctions-check",
+   "steps": [
+    5
+   ],
+   "title": "Checking the bidders' eligibility",
+   "says": "During the evaluation at the latest, the Borrower checks bidders against the Bank's lists of debarred, suspended and disqualified firms.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "Annex II, 11.1",
+   "page": 83,
+   "checks": [],
+   "words": "debarred suspended sanction eligible"
+  },
+  {
+   "id": "complaint-exclusion",
+   "steps": [
+    5
+   ],
+   "title": "Complaints about being excluded",
+   "says": "A bidder excluded before the award has 10 Business Days from the notice to complain. The Borrower acknowledges in 3 Business Days and answers in 7.",
+   "when": "Contracts that must use the Bank's standard documents",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "Annex III, 3.1(b)",
+   "page": 87,
+   "checks": [],
+   "words": "complain excluded technical"
+  },
+  {
+   "id": "no-objection-first",
+   "steps": [
+    5,
+    6
+   ],
+   "title": "No-objection before the Notification of Intention to Award",
+   "says": "Under prior review the notification is sent only after the Bank's no-objection to the evaluation report.",
+   "when": "Prior review, other than consulting services",
+   "if": {
+    "reviewType": "prior",
+    "notCategory": "consulting"
+   },
+   "document": "regulations",
+   "paragraph": "5.73",
+   "page": 49,
+   "checks": [
+    "R-34"
+   ],
+   "words": "NOI notification"
+  },
+  {
+   "id": "notification-content",
+   "steps": [
+    6
+   ],
+   "title": "What the Notification of Intention to Award says",
+   "says": "It goes to every bidder at the same time. It names the winner and the price, lists the bidders and their prices, tells the recipient why its own bid did not win, and says how to ask for a debrief or complain and when the standstill ends.",
+   "when": "Goods, works and non-consulting services",
+   "if": {
+    "notCategory": "consulting"
+   },
+   "document": "regulations",
+   "paragraph": "5.72 and 5.74",
+   "page": 49,
+   "checks": [
+    "R-34"
+   ],
+   "words": "NOI letter bidders"
+  },
+  {
+   "id": "notification-consulting",
+   "steps": [
+    6
+   ],
+   "title": "The notification for consulting services",
+   "says": "It goes to every consultant whose financial proposal was opened, once the negotiated contract is initialled. Under prior review it waits for the Bank's no-objection to that draft contract.",
+   "when": "Consulting services",
+   "if": {
+    "category": "consulting"
+   },
+   "document": "regulations",
+   "paragraph": "5.75 to 5.77",
+   "page": 50,
+   "checks": [
+    "R-34"
+   ],
+   "words": "NOI consultant negotiated"
+  },
+  {
+   "id": "standstill",
+   "steps": [
+    6
+   ],
+   "title": "Standstill period",
+   "says": "The contract is not awarded until 10 Business Days have passed since the notification was sent. There is no standstill for a single bid in an open process, direct selection, call-offs under a framework agreement or an emergency the Bank recognizes.",
+   "when": "Every contract except the four cases named",
+   "if": {
+    "notDirect": true
+   },
+   "document": "regulations",
+   "paragraph": "5.78 to 5.80",
+   "page": 51,
+   "checks": [
+    "R-31"
+   ],
+   "words": "wait ten days award"
+  },
+  {
+   "id": "debrief",
+   "steps": [
+    6
+   ],
+   "title": "Debriefing",
+   "says": "An unsuccessful bidder has 3 Business Days to ask in writing, and the Borrower gives the debrief within 5. If the Borrower delays it for good reason, the standstill runs until 5 Business Days after the last debrief.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.81 and 5.82",
+   "page": 51,
+   "checks": [
+    "R-32"
+   ],
+   "words": "debriefing request extended"
+  },
+  {
+   "id": "late-debrief",
+   "steps": [
+    6
+   ],
+   "title": "A late request for a debrief",
+   "says": "It is still answered, normally within 15 Business Days of the Contract Award Notice, but it does not extend the standstill.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.84",
+   "page": 52,
+   "checks": [
+    "R-32"
+   ],
+   "words": "debriefing late"
+  },
+  {
+   "id": "complaint-award",
+   "steps": [
+    6
+   ],
+   "title": "Complaints about the award",
+   "says": "They are made within the standstill period. The Borrower acknowledges in 3 Business Days and answers within 15.",
+   "when": "Contracts that must use the Bank's standard documents",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "Annex III, 3.1(c)",
+   "page": 87,
+   "checks": [],
+   "words": "complain protest standstill"
+  },
+  {
+   "id": "complaint-stops-award",
+   "steps": [
+    6
+   ],
+   "title": "An open complaint stops the award",
+   "says": "A complaint received in the standstill period has to be addressed before the contract is awarded. Under prior review the Bank also confirms that it was resolved satisfactorily.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.91 and 5.92",
+   "page": 53,
+   "checks": [],
+   "words": "complain pause hold"
+  },
+  {
+   "id": "complaint-content",
+   "steps": [
+    6
+   ],
+   "title": "What a complaint must contain",
+   "says": "It is in writing, comes from an actual or potential bidder, identifies the project and procurement, and states which rule was broken and how that harmed the bidder.",
+   "when": "Contracts that must use the Bank's standard documents",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "Annex III, 2.2 and 2.4",
+   "page": 85,
+   "checks": [],
+   "words": "complain valid interested party"
+  },
+  {
+   "id": "complaint-answer",
+   "steps": [
+    6
+   ],
+   "title": "What the answer to a complaint contains",
+   "says": "The issues raised, the facts and evidence, the decision and the rule it rests on, the analysis that links them, and the conclusion with the next steps.",
+   "when": "Contracts that must use the Bank's standard documents",
+   "if": {
+    "competition": "international"
+   },
+   "document": "regulations",
+   "paragraph": "Annex III, 3.6",
+   "page": 88,
+   "checks": [],
+   "words": "complain response reply"
+  },
+  {
+   "id": "complaint-prior-review",
+   "steps": [
+    6
+   ],
+   "title": "Complaints under prior review",
+   "says": "The Borrower tells the Bank promptly and shares the papers with a draft answer. The next stage waits for the Bank's confirmation that the complaint is resolved.",
+   "when": "Prior review",
+   "if": {
+    "reviewType": "prior"
+   },
+   "document": "regulations",
+   "paragraph": "Annex III, 3.2 to 3.4",
+   "page": 87,
+   "checks": [],
+   "words": "complain inform bank"
+  },
+  {
+   "id": "award-notice",
+   "steps": [
+    6
+   ],
+   "title": "Contract Award Notice",
+   "says": "It is published within 10 Business Days of notifying the winner, under prior and post review alike. It lists every bidder with prices read out and evaluated, the rejected bids with the reasons, and the winner, price and duration.",
+   "when": "Every contract",
+   "if": {},
+   "document": "regulations",
+   "paragraph": "5.93 and 5.94",
+   "page": 53,
+   "checks": [
+    "R-33"
+   ],
+   "words": "publish CAN"
+  },
+  {
+   "id": "signed-contract",
+   "steps": [
+    6
+   ],
+   "title": "Sending the signed contract",
+   "says": "A copy of the signed contract, with any advance payment and performance securities, goes to the Bank promptly after signing and before the first payment.",
+   "when": "Prior review",
+   "if": {
+    "reviewType": "prior"
+   },
+   "document": "regulations",
+   "paragraph": "Annex II, 6.2",
+   "page": 81,
+   "checks": [],
+   "words": "signature copy payment"
+  },
+  {
+   "id": "contract-changes",
+   "steps": [
+    8
+   ],
+   "title": "Changing a signed contract",
+   "says": "Under prior review the Bank gives its no-objection first to a delay that affects the project's completion, a material change of scope or terms, changes that together add more than 15% to the original price, and termination.",
+   "when": "Prior review",
+   "if": {
+    "reviewType": "prior"
+   },
+   "document": "regulations",
+   "paragraph": "Annex II, 9.1",
+   "page": 83,
+   "checks": [],
+   "words": "variation order amendment extension terminate"
+  },
+  {
+   "id": "labour-reports",
+   "steps": [
+    8
+   ],
+   "title": "Reporting on local labour",
+   "says": "The Borrower reports to the Bank every quarter, or at another agreed interval, on whether the contractor meets the local labour requirement. This holds under prior and post review.",
+   "when": "Works under international competition with the Bank's standard documents",
+   "if": {
+    "competition": "international",
+    "category": "works"
+   },
+   "document": "regulations",
+   "paragraph": "Annex II, 10.1",
+   "page": 83,
+   "checks": [],
+   "words": "labor report quarterly"
+  },
+  {
+   "id": "post-review",
+   "steps": [
+    8
+   ],
+   "title": "Post review",
+   "says": "For contracts not reviewed beforehand, the Bank later checks whether the procurement followed the Legal Agreement and the agreed strategy.",
+   "when": "Post review",
+   "if": {
+    "reviewType": "post"
+   },
+   "document": "regulations",
+   "paragraph": "Annex II, 4.1 and 4.2",
+   "page": 80,
+   "checks": [],
+   "words": "sample audit"
+  }
+ ]
+}

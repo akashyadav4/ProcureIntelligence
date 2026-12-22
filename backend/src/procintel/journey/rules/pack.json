@@ -194,10 +194,10 @@
       "name": "Plan dates against comparable packages",
       "severity": "flag",
       "source": {
-        "document": "PPSD Procurement Guidance",
-        "edition": "Fourth Edition (August 2025)",
-        "effective": "2025-08",
-        "paragraph": "Timeline benchmark (stage statistics)"
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 3",
+        "effective": "2026-12",
+        "paragraph": "Each activity compared with how long similar procurements took"
       }
     },
     "R-31": {
@@ -384,8 +384,7 @@
     ],
     "3": [],
     "4": [
-      "Clause-level comparison with the Standard Procurement Document",
-      "Guidance retrieval"
+      "Clause-level comparison with the Standard Procurement Document"
     ],
     "5": [
       "Reconciliation of prices and dates against the evaluation report's attachments",

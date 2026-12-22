@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evaluation_source, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rulepack, step_state
+from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evaluation_source, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rule_lookup, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -127,6 +127,20 @@ def get_state(package_id: str = PACKAGE, reviewType: str | None = Query(default=
               "applicability": applies[n]["state"], "reason": applies[n]["reason"], "openFindings": open_by_step.get(n, 0),
               "changedBy": status.get(n, {}).get("changedBy"), "changedAt": status.get(n, {}).get("changedAt")} for n in applicability.TITLES]
     return {"packageId": package_id, "projectId": project, "reviewType": reviewType, "steps": steps}
+
+
+@router.get("/journey/packages/{package_id:path}/rules", summary="Look up a package's rules",
+            description="""The paragraphs of the Procurement Regulations, the Bank Procedure and the PPSD guidance a specialist needs, each with the journey `steps` it belongs to, what
+it `says` in plain words, `when` it applies, the document, edition, paragraph and page (`source.url` opens that page), and the PRISM `checks` that use it. `applies` is `yes`,
+`no` or `depends` for this package, from the `facts` entered in steps 3 and 4 and the package's notices; a fact PRISM does not have gives `depends`, never a guess. `words` are extra
+search words.
+
+**Who:** planner.
+
+Full guide: docs/api/journey.md""")
+def get_rules(package_id: str = PACKAGE, reviewType: Literal["prior", "post"] | None = Query(default=None, description="The review route, when the plan row does not say"),
+              method: str | None = Query(default=None, description="The procurement method, when no step says")) -> dict:
+    return rule_lookup.run(package_id, reviewType, method)
 
 
 class StepStatus(BaseModel):

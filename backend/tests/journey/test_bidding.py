@@ -61,6 +61,6 @@ def test_endpoint_stores_findings_and_lists_what_is_not_checked(journey_db):
     pid = "P181295/SB-HCC-458890-CS-CDS"
     c = TestClient(__import__("procintel.api.app", fromlist=["app"]).app)
     out = c.post(f"/v1/journey/packages/{pid}/bidding-checks", json=entry(29)).json()
-    assert out["notChecked"] == ["Clause-level comparison with the Standard Procurement Document", "Guidance retrieval"]
+    assert out["notChecked"] == ["Clause-level comparison with the Standard Procurement Document"]
     assert any(f["ruleId"] == "R-30" and f["result"] == "flag" for f in out["findings"])
     assert c.post(f"/v1/journey/packages/{pid}/bidding-checks", json={"noticeDate": "soon"}).status_code == 400

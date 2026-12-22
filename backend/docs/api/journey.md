@@ -313,6 +313,20 @@ Contracts are the rows of the PPSD's summary table.
 
 <!-- /api:generated -->
 
+## `GET /journey/packages/{package_id}/rules` — look up the rules that apply
+
+<!-- api:generated GET /journey/packages/{package_id}/rules -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `reviewType` | query | one of `prior`, `post` or null | no | The review route, when the plan row does not say |
+| `method` | query | string or null | no | The procurement method, when no step says |
+
+<!-- /api:generated -->
+
 ## `POST /journey/packages/{package_id}/evaluation-reading` — read an evaluation report file
 
 <!-- api:generated POST /journey/packages/{package_id}/evaluation-reading -->
