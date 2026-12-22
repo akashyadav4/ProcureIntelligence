@@ -5,11 +5,28 @@ lessons unavailable.
 """
 from __future__ import annotations
 
+import re
 from typing import Callable
 
 from procintel.journey import bid_counts, ppsd, rulepack, step_state
 
 MIN_COMPARABLES = 10
+
+
+# the report sections that say what went wrong or what was learned, best first; the rest (context, components, outputs, costs, comments) only describe a project
+_USEFUL = [re.compile(p, re.I) for p in (r"lesson", r"key factors|factors that|issues|challenges|risk|procurement", r"status and rationale|implementation")]
+
+
+def useful(lessons: list[dict] | None) -> list[dict] | None:
+    """The passages from the sections that carry a lesson or a problem, lessons first, then those whose section is not named; None stays None (lessons could not be made)."""
+    if lessons is None:
+        return None
+    def rank(l: dict) -> int | None:
+        section = (l.get("citation") or {}).get("section")
+        return len(_USEFUL) if not section else next((i for i, rx in enumerate(_USEFUL) if rx.search(section)), None)
+
+    ranked = [(rank(l), n, l) for n, l in enumerate(lessons)]
+    return [l for rank, _, l in sorted((r for r in ranked if r[0] is not None), key=lambda r: r[:2])]
 
 
 def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], lessons_fn: Callable[[str], list[dict] | None],
@@ -19,8 +36,12 @@ def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], le
     comparables = comparables_fn(package_id)
     if comparables is None:
         return None
-    lessons = lessons_fn(package_id)
+    found = lessons_fn(package_id)
+    lessons = useful(found)
     gaps: list[str] = []
+    if found and len(found) > len(lessons):
+        n = len(found) - len(lessons)
+        gaps.append(f"{n} passage{'s' if n != 1 else ''} from past reports only describe{'s' if n == 1 else ''} a project, with no problem or lesson, and {'is' if n == 1 else 'are'} left out.")
     counts = bid_counts.of([c["packageId"] for c in comparables])
     comparables = [{**c, "bidsReceived": counts.get(c["packageId"])} for c in comparables]
     if len(comparables) < MIN_COMPARABLES:

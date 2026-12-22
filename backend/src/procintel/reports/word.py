@@ -244,6 +244,8 @@ def brief_docx(brief: dict) -> bytes:
     """The planning brief as a Word file: every line with its source, the data cut-off, what is not checked, and the signature if there is one."""
     doc = _new(f"Planning brief, version {brief['version']}", brief.get("signedBy") or brief.get("createdBy"))
     doc.add_paragraph(f"Package {brief['packageId']}. Status: {brief['status']}. Data cut-off {brief['dataCutOff']['date']}, rule pack {brief['dataCutOff']['rulePackVersion']}.")
+    if brief.get("changedSince"):
+        _note(doc, brief["changedSince"])
     doc.add_heading("Findings the specialist confirmed", level=1)
     for line in brief["lines"]:
         doc.add_paragraph(f"{line['text']}  [Source: {_where(line['source'])}]", style="List Bullet")

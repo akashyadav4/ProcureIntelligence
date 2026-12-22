@@ -10,7 +10,7 @@ import re
 from statistics import median
 
 from procintel.answering import answer
-from procintel.journey import brief
+from procintel.journey import brief, evidence
 from procintel.prediction.stats import PROC_GROUP_LABELS
 
 MAX_LESSONS = MAX_CASES = 3
@@ -58,7 +58,7 @@ def facts(package_id: str, package: dict | None, comparables: list[dict] | None,
     out += [_fact(line["text"], line["source"]) for line in flagged]
     if comparables:
         out.append(_comparables(package_id, comparables))
-    out += [f for f in map(_lesson, (lessons or [])) if f][:MAX_LESSONS]
+    out += [f for f in map(_lesson, (evidence.useful(lessons) or [])) if f][:MAX_LESSONS]
     return out + [_case(c) for c in (cases or [])[:MAX_CASES]]
 
 

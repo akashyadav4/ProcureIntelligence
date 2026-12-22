@@ -75,7 +75,8 @@ def run_ppsd_checks(project_id: str, today: date | None = None) -> list[dict]:
                 elif described and env == "two":
                     out.append(make("R-11", "pass", "Rated Criteria are described and two envelopes are used.", {"envelopes": env}, subject=sid))
                 else:
-                    out.append(make("R-11", "not_checkable", "The record does not say whether Rated Criteria are described and how many envelopes are used.", subject=sid))
+                    missing = ([] if described else ["whether Rated Criteria are described"]) + ([] if env else ["how many envelopes are used"])
+                    out.append(make("R-11", "not_checkable", f"The record does not say {' and '.join(missing)}.", subject=sid))
             if cat == "works":
                 out.append(_status("R-12", record.get("localLabourAssessment"), ("present", "not_applicable"), ("absent", "not_stated"),
                                    "The local labour market assessment is recorded in the PPSD.",

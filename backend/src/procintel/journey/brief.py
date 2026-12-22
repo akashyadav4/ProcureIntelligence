@@ -123,6 +123,19 @@ def _iso(t: datetime | None) -> str | None:
     return t.isoformat(timespec="seconds") + "Z" if t else None
 
 
+def _basis(package_id: str) -> str:
+    """A fingerprint of what the brief rests on: the PPSD version and every finding with its decision. Running the same checks again leaves it as it is."""
+    record = ppsd.current(step_state.project_of(package_id))
+    items = sorted(json.dumps([f["step"], f["ruleId"], f["subject"], f["result"], f["message"], f["decision"], f["reason"]]) for f in _all_findings(package_id))
+    return hashlib.sha256(json.dumps([record["version"] if record else None, items]).encode()).hexdigest()
+
+
+def _changed(package_id: str, body: dict) -> str | None:
+    """Words for the specialist when the records moved on after signing; a brief signed before the fingerprint was kept is compared by its lines."""
+    same = body["basis"] == _basis(package_id) if body.get("basis") else body["lines"] == _lines(package_id)
+    return None if same else "The records have changed since this version was signed. Make a new version to include what has changed."
+
+
 def _public(row: tuple) -> dict:
     package_id, version, status, body, by, at, digest, created_by, created_at, account = row
     rec = {"packageId": package_id, "version": version, "status": status, **json.loads(body), "createdBy": created_by, "createdAt": _iso(created_at),
@@ -130,6 +143,7 @@ def _public(row: tuple) -> dict:
     if status == "signed":
         rec["signatureLabel"] = f"Signed by {by} on {at.date().isoformat()}. {CONFIRMATION}"
     rec["blockers"] = blockers(package_id) if status == "draft" else []
+    rec["changedSince"] = _changed(package_id, rec) if status == "signed" else None
     return rec
 
 
@@ -175,7 +189,7 @@ def _lock(con, package_id: str, version: int, account: str | None, name: str, di
 def draft(package_id: str, user: str | None, narrative: list[dict] | None = None, note: str | None = None) -> dict:
     """A draft of the brief from the findings as they stand now. A signed latest version is never touched: the draft is the next version."""
     told = _narrative(narrative)
-    body = {"lines": _lines(package_id), "narrative": told, "narrativeNote": note if told else None, "narrativeChecks": [c["text"] for c in check_counts(package_id)] if told else [],
+    body = {"basis": _basis(package_id), "lines": _lines(package_id), "narrative": told, "narrativeNote": note if told else None, "narrativeChecks": [c["text"] for c in check_counts(package_id)] if told else [],
             "dataCutOff": {"date": date.today().isoformat(), "rulePackVersion": rulepack.get().version}, "sourceCoverage": _coverage(package_id)}
     con = store.connect()
     try:

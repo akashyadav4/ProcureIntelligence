@@ -366,6 +366,7 @@ A brief is assembled from the findings the specialist accepted or edited, each l
 With `{"writeNarrative": true}` the draft also gets a narrative: what is bought, what the checks found, every confirmed finding that needs attention (latest step first), how
 comparable packages ran, quotes from past reports and the recorded outcomes of similar packages. Each sentence is stated from the records as it stands, with its `sources`; no
 language model writes any of it.
+A signed version says in `changedSince` when the findings, decisions or PPSD record have changed since it was signed.
 `{"keepNarrative": [0, 2]}` keeps only those sentences of the current draft. A narrative written before the checks changed blocks signing until a new draft is made.
 
 ### `POST /journey/packages/{package_id}/brief` — draft the brief

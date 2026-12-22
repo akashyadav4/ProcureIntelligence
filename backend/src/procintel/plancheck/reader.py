@@ -35,7 +35,7 @@ def read(filename: str, content: bytes) -> str:
         try:
             pages = READERS[fmt](path)
         except Exception as e:                      # a damaged or encrypted file: say so, do not crash
-            raise ValueError(f"could not read the file: {type(e).__name__}") from e
+            raise ValueError(f"the file may be damaged, password-protected or not really a {fmt.upper()} file") from e
     text = "\n".join(f"[page {i}]\n{p}" for i, p in enumerate(pages, 1)) if fmt == "pdf" and len(pages) > 1 else "\n".join(pages)
     if len(text.strip()) < 20:
         raise ValueError("no readable text in the file (a scan needs OCR, which is not applied to plans)")
