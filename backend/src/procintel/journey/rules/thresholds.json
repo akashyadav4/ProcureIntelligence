@@ -1,0 +1,9 @@
+{
+  "note": "US$ millions. A contract at or above the figure meets the threshold. Verify against the editions named in pack.json before release.",
+  "table_I": {"order": ["low", "moderate", "substantial", "high"],
+              "works": [200, 115, 75, 50], "goods_it_non_consulting": [125, 75, 50, 30], "consulting": [40, 30, 20, 15]},
+  "table_1": {"order": ["high", "substantial", "moderate", "low"],
+              "works": [5, 10, 10, 10], "goods_it_non_consulting": [1.5, 2, 4, 6],
+              "consulting_firm": [0.5, 1, 2, 4], "consulting_individual": [0.2, 0.3, 0.4, 0.5]},
+  "table_2": {"works": {"substantial": 50, "high": 50, "low": 125, "moderate": 125}, "other": 25}
+}

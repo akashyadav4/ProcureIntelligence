@@ -233,3 +233,46 @@ def assessment_docx(body: dict, who: str | None = None) -> bytes:
             doc.add_paragraph(c, style="List Bullet")
     _note(doc)
     return _bytes(doc)
+
+
+def brief_docx(brief: dict) -> bytes:
+    """The planning brief as a Word file: every line with its source, the data cut-off, what is not checked, and the signature if there is one."""
+    doc = _new(f"Planning brief, version {brief['version']}", brief.get("signedBy") or brief.get("createdBy"))
+    doc.add_paragraph(f"Package {brief['packageId']}. Status: {brief['status']}. Data cut-off {brief['dataCutOff']['date']}, rule pack {brief['dataCutOff']['rulePackVersion']}.")
+    doc.add_heading("Findings the specialist confirmed", level=1)
+    for line in brief["lines"]:
+        src = line["source"]
+        where = src.get("recordId") or f"{src.get('document')}, {src.get('edition')}, {src.get('paragraph')}"
+        doc.add_paragraph(f"{line['text']}  [Source: {where}]", style="List Bullet")
+    if brief.get("narrative"):
+        doc.add_heading("Narrative", level=1)
+        for s in brief["narrative"]:
+            src = s["source"]
+            doc.add_paragraph(f"{s['text']}  [Source: {src.get('recordId') or src.get('document')}]")
+    doc.add_heading("Not checked", level=1)
+    for step, items in brief["sourceCoverage"]["notChecked"].items():
+        for item in items:
+            doc.add_paragraph(f"Step {step}: {item}", style="List Bullet")
+    if brief.get("signatureLabel"):
+        doc.add_heading("Signature", level=1)
+        doc.add_paragraph(f"{brief['signatureLabel']} Content hash: {brief['contentHash']}")
+    _note(doc, "PRISM recommends and verifies; the specialist decides and signs.")
+    return _bytes(doc)
+
+
+def evidence_pack_docx(pack: dict) -> bytes:
+    """The evidence pack as a Word file: comparables, lessons with their sources, and the gaps."""
+    doc = _new("Evidence pack", None)
+    doc.add_paragraph(f"Package {pack['packageId']}. Rule pack {pack['rulePackVersion']}.")
+    doc.add_heading("Gaps", level=1)
+    for g in pack["gaps"]:
+        doc.add_paragraph(g, style="List Bullet")
+    doc.add_heading("Comparable packages", level=1)
+    _table(doc, ["Package", "Project", "Method", "Tender to award (days)", "Value (US$)"],
+           [[c.get("packageId"), c.get("projectName"), c.get("method"), c.get("tenderToAwardDays"), c.get("valueUsd")] for c in pack["comparables"]])
+    doc.add_heading("Lessons", level=1)
+    for l in pack["lessons"]:
+        cite = l.get("citation") or {}
+        doc.add_paragraph(f"{l['text']}  [{'Source: ' + str(cite.get('docId') or cite.get('id')) if l['cited'] else 'No citation'}]", style="List Bullet")
+    _note(doc, "A review aid: the specialist checks the evidence and decides.")
+    return _bytes(doc)

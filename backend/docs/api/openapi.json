@@ -503,6 +503,98 @@
         "title": "Award",
         "type": "object"
       },
+      "AwardRecord": {
+        "properties": {
+          "awardNotifiedDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awardnotifieddate"
+          },
+          "canPublishedDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canpublisheddate"
+          },
+          "complaints": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Complaint"
+            },
+            "title": "Complaints",
+            "type": "array"
+          },
+          "contractAwardDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractawarddate"
+          },
+          "debriefRequested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debriefrequested"
+          },
+          "delayedDebriefs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Delayeddebriefs",
+            "type": "array"
+          },
+          "holidays": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Holidays",
+            "type": "array"
+          },
+          "noStandstillReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nostandstillreason"
+          },
+          "notificationDate": {
+            "title": "Notificationdate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notificationDate"
+        ],
+        "title": "AwardRecord",
+        "type": "object"
+      },
       "Basis": {
         "properties": {
           "detail": {
@@ -539,6 +631,97 @@
           "label"
         ],
         "title": "Basis",
+        "type": "object"
+      },
+      "BiddingEntry": {
+        "properties": {
+          "agreedShorterWithBank": {
+            "default": false,
+            "title": "Agreedshorterwithbank",
+            "type": "boolean"
+          },
+          "competition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competition"
+          },
+          "envelopes": {
+            "anyOf": [
+              {
+                "pattern": "^(single|two)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelopes"
+          },
+          "holidays": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Holidays",
+            "type": "array"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "noticeDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noticedate"
+          },
+          "planMethod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planmethod"
+          },
+          "ratedCriteria": {
+            "default": false,
+            "title": "Ratedcriteria",
+            "type": "boolean"
+          },
+          "submissionDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submissiondate"
+          }
+        },
+        "title": "BiddingEntry",
         "type": "object"
       },
       "Body_debug_post_run": {
@@ -636,6 +819,41 @@
           }
         },
         "title": "Body_packages_post_plan_check",
+        "type": "object"
+      },
+      "BriefDraft": {
+        "properties": {
+          "narrative": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Narrative",
+            "type": "array"
+          }
+        },
+        "title": "BriefDraft",
+        "type": "object"
+      },
+      "BriefSign": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "name"
+        ],
+        "title": "BriefSign",
         "type": "object"
       },
       "ChatMessage": {
@@ -1006,6 +1224,37 @@
         "title": "CompareRequest",
         "type": "object"
       },
+      "Complaint": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "from": {
+            "minLength": 1,
+            "title": "From",
+            "type": "string"
+          },
+          "status": {
+            "pattern": "^(open|resolved)$",
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "from",
+          "summary",
+          "status"
+        ],
+        "title": "Complaint",
+        "type": "object"
+      },
       "ConfigResponse": {
         "properties": {
           "settings": {
@@ -1161,6 +1410,181 @@
         "title": "ConfigUpdate",
         "type": "object"
       },
+      "Contract": {
+        "additionalProperties": false,
+        "properties": {
+          "bankOversight": {
+            "anyOf": [
+              {
+                "enum": [
+                  "prior",
+                  "post"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bankoversight"
+          },
+          "category": {
+            "enum": [
+              "works",
+              "goods",
+              "non_consulting",
+              "consulting_firm",
+              "consulting_individual",
+              "un_agency"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "competition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "international",
+                  "national",
+                  "open",
+                  "limited",
+                  "direct"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competition"
+          },
+          "envelopes": {
+            "anyOf": [
+              {
+                "enum": [
+                  "single",
+                  "two"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelopes"
+          },
+          "estimatedCostUsd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedcostusd"
+          },
+          "evaluationMethod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluationmethod"
+          },
+          "exemption": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pharmaceutical",
+                  "vaccine",
+                  "commodity"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exemption"
+          },
+          "justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justification"
+          },
+          "lowValueLowRisk": {
+            "default": false,
+            "title": "Lowvaluelowrisk",
+            "type": "boolean"
+          },
+          "ratedCriteriaWeightPercent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratedcriteriaweightpercent"
+          },
+          "riskRating": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "substantial",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Riskrating"
+          },
+          "selectionMethod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selectionmethod"
+          },
+          "sourceText": {
+            "minLength": 1,
+            "title": "Sourcetext",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "sourceText"
+        ],
+        "title": "Contract",
+        "type": "object"
+      },
       "CorpusPick": {
         "properties": {
           "doc_id": {
@@ -1173,6 +1597,24 @@
           "doc_id"
         ],
         "title": "CorpusPick",
+        "type": "object"
+      },
+      "Decision": {
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "Decision",
         "type": "object"
       },
       "Described": {
@@ -1333,6 +1775,69 @@
           "textUrl"
         ],
         "title": "DocumentRef",
+        "type": "object"
+      },
+      "EvaluationFacts": {
+        "properties": {
+          "awardDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awarddate"
+          },
+          "bidsReceived": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bidsreceived"
+          },
+          "evaluationReportDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluationreportdate"
+          },
+          "noaDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noadate"
+          },
+          "recommendedAmountUsd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendedamountusd"
+          }
+        },
+        "title": "EvaluationFacts",
         "type": "object"
       },
       "EvaluationRun": {
@@ -2844,6 +3349,18 @@
         "title": "PlanCheckSummary",
         "type": "object"
       },
+      "PlanChecks": {
+        "properties": {
+          "planRow": {
+            "$ref": "#/components/schemas/PlanRow"
+          }
+        },
+        "required": [
+          "planRow"
+        ],
+        "title": "PlanChecks",
+        "type": "object"
+      },
       "PlanInfo": {
         "properties": {
           "characters": {
@@ -2892,6 +3409,30 @@
           "rowsFound"
         ],
         "title": "PlanInfo",
+        "type": "object"
+      },
+      "PlanLink": {
+        "properties": {
+          "planRowId": {
+            "title": "Planrowid",
+            "type": "string"
+          },
+          "ppsdContractId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ppsdcontractid"
+          }
+        },
+        "required": [
+          "planRowId"
+        ],
+        "title": "PlanLink",
         "type": "object"
       },
       "PlanMilestone": {
@@ -3033,6 +3574,222 @@
           "locatedBy"
         ],
         "title": "PlanRef",
+        "type": "object"
+      },
+      "PlanRow": {
+        "properties": {
+          "competition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competition"
+          },
+          "estimatedCostUsd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedcostusd"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "periodFrom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodfrom"
+          },
+          "periodTo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodto"
+          },
+          "planDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plandate"
+          },
+          "plannedDates": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Planneddates",
+            "type": "object"
+          },
+          "reviewType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewtype"
+          },
+          "sourceText": {
+            "default": "",
+            "title": "Sourcetext",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "PlanRow",
+        "type": "object"
+      },
+      "PpsdBody": {
+        "additionalProperties": false,
+        "properties": {
+          "contracts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Contract"
+            },
+            "title": "Contracts",
+            "type": "array"
+          },
+          "coversMonths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coversmonths"
+          },
+          "documentDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentdate"
+          },
+          "earlyMarketEngagement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcedEmm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "form": {
+            "enum": [
+              "short",
+              "long"
+            ],
+            "title": "Form",
+            "type": "string"
+          },
+          "localLabourAssessment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcedLabour"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overallRiskRating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcedRisk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ratedCriteriaDescribed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcedBool"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceDocumentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcedocumentid"
+          }
+        },
+        "required": [
+          "form"
+        ],
+        "title": "PpsdBody",
         "type": "object"
       },
       "Precedent": {
@@ -4325,6 +5082,103 @@
         "title": "Source",
         "type": "object"
       },
+      "SourcedBool": {
+        "additionalProperties": false,
+        "properties": {
+          "sourceText": {
+            "minLength": 1,
+            "title": "Sourcetext",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "sourceText"
+        ],
+        "title": "SourcedBool",
+        "type": "object"
+      },
+      "SourcedEmm": {
+        "additionalProperties": false,
+        "properties": {
+          "sourceText": {
+            "minLength": 1,
+            "title": "Sourcetext",
+            "type": "string"
+          },
+          "value": {
+            "enum": [
+              "planned",
+              "not_planned",
+              "not_stated"
+            ],
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "sourceText"
+        ],
+        "title": "SourcedEmm",
+        "type": "object"
+      },
+      "SourcedLabour": {
+        "additionalProperties": false,
+        "properties": {
+          "sourceText": {
+            "minLength": 1,
+            "title": "Sourcetext",
+            "type": "string"
+          },
+          "value": {
+            "enum": [
+              "present",
+              "absent",
+              "not_applicable",
+              "not_stated"
+            ],
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "sourceText"
+        ],
+        "title": "SourcedLabour",
+        "type": "object"
+      },
+      "SourcedRisk": {
+        "additionalProperties": false,
+        "properties": {
+          "sourceText": {
+            "minLength": 1,
+            "title": "Sourcetext",
+            "type": "string"
+          },
+          "value": {
+            "enum": [
+              "low",
+              "moderate",
+              "substantial",
+              "high"
+            ],
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "sourceText"
+        ],
+        "title": "SourcedRisk",
+        "type": "object"
+      },
       "StageTiming": {
         "description": "One stage of a package with its planned, actual and predicted days. Days that cannot be known are null, with the reason in `note`.",
         "properties": {
@@ -4426,6 +5280,19 @@
           "note"
         ],
         "title": "StageTiming",
+        "type": "object"
+      },
+      "StepStatus": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StepStatus",
         "type": "object"
       },
       "SummarizeRequest": {
@@ -5274,7 +6141,7 @@
   "info": {
     "description": "The PRISM backend: projects, procurement monitoring, assessments, cited answers and the admin pipeline. Guide: docs/api/README.md. Every endpoint is under /v1 (the major version): a breaking change would be /v2 beside it. The same paths without /v1 still work, marked deprecated by the Deprecation header.",
     "title": "PRISM backend API",
-    "version": "1.9.0"
+    "version": "1.10.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9558,6 +10425,1534 @@
         ]
       }
     },
+    "/v1/journey/feedback": {
+      "post": {
+        "description": "Say whether a finding or a planning brief was useful (`rating`: `useful` or `not_useful`, with an optional `comment`). `targetKind` is `finding` or `brief`;\n`targetId` is the finding id, or `PACKAGE_ID#VERSION` for a brief.\n\n**Who:** planner. **Errors:** 400 an unknown kind or rating.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_feedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Feedback",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "An unknown kind or rating"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rate a finding or a brief",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/findings": {
+      "get": {
+        "description": "The findings stored for a project (`scope=project`, the PPSD checks) or a package (`scope=package`, steps 3 to 6), optionally for one `step`, in the order the rules\nmade them, with the specialist's decisions.\n\n**Who:** planner. **Errors:** 400 an unknown scope.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_findings",
+        "parameters": [
+          {
+            "description": "project or package",
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "description": "project or package",
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project id or the package id",
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The project id or the package id",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this step, 1 to 8",
+            "in": "query",
+            "name": "step",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this step, 1 to 8",
+              "title": "Step"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Findings",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "An unknown scope"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List stored findings",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/findings/{finding_id}": {
+      "patch": {
+        "description": "Record what the specialist decided about a finding: `accept`, `edit` or `reject`. A reason is needed for `edit` and `reject`. The decision is logged with\nthe user and the time.\n\n**Who:** planner. **Errors:** 400 an unknown decision or no reason; 404 no such finding.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_patch_finding",
+        "parameters": [
+          {
+            "description": "The finding id, as the checks return it",
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "description": "The finding id, as the checks return it",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Patch Finding",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Unknown decision, or no reason for edit or reject"
+          },
+          "404": {
+            "description": "No such finding"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept, edit or reject a finding",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/award": {
+      "get": {
+        "description": "The saved award record with the deadlines worked out from it and the findings.\n\n**Who:** planner. **Errors:** 404 no award record for the package.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_award",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Award",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No award record"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the award record and deadlines",
+        "tags": [
+          "journey"
+        ]
+      },
+      "put": {
+        "description": "Save the award facts you know (the date of the Notification of Intention to Award, when the successful bidder was notified, the Borrower's public holidays,\ndelayed debriefs, complaints) and get the dates that follow: the end of the standstill period (10 Business Days), the debriefing request deadline (3) and the debrief due date (5),\nand the Contract Award Notice deadline (10). Findings R-31 to R-33 flag an award inside the standstill and a notice published late. Business Days are Monday to Friday\nwithout the holidays you give; the response says so.\n\n**Who:** planner. **Errors:** 400 an unreadable date or an unknown `noStandstillReason`.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_put_award",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Put Award",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "An unreadable date or an unknown reason"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save the award record and get the deadlines",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/bidding-checks": {
+      "post": {
+        "description": "Check the facts of a bidding document that need only dates and a few answers: the bidding period against the 30-Business-Day minimum for open\ninternational competition (unless agreed shorter with the Bank), Rated Criteria with one envelope, and the method against the plan. The response lists what is **not** checked\nyet (clause comparison with the Standard Procurement Document, guidance retrieval).\n\n**Who:** planner. **Errors:** 400 an unreadable date.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_bidding_checks",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiddingEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Bidding Checks",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "An unreadable date or unknown envelope value"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check the bidding document facts",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/brief": {
+      "get": {
+        "description": "The latest version of the planning brief (or `version`), with its lines, sources, status, signature and, for a draft, its `blockers`.\n\n**Who:** planner. **Errors:** 404 no brief.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_brief",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A version number; the latest when omitted",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A version number; the latest when omitted",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Brief",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No brief for the package"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the planning brief",
+        "tags": [
+          "journey"
+        ]
+      },
+      "post": {
+        "description": "Assemble the planning brief from the findings the specialist accepted or edited, each line with the document, edition and paragraph it comes from, plus\nthe PPSD record used, the data cut-off and what is not checked. Optional `narrative` sentences are kept only when they carry a source. If the latest version is signed,\nthe draft is the next version; otherwise it replaces the current draft. A draft lists its `blockers`: what stands in the way of signing it.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_brief",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BriefDraft"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Brief",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft the planning brief",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/brief/export": {
+      "get": {
+        "description": "The latest version of the brief (or `version`) as a Word file, with every line's source and the signature if it is signed.\n\n**Who:** planner. **Errors:** 404 no brief.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_brief_export",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A version number; the latest when omitted",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A version number; the latest when omitted",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No brief for the package"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the planning brief",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/brief/sign": {
+      "post": {
+        "description": "Sign a draft version of the planning brief. Signing needs the specialist's `name`; it records that name, the account that signed, when, and a hash of the content, and locks that version: it never changes, and a later\ndraft is the next version. The signature is a record that the specialist confirmed this content, not an approval or a clearance. It is refused (409) while a finding is\nundecided, the project has no PPSD record, a review route could not be checked for lack of a risk rating, or the draft no longer matches the findings (`blockers` lists them).\n\n**Who:** planner. **Errors:** 404 no such version; 409 blockers or already signed.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_brief_sign",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefSign"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Brief Sign",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such version"
+          },
+          "409": {
+            "description": "Blockers, or already signed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign and lock a planning brief",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/evaluation": {
+      "get": {
+        "description": "The evaluation report facts saved for the package.\n\n**Who:** planner. **Errors:** 404 nothing saved yet.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_evaluation",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Evaluation",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Nothing saved yet"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the saved evaluation facts",
+        "tags": [
+          "journey"
+        ]
+      },
+      "put": {
+        "description": "Save the key facts of the evaluation report as the specialist reads them: bids received, the dates of the evaluation report, the notification of intention\nto award and the contract award, and the recommended amount in US$. No field names a bidder.\n\n**Who:** planner. **Errors:** 400 an unreadable date or a negative number.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_put_evaluation",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationFacts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Put Evaluation",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "An unreadable date or a negative number"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save the evaluation report facts",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/evaluation-checks": {
+      "post": {
+        "description": "Check the saved facts: the dates are in order, the bid count (shown as context only, never as a finding against a bidder), and the entered amount and award\ndate against the World Bank award record, with any conflict shown as the two values side by side. PRISM never ranks bidders or makes adverse findings about them.\n\n**Who:** planner. **Errors:** 404 no evaluation facts saved yet.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_evaluation_checks",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Evaluation Checks",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No evaluation facts saved yet"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check the evaluation report facts",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/evidence-pack": {
+      "get": {
+        "description": "Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked\n`cited: false`), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, no bid counts held, no PPSD record, lessons unavailable. Lessons take\nseveral seconds: a language model picks them.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_evidence_pack",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Evidence Pack",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such package"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the evidence pack for a package",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/evidence-pack/export": {
+      "get": {
+        "description": "The evidence pack as a Word file: comparable procurements, lessons with their citations and the data gaps.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_evidence_pack_export",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such package"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the evidence pack",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/outcome": {
+      "get": {
+        "description": "The outcome saved for the package, with the variance of each milestone and the benchmark kept at the time.\n\n**Who:** planner. **Errors:** 404 nothing saved yet.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_outcome",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Outcome",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Nothing saved yet"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the saved outcome of a package",
+        "tags": [
+          "journey"
+        ]
+      },
+      "put": {
+        "description": "Save planned against actual dates per milestone (`milestones`: `name`, `planned`, `actual`) and the interventions taken (`interventions`: `date`, `what`, `result`).\nThe response adds `varianceDays` per milestone (actual minus planned, empty when either date is missing) and keeps the benchmark in force when it was saved, so the case can be\ncompared later. Saving again replaces the record.\n\n**Who:** planner. **Errors:** 400 an unreadable date or an intervention without `what` or `result`.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_put_outcome",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Put Outcome",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "An unreadable date, or an intervention without what or result"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save the outcome of a package",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/plan-checks": {
+      "post": {
+        "description": "Check one plan row you send (`planRow`: `id`, `title`, `method`, `reviewType`, `competition`, `estimatedCostUsd`, `plannedDates`, `periodFrom`, `periodTo`,\n`planDate`, `sourceText`) against the PPSD contract it is linked to, against itself (dates in order) and against comparable packages (the stage benchmark with how many\ncomparables it rests on). Findings replace the previous run's; decisions carry over when a finding is unchanged.\n\n**Who:** planner. **Errors:** 400 the plan row has no `id`.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_plan_checks",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChecks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Plan Checks",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The plan row has no id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check a plan row against its PPSD",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/plan-links": {
+      "get": {
+        "description": "The confirmed links from the package's plan rows to PPSD contracts, and the contracts of the project's current PPSD that no package links to\n(`unlinkedPpsdContracts`).\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_plan_links",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Plan Links",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a package's plan links",
+        "tags": [
+          "journey"
+        ]
+      },
+      "put": {
+        "description": "Confirm that a plan row carries out a PPSD contract, or clear the link with `ppsdContractId: null`. Proposals come from the page; PRISM never confirms a\nlink by itself.\n\n**Who:** planner. **Errors:** 400 no plan row id.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_put_plan_link",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Put Plan Link",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "No plan row id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm a plan link",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/state": {
+      "get": {
+        "description": "The eight journey steps for a package: each step's status (`not_started`, `in_progress`, `done`), whether it applies (`applies`, `sampled` under\npost review, `not_applicable`) with the reason, and the number of findings still undecided. Pass the plan row's `reviewType` (`prior` or `post`) and `method`\n(for example `RFB`, `RFQ`) so the applicability is right; without them every step applies and the reason says the review route is not set.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_state",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "prior or post, from the plan row",
+            "in": "query",
+            "name": "reviewType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "prior or post, from the plan row",
+              "title": "Reviewtype"
+            }
+          },
+          {
+            "description": "The procurement method, for example RFB or RFQ",
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The procurement method, for example RFB or RFQ",
+              "title": "Method"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get State",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a package's journey state",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/state/{step}": {
+      "put": {
+        "description": "Set a step's status to `not_started`, `in_progress` or `done`; the user and time are kept.\n\n**Who:** planner. **Errors:** 400 an unknown status or step.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_put_state",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The step number, 1 to 8",
+            "in": "path",
+            "name": "step",
+            "required": true,
+            "schema": {
+              "description": "The step number, 1 to 8",
+              "title": "Step",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Put State",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Unknown status or step"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set a journey step's status",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/projects/{project_id}/ppsd": {
+      "get": {
+        "description": "The latest version of the project's PPSD record, with its contracts and who saved it.\n\n**Who:** planner. **Errors:** 404 no PPSD record for the project.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_ppsd",
+        "parameters": [
+          {
+            "description": "The World Bank project id, for example P181237",
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "description": "The World Bank project id, for example P181237",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Ppsd",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No PPSD record for the project"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a project's current PPSD record",
+        "tags": [
+          "journey"
+        ]
+      },
+      "put": {
+        "description": "Save what the project's Project Procurement Strategy for Development decided, as data. Every call makes a new version (the\nearlier ones stay). Each given value carries `sourceText`, the words in the document it came from; a value without them is refused.\nContracts come from the PPSD's summary table: category, estimated cost in US$, competition, selection method and so on.\n\n**Who:** planner. **Errors:** 400 a value without source words, an unknown value, or an unreadable body.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_put_ppsd",
+        "parameters": [
+          {
+            "description": "The World Bank project id, for example P181237",
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "description": "The World Bank project id, for example P181237",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PpsdBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Put Ppsd",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "A value without source words, or an unknown value"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save a version of a project's PPSD record",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/projects/{project_id}/ppsd-checks": {
+      "post": {
+        "description": "Run the PPSD rules on the project's current record: the three review routes per contract (long-form PPSD, Bank prior review, OPRC level) and what\nthe PPSD must contain (Early Market Engagement, Rated Criteria, local labour, a stated risk rating, weightings, its age). Each finding names its rule, the\npack version and the document, edition and paragraph. The findings replace the previous run's; decisions carry over when a finding is unchanged.\n\n**Who:** planner. **Errors:** 404 no PPSD record for the project.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_ppsd_checks",
+        "parameters": [
+          {
+            "description": "The World Bank project id, for example P181237",
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "description": "The World Bank project id, for example P181237",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Ppsd Checks",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No PPSD record for the project"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check a project's PPSD record",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/projects/{project_id}/ppsd/history": {
+      "get": {
+        "description": "Every saved version of the project's PPSD record, newest first.\n\n**Who:** planner.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_ppsd_history",
+        "parameters": [
+          {
+            "description": "The World Bank project id, for example P181237",
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "description": "The World Bank project id, for example P181237",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Ppsd History",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List every version of a project's PPSD record",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/rule-pack": {
+      "get": {
+        "description": "The rules the journey checks run, each with the document, edition and paragraph it comes from, the pack version, and\nfor each journey step the things it does not check yet.\n\n**Who:** planner (the bearer token works).\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_rule_pack",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Rule Pack",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get the journey rule pack",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
     "/v1/media": {
       "get": {
         "description": "Lists the media attached to one or more projects, newest first.\n\nReturns `items` (`id`, `projectId`, `packageRef`, `kind`, `contentType`, `filename`, `size`, `caption`, `takenOn`, `uploadedBy`, `url`) and `accepted` file types.\n\n**Who:** planner (the bearer token works); every planner sees every project's media.\n\n**Inputs:** `projectIds` is one id or several separated by commas (at most 20 are used).\n\n**Errors:** 400 invalid request when `projectIds` is missing.\n\nFull guide: docs/api/media.md",
@@ -11916,6 +14311,10 @@
     {
       "description": "Word files of a plan or an assessment, made from what the page sends. Guide: docs/api/exports.md",
       "name": "exports"
+    },
+    {
+      "description": "The Procurement Specialist journey: the rule pack, the PPSD record, rule checks, award timing, the signed planning brief and outcomes. Guide: docs/api/journey.md",
+      "name": "journey"
     },
     {
       "description": "Temporary read-only links to a snapshot of a plan or an assessment. Guide: docs/api/shares.md",

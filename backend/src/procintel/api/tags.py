@@ -20,6 +20,7 @@ DESCRIPTIONS = [
     {"name": "intake", "description": "Upload a report and follow it through reading, classifying and linking; admins approve a planner's completion report. Guide: docs/api/intake.md"},
     {"name": "media", "description": "Photos and videos attached to a project or package. Guide: docs/api/media.md"},
     {"name": "exports", "description": "Word files of a plan or an assessment, made from what the page sends. Guide: docs/api/exports.md"},
+    {"name": "journey", "description": "The Procurement Specialist journey: the rule pack, the PPSD record, rule checks, award timing, the signed planning brief and outcomes. Guide: docs/api/journey.md"},
     {"name": "shares", "description": "Temporary read-only links to a snapshot of a plan or an assessment. Guide: docs/api/shares.md"},
     {"name": "figures", "description": "The image of a figure cited as evidence. Guide: docs/api/figures.md"},
     {"name": "feedback", "description": "Ratings of answers, and (admin) what the feedback asks a person to check. Guide: docs/api/feedback.md"},

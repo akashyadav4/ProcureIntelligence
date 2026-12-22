@@ -9,6 +9,10 @@ The API version is `MAJOR.MINOR.PATCH` (`API_RELEASE` in `src/procintel/api/app.
 Bump `API_RELEASE`, regenerate `openapi.json` (`python -m procintel.api.openapi_export`) and add a line here in the same change. A test fails if the
 major number and the `/v1` prefix disagree.
 
+## 1.10.0 (2026-12-22)
+
+- Added: the `journey` group (`/v1/journey/...`), the Procurement Specialist journey. Routes: `GET /v1/journey/rule-pack`, `PUT|GET /v1/journey/projects/{id}/ppsd`, `GET /v1/journey/projects/{id}/ppsd/history`, `POST /v1/journey/projects/{id}/ppsd-checks`, `PATCH /v1/journey/findings/{id}`, `GET /v1/journey/packages/{id}/state`, `PUT /v1/journey/packages/{id}/state/{step}`, `GET|PUT /v1/journey/packages/{id}/plan-links`, `POST /v1/journey/packages/{id}/plan-checks`, `PUT|GET /v1/journey/packages/{id}/award`, `POST /v1/journey/packages/{id}/bidding-checks`, `PUT|GET /v1/journey/packages/{id}/evaluation`, `POST /v1/journey/packages/{id}/evaluation-checks`, `POST|GET /v1/journey/packages/{id}/brief`, `POST /v1/journey/packages/{id}/brief/sign`, `GET /v1/journey/packages/{id}/brief/export`, `PUT|GET /v1/journey/packages/{id}/outcome`, `POST /v1/journey/feedback`, `GET /v1/journey/packages/{id}/evidence-pack`, `GET /v1/journey/packages/{id}/evidence-pack/export`, `GET /v1/journey/findings`.
+
 ## 1.9.0 (2026-12-20)
 
 - Added: **dev mode**, a limit on what the API shows. Settings (`GET/PUT /v1/config`) has a new group "Data scope": `scope_mode` (on or off),

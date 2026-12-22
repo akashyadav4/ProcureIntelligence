@@ -1,0 +1,301 @@
+{
+  "version": "2026-12-21",
+  "note": "Rules and the lists of what each journey step does not check yet. A rule's source names the document, its edition and the paragraph it comes from.",
+  "rules": {
+    "R-01": {
+      "id": "R-01",
+      "name": "Long-form PPSD",
+      "severity": "flag",
+      "source": {
+        "document": "PPSD Procurement Guidance",
+        "edition": "Fourth Edition (August 2025)",
+        "effective": "2025-08",
+        "paragraph": "Table I"
+      }
+    },
+    "R-02": {
+      "id": "R-02",
+      "name": "Bank prior review",
+      "severity": "flag",
+      "source": {
+        "document": "Bank Procedure, Procurement in IPF and Other Operational Procurement Matters",
+        "edition": "effective 1 July 2026",
+        "effective": "2026-07-01",
+        "paragraph": "Annex I, Table 1, 3.3 and 3.4"
+      }
+    },
+    "R-03": {
+      "id": "R-03",
+      "name": "OPRC level",
+      "severity": "flag",
+      "source": {
+        "document": "Bank Procedure, Procurement in IPF and Other Operational Procurement Matters",
+        "edition": "effective 1 July 2026",
+        "effective": "2026-07-01",
+        "paragraph": "Annex I, Table 2 and 6.3"
+      }
+    },
+    "R-10": {
+      "id": "R-10",
+      "name": "Early Market Engagement",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.4; Bank Procedure Annex I, 2.2(a)"
+      }
+    },
+    "R-11": {
+      "id": "R-11",
+      "name": "Rated Criteria and two envelopes",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.50, 6.28, 6.29"
+      }
+    },
+    "R-12": {
+      "id": "R-12",
+      "name": "Local labour assessment",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.54; Annex V, 3.14 and 3.15; Bank Procedure Annex I, 2.2(c) and 6.3"
+      }
+    },
+    "R-13": {
+      "id": "R-13",
+      "name": "Procurement risk rating stated",
+      "severity": "flag",
+      "source": {
+        "document": "Bank Procedure, Procurement in IPF and Other Operational Procurement Matters",
+        "edition": "effective 1 July 2026",
+        "effective": "2026-07-01",
+        "paragraph": "Annex I, 6.3"
+      }
+    },
+    "R-14": {
+      "id": "R-14",
+      "name": "Rated Criteria weighting",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.50"
+      }
+    },
+    "R-27": {
+      "id": "R-27",
+      "name": "PPSD current",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.3"
+      }
+    },
+    "R-20": {
+      "id": "R-20",
+      "name": "Plan row linked to its PPSD contract",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.2 and 4.6"
+      }
+    },
+    "R-21": {
+      "id": "R-21",
+      "name": "Selection method justified in the PPSD",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.2"
+      }
+    },
+    "R-22": {
+      "id": "R-22",
+      "name": "Plan method matches the PPSD",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.2 and 4.6(b)"
+      }
+    },
+    "R-23": {
+      "id": "R-23",
+      "name": "Review type matches the PPSD and the prior review threshold",
+      "severity": "flag",
+      "source": {
+        "document": "Bank Procedure, Procurement in IPF and Other Operational Procurement Matters",
+        "edition": "effective 1 July 2026",
+        "effective": "2026-07-01",
+        "paragraph": "Annex I, Table 1; Regulations 4.6(f)"
+      }
+    },
+    "R-24": {
+      "id": "R-24",
+      "name": "Competition type matches the PPSD",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.6(b)"
+      }
+    },
+    "R-25": {
+      "id": "R-25",
+      "name": "Plan estimate close to the PPSD estimate",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.6(d)"
+      }
+    },
+    "R-26": {
+      "id": "R-26",
+      "name": "Plan covers 18 months and is current",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.5"
+      }
+    },
+    "R-28": {
+      "id": "R-28",
+      "name": "Plan dates in order",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "4.6(e)"
+      }
+    },
+    "R-29": {
+      "id": "R-29",
+      "name": "Plan dates against comparable packages",
+      "severity": "flag",
+      "source": {
+        "document": "PPSD Procurement Guidance",
+        "edition": "Fourth Edition (August 2025)",
+        "effective": "2025-08",
+        "paragraph": "Timeline benchmark (stage statistics)"
+      }
+    },
+    "R-31": {
+      "id": "R-31",
+      "name": "Standstill period",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.78, 5.79 and 5.80"
+      }
+    },
+    "R-32": {
+      "id": "R-32",
+      "name": "Debriefing",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.81, 5.82 and 5.84"
+      }
+    },
+    "R-33": {
+      "id": "R-33",
+      "name": "Contract Award Notice",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.93"
+      }
+    },
+    "R-30": {
+      "id": "R-30",
+      "name": "Bidding period",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.36"
+      }
+    },
+    "R-34": {
+      "id": "R-34",
+      "name": "Evaluation dates in order",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.72 to 5.77"
+      }
+    },
+    "R-35": {
+      "id": "R-35",
+      "name": "Bid count in context",
+      "severity": "info",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 5",
+        "effective": "2026-12",
+        "paragraph": "Bids received against comparable packages, as context only"
+      }
+    },
+    "R-36": {
+      "id": "R-36",
+      "name": "Entered figures against the award record",
+      "severity": "flag",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 5",
+        "effective": "2026-12",
+        "paragraph": "Numbers and dates checked against source records"
+      }
+    }
+  },
+  "notChecked": {
+    "1": [],
+    "2": [
+      "Prior review at any value for contract negotiations, competitive dialogue, best and final offer, probity assurance, UN agencies and works under high SEA/SH risk projects (Bank Procedure Annex I, 3.3), and thresholds the Bank has adjusted for a project (3.4(b))"
+    ],
+    "3": [],
+    "4": [
+      "Clause-level comparison with the Standard Procurement Document",
+      "Guidance retrieval"
+    ],
+    "5": [
+      "Reconciliation of prices and dates against the evaluation report's attachments",
+      "Bid counts of comparable packages (PRISM holds none yet)"
+    ],
+    "6": [
+      "Complaints read from STEP"
+    ],
+    "7": [],
+    "8": []
+  }
+}

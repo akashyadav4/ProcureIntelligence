@@ -1,0 +1,430 @@
+# Procurement Specialist journey (`/journey`)
+
+The eight steps of the specialist journey for one package: support the PPSD, review it, clear the Procurement Plan, review bidding documents,
+review the evaluation, award and standstill, sign the planning brief, learn from the outcome. Role: **planner** (the bearer token works).
+Overview: [README](README.md). Design: `docs/proposal/specialist-journey-design.md`.
+
+- Every finding names its rule, the rule-pack version, and the document, edition and paragraph the rule comes from.
+- A check that lacks an input returns `not_checkable` and says which input. Nothing is guessed.
+- PRISM recommends and verifies. A signature is a record of confirmation, not an approval.
+- Package ids contain a slash (`P181295/SB-HCC-458890-CS-CDS`): put them in the path as they are.
+
+## `GET /journey/rule-pack` — the rules and what is not checked yet
+
+<!-- api:generated GET /journey/rule-pack -->
+
+_No parameters and no request body._
+
+<!-- /api:generated -->
+
+## `PUT /journey/projects/{project_id}/ppsd` — save a version of the PPSD record
+
+<!-- api:generated PUT /journey/projects/{project_id}/ppsd -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | The World Bank project id, for example P181237 |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `form` | one of `short`, `long` | yes |  |
+| `documentDate` | string or null | no |  |
+| `overallRiskRating` | object (SourcedRisk) or null | no |  |
+| `earlyMarketEngagement` | object (SourcedEmm) or null | no |  |
+| `ratedCriteriaDescribed` | object (SourcedBool) or null | no |  |
+| `localLabourAssessment` | object (SourcedLabour) or null | no |  |
+| `coversMonths` | integer or null | no |  |
+| `sourceDocumentId` | string or null | no |  |
+| `contracts` | array of object (Contract) | no |  |
+
+<!-- /api:generated -->
+
+Every call makes a new version. Each value you give carries `sourceText`, the words in the PPSD it came from; without them the call is refused (400).
+Contracts are the rows of the PPSD's summary table.
+
+## `GET /journey/projects/{project_id}/ppsd` — the current record
+
+<!-- api:generated GET /journey/projects/{project_id}/ppsd -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | The World Bank project id, for example P181237 |
+
+<!-- /api:generated -->
+
+## `GET /journey/projects/{project_id}/ppsd/history` — every version
+
+<!-- api:generated GET /journey/projects/{project_id}/ppsd/history -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | The World Bank project id, for example P181237 |
+
+<!-- /api:generated -->
+
+## `POST /journey/projects/{project_id}/ppsd-checks` — check the PPSD record
+
+<!-- api:generated POST /journey/projects/{project_id}/ppsd-checks -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `project_id` | path | string | yes | The World Bank project id, for example P181237 |
+
+<!-- /api:generated -->
+
+## `PATCH /journey/findings/{finding_id}` — accept, edit or reject a finding
+
+<!-- api:generated PATCH /journey/findings/{finding_id} -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `finding_id` | path | string | yes | The finding id, as the checks return it |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `decision` | string | yes |  |
+| `reason` | string | no |  |
+
+<!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/state` — the eight steps of a package
+
+<!-- api:generated GET /journey/packages/{package_id}/state -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `reviewType` | query | string or null | no | prior or post, from the plan row |
+| `method` | query | string or null | no | The procurement method, for example RFB or RFQ |
+
+<!-- /api:generated -->
+
+## `PUT /journey/packages/{package_id}/state/{step}` — set a step's status
+
+<!-- api:generated PUT /journey/packages/{package_id}/state/{step} -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `step` | path | integer | yes | The step number, 1 to 8 |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `status` | string | yes |  |
+
+<!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/plan-links` — plan rows linked to PPSD contracts
+
+<!-- api:generated GET /journey/packages/{package_id}/plan-links -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## `PUT /journey/packages/{package_id}/plan-links` — confirm or clear a link
+
+<!-- api:generated PUT /journey/packages/{package_id}/plan-links -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `planRowId` | string | yes |  |
+| `ppsdContractId` | string or null | no |  |
+
+<!-- /api:generated -->
+
+## `POST /journey/packages/{package_id}/plan-checks` — check a plan row
+
+<!-- api:generated POST /journey/packages/{package_id}/plan-checks -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `planRow` | object (PlanRow) | yes |  |
+
+<!-- /api:generated -->
+
+## `PUT /journey/packages/{package_id}/award` — save the award record and get the deadlines
+
+<!-- api:generated PUT /journey/packages/{package_id}/award -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `notificationDate` | string | yes |  |
+| `awardNotifiedDate` | string or null | no |  |
+| `contractAwardDate` | string or null | no |  |
+| `canPublishedDate` | string or null | no |  |
+| `debriefRequested` | string or null | no |  |
+| `delayedDebriefs` | array of string | no |  |
+| `noStandstillReason` | string or null | no |  |
+| `holidays` | array of string | no |  |
+| `complaints` | array of object (Complaint) | no |  |
+
+<!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/award` — the saved record and deadlines
+
+<!-- api:generated GET /journey/packages/{package_id}/award -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## `POST /journey/packages/{package_id}/bidding-checks` — check the bidding document facts
+
+<!-- api:generated POST /journey/packages/{package_id}/bidding-checks -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `competition` | string or null | no |  |
+| `noticeDate` | string or null | no |  |
+| `submissionDate` | string or null | no |  |
+| `method` | string or null | no |  |
+| `planMethod` | string or null | no |  |
+| `ratedCriteria` | boolean | no |  |
+| `envelopes` | string or null | no |  |
+| `agreedShorterWithBank` | boolean | no |  |
+| `holidays` | array of string | no |  |
+
+<!-- /api:generated -->
+
+## `PUT /journey/packages/{package_id}/evaluation` — save the evaluation report facts
+
+<!-- api:generated PUT /journey/packages/{package_id}/evaluation -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `bidsReceived` | integer or null | no |  |
+| `evaluationReportDate` | string or null | no |  |
+| `noaDate` | string or null | no |  |
+| `awardDate` | string or null | no |  |
+| `recommendedAmountUsd` | number or null | no |  |
+
+<!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/evaluation` — the saved facts
+
+<!-- api:generated GET /journey/packages/{package_id}/evaluation -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## `POST /journey/packages/{package_id}/evaluation-checks` — check the facts
+
+<!-- api:generated POST /journey/packages/{package_id}/evaluation-checks -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## The planning brief
+
+A brief is assembled from the findings the specialist accepted or edited, each line with its source. Signing locks a version; the signature is a record of confirmation,
+**not an approval**.
+
+### `POST /journey/packages/{package_id}/brief` — draft the brief
+
+<!-- api:generated POST /journey/packages/{package_id}/brief -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`): see the example below
+
+<!-- /api:generated -->
+
+### `GET /journey/packages/{package_id}/brief` — read the brief
+
+<!-- api:generated GET /journey/packages/{package_id}/brief -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `version` | query | integer or null | no | A version number; the latest when omitted |
+
+<!-- /api:generated -->
+
+### `POST /journey/packages/{package_id}/brief/sign` — sign and lock
+
+<!-- api:generated POST /journey/packages/{package_id}/brief/sign -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `version` | integer | yes |  |
+| `name` | string | yes |  |
+
+<!-- /api:generated -->
+
+### `GET /journey/packages/{package_id}/brief/export` — download as Word
+
+<!-- api:generated GET /journey/packages/{package_id}/brief/export -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `version` | query | integer or null | no | A version number; the latest when omitted |
+
+<!-- /api:generated -->
+
+## `PUT /journey/packages/{package_id}/outcome` — save the outcome
+
+<!-- api:generated PUT /journey/packages/{package_id}/outcome -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`application/json`): see the example below
+
+<!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/outcome` — the saved outcome
+
+<!-- api:generated GET /journey/packages/{package_id}/outcome -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## `POST /journey/feedback` — rate a finding or a brief
+
+<!-- api:generated POST /journey/feedback -->
+
+**Request body** (`application/json`): see the example below
+
+<!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/evidence-pack` — the evidence pack (step 1)
+
+<!-- api:generated GET /journey/packages/{package_id}/evidence-pack -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/evidence-pack/export` — download as Word
+
+<!-- api:generated GET /journey/packages/{package_id}/evidence-pack/export -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## `GET /journey/findings` — the stored findings of a project or package
+
+<!-- api:generated GET /journey/findings -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `scope` | query | string | yes | project or package |
+| `id` | query | string | yes | The project id or the package id |
+| `step` | query | integer or null | no | Only this step, 1 to 8 |
+
+<!-- /api:generated -->
