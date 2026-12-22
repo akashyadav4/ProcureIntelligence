@@ -441,3 +441,17 @@ A brief is assembled from the findings the specialist accepted or edited, each l
 | `step` | path | integer | yes | The step number: 3 or 4 |
 
 <!-- /api:generated -->
+
+## `GET /journey/packages/{package_id}/plan-row` — read the published plan's row
+
+<!-- api:generated GET /journey/packages/{package_id}/plan-row -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+Values are read from the plan's table by column, in English or Spanish plans. `words` gives the column and the text behind each one.

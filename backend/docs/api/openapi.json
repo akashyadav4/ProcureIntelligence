@@ -3651,6 +3651,21 @@
             ],
             "title": "Plandate"
           },
+          "planVersion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "initial",
+                  "update"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planversion"
+          },
           "plannedDates": {
             "additionalProperties": {
               "type": "string"
@@ -11626,6 +11641,52 @@
           }
         },
         "summary": "Confirm a plan link",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/plan-row": {
+      "get": {
+        "description": "The package's row in the project's latest published procurement plan, ready for `POST plan-checks`: `planRow`, the `words` each value was read from with its column,\nwhat is `missing` and why, the plan it came from, its `status` and whether the package is `cancelled`. Read from the plan's table by position, without a language model;\na blank or an unknown word is left out, never guessed. The specialist confirms it before running the checks. The first call for a plan takes some seconds.\n\n**Who:** planner. **Errors:** 404 the package is not in the latest plan; 409 the plan has several different rows for it; 422 no readable published plan.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_get_plan_row",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Get Plan Row",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not in the latest plan"
+          },
+          "409": {
+            "description": "Several different rows"
+          },
+          "422": {
+            "description": "No readable published plan"
+          }
+        },
+        "summary": "Read the package's published plan row",
         "tags": [
           "journey"
         ]

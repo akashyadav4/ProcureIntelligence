@@ -163,14 +163,15 @@ def _review_type(plan_row: dict, contract: dict, record: dict, row_id: str) -> d
 
 def _horizon(plan_row: dict, today: date, row_id: str) -> dict:
     a, b, made = _day(plan_row.get("periodFrom")), _day(plan_row.get("periodTo")), _day(plan_row.get("planDate"))
-    if not (a and b and made):
+    update = plan_row.get("planVersion") == "update"   # the 18 months are asked of the initial plan only
+    if not made or not (update or (a and b)):
         return make("R-26", "not_checkable", "The plan's period covered and its date are needed to check the 18-month horizon and the plan's age.", subject=row_id)
-    problems, months = [], _months(a, b)
-    if months < 18:
+    problems, months = [], _months(a, b) if a and b else None
+    if months is not None and months < 18 and not update:
         problems.append(f"the plan covers {months} months; the initial plan normally covers at least the first 18 months")
     if made < today.replace(year=today.year - 1, day=28 if (today.month, today.day) == (2, 29) else today.day):
         problems.append(f"the plan is dated {made.isoformat()}, more than 12 months ago; updates go to the Bank at least annually")
-    return make("R-26", "flag" if problems else "pass", ("Plan: " + "; ".join(problems) + ".") if problems else f"The plan covers {months} months and is current.",
+    return make("R-26", "flag" if problems else "pass", ("Plan: " + "; ".join(problems) + ".") if problems else "This update of the plan is current." if update else f"The plan covers {months} months and is current.",
                 {"months": months, "planDate": made.isoformat()}, "Update the plan." if problems else "", row_id)
 
 
@@ -186,9 +187,10 @@ def _date_logic(dates: dict, row_id: str) -> dict:
 
 
 def _benchmark(dates: dict, stage_rows: list[dict] | None, row_id: str) -> dict:
-    start, end = _day(dates.get("notice")), _day(dates.get("award"))
+    start, award = _day(dates.get("notice")), _day(dates.get("award"))
+    end = award or _day(dates.get("evaluationReport"))   # published plans date the recommendation for award, not the award
     if not (start and end):
-        return make("R-29", "not_checkable", "The planned notice and award dates are needed to compare with comparable packages.", subject=row_id)
+        return make("R-29", "not_checkable", "The planned notice and award (or evaluation report) dates are needed to compare with comparable packages.", subject=row_id)
     row = next((s for s in stage_rows or [] if s["key"] == "bidding"), None)
     if not row or not row.get("n") or row.get("median") is None:
         return make("R-29", "not_checkable", "Fewer than 10 comparable packages have this stage timed, so there is no benchmark.", subject=row_id)
@@ -196,7 +198,7 @@ def _benchmark(dates: dict, stage_rows: list[dict] | None, row_id: str) -> dict:
     vals = {"plannedDays": days, "medianDays": round(row["median"]), "p90Days": round(row["p90"]), "n": row["n"], "scope": row["scope"]}
     fast = days < row["median"]
     return make("R-29", "flag" if fast else "pass",
-                f"The plan gives {days} days from notice to award. Comparable packages ({row['scope']}, {row['n']} of them) took a median of {vals['medianDays']} days "
+                f"The plan gives {days} days from notice to {'award' if award else 'the evaluation report and recommendation for award'}. Comparable packages ({row['scope']}, {row['n']} of them) took a median of {vals['medianDays']} days to award "
                 f"and 9 in 10 finished within {vals['p90Days']}." + (" The plan is faster than the typical package." if fast else ""),
                 vals, "Check that the plan's dates are realistic." if fast else "", row_id)
 

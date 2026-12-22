@@ -1,7 +1,7 @@
 """The Procurement Specialist journey (docs/api/journey.md): rule checks, records and the signed brief for one package."""
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 from fastapi import APIRouter, Path, Query, Request
@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, brief, entries, evaluation, evidence, findings, outcome, plan_rules, ppsd, ppsd_rules, rulepack, step_state
+from procintel.journey import applicability, award, bidding, brief, entries, evaluation, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -163,6 +163,7 @@ class PlanRow(BaseModel):
     periodFrom: Iso | None = None
     periodTo: Iso | None = None
     planDate: Iso | None = None
+    planVersion: Literal["initial", "update"] | None = None
     sourceText: str = ""
 
 
@@ -499,3 +500,22 @@ Full guide: docs/api/journey.md""", responses={404: {"description": "Nothing ent
 def get_entry(package_id: str = PACKAGE, step: int = Path(description="The step number: 3 or 4")) -> dict:
     entry = entries.get(package_id, step)
     return {"step": step, "entry": entry} if entry is not None else JSONResponse({"error": "nothing entered for this step"}, status_code=404)
+
+
+@router.get("/journey/packages/{package_id:path}/plan-row", summary="Read the package's published plan row",
+            description="""The package's row in the project's latest published procurement plan, ready for `POST plan-checks`: `planRow`, the `words` each value was read from with its column,
+what is `missing` and why, the plan it came from, its `status` and whether the package is `cancelled`. Read from the plan's table by position, without a language model;
+a blank or an unknown word is left out, never guessed. The specialist confirms it before running the checks. The first call for a plan takes some seconds.
+
+**Who:** planner. **Errors:** 404 the package is not in the latest plan; 409 the plan has several different rows for it; 422 no readable published plan.
+
+Full guide: docs/api/journey.md""", responses={404: {"description": "Not in the latest plan"}, 409: {"description": "Several different rows"}, 422: {"description": "No readable published plan"}})
+def get_plan_row(package_id: str = PACKAGE) -> dict:
+    try:
+        return plan_reading.read(package_id)
+    except plan_reading.PlanUnavailable as e:
+        return JSONResponse({"error": str(e)}, status_code=422)
+    except LookupError:
+        return JSONResponse({"error": "this package is not in the project's latest published procurement plan"}, status_code=404)
+    except plan_reading.Ambiguous as e:
+        return JSONResponse({"error": str(e)}, status_code=409)

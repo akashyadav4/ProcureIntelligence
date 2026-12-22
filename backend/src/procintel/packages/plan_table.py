@@ -22,6 +22,7 @@ MAX_PAGES = 200
 MAX_BYTES = 40 * 2**20
 TIMEOUT = 40
 MAX_ENTRIES = 8
+MAX_SPILL = 4          # lines of the row above that may be drawn into a row's first cell
 _lock = threading.Lock()
 _cache: dict[str, tuple[float, list[dict]]] = {}
 
@@ -58,32 +59,66 @@ def _ref(cell) -> str:
     return _flat(re.split(r"\s/\s|\n/", cell or "", maxsplit=1)[0]).upper()
 
 
+def _description(cell) -> str:
+    parts = re.split(r"\s/\s|\n/", cell or "", maxsplit=1)
+    return _joined(parts[1]) if len(parts) > 1 else ""
+
+
+def _joined(cell) -> str:
+    """A cell's words. A long word is wrapped inside the cell without a hyphen ("Internationa / l"), so lines are joined as they are."""
+    return re.sub(r"[ \t]+", " ", (cell or "").replace("\n", "")).strip()
+
+
+def find(rows: list[dict], activity_ref: str) -> list[dict]:
+    """The rows of one package. When the description above is too long for its box, its last lines are drawn into this row's first cell, so the reference may
+    start a few lines down: a row also matches when its cell, without its first lines, starts with exactly this reference."""
+    want = _flat(activity_ref).upper()
+    exact = [r for r in rows if r["ref"] == want]
+    if exact:
+        return exact
+    out = []
+    for r in rows:
+        lines = r["first_cell"].split("\n")
+        for i in range(1, min(len(lines), MAX_SPILL + 1)):
+            rest = "\n".join(lines[i:])
+            if _ref(rest) == want:
+                out.append(r | {"ref": want, "description": _description(rest)})
+                break
+    return out
+
+
 def read_rows(pdf_bytes: bytes) -> list[dict]:
-    """[{"ref": "CWSIP/W1-LOT1ANDLOT2", "milestones": {key: {"planned": date|None, "actual": date|None}}}] for every package row of the plan."""
+    """The rows of every package table in the plan (rows_of)."""
     import pdfplumber
-    rows, header = [], None
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-        for page in pdf.pages[:MAX_PAGES]:
-            for table in page.extract_tables():
-                for r in table:
-                    if r and "activityreference" in _flat(r[0]).lower():
-                        header = r
-                        continue
-                    if header is None or not r or not r[0] or len(r) != len(header):
-                        continue
-                    cols = {}
-                    for i, h in enumerate(header):
-                        key = _milestone(h) if h else None
-                        if key and key not in cols:
-                            cols[key] = i
-                    if not cols:
-                        continue
-                    ms = {}
-                    for key, i in cols.items():
-                        planned = _date(r[i])
-                        actual = _date(r[i + 1]) if i + 1 < len(r) and not header[i + 1] else None     # the Actual column has no header text of its own
-                        ms[key] = {"planned": planned, "actual": actual}
-                    rows.append({"ref": _ref(r[0]), "milestones": ms})
+        return rows_of(table for page in pdf.pages[:MAX_PAGES] for table in page.extract_tables())
+
+
+def rows_of(tables) -> list[dict]:
+    """[{"ref": "CWSIP/W1-LOT1ANDLOT2", "description": ..., "cells": {column title: text}, "milestones": {key: {"planned": date|None, "actual": date|None}}}] for
+    every package row. `cells` holds the columns that are not milestones, as written; a header carries on to the tables after it."""
+    rows, header = [], None
+    for table in tables:
+        for r in table:
+            if r and "activityreference" in _flat(r[0]).lower():
+                header = r
+                continue
+            if header is None or not r or not r[0] or len(r) != len(header):
+                continue
+            cols = {}
+            for i, h in enumerate(header):
+                key = _milestone(h) if h else None
+                if key and key not in cols:
+                    cols[key] = i
+            if not cols:
+                continue
+            ms = {}
+            for key, i in cols.items():
+                planned = _date(r[i])
+                actual = _date(r[i + 1]) if i + 1 < len(r) and not header[i + 1] else None     # the Actual column has no header text of its own
+                ms[key] = {"planned": planned, "actual": actual}
+            cells = {_flat(h): _joined(c) for h, c in zip(header, r) if h and not _milestone(h)}
+            rows.append({"ref": _ref(r[0]), "first_cell": r[0], "description": _description(r[0]), "cells": cells, "milestones": ms})
     return rows
 
 
@@ -96,8 +131,8 @@ def _fetch(url: str) -> bytes:
     return body
 
 
-def package_row(doc_id: str, pdf_url: str, activity_ref: str) -> dict | None:
-    """The package's row in the plan's table, or None when the PDF or its table cannot be read or the package is not in it. The parsed table is kept."""
+def table(doc_id: str, pdf_url: str) -> list[dict] | None:
+    """Every package row of the plan, or None when the PDF or its table cannot be read. The parsed table is kept."""
     seconds, now = published.ttl(), time.monotonic()
     with _lock:
         hit = _cache.get(doc_id)
@@ -112,8 +147,15 @@ def package_row(doc_id: str, pdf_url: str, activity_ref: str) -> dict | None:
                 _cache[doc_id] = (now + seconds, rows)
                 while len(_cache) > MAX_ENTRIES:
                     _cache.pop(next(iter(_cache)))
-    want = _flat(activity_ref).upper()
-    return next((r for r in rows if r["ref"] == want), None)
+    return rows
+
+
+def package_row(doc_id: str, pdf_url: str, activity_ref: str) -> dict | None:
+    """The package's row in the plan's table, or None when the PDF or its table cannot be read or the package is not in it."""
+    rows = table(doc_id, pdf_url)
+    if rows is None:
+        return None
+    return next(iter(find(rows, activity_ref)), None)
 
 
 def clear() -> None:

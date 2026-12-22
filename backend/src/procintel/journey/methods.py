@@ -3,19 +3,26 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from functools import lru_cache
 
 from procintel.journey.rulepack import RULES_DIR
 
 
 def _plain(text: str) -> str:
-    return " ".join(re.findall(r"[a-z0-9]+", re.sub(r"\([^)]*\)", " ", text.lower())))
+    letters = unicodedata.normalize("NFKD", re.sub(r"\([^)]*\)", " ", text.lower()))
+    return "".join(re.findall(r"[a-z0-9]+", letters))
 
 
 @lru_cache(maxsize=1)
 def _codes() -> dict[str, str]:
     names = {k: v for k, v in json.loads((RULES_DIR / "methods.json").read_text()).items() if k != "note"}
     return {_plain(name): code for code, others in names.items() for name in (code, *others)}
+
+
+def known() -> set[str]:
+    """Every code in the list."""
+    return set(_codes().values())
 
 
 def code(written: str | None) -> str | None:

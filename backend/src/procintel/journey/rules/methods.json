@@ -1,13 +1,71 @@
 {
-  "note": "Each selection method's code with the other ways it is written. Compared without case, punctuation or a code in brackets.",
-  "RFB": ["request for bids"],
-  "RFQ": ["request for quotations"],
-  "RFP": ["request for proposals"],
-  "QCBS": ["quality and cost based selection", "quality cost based selection"],
-  "CQS": ["consultant qualifications selection", "consultants qualifications based selection", "consultant s qualifications based selection"],
-  "LCS": ["least cost selection", "least cost based selection"],
-  "QBS": ["quality based selection"],
-  "FBS": ["fixed budget selection", "fixed budget based selection"],
-  "INDV": ["individual consultant selection", "individual consultant", "individual consultants"],
-  "DIR": ["direct selection", "direct", "cds", "ds", "direct contracting"]
+  "note": "Each selection method's code with the other ways it is written, in English, French, Spanish and Portuguese plans. Compared without case, accents, spaces, punctuation or a code in brackets.",
+  "RFB": [
+    "request for bids",
+    "solicitud de ofertas",
+    "solicitação de ofertas",
+    "appel d'offres",
+    "icb",
+    "international competitive bidding"
+  ],
+  "RFQ": [
+    "request for quotations",
+    "solicitud de cotizaciones",
+    "solicitação de cotações",
+    "demande de prix"
+  ],
+  "RFP": [
+    "request for proposals",
+    "solicitud de propuestas"
+  ],
+  "QCBS": [
+    "quality and cost based selection",
+    "quality cost based selection",
+    "selección basada en calidad y costo",
+    "sélection fondée sur la qualité et le coût"
+  ],
+  "CQS": [
+    "consultant qualifications selection",
+    "consultants qualifications based selection",
+    "consultant s qualifications based selection",
+    "consultant qualification selection",
+    "selección basada en calificaciones de consultores",
+    "sélection fondée sur les qualifications des consultants"
+  ],
+  "LCS": [
+    "least cost selection",
+    "least cost based selection",
+    "selección basada en el menor costo",
+    "sélection au moindre coût"
+  ],
+  "QBS": [
+    "quality based selection"
+  ],
+  "FBS": [
+    "fixed budget selection",
+    "fixed budget based selection"
+  ],
+  "INDV": [
+    "individual consultant selection",
+    "individual consultant",
+    "individual consultants",
+    "individual",
+    "individuel"
+  ],
+  "DIR": [
+    "direct selection",
+    "direct",
+    "cds",
+    "ds",
+    "direct contracting",
+    "selección directa",
+    "selección directa de consultores",
+    "adquisición directa",
+    "sélection de consultants par entente directe",
+    "passation de marché de gré à gré"
+  ],
+  "UN": [
+    "un agencies",
+    "united nations agencies"
+  ]
 }
