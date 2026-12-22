@@ -640,6 +640,21 @@
             "title": "Agreedshorterwithbank",
             "type": "boolean"
           },
+          "blanks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Blank"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blanks"
+          },
           "competition": {
             "anyOf": [
               {
@@ -650,6 +665,16 @@
               }
             ],
             "title": "Competition"
+          },
+          "deadlines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Deadlines"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "envelopes": {
             "anyOf": [
@@ -705,9 +730,40 @@
             "title": "Planmethod"
           },
           "ratedCriteria": {
-            "default": false,
-            "title": "Ratedcriteria",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratedcriteria"
+          },
+          "ratedCriteriaWeightPercent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratedcriteriaweightpercent"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
           },
           "submissionDate": {
             "anyOf": [
@@ -722,6 +778,31 @@
           }
         },
         "title": "BiddingEntry",
+        "type": "object"
+      },
+      "Blank": {
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "text": {
+            "maxLength": 300,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Blank",
         "type": "object"
       },
       "Body_debug_post_run": {
@@ -750,6 +831,21 @@
           "file"
         ],
         "title": "Body_intake_post_upload",
+        "type": "object"
+      },
+      "Body_journey_post_bidding_reading": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "The bidding document: PDF, Word or text, up to 50 MB",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_journey_post_bidding_reading",
         "type": "object"
       },
       "Body_journey_post_ppsd_reading": {
@@ -1612,6 +1708,34 @@
           "doc_id"
         ],
         "title": "CorpusPick",
+        "type": "object"
+      },
+      "Deadlines": {
+        "properties": {
+          "dataSheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasheet"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
+          }
+        },
+        "title": "Deadlines",
         "type": "object"
       },
       "Decision": {
@@ -10756,7 +10880,7 @@
     },
     "/v1/journey/packages/{package_id}/bidding-checks": {
       "post": {
-        "description": "Check the facts of a bidding document that need only dates and a few answers: the bidding period against the 30-Business-Day minimum for open\ninternational competition (unless agreed shorter with the Bank), Rated Criteria with one envelope, and the method against the plan. The response lists what is **not** checked\nyet (clause comparison with the Standard Procurement Document, guidance retrieval).\n\n**Who:** planner. **Errors:** 400 an unreadable date.\n\nFull guide: docs/api/journey.md",
+        "description": "Check the facts of a bidding document that need only dates and a few answers: the bidding period against the 30-Business-Day minimum for open\ninternational competition (unless agreed shorter with the Bank); Rated Criteria, their envelopes and weighting; the method, competition and reference against the plan row saved in\nstep 3 and the package; the envelopes and weighting against the linked PPSD contract; the two places a submission deadline stands; and the template's blanks. A comparison\nruns only when both sides are known. The response lists what is **not** checked yet (clause comparison with the Standard Procurement Document, guidance retrieval).\n\n**Who:** planner. **Errors:** 400 an unreadable date.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_post_bidding_checks",
         "parameters": [
           {
@@ -10809,6 +10933,69 @@
           }
         },
         "summary": "Check the bidding document facts",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
+    "/v1/journey/packages/{package_id}/bidding-reading": {
+      "post": {
+        "description": "Read a bidding document you upload (PDF, Word or text, up to 50 MB) and get step 4 filled in for the specialist to confirm. No AI model is used and nothing\nis stored. `entry` holds only what the document states in the standard sentences: method, competition, envelopes, Rated Criteria and their weighting, date of issue, submission\ndeadline and reference. `words` gives the sentence and page of each, `deadlines` the deadline as the notice and as the Bid Data Sheet give it, `blanks` the template's blanks\nleft before the bidders' forms, `missing` what could not be read. `isBiddingDocument` is false when the file does not look like one.\n\n**Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_bidding_reading",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_journey_post_bidding_reading"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Bidding Reading",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Not a readable file"
+          },
+          "413": {
+            "description": "The file is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read a bidding document file",
         "tags": [
           "journey"
         ]

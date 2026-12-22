@@ -221,6 +221,24 @@ Contracts are the rows of the PPSD's summary table.
 
 <!-- /api:generated -->
 
+## `POST /journey/packages/{package_id}/bidding-reading` — read a bidding document file
+
+<!-- api:generated POST /journey/packages/{package_id}/bidding-reading -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`multipart/form-data`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `file` | string | yes | The bidding document: PDF, Word or text, up to 50 MB |
+
+<!-- /api:generated -->
+
 ## `POST /journey/packages/{package_id}/bidding-checks` — check the bidding document facts
 
 <!-- api:generated POST /journey/packages/{package_id}/bidding-checks -->
@@ -240,10 +258,14 @@ Contracts are the rows of the PPSD's summary table.
 | `submissionDate` | string or null | no |  |
 | `method` | string or null | no |  |
 | `planMethod` | string or null | no |  |
-| `ratedCriteria` | boolean | no |  |
+| `ratedCriteria` | boolean or null | no |  |
+| `ratedCriteriaWeightPercent` | number or null | no |  |
 | `envelopes` | string or null | no |  |
 | `agreedShorterWithBank` | boolean | no |  |
 | `holidays` | array of string | no |  |
+| `reference` | string or null | no |  |
+| `deadlines` | object (Deadlines) or null | no |  |
+| `blanks` | array of object (Blank) or null | no |  |
 
 <!-- /api:generated -->
 

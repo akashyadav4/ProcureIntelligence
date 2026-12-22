@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, brief, entries, evaluation, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rulepack, step_state
+from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -259,22 +259,56 @@ def get_award(package_id: str = PACKAGE) -> dict:
     return award.get(package_id) or JSONResponse({"error": "no award record for this package"}, status_code=404)
 
 
+class Deadlines(BaseModel):
+    notice: Iso | None = None
+    dataSheet: Iso | None = None
+
+
+class Blank(BaseModel):
+    text: str = Field(max_length=300)
+    page: int | None = None
+
+
 class BiddingEntry(BaseModel):
     competition: str | None = None
     noticeDate: Iso | None = None
     submissionDate: Iso | None = None
     method: str | None = None
     planMethod: str | None = None
-    ratedCriteria: bool = False
+    ratedCriteria: bool | None = None
+    ratedCriteriaWeightPercent: float | None = Field(default=None, ge=0, le=100)
     envelopes: str | None = Field(default=None, pattern="^(single|two)$")
     agreedShorterWithBank: bool = False
     holidays: list[Iso] = []
+    reference: str | None = Field(default=None, max_length=200)
+    deadlines: Deadlines | None = None
+    blanks: list[Blank] | None = Field(default=None, max_length=2000)
+
+
+@router.post("/journey/packages/{package_id:path}/bidding-reading", summary="Read a bidding document file",
+             description="""Read a bidding document you upload (PDF, Word or text, up to 50 MB) and get step 4 filled in for the specialist to confirm. No AI model is used and nothing
+is stored. `entry` holds only what the document states in the standard sentences: method, competition, envelopes, Rated Criteria and their weighting, date of issue, submission
+deadline and reference. `words` gives the sentence and page of each, `deadlines` the deadline as the notice and as the Bid Data Sheet give it, `blanks` the template's blanks
+left before the bidders' forms, `missing` what could not be read. `isBiddingDocument` is false when the file does not look like one.
+
+**Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.
+
+Full guide: docs/api/journey.md""", responses={400: {"description": "Not a readable file"}, 413: {"description": "The file is too large"}})
+def post_bidding_reading(package_id: str = PACKAGE, file: UploadFile = File(description="The bidding document: PDF, Word or text, up to 50 MB")) -> dict:
+    content = file.file.read(bidding_source.MAX_BYTES + 1)
+    if len(content) > bidding_source.MAX_BYTES:
+        return JSONResponse({"error": f"the file is larger than {bidding_source.MAX_BYTES // 2**20} MB"}, status_code=413)
+    try:
+        return bidding_source.from_file(file.filename or "", content)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 @router.post("/journey/packages/{package_id:path}/bidding-checks", summary="Check the bidding document facts",
              description="""Check the facts of a bidding document that need only dates and a few answers: the bidding period against the 30-Business-Day minimum for open
-international competition (unless agreed shorter with the Bank), Rated Criteria with one envelope, and the method against the plan. The response lists what is **not** checked
-yet (clause comparison with the Standard Procurement Document, guidance retrieval).
+international competition (unless agreed shorter with the Bank); Rated Criteria, their envelopes and weighting; the method, competition and reference against the plan row saved in
+step 3 and the package; the envelopes and weighting against the linked PPSD contract; the two places a submission deadline stands; and the template's blanks. A comparison
+runs only when both sides are known. The response lists what is **not** checked yet (clause comparison with the Standard Procurement Document, guidance retrieval).
 
 **Who:** planner. **Errors:** 400 an unreadable date.
 

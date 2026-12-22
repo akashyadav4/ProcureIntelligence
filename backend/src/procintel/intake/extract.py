@@ -22,7 +22,8 @@ def _pdf(path: Path) -> list[str]:
 def _pdf_ocr(path: Path) -> tuple[list[str], int]:
     from pypdf import PdfReader
     from procintel.intake import ocr
-    pages = [p.extract_text(extraction_mode=PDF_EXTRACTION_MODE) or "" for p in PdfReader(str(path)).pages]
+    # a completely blank page has no content stream, which layout mode cannot read (KeyError '/Contents')
+    pages = [p.extract_text(extraction_mode=PDF_EXTRACTION_MODE) or "" if "/Contents" in p else "" for p in PdfReader(str(path)).pages]
     scans = [i for i, t in enumerate(pages) if len(t.strip()) < SCANNED_CHARS]
     read = ocr.read_pdf_pages(path, scans)
     for i, t in read.items():

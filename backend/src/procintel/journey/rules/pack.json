@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-21",
+  "version": "2026-12-22",
   "note": "Rules and the lists of what each journey step does not check yet. A rule's source names the document, its edition and the paragraph it comes from.",
   "rules": {
     "R-01": {
@@ -275,6 +275,50 @@
         "edition": "specialist journey, step 5",
         "effective": "2026-12",
         "paragraph": "Numbers and dates checked against source records"
+      }
+    },
+    "R-37": {
+      "id": "R-37",
+      "name": "Bidding document matches the PPSD",
+      "severity": "flag",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 4",
+        "effective": "2026-12",
+        "paragraph": "The bidding document checked against the plan and the PPSD"
+      }
+    },
+    "R-38": {
+      "id": "R-38",
+      "name": "One submission deadline",
+      "severity": "flag",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 4",
+        "effective": "2026-12",
+        "paragraph": "Dates checked for consistency across the document"
+      }
+    },
+    "R-39": {
+      "id": "R-39",
+      "name": "Template blanks filled in",
+      "severity": "flag",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 4",
+        "effective": "2026-12",
+        "paragraph": "The bidding document checked for completeness"
+      }
+    },
+    "R-40": {
+      "id": "R-40",
+      "name": "Document belongs to the package",
+      "severity": "flag",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 4",
+        "effective": "2026-12",
+        "paragraph": "The bidding document checked against the plan and the PPSD"
       }
     }
   },
