@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rulepack, step_state
+from procintel.journey import applicability, award, bidding, bidding_source, brief, entries, evaluation, evaluation_source, evidence, findings, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -325,11 +325,40 @@ class EvaluationFacts(BaseModel):
     noaDate: Iso | None = None
     awardDate: Iso | None = None
     recommendedAmountUsd: float | None = Field(default=None, ge=0)
+    recommendedAmount: float | None = Field(default=None, ge=0)
+    recommendedCurrency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    submissionDate: Iso | None = None
+    openingDate: Iso | None = None
+    technicalResultsDate: Iso | None = None
+    financialOpeningDate: Iso | None = None
+    bidValidUntil: Iso | None = None
+    method: str | None = Field(default=None, max_length=200)
+    reference: str | None = Field(default=None, max_length=200)
+    holidays: list[Iso] = []
+
+
+@router.post("/journey/packages/{package_id:path}/evaluation-reading", summary="Read an evaluation report file",
+             description="""Read an evaluation report you upload (PDF, Word or text, up to 50 MB) and get step 5 filled in for the specialist to confirm. It reads the labels of the Bank's
+Procurement Evaluation Report template (May 2024) and of the older Standard Bid Evaluation Form. No AI model is used, nothing is stored, and **no bidder is named** in the
+response. `entry` holds the facts found, `words` the label, value and page of each, `missing` what could not be read. `isEvaluationReport` is false when the file does not look like one.
+
+**Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.
+
+Full guide: docs/api/journey.md""", responses={400: {"description": "Not a readable file"}, 413: {"description": "The file is too large"}})
+def post_evaluation_reading(package_id: str = PACKAGE, file: UploadFile = File(description="The evaluation report: PDF, Word or text, up to 50 MB")) -> dict:
+    content = file.file.read(evaluation_source.MAX_BYTES + 1)
+    if len(content) > evaluation_source.MAX_BYTES:
+        return JSONResponse({"error": f"the file is larger than {evaluation_source.MAX_BYTES // 2**20} MB"}, status_code=413)
+    try:
+        return evaluation_source.from_file(file.filename or "", content)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 @router.put("/journey/packages/{package_id:path}/evaluation", summary="Save the evaluation report facts",
             description="""Save the key facts of the evaluation report as the specialist reads them: bids received, the dates of the evaluation report, the notification of intention
-to award and the contract award, and the recommended amount in US$. No field names a bidder.
+to award and the contract award, the submission deadline and openings, the date the bids are valid until, and the recommended amount in US$ or in its own currency. No field
+names a bidder.
 
 **Who:** planner. **Errors:** 400 an unreadable date or a negative number.
 
@@ -349,14 +378,15 @@ def get_evaluation(package_id: str = PACKAGE) -> dict:
 
 
 @router.post("/journey/packages/{package_id:path}/evaluation-checks", summary="Check the evaluation report facts",
-             description="""Check the saved facts: the dates are in order, the bid count (shown as context only, never as a finding against a bidder), and the entered amount and award
-date against the World Bank award record, with any conflict shown as the two values side by side. PRISM never ranks bidders or makes adverse findings about them.
+             description="""Check the saved facts: the dates are in order; the bids were opened at the deadline, and the financial envelopes ten Business Days after the technical results; the
+award is inside the bid validity; the submission deadline and method match the bidding document of step 4; the bid count against the award notice and, as context only, against
+comparable packages; and the entered amount and award date against the World Bank award record, with any conflict shown as the two values side by side. PRISM never ranks bidders or makes adverse findings about them.
 
 **Who:** planner. **Errors:** 404 no evaluation facts saved yet.
 
 Full guide: docs/api/journey.md""", responses={404: {"description": "No evaluation facts saved yet"}})
 def post_evaluation_checks(package_id: str = PACKAGE) -> dict:
-    return evaluation.run(package_id) or JSONResponse({"error": "save the evaluation facts first"}, status_code=404)
+    return evaluation.run(package_id, comparables_fn=_comparables) or JSONResponse({"error": "save the evaluation facts first"}, status_code=404)
 
 
 class BriefDraft(BaseModel):
@@ -501,7 +531,7 @@ def get_evidence_pack_export(package_id: str = PACKAGE):
 
 @router.get("/journey/packages/{package_id:path}/evidence-pack", summary="Get the evidence pack for a package",
             description="""Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked
-`cited: false`), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, no bid counts held, no PPSD record, lessons unavailable. Lessons take
+`cited: false`), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take
 several seconds: a language model picks them.
 
 **Who:** planner. **Errors:** 404 no such package.

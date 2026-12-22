@@ -320,6 +320,61 @@
         "effective": "2026-12",
         "paragraph": "The bidding document checked against the plan and the PPSD"
       }
+    },
+    "R-41": {
+      "id": "R-41",
+      "name": "Bids opened at the deadline",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.40"
+      }
+    },
+    "R-42": {
+      "id": "R-42",
+      "name": "Ten Business Days before the second envelope",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.41"
+      }
+    },
+    "R-43": {
+      "id": "R-43",
+      "name": "Award inside the bid validity",
+      "severity": "flag",
+      "source": {
+        "document": "Procurement Regulations for IPF Borrowers",
+        "edition": "Seventh Edition (September 2025)",
+        "effective": "2025-09",
+        "paragraph": "5.39"
+      }
+    },
+    "R-44": {
+      "id": "R-44",
+      "name": "Bid count against the award notice",
+      "severity": "flag",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 5",
+        "effective": "2026-12",
+        "paragraph": "Numbers and dates checked against source records"
+      }
+    },
+    "R-45": {
+      "id": "R-45",
+      "name": "Evaluation report matches the bidding document",
+      "severity": "flag",
+      "source": {
+        "document": "PRISM Procurement Journeys",
+        "edition": "specialist journey, step 5",
+        "effective": "2026-12",
+        "paragraph": "Numbers and dates checked against source records"
+      }
     }
   },
   "notChecked": {
@@ -334,7 +389,7 @@
     ],
     "5": [
       "Reconciliation of prices and dates against the evaluation report's attachments",
-      "Bid counts of comparable packages (PRISM holds none yet)"
+      "The evaluation itself: whether the criteria were applied as the bidding document says"
     ],
     "6": [
       "Complaints read from STEP"

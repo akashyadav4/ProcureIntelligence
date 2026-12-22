@@ -288,6 +288,16 @@ Contracts are the rows of the PPSD's summary table.
 | `noaDate` | string or null | no |  |
 | `awardDate` | string or null | no |  |
 | `recommendedAmountUsd` | number or null | no |  |
+| `recommendedAmount` | number or null | no |  |
+| `recommendedCurrency` | string or null | no |  |
+| `submissionDate` | string or null | no |  |
+| `openingDate` | string or null | no |  |
+| `technicalResultsDate` | string or null | no |  |
+| `financialOpeningDate` | string or null | no |  |
+| `bidValidUntil` | string or null | no |  |
+| `method` | string or null | no |  |
+| `reference` | string or null | no |  |
+| `holidays` | array of string | no |  |
 
 <!-- /api:generated -->
 
@@ -300,6 +310,24 @@ Contracts are the rows of the PPSD's summary table.
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
 | `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+<!-- /api:generated -->
+
+## `POST /journey/packages/{package_id}/evaluation-reading` — read an evaluation report file
+
+<!-- api:generated POST /journey/packages/{package_id}/evaluation-reading -->
+
+**Parameters**
+
+| Name | In | Type | Required | Meaning |
+|---|---|---|---|---|
+| `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+
+**Request body** (`multipart/form-data`)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `file` | string | yes | The evaluation report: PDF, Word or text, up to 50 MB |
 
 <!-- /api:generated -->
 

@@ -19,11 +19,20 @@ def _pdf(path: Path) -> list[str]:
     return _pdf_ocr(path)[0]
 
 
+def _page_text(page) -> str:
+    """One page in layout mode. A page that mode cannot read is read plainly, so that one odd page does not lose the file."""
+    if "/Contents" not in page:   # a completely blank page has no content stream
+        return ""
+    try:
+        return page.extract_text(extraction_mode=PDF_EXTRACTION_MODE) or ""
+    except ZeroDivisionError:     # text of no width
+        return page.extract_text() or ""
+
+
 def _pdf_ocr(path: Path) -> tuple[list[str], int]:
     from pypdf import PdfReader
     from procintel.intake import ocr
-    # a completely blank page has no content stream, which layout mode cannot read (KeyError '/Contents')
-    pages = [p.extract_text(extraction_mode=PDF_EXTRACTION_MODE) or "" if "/Contents" in p else "" for p in PdfReader(str(path)).pages]
+    pages = [_page_text(p) for p in PdfReader(str(path)).pages]
     scans = [i for i, t in enumerate(pages) if len(t.strip()) < SCANNED_CHARS]
     read = ocr.read_pdf_pages(path, scans)
     for i, t in read.items():

@@ -848,6 +848,21 @@
         "title": "Body_journey_post_bidding_reading",
         "type": "object"
       },
+      "Body_journey_post_evaluation_reading": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "The evaluation report: PDF, Word or text, up to 50 MB",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_journey_post_evaluation_reading",
+        "type": "object"
+      },
       "Body_journey_post_ppsd_reading": {
         "properties": {
           "file": {
@@ -1929,6 +1944,17 @@
             ],
             "title": "Awarddate"
           },
+          "bidValidUntil": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bidvaliduntil"
+          },
           "bidsReceived": {
             "anyOf": [
               {
@@ -1952,6 +1978,37 @@
             ],
             "title": "Evaluationreportdate"
           },
+          "financialOpeningDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financialopeningdate"
+          },
+          "holidays": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Holidays",
+            "type": "array"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
           "noaDate": {
             "anyOf": [
               {
@@ -1962,6 +2019,29 @@
               }
             ],
             "title": "Noadate"
+          },
+          "openingDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Openingdate"
+          },
+          "recommendedAmount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendedamount"
           },
           "recommendedAmountUsd": {
             "anyOf": [
@@ -1974,6 +2054,52 @@
               }
             ],
             "title": "Recommendedamountusd"
+          },
+          "recommendedCurrency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendedcurrency"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "submissionDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submissiondate"
+          },
+          "technicalResultsDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technicalresultsdate"
           }
         },
         "title": "EvaluationFacts",
@@ -11369,7 +11495,7 @@
         ]
       },
       "put": {
-        "description": "Save the key facts of the evaluation report as the specialist reads them: bids received, the dates of the evaluation report, the notification of intention\nto award and the contract award, and the recommended amount in US$. No field names a bidder.\n\n**Who:** planner. **Errors:** 400 an unreadable date or a negative number.\n\nFull guide: docs/api/journey.md",
+        "description": "Save the key facts of the evaluation report as the specialist reads them: bids received, the dates of the evaluation report, the notification of intention\nto award and the contract award, the submission deadline and openings, the date the bids are valid until, and the recommended amount in US$ or in its own currency. No field\nnames a bidder.\n\n**Who:** planner. **Errors:** 400 an unreadable date or a negative number.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_put_evaluation",
         "parameters": [
           {
@@ -11429,7 +11555,7 @@
     },
     "/v1/journey/packages/{package_id}/evaluation-checks": {
       "post": {
-        "description": "Check the saved facts: the dates are in order, the bid count (shown as context only, never as a finding against a bidder), and the entered amount and award\ndate against the World Bank award record, with any conflict shown as the two values side by side. PRISM never ranks bidders or makes adverse findings about them.\n\n**Who:** planner. **Errors:** 404 no evaluation facts saved yet.\n\nFull guide: docs/api/journey.md",
+        "description": "Check the saved facts: the dates are in order; the bids were opened at the deadline, and the financial envelopes ten Business Days after the technical results; the\naward is inside the bid validity; the submission deadline and method match the bidding document of step 4; the bid count against the award notice and, as context only, against\ncomparable packages; and the entered amount and award date against the World Bank award record, with any conflict shown as the two values side by side. PRISM never ranks bidders or makes adverse findings about them.\n\n**Who:** planner. **Errors:** 404 no evaluation facts saved yet.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_post_evaluation_checks",
         "parameters": [
           {
@@ -11477,9 +11603,72 @@
         ]
       }
     },
+    "/v1/journey/packages/{package_id}/evaluation-reading": {
+      "post": {
+        "description": "Read an evaluation report you upload (PDF, Word or text, up to 50 MB) and get step 5 filled in for the specialist to confirm. It reads the labels of the Bank's\nProcurement Evaluation Report template (May 2024) and of the older Standard Bid Evaluation Form. No AI model is used, nothing is stored, and **no bidder is named** in the\nresponse. `entry` holds the facts found, `words` the label, value and page of each, `missing` what could not be read. `isEvaluationReport` is false when the file does not look like one.\n\n**Who:** planner. **Errors:** 400 a type that is not read, or no readable text; 413 the file is too large.\n\nFull guide: docs/api/journey.md",
+        "operationId": "journey_post_evaluation_reading",
+        "parameters": [
+          {
+            "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+            "in": "path",
+            "name": "package_id",
+            "required": true,
+            "schema": {
+              "description": "The package id, as the monitoring and project calls show it; it contains a slash",
+              "title": "Package Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_journey_post_evaluation_reading"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Journey Post Evaluation Reading",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Not a readable file"
+          },
+          "413": {
+            "description": "The file is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read an evaluation report file",
+        "tags": [
+          "journey"
+        ]
+      }
+    },
     "/v1/journey/packages/{package_id}/evidence-pack": {
       "get": {
-        "description": "Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked\n`cited: false`), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, no bid counts held, no PPSD record, lessons unavailable. Lessons take\nseveral seconds: a language model picks them.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
+        "description": "Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked\n`cited: false`), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take\nseveral seconds: a language model picks them.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_get_evidence_pack",
         "parameters": [
           {

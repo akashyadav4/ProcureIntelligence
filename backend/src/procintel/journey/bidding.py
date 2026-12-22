@@ -71,14 +71,14 @@ def _against_ppsd(entry: dict, contract: dict) -> dict | None:
 _STEP_REFERENCE = re.compile(r"\b([A-Z]{2})-[A-Z0-9.&_-]+?-(\d{4,7})-(?:GO|CW|CS|NC)\b", re.IGNORECASE)
 
 
-def _reference(written: str, reference: str) -> dict:
+def reference_check(written: str, reference: str, subject: str = "bidding") -> dict:
     """R-40. STEP numbers its activities (KE-ICTA-466783-GO-RFB); a borrower's own numbering says nothing about the package."""
     values, a, b = {"document": written, "package": reference}, _STEP_REFERENCE.search(written), _STEP_REFERENCE.search(reference)
     if reference.lower() in written.lower() or (a and b and a.group(1, 2) == b.group(1, 2)):
-        return make("R-40", "pass", "The document carries this package's reference.", values, subject="bidding")
+        return make("R-40", "pass", "The document carries this package's reference.", values, subject=subject)
     if a and b:
-        return make("R-40", "flag", f"The document's reference is {a[0]}; this package is {reference}.", values, "Check that this is the right document.", "bidding")
-    return make("R-40", "not_checkable", f"The document's own number ({written}) cannot be compared with this package's reference ({reference}).", values, subject="bidding")
+        return make("R-40", "flag", f"The document's reference is {a[0]}; this package is {reference}.", values, "Check that this is the right document.", subject)
+    return make("R-40", "not_checkable", f"The document's own number ({written}) cannot be compared with this package's reference ({reference}).", values, subject=subject)
 
 
 def check_bidding(entry: dict, plan: dict | None = None, contract: dict | None = None, risk: str | None = None, reference: str | None = None) -> list[dict]:
@@ -128,7 +128,7 @@ def check_bidding(entry: dict, plan: dict | None = None, contract: dict | None =
                         f"forms: {shown}{'; and more' if len(blanks) > 3 else ''}.", {"count": len(blanks)}, "Fill in or remove them.", sid) if blanks else
                    make("R-39", "pass", "No blank of the template is left before the bidders' forms.", {"count": 0}, subject=sid))
     if entry.get("reference") and reference:
-        out.append(_reference(entry["reference"], reference))
+        out.append(reference_check(entry["reference"], reference))
     return out
 
 
