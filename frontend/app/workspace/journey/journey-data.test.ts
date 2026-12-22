@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding } from "./journey-data";
+import { fillPpsd, blankPlanForm, fillFromPlan, planFormToRow, planRowToForm, fieldText, findingSubject, lessonSource, awardRows, canSign, signButtonDisabled, signLabel, varianceText, benchmarkWarning, blankPpsdForm, businessDayText, conflictRows, closestContract, openFindingCount, ppsdFormToBody, ppsdRecordToForm, railSteps, readJourneyState, type Finding, biddingEntryToForm, biddingFormToBody, blankBiddingForm, fillBidding } from "./journey-data";
 
 const titles = ["Support the PPSD", "Review the PPSD", "Clear the Procurement Plan", "Prior review of bidding documents", "Review the evaluation report",
   "Award, standstill and complaints", "Sign the planning brief", "Learn from the outcome"];
@@ -234,4 +234,34 @@ test("fillPpsd keeps what was typed unless asked to replace it", () => {
   assert.deepEqual(replaced.contracts.map((c) => c.title), ["Office Equipment", "Project Manager"]);
   const nothing = fillPpsd(typed, { ...reading, record: {} }, true);
   assert.deepEqual(nothing, typed);      // a document that gives nothing takes nothing away
+});
+
+const bidding = {
+  entry: { method: "RFB", competition: "national", envelopes: "single", noticeDate: "2025-01-07", submissionDate: "2025-02-19", reference: "KE-1" },
+  words: [{ field: "competition", text: "Bidding will be conducted through national competitive procurement", page: 4 }], deadlines: { notice: "2025-02-19", dataSheet: null },
+  blanks: [{ text: "[insert rate]", page: 47 }], missing: [], isBiddingDocument: true, source: { kind: "file" as const, title: "bid.pdf" },
+};
+
+test("a blank bidding form states nothing about the document", () => {
+  assert.deepEqual(biddingFormToBody(blankBiddingForm("RFB")), { planMethod: "RFB", agreedShorterWithBank: false, holidays: [] });
+});
+
+test("fillBidding puts what the document states in the form and leaves the rest", () => {
+  const form = fillBidding({ ...blankBiddingForm("RFQ"), competition: "international", holidays: "2025-01-20" }, bidding);
+  assert.equal(form.competition, "national");
+  assert.equal(form.planMethod, "RFQ");
+  assert.equal(form.ratedCriteria, "");      // not read, so not claimed either way
+  assert.equal(form.holidays, "2025-01-20");
+  const body = biddingFormToBody(form);
+  assert.deepEqual(body.blanks, bidding.blanks);
+  assert.deepEqual(body.deadlines, { notice: "2025-02-19" });
+  assert.ok(!("ratedCriteria" in body));
+});
+
+test("a bidding form survives being sent and loaded again", () => {
+  const form = { ...fillBidding(blankBiddingForm("RFB"), bidding), ratedCriteria: "yes" as const, ratedCriteriaWeightPercent: "40", holidays: "2025-01-20" };
+  assert.deepEqual(biddingEntryToForm(blankBiddingForm(""), biddingFormToBody(form)), form);
+  assert.equal(biddingFormToBody({ ...form, ratedCriteria: "no" }).ratedCriteria, false);
+  assert.ok(!("ratedCriteriaWeightPercent" in biddingFormToBody({ ...form, ratedCriteria: "no" })));
+  assert.throws(() => biddingFormToBody({ ...form, ratedCriteriaWeightPercent: "lots" }), /number/);
 });

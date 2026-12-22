@@ -49,7 +49,10 @@ test("the saved entries of steps 3 and 4 are reachable, no other step", () => {
   assert.equal(journeyBackendPath(["packages", "entries", "5"], q({ id: "P123456/X-1" })), undefined);
 });
 
-test("only the PPSD reading takes a file", () => {
+test("only the two document readings take a file", () => {
+  assert.equal(journeyBackendPath(["packages", "bidding-reading"], q({ id: "P123456/X-1" })), "/v1/journey/packages/P123456/X-1/bidding-reading");
+  assert.equal(takesFile("/v1/journey/packages/P123456/X-1/bidding-reading", "POST", "multipart/form-data; boundary=x"), true);
+  assert.equal(takesFile("/v1/journey/packages/P123456/X-1/bidding-checks", "POST", "multipart/form-data; boundary=x"), false);
   assert.equal(takesFile("/v1/journey/projects/P123456/ppsd-reading", "POST", "multipart/form-data; boundary=x"), true);
   assert.equal(takesFile("/v1/journey/projects/P123456/ppsd", "PUT", "multipart/form-data; boundary=x"), false);
   assert.equal(takesFile("/v1/journey/projects/P123456/ppsd-reading", "POST", "application/json"), false);

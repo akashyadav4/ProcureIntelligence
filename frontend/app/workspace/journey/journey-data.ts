@@ -373,3 +373,58 @@ export function fillPpsd(form: PpsdForm, reading: PpsdReading, replace: boolean)
     contracts: reading.record.contracts?.length && (replace || form.contracts.every((c) => JSON.stringify(c) === empty)) ? read.contracts : form.contracts,
   };
 }
+
+type Deadlines = { notice?: string | null; dataSheet?: string | null };
+type Blank = { text: string; page?: number };
+/** Step 4 as it is sent and saved: only what is known. */
+export type BiddingEntry = {
+  competition?: string; noticeDate?: string; submissionDate?: string; method?: string; planMethod?: string; ratedCriteria?: boolean; ratedCriteriaWeightPercent?: number;
+  envelopes?: string; reference?: string; agreedShorterWithBank?: boolean; holidays?: string[]; deadlines?: Deadlines; blanks?: Blank[];
+};
+export type BiddingReading = {
+  entry: BiddingEntry; words: { field: string; text: string; page?: number }[]; deadlines: Deadlines; blanks: Blank[]; missing: string[]; isBiddingDocument: boolean;
+  source: { kind: "file"; title: string };
+};
+export type BiddingForm = {
+  competition: string; noticeDate: string; submissionDate: string; method: string; planMethod: string; ratedCriteria: "" | "yes" | "no"; ratedCriteriaWeightPercent: string;
+  envelopes: string; reference: string; agreedShorterWithBank: boolean; holidays: string; deadlines?: Deadlines; blanks?: Blank[];
+};
+const BIDDING_TEXT = ["competition", "noticeDate", "submissionDate", "method", "planMethod", "envelopes", "reference"] as const;
+
+/** Nothing about the document is assumed; only the plan's method is known beforehand. */
+export function blankBiddingForm(planMethod: string): BiddingForm {
+  return { competition: "", noticeDate: "", submissionDate: "", method: "", planMethod, ratedCriteria: "", ratedCriteriaWeightPercent: "", envelopes: "", reference: "", agreedShorterWithBank: false, holidays: "" };
+}
+
+/** The entry's values over the form's; what the entry does not hold stays as it is. */
+export function biddingEntryToForm(form: BiddingForm, entry: BiddingEntry): BiddingForm {
+  const next = { ...form };
+  for (const field of BIDDING_TEXT) if (entry[field]) next[field] = entry[field];
+  if (entry.ratedCriteria !== undefined) next.ratedCriteria = entry.ratedCriteria ? "yes" : "no";
+  if (entry.ratedCriteriaWeightPercent !== undefined) next.ratedCriteriaWeightPercent = String(entry.ratedCriteriaWeightPercent);
+  if (entry.agreedShorterWithBank !== undefined) next.agreedShorterWithBank = entry.agreedShorterWithBank;
+  if (entry.holidays) next.holidays = entry.holidays.join(", ");
+  if (entry.deadlines) next.deadlines = entry.deadlines;
+  if (entry.blanks) next.blanks = entry.blanks;
+  return next;
+}
+
+/** Put what the document states in the form, with its two deadlines and the blanks left in it. */
+export function fillBidding(form: BiddingForm, reading: BiddingReading): BiddingForm {
+  const deadlines = Object.fromEntries(Object.entries(reading.deadlines).filter(([, day]) => day));
+  return { ...biddingEntryToForm(form, reading.entry), deadlines, blanks: reading.blanks };
+}
+
+export function biddingFormToBody(form: BiddingForm): BiddingEntry {
+  const body: BiddingEntry = {};
+  for (const field of BIDDING_TEXT) if (form[field].trim()) body[field] = form[field].trim();
+  if (form.ratedCriteria) body.ratedCriteria = form.ratedCriteria === "yes";
+  if (form.ratedCriteria === "yes" && form.ratedCriteriaWeightPercent.trim()) {
+    const weight = Number(form.ratedCriteriaWeightPercent.replace("%", ""));
+    if (!(weight >= 0 && weight <= 100)) throw new Error("The Rated Criteria weighting must be a number from 0 to 100.");
+    body.ratedCriteriaWeightPercent = weight;
+  }
+  if (form.deadlines) body.deadlines = form.deadlines;
+  if (form.blanks) body.blanks = form.blanks;
+  return { ...body, agreedShorterWithBank: form.agreedShorterWithBank, holidays: dateList(form.holidays) };
+}
