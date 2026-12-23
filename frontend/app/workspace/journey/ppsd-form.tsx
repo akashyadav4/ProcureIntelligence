@@ -5,7 +5,7 @@ import { blankContract, type Category, type ContractForm, type Passage, type Pps
 
 const categories: [Category, string][] = [["works", "Works"], ["goods", "Goods"], ["non_consulting", "Non-consulting services"], ["consulting_firm", "Consulting firm"],
   ["consulting_individual", "Individual consultant"], ["un_agency", "UN agency"]];
-const risks = ["low", "moderate", "substantial", "high"];
+const risks: [string, string][] = [["low", "Low"], ["moderate", "Moderate"], ["substantial", "Substantial"], ["high", "High"]];
 
 function Select({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
   return <label>{label}<select value={value} onChange={(event) => onChange(event.target.value)}><option value="">Not stated</option>{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</select></label>;
@@ -34,7 +34,7 @@ export function PpsdFormFields({ form, passages = {}, onChange }: { form: PpsdFo
       <Select label="Form" value={form.form} options={[["short", "Short form"], ["long", "Long form"]]} onChange={(v) => set({ form: v === "long" ? "long" : "short" })} />
       <Text label="Date of the PPSD" type="date" value={form.documentDate} onChange={(v) => set({ documentDate: v })} />
     </div>
-    <Sourced label="Procurement risk rating (not a risk register score)" passages={passages.overallRiskRating} value={form.rating.value} sourceText={form.rating.sourceText} options={risks.map((r) => [r, r])}
+    <Sourced label="Procurement risk rating (not a risk register score)" passages={passages.overallRiskRating} value={form.rating.value} sourceText={form.rating.sourceText} options={risks}
       onValue={(v) => set({ rating: { ...form.rating, value: v as PpsdForm["rating"]["value"] } })} onSource={(v) => set({ rating: { ...form.rating, sourceText: v } })} />
     <Sourced label="Early Market Engagement" passages={passages.earlyMarketEngagement} value={form.emm.value} sourceText={form.emm.sourceText} options={[["planned", "Planned"], ["not_planned", "Not planned"], ["not_stated", "Not stated in the PPSD"]]}
       onValue={(v) => set({ emm: { ...form.emm, value: v as PpsdForm["emm"]["value"] } })} onSource={(v) => set({ emm: { ...form.emm, sourceText: v } })} />
@@ -48,7 +48,7 @@ export function PpsdFormFields({ form, passages = {}, onChange }: { form: PpsdFo
       <Text label="Title" value={c.title} onChange={(v) => setContract(i, { title: v })} />
       <Select label="Category" value={c.category} options={categories} onChange={(v) => setContract(i, { category: v as ContractForm["category"] })} />
       <Text label="Estimated cost (US$)" value={c.estimatedCostUsd} onChange={(v) => setContract(i, { estimatedCostUsd: v })} />
-      <Select label="Contract risk rating" value={c.riskRating} options={risks.map((r) => [r, r])} onChange={(v) => setContract(i, { riskRating: v as ContractForm["riskRating"] })} />
+      <Select label="Contract risk rating" value={c.riskRating} options={risks} onChange={(v) => setContract(i, { riskRating: v as ContractForm["riskRating"] })} />
       <Select label="Bank oversight" value={c.bankOversight} options={[["prior", "Prior"], ["post", "Post"]]} onChange={(v) => setContract(i, { bankOversight: v as ContractForm["bankOversight"] })} />
       <Select label="Competition" value={c.competition} options={[["international", "International"], ["national", "National"], ["open", "Open"], ["limited", "Limited"], ["direct", "Direct"]]}
         onChange={(v) => setContract(i, { competition: v as ContractForm["competition"] })} />

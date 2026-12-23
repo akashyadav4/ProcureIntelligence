@@ -78,3 +78,29 @@
 .journey-narrative li p { margin: 0; }
 .journey-narrative button { padding: 0; border: 0; background: none; color: var(--wb-primary, #004370); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .journey-fields .journey-source { font-weight: 400; }
+
+/* One form rule for every step: nothing wider than the panel, labels above their fields, checkboxes beside their words, buttons as wide as their text. */
+.journey-body, .journey-form { grid-template-columns: minmax(0, 1fr); }
+.journey-panel label { display: grid; align-content: start; gap: .25rem; min-width: 0; font-size: .8125rem; font-weight: 600; }
+.journey-panel label:has(> input[type="checkbox"]) { display: flex; align-items: center; align-self: end; gap: .5rem; }
+.journey-panel input:not([type="checkbox"]), .journey-panel select, .journey-panel textarea { width: 100%; min-width: 0; max-width: 100%; font-weight: 400; }
+.journey-body > .journey-form > button, .journey-form > button, .journey-fields > button { justify-self: start; align-self: end; }
+.journey-fields > p { align-self: end; padding: .375rem 0; font-size: .8125rem; }
+.journey-body h3 { margin: .25rem 0 0; font-size: .9375rem; font-weight: 650; color: var(--wb-ink-heading, #012740); }
+.journey-body h4 { margin: .25rem 0 0; font-size: .8125rem; font-weight: 650; color: var(--wb-ink-heading, #012740); }
+
+/* The planning brief reads as a document: each line apart, its source under it. */
+.journey-body article { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.journey-body article > ul { display: grid; gap: .625rem; margin: 0; padding-left: 1.125rem; list-style: disc; font-size: .875rem; }
+.journey-body article > ul .journey-source { display: block; margin-top: .125rem; }
+.journey-body article > label { max-width: 24rem; }
+.journey-narrative ol { gap: .875rem; }
+.journey-narrative li p { font-size: .875rem; }
+.journey-narrative li p.journey-source { margin-top: .125rem; font-size: .75rem; }
+
+/* Group headings, lists and row notes look the same in every step. */
+.journey-body fieldset.journey-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.journey-body legend { margin-bottom: .375rem; padding: 0; font-size: .875rem; font-weight: 650; color: var(--wb-ink-heading, #012740); }
+.journey-body .journey-fields > p[aria-label="Difference"] { grid-column: 1 / -1; margin: -.375rem 0 0; padding: 0; font-size: .75rem; color: var(--wb-ink-muted, #4b5e71); }
+.journey-frame ul, .journey-note ul { list-style: disc; }
+.journey-note ul { margin: .25rem 0 0; padding-left: 1.125rem; }
