@@ -196,7 +196,7 @@ def _update_draft(con, package_id: str, version: int, body_json: str, user: str 
                             [body_json, user, _now(), package_id, version]).fetchone()[0])
 
 
-def _lock(con, package_id: str, version: int, account: str | None, name: str, digest: str, zone: str | None) -> bool:
+def _lock(con, package_id: str, version: int, account: str | None, name: str, digest: str, zone: str | None = None) -> bool:
     """Sign a draft. Matches only a row that is still a draft, so a second signature can never replace the first."""
     return bool(con.execute("UPDATE brief SET status = 'signed', signed_by = ?, signed_account = ?, signed_at = ?, content_hash = ?, signed_zone = ? "
                             "WHERE package_id = ? AND version = ? AND status = 'draft'", [name, account, _now(), digest, zone, package_id, version]).fetchone()[0])
