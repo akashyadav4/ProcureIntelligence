@@ -205,11 +205,20 @@ export type StepProps = {
 
 // ---- Steps 4 to 6 ----
 
+export const WEEKENDS: Record<string, { days: string; week: string }> = {
+  "sat-sun": { days: "Saturday and Sunday", week: "Monday to Friday" },
+  "fri-sat": { days: "Friday and Saturday", week: "Sunday to Thursday" },
+  "thu-fri": { days: "Thursday and Friday", week: "Saturday to Wednesday" },
+  fri: { days: "Friday only", week: "Saturday to Thursday" },
+  sat: { days: "Saturday only", week: "Sunday to Friday" },
+};
+
 /** The Business Day assumption the award dates rest on, stated on the page. */
-export function businessDayText(holidays: string[]): string {
+export function businessDayText(holidays: string[], weekend = ""): string {
+  const week = WEEKENDS[weekend]?.week ?? "the working week of the borrower country";
   return holidays.length
-    ? `Business Days: Monday to Friday, without the ${holidays.length} public holiday${holidays.length === 1 ? "" : "s"} you entered.`
-    : "Business Days: Monday to Friday, with no public holidays entered. Add the Borrower's public holidays to correct the dates.";
+    ? `Business Days: ${week}, without the ${holidays.length} public holiday${holidays.length === 1 ? "" : "s"} you entered.`
+    : `Business Days: ${week}, with no public holidays entered. Add the Borrower's public holidays to correct the dates.`;
 }
 
 /** Entered figures that differ from the record, side by side; fields that agree (or that the record does not hold) are left out. */
@@ -409,7 +418,7 @@ type Blank = { text: string; page?: number };
 /** Step 4 as it is sent and saved: only what is known. */
 export type BiddingEntry = {
   competition?: string; noticeDate?: string; submissionDate?: string; method?: string; planMethod?: string; ratedCriteria?: boolean; ratedCriteriaWeightPercent?: number;
-  envelopes?: string; reference?: string; agreedShorterWithBank?: boolean; holidays?: string[]; deadlines?: Deadlines; blanks?: Blank[]; clauses?: ClauseSummary;
+  envelopes?: string; reference?: string; agreedShorterWithBank?: boolean; holidays?: string[]; weekend?: string; deadlines?: Deadlines; blanks?: Blank[]; clauses?: ClauseSummary;
 };
 export type BiddingReading = {
   entry: BiddingEntry; words: { field: string; text: string; page?: number }[]; deadlines: Deadlines; blanks: Blank[]; missing: string[]; isBiddingDocument: boolean; warnings?: string[];
@@ -417,13 +426,13 @@ export type BiddingReading = {
 };
 export type BiddingForm = {
   competition: string; noticeDate: string; submissionDate: string; method: string; planMethod: string; ratedCriteria: "" | "yes" | "no"; ratedCriteriaWeightPercent: string;
-  envelopes: string; reference: string; agreedShorterWithBank: boolean; holidays: string; deadlines?: Deadlines; blanks?: Blank[]; clauses?: ClauseSummary;
+  envelopes: string; reference: string; agreedShorterWithBank: boolean; holidays: string; weekend: string; deadlines?: Deadlines; blanks?: Blank[]; clauses?: ClauseSummary;
 };
 const BIDDING_TEXT = ["competition", "noticeDate", "submissionDate", "method", "planMethod", "envelopes", "reference"] as const;
 
 /** Nothing about the document is assumed; only the plan's method is known beforehand. */
 export function blankBiddingForm(planMethod: string): BiddingForm {
-  return { competition: "", noticeDate: "", submissionDate: "", method: "", planMethod, ratedCriteria: "", ratedCriteriaWeightPercent: "", envelopes: "", reference: "", agreedShorterWithBank: false, holidays: "" };
+  return { competition: "", noticeDate: "", submissionDate: "", method: "", planMethod, ratedCriteria: "", ratedCriteriaWeightPercent: "", envelopes: "", reference: "", agreedShorterWithBank: false, holidays: "", weekend: "" };
 }
 
 /** The entry's values over the form's; what the entry does not hold stays as it is. */
@@ -434,6 +443,7 @@ export function biddingEntryToForm(form: BiddingForm, entry: BiddingEntry): Bidd
   if (entry.ratedCriteriaWeightPercent !== undefined) next.ratedCriteriaWeightPercent = String(entry.ratedCriteriaWeightPercent);
   if (entry.agreedShorterWithBank !== undefined) next.agreedShorterWithBank = entry.agreedShorterWithBank;
   if (entry.holidays) next.holidays = entry.holidays.join(", ");
+  if (entry.weekend) next.weekend = entry.weekend;
   if (entry.deadlines) next.deadlines = entry.deadlines;
   if (entry.blanks) next.blanks = entry.blanks;
   if (entry.clauses) next.clauses = entry.clauses;
@@ -458,6 +468,7 @@ export function biddingFormToBody(form: BiddingForm): BiddingEntry {
   if (form.deadlines) body.deadlines = form.deadlines;
   if (form.blanks) body.blanks = form.blanks;
   if (form.clauses) body.clauses = form.clauses;
+  if (form.weekend) body.weekend = form.weekend;
   return { ...body, agreedShorterWithBank: form.agreedShorterWithBank, holidays: dateList(form.holidays) };
 }
 
@@ -466,16 +477,16 @@ export function biddingFormToBody(form: BiddingForm): BiddingEntry {
 const EVALUATION_TEXT = ["evaluationReportDate", "noaDate", "awardDate", "submissionDate", "openingDate", "technicalResultsDate", "financialOpeningDate", "bidValidUntil", "method", "reference"] as const;
 
 export type EvaluationFacts = Partial<Record<(typeof EVALUATION_TEXT)[number], string>> & {
-  bidsReceived?: number; recommendedAmount?: number; recommendedCurrency?: string; recommendedAmountUsd?: number; holidays?: string[];
+  bidsReceived?: number; recommendedAmount?: number; recommendedCurrency?: string; recommendedAmountUsd?: number; holidays?: string[]; weekend?: string;
 };
 export type EvaluationReading = {
   entry: EvaluationFacts; words: { field: string; text: string; page?: number }[]; missing: string[]; isEvaluationReport: boolean; warnings?: string[]; source: { kind: "file"; title: string };
 };
-export type EvaluationForm = Record<(typeof EVALUATION_TEXT)[number] | "bidsReceived" | "recommendedAmount" | "recommendedCurrency" | "holidays", string>;
+export type EvaluationForm = Record<(typeof EVALUATION_TEXT)[number] | "bidsReceived" | "recommendedAmount" | "recommendedCurrency" | "holidays" | "weekend", string>;
 
 export function blankEvaluationForm(): EvaluationForm {
   return { bidsReceived: "", evaluationReportDate: "", noaDate: "", awardDate: "", submissionDate: "", openingDate: "", technicalResultsDate: "", financialOpeningDate: "", bidValidUntil: "",
-    method: "", reference: "", recommendedAmount: "", recommendedCurrency: "", holidays: "" };
+    method: "", reference: "", recommendedAmount: "", recommendedCurrency: "", holidays: "", weekend: "" };
 }
 
 /** The facts over the form's values; what the facts do not hold stays as it is. The amount and its currency always go together. */
@@ -486,6 +497,7 @@ export function evaluationFactsToForm(form: EvaluationForm, facts: EvaluationFac
   if (facts.recommendedAmount != null) { next.recommendedAmount = String(facts.recommendedAmount); next.recommendedCurrency = facts.recommendedCurrency ?? ""; }
   else if (facts.recommendedAmountUsd != null) { next.recommendedAmount = String(facts.recommendedAmountUsd); next.recommendedCurrency = "USD"; }
   if (facts.holidays?.length) next.holidays = facts.holidays.join(", ");
+  if (facts.weekend) next.weekend = facts.weekend;
   return next;
 }
 
@@ -508,6 +520,7 @@ export function evaluationFormToBody(form: EvaluationForm): EvaluationFacts {
     body.recommendedCurrency = currency;
     if (currency === "USD") body.recommendedAmountUsd = amount;
   }
+  if (form.weekend) body.weekend = form.weekend;
   return { ...body, holidays: dateList(form.holidays) };
 }
 

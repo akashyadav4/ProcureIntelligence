@@ -8,6 +8,7 @@ import { biddingEntryToForm, biddingFormToBody, blankBiddingForm, businessDayTex
 import { useFindings } from "./journey-findings";
 import { JourneyPanel } from "./journey-panel";
 import { Status, StepDone } from "./step-controls";
+import { WeekendField } from "./weekend-field";
 
 const LABELS: Record<string, string> = { method: "Method", competition: "Competition", envelopes: "Envelopes", ratedCriteria: "Rated Criteria", ratedCriteriaWeightPercent: "Weighting",
   noticeDate: "Date of issue", submissionDate: "Submission deadline", reference: "Reference" };
@@ -22,6 +23,7 @@ export function StepBidding({ packageId, method, notChecked, onChanged }: StepPr
   }, [saved.data]);
   const [list, setList] = useState<string[]>();
   const [busy, setBusy] = useState(false);
+  const [counted, setCounted] = useState("");
   const [error, setError] = useState("");
   const [reading, setReading] = useState<BiddingReading>();
   const [readBusy, setReadBusy] = useState(false);
@@ -42,13 +44,14 @@ export function StepBidding({ packageId, method, notChecked, onChanged }: StepPr
   async function run() {
     setBusy(true); setError("");
     try {
-      const result = await journeyRequest<{ findings: Finding[]; notChecked: string[] }>("POST", "packages/bidding-checks", { id: packageId, body: biddingFormToBody(f) });
+      const result = await journeyRequest<{ findings: Finding[]; notChecked: string[]; businessDays: string }>("POST", "packages/bidding-checks", { id: packageId, body: biddingFormToBody(f) });
+      setCounted(result.businessDays);
       setFindings(result.findings); setList(result.notChecked);
       await journeyRequest("PUT", "packages/state/4", { id: packageId, body: { status: "in_progress" } });
       onChanged();
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not run the checks."); } finally { setBusy(false); }
   }
-  const set = (patch: Partial<BiddingForm>) => setF({ ...f, ...patch });
+  const set = (patch: Partial<BiddingForm>) => { setCounted(""); setF({ ...f, ...patch }); };
   return <JourneyPanel title="Prior review of bidding documents" purpose="Read the bidding document, check its key facts against the rules, the plan and the PPSD, and see where its fixed clauses differ from the Bank's standard document. Whether a difference is acceptable is for you and the Bank."
     loading={saved.loading} notChecked={list ?? notChecked} findings={findings} onDecide={decide} footer={<StepDone packageId={packageId} step={4} onChanged={onChanged} />}>
     <div className="journey-note">
@@ -81,10 +84,11 @@ export function StepBidding({ packageId, method, notChecked, onChanged }: StepPr
         <label>Rated Criteria<select value={f.ratedCriteria} onChange={(e) => set({ ratedCriteria: e.target.value as BiddingForm["ratedCriteria"] })}><option value="">Not stated</option><option value="yes">Used</option><option value="no">Not used</option></select></label>
         {f.ratedCriteria === "yes" && <label>Rated Criteria weighting (%)<input inputMode="decimal" value={f.ratedCriteriaWeightPercent} onChange={(e) => set({ ratedCriteriaWeightPercent: e.target.value })} /></label>}
         <label>Reference in the bidding document<input value={f.reference} onChange={(e) => set({ reference: e.target.value })} /></label>
+        <WeekendField value={f.weekend} onChange={(weekend) => set({ weekend })} />
         <label>Borrower public holidays (dates, YYYY-MM-DD)<input value={f.holidays} onChange={(e) => set({ holidays: e.target.value })} /></label>
       </div>
       <label><input type="checkbox" checked={f.agreedShorterWithBank} onChange={(e) => set({ agreedShorterWithBank: e.target.checked })} /> A shorter bidding period was agreed with the Bank</label>
-      <p className="journey-note">{businessDayText(dateList(f.holidays))}</p>
+      <p className="journey-note">{counted || businessDayText(dateList(f.holidays), f.weekend)}</p>
       <div className="journey-finding-actions"><Button type="button" disabled={busy || readBusy} onClick={() => void run()}>Run the checks</Button></div>
       <Status error={error} busy={busy} />
     </div>

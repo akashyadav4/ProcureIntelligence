@@ -96,8 +96,15 @@ test("closestContract suggests the contract with the most title words in common 
   assert.equal(closestContract("Consulting for audits", contracts), undefined);
 });
 
-test("businessDayText states the Monday to Friday assumption whenever no holidays are entered", () => {
-  assert.match(businessDayText([]), /Monday to Friday/);
+test("businessDayText says which working week is counted: the borrower country's unless one is chosen", () => {
+  assert.match(businessDayText([]), /borrower country/);
+  assert.match(businessDayText([], "fri-sat"), /Sunday to Thursday/);
+  assert.match(businessDayText([], "sat-sun"), /Monday to Friday/);
+  assert.equal(biddingFormToBody(blankBiddingForm("RFB")).weekend, undefined);
+  assert.equal(biddingFormToBody({ ...blankBiddingForm("RFB"), weekend: "fri-sat" }).weekend, "fri-sat");
+  assert.equal(evaluationFormToBody({ ...blankEvaluationForm(), weekend: "thu-fri" }).weekend, "thu-fri");
+  assert.equal(evaluationFactsToForm(blankEvaluationForm(), { weekend: "fri-sat" }).weekend, "fri-sat");
+  assert.equal(biddingEntryToForm(blankBiddingForm("RFB"), { weekend: "fri-sat" }).weekend, "fri-sat");
   assert.match(businessDayText([]), /no public holidays/);
   assert.match(businessDayText(["2026-12-25", "2027-01-01"]), /2 public holidays/);
   assert.match(businessDayText(["2026-12-25"]), /1 public holiday\b/);

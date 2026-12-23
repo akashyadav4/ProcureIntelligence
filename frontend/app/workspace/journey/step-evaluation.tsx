@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { journeyRequest, journeyUpload, useJourney } from "./journey-client";
-import { blankEvaluationForm, conflictRows, evaluationFactsToForm, evaluationFormToBody, fieldText, fillEvaluation, type EvaluationFacts, type EvaluationForm, type EvaluationReading, type Finding, type StepProps } from "./journey-data";
+import { dateList, businessDayText, blankEvaluationForm, conflictRows, evaluationFactsToForm, evaluationFormToBody, fieldText, fillEvaluation, type EvaluationFacts, type EvaluationForm, type EvaluationReading, type Finding, type StepProps } from "./journey-data";
 import { useFindings } from "./journey-findings";
 import { JourneyPanel } from "./journey-panel";
 import { Status, StepDone } from "./step-controls";
+import { WeekendField } from "./weekend-field";
 
 type Conflict = { field: string; entered: unknown; record: unknown };
 
@@ -19,6 +20,7 @@ export function StepEvaluation({ packageId, notChecked, onChanged }: StepProps) 
   const [f, setF] = useState<EvaluationForm>(blankEvaluationForm);
   const [list, setList] = useState<string[]>();
   const [busy, setBusy] = useState(false);
+  const [counted, setCounted] = useState("");
   const [error, setError] = useState("");
   const [reading, setReading] = useState<EvaluationReading>();
   const [readBusy, setReadBusy] = useState(false);
@@ -43,14 +45,14 @@ export function StepEvaluation({ packageId, notChecked, onChanged }: StepProps) 
   async function run() {
     setBusy(true); setError("");
     try {
-      await journeyRequest("PUT", "packages/evaluation", { id: packageId, body: evaluationFormToBody(f) });
+      setCounted((await journeyRequest<{ businessDays: string }>("PUT", "packages/evaluation", { id: packageId, body: evaluationFormToBody(f) })).businessDays);
       const result = await journeyRequest<{ findings: Finding[]; notChecked: string[] }>("POST", "packages/evaluation-checks", { id: packageId });
       setFindings(result.findings); setList(result.notChecked);
       await journeyRequest("PUT", "packages/state/5", { id: packageId, body: { status: "in_progress" } });
       onChanged();
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not run the checks."); } finally { setBusy(false); }
   }
-  const set = (patch: Partial<EvaluationForm>) => setF({ ...f, ...patch });
+  const set = (patch: Partial<EvaluationForm>) => { setCounted(""); setF({ ...f, ...patch }); };
   const conflicts = (findings.find((x) => x.ruleId === "R-36" && x.result === "flag")?.values.conflicts as Conflict[] | undefined) ?? [];
   const rows = conflictRows(Object.fromEntries(conflicts.map((c) => [c.field, c.entered])), Object.fromEntries(conflicts.map((c) => [c.field, c.record])));
   return <JourneyPanel title="Review the evaluation report" purpose="Read the key facts of the evaluation report and check them: the dates, the openings and the bid validity, the bidding document, and the figures against the World Bank award record."
@@ -89,8 +91,10 @@ export function StepEvaluation({ packageId, notChecked, onChanged }: StepProps) 
         <label>Currency of the amount (USD, KES…)<input maxLength={3} value={f.recommendedCurrency} onChange={(e) => set({ recommendedCurrency: e.target.value })} /></label>
         <label>Method in the report<input value={f.method} onChange={(e) => set({ method: e.target.value })} /></label>
         <label>Reference in the report<input value={f.reference} onChange={(e) => set({ reference: e.target.value })} /></label>
+        <WeekendField value={f.weekend} onChange={(weekend) => set({ weekend })} />
         <label>Borrower public holidays (dates, YYYY-MM-DD)<input value={f.holidays} onChange={(e) => set({ holidays: e.target.value })} /></label>
       </div>
+      <p className="journey-note">{counted || businessDayText(dateList(f.holidays), f.weekend)}</p>
       <div className="journey-finding-actions"><Button type="button" disabled={busy || readBusy} onClick={() => void run()}>Save and run the checks</Button></div>
       <Status error={error} busy={busy} />
       {rows.length > 0 && <table className="journey-table" aria-label="Entered figures against the award record"><thead><tr><th>Field</th><th>You entered</th><th>Award record</th></tr></thead>
