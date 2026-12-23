@@ -155,8 +155,11 @@ def suggest(package_id: str, package: dict | None, plan_fn: Callable[[str], dict
             m |= {"planned": first[0], "plannedSource": first[1]}
         actual = [x for x in [*records.get(name, []), (happened.get(key), plan_source, "says")] if x[0]]
         if actual:
-            m |= {"actual": actual[0][0], "actualSource": actual[0][1]}
-            notes += [f"{name}: {actual[0][1]} {actual[0][2]} {actual[0][0]}; {src} {verb} {d}." for d, src, verb in actual[1:] if d != actual[0][0]]
+            # a tender notice that was amended or issued again must not move the date the tender was first announced
+            chosen = min(actual, key=lambda x: x[0]) if name == NOTICE else actual[0]
+            why = " The earlier date is used, as a later notice may be the same one issued again." if name == NOTICE else ""
+            m |= {"actual": chosen[0], "actualSource": chosen[1]}
+            notes += [f"{name}: {chosen[1]} {chosen[2]} {chosen[0]}; {src} {verb} {d}.{why}" for d, src, verb in actual if d != chosen[0]]
         if key != "evaluationReport" or len(m) > 1:
             out.append(m)
     happened_on = [(m["name"], m["actual"]) for m in out if m.get("actual")]

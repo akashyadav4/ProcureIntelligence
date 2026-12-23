@@ -415,6 +415,7 @@ A signed version says in `changedSince` when the findings, decisions or PPSD rec
 |---|---|---|---|
 | `version` | integer | yes |  |
 | `name` | string | yes |  |
+| `timeZone` | string or null | no | The signer's time zone, such as Africa/Nairobi, used to date the signature; without it the date is UTC |
 
 <!-- /api:generated -->
 

@@ -439,6 +439,7 @@ class BriefDraft(BaseModel):
 class BriefSign(BaseModel):
     version: int
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    timeZone: str | None = Field(default=None, max_length=64, description="The signer's time zone, such as Africa/Nairobi, used to date the signature; without it the date is UTC")
 
 
 @router.post("/journey/packages/{package_id:path}/brief/sign", summary="Sign and lock a planning brief",
@@ -451,7 +452,7 @@ undecided, the project has no PPSD record, a review route could not be checked f
 Full guide: docs/api/journey.md""", responses={404: {"description": "No such version"}, 409: {"description": "Blockers, or already signed"}})
 def post_brief_sign(body: BriefSign, request: Request, package_id: str = PACKAGE) -> dict:
     try:
-        return brief.sign(package_id, body.version, _user(request), body.name)
+        return brief.sign(package_id, body.version, _user(request), body.name, body.timeZone)
     except LookupError:
         return JSONResponse({"error": "no such version of the brief"}, status_code=404)
     except brief.AlreadySigned as e:

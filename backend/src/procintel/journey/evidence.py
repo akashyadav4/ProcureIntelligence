@@ -17,12 +17,18 @@ MIN_COMPARABLES = 10
 _USEFUL = [re.compile(p, re.I) for p in (r"lesson", r"key factors|factors that|issues|challenges|risk|procurement", r"status and rationale|implementation")]
 
 
+# a supervision report's progress update: its heading names issues, but the text says how far the works have got
+_STATUS = re.compile(r"implementation status", re.I)
+
+
 def useful(lessons: list[dict] | None) -> list[dict] | None:
     """The passages from the sections that carry a lesson or a problem, lessons first, then those whose section is not named; None stays None (lessons could not be made)."""
     if lessons is None:
         return None
     def rank(l: dict) -> int | None:
         section = (l.get("citation") or {}).get("section")
+        if section and _STATUS.search(section):
+            return None
         return len(_USEFUL) if not section else next((i for i, rx in enumerate(_USEFUL) if rx.search(section)), None)
 
     ranked = [(rank(l), n, l) for n, l in enumerate(lessons)]

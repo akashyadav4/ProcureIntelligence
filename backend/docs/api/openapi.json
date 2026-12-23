@@ -1037,6 +1037,19 @@
             "title": "Name",
             "type": "string"
           },
+          "timeZone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The signer's time zone, such as Africa/Nairobi, used to date the signature; without it the date is UTC",
+            "title": "Timezone"
+          },
           "version": {
             "title": "Version",
             "type": "integer"

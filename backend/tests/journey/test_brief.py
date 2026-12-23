@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from datetime import date
+from datetime import date, datetime
 
 from procintel.journey import brief, findings, ppsd, ppsd_rules
 
@@ -119,3 +119,29 @@ def test_a_draft_and_a_read_list_their_blockers_and_a_signed_one_lists_none(jour
     ok = brief.draft(PID, "ana")
     assert ok["blockers"] == []
     assert brief.sign(PID, ok["version"], "ana")["blockers"] == []
+
+
+def test_the_signature_is_dated_where_the_specialist_is(journey_db, monkeypatch):
+    seed()
+    monkeypatch.setattr(brief, "_now", lambda: datetime(2026, 12, 23, 3, 30))
+    d = brief.draft(PID, "ana")
+    signed = brief.sign(PID, d["version"], "ana", time_zone="America/New_York")
+    assert signed["signatureLabel"].startswith("Signed by ana on 2026-12-22 (America/New_York). ")
+    assert brief.get(PID)["signatureLabel"] == signed["signatureLabel"]
+
+
+@pytest.mark.parametrize("zone", [None, "", "Nowhere/Else", "../etc/passwd"])
+def test_without_a_known_time_zone_the_signature_date_says_it_is_utc(journey_db, monkeypatch, zone):
+    seed()
+    monkeypatch.setattr(brief, "_now", lambda: datetime(2026, 12, 23, 3, 30))
+    d = brief.draft(PID, "ana")
+    assert brief.sign(PID, d["version"], "ana", time_zone=zone)["signatureLabel"].startswith("Signed by ana on 2026-12-23 (UTC). ")
+
+
+def test_the_sign_endpoint_takes_the_time_zone(journey_db, monkeypatch):
+    seed()
+    monkeypatch.setattr(brief, "_now", lambda: datetime(2026, 12, 23, 3, 30))
+    d = brief.draft(PID, "ana")
+    c = TestClient(__import__("procintel.api.app", fromlist=["app"]).app)
+    got = c.post(f"/v1/journey/packages/{PID}/brief/sign", json={"version": d["version"], "name": "Ana", "timeZone": "America/New_York"}).json()
+    assert "on 2026-12-22 (America/New_York)" in got["signatureLabel"]

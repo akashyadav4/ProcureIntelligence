@@ -64,3 +64,9 @@ def test_only_passages_about_problems_and_lessons_are_kept_lessons_first():
                                                                           "I. Project Status And Rationale For Restructuring ¶5"]
     assert evidence.useful(None) is None
     assert evidence.useful([{"text": "No section is named.", "citation": None}])
+
+
+def test_implementation_status_updates_are_not_lessons():
+    given = [lesson(s) for s in ("Key Issues & Status: Implementation Status And Key Decisions ¶4.1", "Implementation Status And Key Decisions",
+                                 "Overall Assessment Of Key Issues", "B. Key Factors During Implementation ¶56")]
+    assert [l["citation"]["section"] for l in evidence.useful(given)] == ["Overall Assessment Of Key Issues", "B. Key Factors During Implementation ¶56"]

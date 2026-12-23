@@ -168,3 +168,14 @@ def test_actual_dates_that_are_out_of_order_are_pointed_out(journey_db):
     notes = outcome.suggest(PID, PACKAGE, early)["notes"]
     assert "The actual dates are not in order: contract signing (2024-12-02) is before contract award (2025-05-20). Check which is right." in notes
     assert not any("not in order" in n for n in outcome.suggest(PID, PACKAGE, plan)["notes"])
+
+
+def test_a_notice_issued_again_does_not_move_the_tender_notice_date(journey_db):
+    def published(_):
+        return {"planRow": {}, "actualDates": {"notice": "2024-12-20"}, "plan": {"date": "2026-02-23"}}
+
+    got = outcome.suggest(PID, PACKAGE, published)
+    m = by_name(got)["Tender notice"]
+    assert m["actual"] == "2024-12-20" and m["actualSource"] == "the published plan dated 2026-02-23"
+    assert got["notes"] == ["Tender notice: the published plan dated 2026-02-23 says 2024-12-20; the World Bank procurement notices say 2025-01-05. "
+                            "The earlier date is used, as a later notice may be the same one issued again."]

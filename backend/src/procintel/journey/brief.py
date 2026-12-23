@@ -9,12 +9,14 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from procintel.journey import applicability, findings, plan_rules, ppsd, rulepack, step_state, store
 
 store.register("""CREATE TABLE IF NOT EXISTS brief (package_id VARCHAR, version INTEGER, status VARCHAR, body VARCHAR, signed_by VARCHAR, signed_at TIMESTAMP,
                content_hash VARCHAR, created_by VARCHAR, created_at TIMESTAMP)""")
 store.register("ALTER TABLE brief ADD COLUMN IF NOT EXISTS signed_account VARCHAR")
+store.register("ALTER TABLE brief ADD COLUMN IF NOT EXISTS signed_zone VARCHAR")
 
 CONFIRMATION = "Record of confirmation, not an approval."
 ROUTES = ("R-01", "R-02", "R-03")
@@ -123,6 +125,20 @@ def _iso(t: datetime | None) -> str | None:
     return t.isoformat(timespec="seconds") + "Z" if t else None
 
 
+def _zone(name: str | None) -> str | None:
+    """The time zone by its name, or None when it is not one."""
+    try:
+        return ZoneInfo(name).key if name else None
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+
+
+def _signed_on(at: datetime, zone: str | None) -> str:
+    """The date of signing where the specialist was; the time itself is the server's, kept as UTC."""
+    local = at.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(zone)) if zone else at
+    return f"{local.date().isoformat()} ({zone or 'UTC'})"
+
+
 def _basis(package_id: str) -> str:
     """A fingerprint of what the brief rests on: the PPSD version and every finding with its decision. Running the same checks again leaves it as it is."""
     record = ppsd.current(step_state.project_of(package_id))
@@ -137,17 +153,17 @@ def _changed(package_id: str, body: dict) -> str | None:
 
 
 def _public(row: tuple) -> dict:
-    package_id, version, status, body, by, at, digest, created_by, created_at, account = row
+    package_id, version, status, body, by, at, digest, created_by, created_at, account, zone = row
     rec = {"packageId": package_id, "version": version, "status": status, **json.loads(body), "createdBy": created_by, "createdAt": _iso(created_at),
            "signedBy": by, "signedAccount": account, "signedAt": _iso(at), "contentHash": digest}
     if status == "signed":
-        rec["signatureLabel"] = f"Signed by {by} on {at.date().isoformat()}. {CONFIRMATION}"
+        rec["signatureLabel"] = f"Signed by {by} on {_signed_on(at, zone)}. {CONFIRMATION}"
     rec["blockers"] = blockers(package_id) if status == "draft" else []
     rec["changedSince"] = _changed(package_id, rec) if status == "signed" else None
     return rec
 
 
-_COLS = "package_id, version, status, body, signed_by, signed_at, content_hash, created_by, created_at, signed_account"
+_COLS = "package_id, version, status, body, signed_by, signed_at, content_hash, created_by, created_at, signed_account, signed_zone"
 
 
 def _row(con, package_id: str, version: int | None):
@@ -180,10 +196,10 @@ def _update_draft(con, package_id: str, version: int, body_json: str, user: str 
                             [body_json, user, _now(), package_id, version]).fetchone()[0])
 
 
-def _lock(con, package_id: str, version: int, account: str | None, name: str, digest: str) -> bool:
+def _lock(con, package_id: str, version: int, account: str | None, name: str, digest: str, zone: str | None) -> bool:
     """Sign a draft. Matches only a row that is still a draft, so a second signature can never replace the first."""
-    return bool(con.execute("UPDATE brief SET status = 'signed', signed_by = ?, signed_account = ?, signed_at = ?, content_hash = ? "
-                            "WHERE package_id = ? AND version = ? AND status = 'draft'", [name, account, _now(), digest, package_id, version]).fetchone()[0])
+    return bool(con.execute("UPDATE brief SET status = 'signed', signed_by = ?, signed_account = ?, signed_at = ?, content_hash = ?, signed_zone = ? "
+                            "WHERE package_id = ? AND version = ? AND status = 'draft'", [name, account, _now(), digest, zone, package_id, version]).fetchone()[0])
 
 
 def draft(package_id: str, user: str | None, narrative: list[dict] | None = None, note: str | None = None) -> dict:
@@ -209,7 +225,7 @@ def _hash(package_id: str, version: int, body: dict) -> str:
     return hashlib.sha256(json.dumps({"packageId": package_id, "version": version, **body}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def sign(package_id: str, version: int, user: str | None, name: str | None = None) -> dict:
+def sign(package_id: str, version: int, user: str | None, name: str | None = None, time_zone: str | None = None) -> dict:
     """Sign and lock a draft in the specialist's name (`user` is the account that made the call). LookupError: no such version. AlreadySigned: it is locked.
     Blocked: what stands in the way. ValueError: no name."""
     name = (name or user or "").strip()
@@ -230,7 +246,7 @@ def sign(package_id: str, version: int, user: str | None, name: str | None = Non
             problems.append("The narrative is out of date: the checks changed since it was written. Make a new draft.")
         if problems:
             raise Blocked(problems)
-        if not _lock(con, package_id, version, user, name, _hash(package_id, version, body)):
+        if not _lock(con, package_id, version, user, name, _hash(package_id, version, body), _zone(time_zone)):
             raise AlreadySigned(f"version {version} was signed while you were signing it")
         out = _row(con, package_id, version)
     finally:
