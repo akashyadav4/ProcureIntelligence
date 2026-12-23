@@ -5,7 +5,7 @@ import { journeyApiUrl, journeyToken } from "@/lib/server-config";
 // travels in the query (?id=) because a package id contains a slash.
 
 const headers = { "Cache-Control": "no-store" };
-const FORWARDED_QUERY = ["reviewType", "method", "version"];
+const FORWARDED_QUERY = ["reviewType", "method", "version", "lessons"];
 
 function errorResponse(status: number, message: string) {
   return Response.json({ message }, { status, headers });
