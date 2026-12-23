@@ -34,7 +34,7 @@ export function StepBrief({ packageId, notChecked, onChanged }: StepProps) {
     if (!current) return;
     setBusy(true); setError("");
     try {
-      setBrief(await journeyRequest<Brief>("POST", "packages/brief/sign", { id: packageId, body: { version: current.version, name: name.trim() } }));
+      setBrief(await journeyRequest<Brief>("POST", "packages/brief/sign", { id: packageId, body: { version: current.version, name: name.trim(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } }));
       await journeyRequest("PUT", "packages/state/7", { id: packageId, body: { status: "done" } });
       onChanged();
     } catch (failure) {
