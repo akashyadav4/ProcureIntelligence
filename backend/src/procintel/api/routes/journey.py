@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 
 from procintel.api.state import state
 from procintel.journey.validators import Iso
-from procintel.journey import applicability, award, bidding, bidding_source, brief, document_match, document_text, entries, evaluation, evaluation_source, evidence, findings, narrative, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rule_lookup, rulepack, step_state
+from procintel.journey import calendar, applicability, award, bidding, bidding_source, brief, document_match, document_text, entries, evaluation, evaluation_source, evidence, findings, narrative, outcome, plan_reading, plan_rules, ppsd, ppsd_rules, ppsd_source, rule_lookup, rulepack, step_state
 
 router = APIRouter(tags=["journey"])
 
@@ -226,6 +226,9 @@ def post_plan_checks(body: PlanChecks, request: Request, package_id: str = PACKA
     return {"rulePackVersion": rulepack.get().version, "findings": plan_rules.run_plan_checks(package_id, row, stage_rows=plan_rules.stage_rows(package_id))}
 
 
+Weekend = Literal["sat-sun", "fri-sat", "thu-fri", "fri", "sat"]
+
+
 class Complaint(BaseModel):
     date: Iso
     from_: str = Field(alias="from", min_length=1)
@@ -244,21 +247,22 @@ class AwardRecord(BaseModel):
     delayedDebriefs: list[Iso] = []
     noStandstillReason: str | None = None
     holidays: list[Iso] = []
+    weekend: Weekend | None = None
     complaints: list[Complaint] = []
 
 
 @router.put("/journey/packages/{package_id:path}/award", summary="Save the award record and get the deadlines",
             description="""Save the award facts you know (the date of the Notification of Intention to Award, when the successful bidder was notified, the Borrower's public holidays,
 delayed debriefs, complaints) and get the dates that follow: the end of the standstill period (10 Business Days), the debriefing request deadline (3) and the debrief due date (5),
-and the Contract Award Notice deadline (10). Findings R-31 to R-33 flag an award inside the standstill and a notice published late. Business Days are Monday to Friday
-without the holidays you give; the response says so.
+and the Contract Award Notice deadline (10). Findings R-31 to R-33 flag an award inside the standstill and a notice published late. Business Days leave out the borrower
+country's weekend (or the `weekend` you send) and the holidays you give; the response says what was counted.
 
 **Who:** planner. **Errors:** 400 an unreadable date or an unknown `noStandstillReason`.
 
 Full guide: docs/api/journey.md""", responses={400: {"description": "An unreadable date or an unknown reason"}})
 def put_award(body: AwardRecord, request: Request, package_id: str = PACKAGE) -> dict:
     try:
-        return award.save(package_id, body.model_dump(by_alias=True, exclude_none=True), _user(request))
+        return award.save(package_id, _with_weekend(package_id, body.model_dump(by_alias=True, exclude_none=True)), _user(request))
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
 
@@ -309,6 +313,7 @@ class BiddingEntry(BaseModel):
     envelopes: str | None = Field(default=None, pattern="^(single|two)$")
     agreedShorterWithBank: bool = False
     holidays: list[Iso] = []
+    weekend: Weekend | None = None
     reference: str | None = Field(default=None, max_length=200)
     deadlines: Deadlines | None = None
     blanks: list[Blank] | None = Field(default=None, max_length=2000)
@@ -348,7 +353,7 @@ edition against the Bank's standard document (`clauses`, the summary the reading
 
 Full guide: docs/api/journey.md""", responses={400: {"description": "An unreadable date or unknown envelope value"}})
 def post_bidding_checks(body: BiddingEntry, request: Request, package_id: str = PACKAGE) -> dict:
-    entry = body.model_dump(exclude_none=True)
+    entry = _with_weekend(package_id, body.model_dump(exclude_none=True))
     entries.save(package_id, bidding.STEP, entry, _user(request))
     return bidding.run(package_id, entry)
 
@@ -369,6 +374,7 @@ class EvaluationFacts(BaseModel):
     method: str | None = Field(default=None, max_length=200)
     reference: str | None = Field(default=None, max_length=200)
     holidays: list[Iso] = []
+    weekend: Weekend | None = None
 
 
 @router.post("/journey/packages/{package_id:path}/evaluation-reading", summary="Read an evaluation report file",
@@ -398,7 +404,8 @@ names a bidder.
 
 Full guide: docs/api/journey.md""", responses={400: {"description": "An unreadable date or a negative number"}})
 def put_evaluation(body: EvaluationFacts, request: Request, package_id: str = PACKAGE) -> dict:
-    return evaluation.save(package_id, body.model_dump(exclude_none=True), _user(request))
+    saved = evaluation.save(package_id, _with_weekend(package_id, body.model_dump(exclude_none=True)), _user(request))
+    return saved | {"businessDays": calendar.describe(saved)}
 
 
 @router.get("/journey/packages/{package_id:path}/evaluation", summary="Get the saved evaluation facts",
@@ -562,6 +569,11 @@ def post_feedback(body: dict, request: Request) -> dict:
         return outcome.rate(body, _user(request))
     except ValueError as e:
         return JSONResponse({"error": "invalid rating", "detail": str(e)[:500]}, status_code=400)
+
+
+def _with_weekend(package_id: str, record: dict) -> dict:
+    """The record with its weekend: the one the specialist chose, or else the borrower country's."""
+    return record if record.get("weekend") else record | {"weekend": calendar.weekend_for(_identity(package_id)[1])}
 
 
 def _identity(package_id: str) -> tuple[str | None, str | None]:

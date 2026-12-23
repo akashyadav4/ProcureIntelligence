@@ -587,6 +587,24 @@
           "notificationDate": {
             "title": "Notificationdate",
             "type": "string"
+          },
+          "weekend": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sat-sun",
+                  "fri-sat",
+                  "thu-fri",
+                  "fri",
+                  "sat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekend"
           }
         },
         "required": [
@@ -785,6 +803,24 @@
               }
             ],
             "title": "Submissiondate"
+          },
+          "weekend": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sat-sun",
+                  "fri-sat",
+                  "thu-fri",
+                  "fri",
+                  "sat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekend"
           }
         },
         "title": "BiddingEntry",
@@ -2197,6 +2233,24 @@
               }
             ],
             "title": "Technicalresultsdate"
+          },
+          "weekend": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sat-sun",
+                  "fri-sat",
+                  "thu-fri",
+                  "fri",
+                  "sat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekend"
           }
         },
         "title": "EvaluationFacts",
@@ -11043,7 +11097,7 @@
         ]
       },
       "put": {
-        "description": "Save the award facts you know (the date of the Notification of Intention to Award, when the successful bidder was notified, the Borrower's public holidays,\ndelayed debriefs, complaints) and get the dates that follow: the end of the standstill period (10 Business Days), the debriefing request deadline (3) and the debrief due date (5),\nand the Contract Award Notice deadline (10). Findings R-31 to R-33 flag an award inside the standstill and a notice published late. Business Days are Monday to Friday\nwithout the holidays you give; the response says so.\n\n**Who:** planner. **Errors:** 400 an unreadable date or an unknown `noStandstillReason`.\n\nFull guide: docs/api/journey.md",
+        "description": "Save the award facts you know (the date of the Notification of Intention to Award, when the successful bidder was notified, the Borrower's public holidays,\ndelayed debriefs, complaints) and get the dates that follow: the end of the standstill period (10 Business Days), the debriefing request deadline (3) and the debrief due date (5),\nand the Contract Award Notice deadline (10). Findings R-31 to R-33 flag an award inside the standstill and a notice published late. Business Days leave out the borrower\ncountry's weekend (or the `weekend` you send) and the holidays you give; the response says what was counted.\n\n**Who:** planner. **Errors:** 400 an unreadable date or an unknown `noStandstillReason`.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_put_award",
         "parameters": [
           {

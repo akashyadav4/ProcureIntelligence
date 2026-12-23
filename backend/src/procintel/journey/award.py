@@ -6,7 +6,7 @@
                       5 Business Days after it; a request after the 3 days does not (5.82, 5.84).
     Contract Award Notice  within 10 Business Days of notifying the successful bidder (5.93).
 
-Business Days are the Borrower's working days without its public holidays: Monday to Friday and the holidays the caller gives.
+Business Days are the Borrower's working days without its public holidays: the weekend of the record (`calendar.weekend_for` the borrower country unless chosen) and the holidays the caller gives.
 """
 from __future__ import annotations
 
@@ -25,10 +25,10 @@ NO_STANDSTILL = {"single_bid": "only one Bid or Proposal was submitted in an ope
 
 def timeline(notification_date: date, holidays: frozenset[date] = frozenset(), delayed_debriefs: list[date] | None = None,
              no_standstill_reason: str | None = None, award_notified: date | None = None, debrief_requested: date | None = None,
-             contract_award_date: date | None = None, can_published: date | None = None, open_complaints: int = 0) -> dict:
+             contract_award_date: date | None = None, can_published: date | None = None, open_complaints: int = 0, weekend: str | None = None) -> dict:
     if no_standstill_reason is not None and no_standstill_reason not in NO_STANDSTILL:
         raise ValueError(f"no_standstill_reason must be one of {', '.join(NO_STANDSTILL)}")
-    add = lambda start, n: calendar.add_business_days(start, n, holidays)
+    add = lambda start, n: calendar.add_business_days(start, n, holidays, calendar.week(weekend))
     request_deadline = add(notification_date, 3)
     debrief_due = add(debrief_requested or request_deadline, 5)
     late_request = bool(debrief_requested and debrief_requested > request_deadline)
@@ -84,9 +84,8 @@ def compute(record: dict) -> dict:
     t = timeline(date.fromisoformat(record["notificationDate"]), frozenset(date.fromisoformat(h) for h in record.get("holidays", [])),
                  [date.fromisoformat(x) for x in record.get("delayedDebriefs", [])], record.get("noStandstillReason"), _d(record.get("awardNotifiedDate")),
                  _d(record.get("debriefRequested")), _d(record.get("contractAwardDate")), _d(record.get("canPublishedDate")),
-                 sum(1 for c in record.get("complaints", []) if c.get("status") == "open"))
-    n = len(record.get("holidays", []))
-    t["businessDays"] = "Business Days: Monday to Friday, " + (f"without the {n} public holiday{'s' if n != 1 else ''} you entered." if n else "with no public holidays entered.")
+                 sum(1 for c in record.get("complaints", []) if c.get("status") == "open"), record.get("weekend"))
+    t["businessDays"] = calendar.describe(record)
     return {k: (v.isoformat() if isinstance(v, date) else v) for k, v in t.items()}
 
 

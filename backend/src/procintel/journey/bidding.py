@@ -131,7 +131,7 @@ def check_bidding(entry: dict, plan: dict | None = None, contract: dict | None =
         missing = "notice date" if not start else "submission date"
         out.append(make("R-30", "not_checkable", f"The {missing} is not entered, so the bidding period cannot be checked.", subject=sid))
     else:
-        days = calendar.business_days_between(start, end, holidays)
+        days = calendar.business_days_between(start, end, holidays, calendar.week(entry.get("weekend")))
         vals = {"businessDays": days, "minimum": MIN_BUSINESS_DAYS}
         if days >= MIN_BUSINESS_DAYS:
             out.append(make("R-30", "pass", f"The bidding period is {days} Business Days (minimum {MIN_BUSINESS_DAYS}).", vals, subject=sid))
@@ -179,4 +179,4 @@ def run(package_id: str, entry: dict) -> dict:
     risk = (contract or {}).get("riskRating") or (record.get("overallRiskRating") or {}).get("value")
     found = check_bidding(entry, plan, contract, risk, package_id.partition("/")[2] or None)
     items = findings.replace("package", package_id, STEP, found)
-    return {"rulePackVersion": rulepack.get().version, "findings": items, "notChecked": rulepack.get().not_checked(STEP)}
+    return {"rulePackVersion": rulepack.get().version, "businessDays": calendar.describe(entry), "findings": items, "notChecked": rulepack.get().not_checked(STEP)}

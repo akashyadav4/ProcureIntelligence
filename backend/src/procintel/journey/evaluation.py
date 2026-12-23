@@ -51,7 +51,7 @@ def _openings(facts: dict) -> list[dict]:
                             "promptly after it.", values, "Check the dates, or record why the opening was not at the deadline.", sid))
     if financial and (results or opened):
         holidays = frozenset(date.fromisoformat(h) for h in facts.get("holidays", []))
-        days = calendar.business_days_between(results or opened, financial, holidays)
+        days = calendar.business_days_between(results or opened, financial, holidays, calendar.week(facts.get("weekend")))
         values = {"from": (results or opened).isoformat(), "financialOpening": financial.isoformat(), "businessDays": days, "minimum": SECOND_ENVELOPE_DAYS}
         since = "the technical results were given to the bidders" if results else "the technical envelopes were opened, and the technical results came later still"
         if days < SECOND_ENVELOPE_DAYS:

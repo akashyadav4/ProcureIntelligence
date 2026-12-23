@@ -205,6 +205,7 @@ Contracts are the rows of the PPSD's summary table.
 | `delayedDebriefs` | array of string | no |  |
 | `noStandstillReason` | string or null | no |  |
 | `holidays` | array of string | no |  |
+| `weekend` | one of `sat-sun`, `fri-sat`, `thu-fri`, `fri`, `sat` or null | no |  |
 | `complaints` | array of object (Complaint) | no |  |
 
 <!-- /api:generated -->
@@ -263,6 +264,7 @@ Contracts are the rows of the PPSD's summary table.
 | `envelopes` | string or null | no |  |
 | `agreedShorterWithBank` | boolean | no |  |
 | `holidays` | array of string | no |  |
+| `weekend` | one of `sat-sun`, `fri-sat`, `thu-fri`, `fri`, `sat` or null | no |  |
 | `reference` | string or null | no |  |
 | `deadlines` | object (Deadlines) or null | no |  |
 | `blanks` | array of object (Blank) or null | no |  |
@@ -299,6 +301,7 @@ Contracts are the rows of the PPSD's summary table.
 | `method` | string or null | no |  |
 | `reference` | string or null | no |  |
 | `holidays` | array of string | no |  |
+| `weekend` | one of `sat-sun`, `fri-sat`, `thu-fri`, `fri`, `sat` or null | no |  |
 
 <!-- /api:generated -->
 
