@@ -56,3 +56,21 @@ def test_endpoints_and_export_starts_with_PK(journey_db, monkeypatch):
     assert r.status_code == 200 and r.content[:2] == b"PK"
     monkeypatch.setattr(routes, "_comparables", lambda _: None)
     assert c.get(f"/v1/journey/packages/{PID}/evidence-pack").status_code == 404
+
+
+def test_without_lessons_the_pack_says_they_are_still_coming_not_unavailable(journey_db):
+    out = evidence.pack(PID, comparables_fn=lambda _: COMP, lessons_fn=None)
+    assert out["lessonsPending"] is True and out["lessons"] == [] and len(out["comparables"]) == 10
+    assert not any("Lessons are unavailable" in g for g in out["gaps"])
+    assert pack()["lessonsPending"] is False
+
+
+def test_endpoint_can_answer_without_waiting_for_the_model(journey_db, monkeypatch):
+    from procintel.api.routes import journey as routes
+    asked = []
+    monkeypatch.setattr(routes, "_comparables", lambda _: COMP)
+    monkeypatch.setattr(routes, "_lessons", lambda i: asked.append(i) or LESSONS)
+    c = TestClient(__import__("procintel.api.app", fromlist=["app"]).app)
+    quick = c.get(f"/v1/journey/packages/{PID}/evidence-pack?lessons=false").json()
+    assert quick["lessonsPending"] is True and not asked
+    assert len(c.get(f"/v1/journey/packages/{PID}/evidence-pack").json()["lessons"]) == 2 and asked

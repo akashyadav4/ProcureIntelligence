@@ -11822,7 +11822,7 @@
     },
     "/v1/journey/packages/{package_id}/evidence-pack": {
       "get": {
-        "description": "Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked\n`cited: false`), `cases` (the recorded outcomes of similar packages: how long they took against the benchmark, what was done and what came of it), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take\nseveral seconds: a language model picks them.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
+        "description": "Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked\n`cited: false`), `cases` (the recorded outcomes of similar packages: how long they took against the benchmark, what was done and what came of it), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take\nseveral seconds: a language model picks them. `lessons=false` answers without them (`lessonsPending: true`), so a screen can show the rest first.\n\n**Who:** planner. **Errors:** 404 no such package.\n\nFull guide: docs/api/journey.md",
         "operationId": "journey_get_evidence_pack",
         "parameters": [
           {
@@ -11834,6 +11834,18 @@
               "description": "The package id, as the monitoring and project calls show it; it contains a slash",
               "title": "Package Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "false: answer without the lessons, which wait on a language model",
+            "in": "query",
+            "name": "lessons",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "false: answer without the lessons, which wait on a language model",
+              "title": "Lessons",
+              "type": "boolean"
             }
           }
         ],

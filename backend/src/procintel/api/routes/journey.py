@@ -667,13 +667,14 @@ def get_evidence_pack_export(package_id: str = PACKAGE):
 @router.get("/journey/packages/{package_id:path}/evidence-pack", summary="Get the evidence pack for a package",
             description="""Step 1 of the journey: comparable procurements (method, duration, value), lessons from past reports with their citations (a lesson without one is marked
 `cited: false`), `cases` (the recorded outcomes of similar packages: how long they took against the benchmark, what was done and what came of it), and the gaps stated plainly: fewer than 10 comparables, comparables with no timed period, comparables whose number of bids is not known (`bidsReceived` null), no PPSD record, lessons unavailable. Lessons take
-several seconds: a language model picks them.
+several seconds: a language model picks them. `lessons=false` answers without them (`lessonsPending: true`), so a screen can show the rest first.
 
 **Who:** planner. **Errors:** 404 no such package.
 
 Full guide: docs/api/journey.md""", responses={404: {"description": "No such package"}})
-def get_evidence_pack(package_id: str = PACKAGE) -> dict:
-    return evidence.pack(package_id, _comparables, _lessons, _cases) or JSONResponse({"error": "no such package"}, status_code=404)
+def get_evidence_pack(package_id: str = PACKAGE,
+                      lessons: bool = Query(True, description="false: answer without the lessons, which wait on a language model")) -> dict:
+    return evidence.pack(package_id, _comparables, _lessons if lessons else None, _cases) or JSONResponse({"error": "no such package"}, status_code=404)
 
 
 @router.get("/journey/findings", summary="List stored findings",

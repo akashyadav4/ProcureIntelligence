@@ -29,14 +29,15 @@ def useful(lessons: list[dict] | None) -> list[dict] | None:
     return [l for rank, _, l in sorted((r for r in ranked if r[0] is not None), key=lambda r: r[:2])]
 
 
-def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], lessons_fn: Callable[[str], list[dict] | None],
+def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], lessons_fn: Callable[[str], list[dict] | None] | None,
          cases_fn: Callable[[str], list[dict]] | None = None) -> dict | None:
-    """The pack, or None for an unknown package (comparables_fn returned None). lessons_fn returns None when lessons cannot be made (no model, no data).
+    """The pack, or None for an unknown package (comparables_fn returned None). lessons_fn returns None when lessons cannot be made (no model, no data);
+    lessons_fn=None leaves them out for now (`lessonsPending`), so the rest does not wait on the model.
     cases_fn returns the recorded outcomes of similar packages (procintel.journey.outcome.cases)."""
     comparables = comparables_fn(package_id)
     if comparables is None:
         return None
-    found = lessons_fn(package_id)
+    found = lessons_fn(package_id) if lessons_fn else None
     lessons = useful(found)
     gaps: list[str] = []
     if found and len(found) > len(lessons):
@@ -56,10 +57,11 @@ def pack(package_id: str, comparables_fn: Callable[[str], list[dict] | None], le
         gaps.append("There is no PPSD record for the project yet.")
     if lessons and all((l.get("citation") or {}).get("projectId") == step_state.project_of(package_id) for l in lessons):
         gaps.append("Every lesson below comes from this project's own reports; none from another project was found.")
-    if lessons is None:
+    if lessons_fn and lessons is None:
         gaps.append("Lessons are unavailable: they need a language model and report data.")
     cases = cases_fn(package_id) if cases_fn else []
     if cases_fn and not cases:
         gaps.append("No outcome of a similar package has been recorded in PRISM yet.")
     return {"packageId": package_id, "rulePackVersion": rulepack.get().version, "comparables": comparables,
-            "lessons": [{**l, "cited": bool(l.get("citation"))} for l in (lessons or [])], "cases": cases, "gaps": gaps}
+            "lessons": [{**l, "cited": bool(l.get("citation"))} for l in (lessons or [])], "cases": cases, "gaps": gaps,
+            "lessonsPending": lessons_fn is None}

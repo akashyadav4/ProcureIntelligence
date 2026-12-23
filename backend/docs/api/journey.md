@@ -489,6 +489,7 @@ kind of purchase, method and country (`labels`). The evidence pack of a package 
 | Name | In | Type | Required | Meaning |
 |---|---|---|---|---|
 | `package_id` | path | string | yes | The package id, as the monitoring and project calls show it; it contains a slash |
+| `lessons` | query | boolean | no, default `True` | false: answer without the lessons, which wait on a language model |
 
 <!-- /api:generated -->
 
