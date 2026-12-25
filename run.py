@@ -4,12 +4,14 @@ packages. For a computer where the install scripts are not allowed to run (a com
 
     python run.py setup        once: backend/.env from the example, Python packages for the backend, then npm install and build for the admin
                                app and the frontend
-    python run.py up           start the backend, the admin app and the frontend, and wait until the API answers
+    python run.py up           start the backend, the admin app and the frontend, wait until the API answers, then show their logs live
+                               (Ctrl+C leaves the logs; the programs keep running). "up --no-logs" returns to the prompt instead
     python run.py up --api-only    start only the API (no admin app, no frontend, no Node.js); "setup --api-only" skips the builds too
     python run.py up --gateway     use the company AI gateway: it adds the empty PROCINTEL_GATEWAY_* lines to backend/.env, and stops and
                                says what is still empty until they are filled in (the template is backend/.env.company.example)
     python run.py status       what is running
-    python run.py logs [api|admin|frontend]
+    python run.py logs [api|admin|frontend]     the last lines of one program's logs
+    python run.py logs --follow [api|admin|frontend]     live logs of all programs, or of one, each line marked with its name
     python run.py password     show the admin login again
     python run.py down         stop everything
 
@@ -132,6 +134,7 @@ def server_env():
     env.setdefault("PROCINTEL_DOCS", "off")   # the /docs page loads Swagger from an outside service (jsDelivr); the admin app lists the endpoints itself
     env["PYTHONPATH"] = str(BACKEND / "src")
     env["NEXT_TELEMETRY_DISABLED"] = "1"
+    env["PYTHONUNBUFFERED"] = "1"   # a log line is in the file as soon as it is written
     return env
 
 
@@ -188,6 +191,56 @@ def stop_named(name):
                 pass
         print(f"  stopped {name}")
     (RUN / f"{name}.pid").unlink(missing_ok=True)
+
+
+# ---- live logs ----------------------------------------------------------------------------------------------------------------------
+
+SERVICES = ("api", "admin", "frontend")
+COLOURS = {"api": "36", "admin": "35", "frontend": "32"}   # cyan, magenta, green
+
+
+def log_files(names):
+    return [(name, LOGS / f) for name in names for f in (f"{name}.log", f"{name}.err.log")]
+
+
+def log_ends(names):
+    """Where each log file ends now, so that following can begin from here."""
+    return {path: path.stat().st_size if path.exists() else 0 for _, path in log_files(names)}
+
+
+def new_lines(path, offsets):
+    """The whole lines added to a log since the last look. A line still being written waits for the next one."""
+    if not path.exists():
+        return []
+    start = offsets.get(path, 0)
+    if path.stat().st_size < start:   # the file was emptied or replaced
+        start = 0
+    with open(path, "rb") as f:
+        f.seek(start)
+        data = f.read()
+    end = data.rfind(b"\n") + 1
+    offsets[path] = start + end
+    return data[:end].decode("utf-8", errors="replace").splitlines()
+
+
+def follow(names, offsets):
+    """Shows what the programs write, as they write it, until Ctrl+C. The programs keep running."""
+    colour = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+    if colour and WINDOWS:
+        os.system("")   # turns on colour in the Windows console
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")   # a console that cannot show a character shows "?" for it
+    marks = {n: f"\033[{COLOURS[n]}m{n:<8} |\033[0m" if colour else f"{n:<8} |" for n in names}
+    print(f"\nLive logs of {', '.join(names)}. Ctrl+C leaves them; the programs keep running (stop them with: python run.py down).\n",
+          flush=True)
+    try:
+        while True:
+            for name, path in log_files(names):
+                for line in new_lines(path, offsets):
+                    print(f"{marks[name]} {line}", flush=True)
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        print("\nLeft the logs. The programs are still running. See them again with: python run.py logs --follow")
 
 
 # ---- node ---------------------------------------------------------------------------------------------------------------------------
@@ -256,7 +309,7 @@ def cmd_setup(api_only=False):
     print("Setup done. Next: python run.py up")
 
 
-def cmd_up(api_only=False, gateway=False):
+def cmd_up(api_only=False, gateway=False, logs=True):
     """api_only: the API alone. The admin app and the frontend are not looked for or started, and Node.js is not needed."""
     vpy = venv_python()
     if not vpy:
@@ -271,6 +324,8 @@ def cmd_up(api_only=False, gateway=False):
     if gateway:
         check_gateway(vpy)
     env = server_env()
+    names = SERVICES[:1] if api_only else SERVICES
+    offsets = log_ends(names)   # the live logs below begin with this start
     print("Starting:")
     start("api", [vpy, "-m", "uvicorn", "procintel.api.app:app", "--host", "127.0.0.1", "--port", API_PORT], BACKEND, env)
     if not api_only:
@@ -292,6 +347,8 @@ def cmd_up(api_only=False, gateway=False):
         stop("The API did not answer in 3 minutes. See .native/logs/api.err.log")
     print(f"\nAPI is up:  http://127.0.0.1:{API_PORT}")
     cmd_password(api_only)
+    if logs and sys.stdout.isatty():   # not when a script reads the output: it would wait for ever
+        follow(names, offsets)
 
 
 def cmd_password(api_only=False):
@@ -339,7 +396,16 @@ def cmd_status():
         print("API not answering")
 
 
-def cmd_logs(name):
+def cmd_logs(name, live=False):
+    if live:
+        if name and name not in SERVICES:
+            stop(f"There is no program called {name}: use one of {', '.join(SERVICES)}.")
+        names = (name,) if name else SERVICES
+        # a few earlier lines first, so that the screen is not empty
+        offsets = {path: max(0, size - 2000) for path, size in log_ends(names).items()}
+        follow(names, offsets)
+        return
+    name = name or "api"
     for f in (f"{name}.log", f"{name}.err.log"):
         p = LOGS / f
         if p.exists():
@@ -354,18 +420,18 @@ def main(argv):
     if command == "setup":
         cmd_setup(api_only="--api-only" in flags)
     elif command == "up":
-        cmd_up(api_only="--api-only" in flags, gateway="--gateway" in flags)
+        cmd_up(api_only="--api-only" in flags, gateway="--gateway" in flags, logs="--no-logs" not in flags)
     elif command == "password":
         cmd_password()
     elif command == "status":
         cmd_status()
     elif command == "logs":
-        cmd_logs(argv[1] if len(argv) > 1 else "api")
+        cmd_logs(argv[1] if len(argv) > 1 else None, live="--follow" in flags)
     elif command == "down":
         for n in ("frontend", "admin", "api"):
             stop_named(n)
     else:
-        stop("usage: python run.py setup [--api-only] | up [--api-only] [--gateway] | status | logs [api|admin|frontend] | password | down")
+        stop("usage: python run.py setup [--api-only] | up [--api-only] [--gateway] [--no-logs] | status | logs [--follow] [api|admin|frontend] | password | down")
 
 
 if __name__ == "__main__":
