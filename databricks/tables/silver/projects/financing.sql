@@ -1,0 +1,27 @@
+-- financing: key (financing_id). Keys and links are checked by src/prism_data/checks, not by the database.
+CREATE TABLE IF NOT EXISTS {silver}.financing (
+  `financing_id` STRING NOT NULL,
+  `project_id` STRING NOT NULL,
+  `number_as_written` STRING,
+  `financier` STRING NOT NULL,
+  `borrower` STRING,
+  `status` STRING,
+  `principal_usd` DECIMAL(20,2),
+  `disbursed_usd` DECIMAL(20,2),
+  `balance_as_of` DATE,
+  `undisbursed_usd` DECIMAL(20,2),
+  `cancelled_usd` DECIMAL(20,2),
+  `approval_date` DATE,
+  `effective_date` DATE,
+  `closing_date` DATE,
+  `last_disbursement_date` DATE,
+  _source STRING NOT NULL,
+  _source_ref STRING NOT NULL,
+  _ingested_at TIMESTAMP NOT NULL,
+  _as_of TIMESTAMP,
+  _public_from TIMESTAMP NOT NULL,
+  _public_from_estimated BOOLEAN NOT NULL,
+  _classification STRING NOT NULL,
+  _row_hash STRING NOT NULL,
+  _load_id STRING
+) USING DELTA
