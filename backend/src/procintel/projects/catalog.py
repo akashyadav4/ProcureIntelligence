@@ -54,7 +54,7 @@ def _add_details(con, projects: list[dict]) -> None:
 
 
 def list_projects(q: str | None = None, country: str | None = None, active: bool | None = None,
-                  limit: int = 50, offset: int = 0, today: date | None = None) -> dict:
+                  limit: int = 50, offset: int = 0, today: date | None = None, only: set[str] | None = None) -> dict:
     """A page of projects, newest approval first. Projects with no closing date match neither value of `active`."""
     where, params = [], []
     if q:
@@ -66,7 +66,7 @@ def list_projects(q: str | None = None, country: str | None = None, active: bool
     if active is not None:
         where.append("closing_date >= ?" if active else "closing_date < ?")
         params.append((today or date.today()).isoformat())
-    items = _query(where, params, today)
+    items = [p for p in _query(where, params, today) if only is None or p["projectId"] in only]
     return {"total": len(items), "limit": limit, "offset": offset, "projects": items[offset:offset + limit]}
 
 
