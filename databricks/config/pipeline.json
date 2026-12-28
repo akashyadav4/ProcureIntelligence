@@ -24,6 +24,16 @@
       "table": "finances_one__contract_awards",
       "licence": "CC BY 4.0",
       "url": "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"
+    },
+    "document_facts": {
+      "table": "wds__document_facts",
+      "licence": "World Bank Access to Information",
+      "url": "https://search.worldbank.org/api/v3/wds"
+    },
+    "loan_history": {
+      "table": "finances_one__loan_history",
+      "licence": "CC BY 4.0",
+      "url": "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"
     }
   },
   "tables": [
@@ -58,7 +68,27 @@
     "gold/projects/financing_view",
     "gold/projects/package_view",
     "gold/projects/contract_view",
-    "gold/projects/location_view"
+    "gold/projects/location_view",
+    "bronze/wds__document_facts",
+    "bronze/finances_one__loan_history",
+    "silver/projects/document",
+    "silver/projects/plan_activity",
+    "silver/projects/plan_milestone",
+    "silver/projects/result_indicator",
+    "silver/projects/project_rating",
+    "silver/projects/project_change",
+    "silver/projects/disbursement_plan",
+    "silver/projects/loan_balance",
+    "silver/projects/site_progress",
+    "gold/projects/document",
+    "gold/projects/plan_activity",
+    "gold/projects/plan_milestone",
+    "gold/projects/result_indicator",
+    "gold/projects/project_rating",
+    "gold/projects/project_change",
+    "gold/projects/disbursement_plan",
+    "gold/projects/loan_balance",
+    "gold/projects/site_progress"
   ],
   "silver": [
     "reference/country",
@@ -79,7 +109,16 @@
     "projects/organisation",
     "projects/package",
     "projects/notice_package_link",
-    "projects/contract_package_link"
+    "projects/contract_package_link",
+    "projects/document",
+    "projects/plan_activity",
+    "projects/plan_milestone",
+    "projects/result_indicator",
+    "projects/project_rating",
+    "projects/project_change",
+    "projects/disbursement_plan",
+    "projects/loan_balance",
+    "projects/site_progress"
   ],
   "gold": [
     "projects/project_profile",
@@ -88,10 +127,20 @@
     "projects/financing_view",
     "projects/package_view",
     "projects/contract_view",
-    "projects/location_view"
+    "projects/location_view",
+    "projects/document",
+    "projects/plan_activity",
+    "projects/plan_milestone",
+    "projects/result_indicator",
+    "projects/project_rating",
+    "projects/project_change",
+    "projects/disbursement_plan",
+    "projects/loan_balance",
+    "projects/site_progress"
   ],
   "checks": [
     "projects",
-    "procurement"
+    "procurement",
+    "documents"
   ]
 }

@@ -3,38 +3,26 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from procintel.portfolio import records, rules, store
+from procintel.portfolio import plans, progress, records, rules, store
 from procintel.projects import catalog
 
 UPCOMING_DAYS = 30
 MISSING = {
     "contractManagers": "No public source names the manager of a contract: an admin assigns contracts.",
-    "plannedMilestones": "Procurement plans are not loaded, so planned milestone dates are only the bid deadlines in notices.",
     "owners": "No public source names the owner of an activity or contract.",
-    "amendments": "Contract amendments are not published as data.",
-    "dependencies": "Delivery dependencies are not recorded in the loaded sources.",
-    "physicalProgress": "Planned and actual physical progress are not published as data.",
-    "plannedDisbursement": "Only the actual disbursement to date is loaded.",
-    "history": "Six months of earlier observations are not stored yet.",
-    "usdComparableForecasts": "No forecasting model runs on the new data.",
+    "practice": "The public project record does not give the practice.",
+    "amendments": "Contract amendments are not published as data. Project restructurings are under projectChanges.",
+    "contractPhysicalProgress": "Physical progress per contract is not published. The project view has what the documents state.",
+    "expectedDates": "Plans give planned and actual dates, not expected ones.",
+    "resolvedWarnings": "Warnings are worked out on each request and their earlier states are not stored.",
+    "monthlyPlannedDisbursement": "The disbursement plan is by fiscal year; see disbursement.byFiscalYear.",
 }
-
-
-def _milestones(packages: list[dict]) -> list[dict]:
-    out = []
-    for k in packages:
-        if k["deadline_on"]:
-            done = k["status"] == "awarded"
-            out.append({"milestoneId": f"{k['package_id']}#bid_deadline", "type": "bid_deadline", "name": "Bids due",
-                        "packageId": k["package_id"], "contractId": None, "projectId": k["project_id"],
-                        "plannedOn": k["deadline_on"], "expectedOn": None, "actualOn": None,
-                        "status": "done" if done else "passed_no_award", "source": "procurement notice"})
-        if k["signed_on"]:
-            out.append({"milestoneId": f"{k['package_id']}#signing", "type": "signing", "name": "Contract signed",
-                        "packageId": k["package_id"], "contractId": None, "projectId": k["project_id"],
-                        "plannedOn": None, "expectedOn": None, "actualOn": k["signed_on"], "status": "done",
-                        "source": "contract awards"})
-    return out
+PARTIAL = {
+    "milestones": "Dates come from the newest public procurement plan of each agency; asOf on a milestone says when it was "
+                  "published. A date that passed later has the status due_since_plan.",
+    "dependencies": "Inferred from the order of the steps in a plan; no source documents a dependency.",
+    "history": "Delays are counted only for activities whose plan was published after that month; otherwise null.",
+}
 
 
 def scope(username: str, view: str, project_id: str | None) -> tuple[list[str], list[str] | None, str]:
@@ -55,56 +43,106 @@ def scope(username: str, view: str, project_id: str | None) -> tuple[list[str], 
     return sorted(set(led) | set(store.assigned(username, "project"))), None, "team lead or assigned projects"
 
 
-def portfolio(username: str, view: str, project_id: str | None = None, period: int = 7, category: str | None = None,
-              method: str | None = None, stage: str | None = None, severity: str | None = None,
+def _chosen(value: str | None, wanted: list[str] | None) -> bool:
+    return not wanted or (value or "").lower() in {w.lower() for w in wanted}
+
+
+def _project_fits(p: dict, filters: dict) -> bool:
+    country = p["country"] or {}
+    return (_chosen(country.get("region"), filters.get("region"))
+            and (_chosen(country.get("code"), filters.get("country")) or _chosen(country.get("name"), filters.get("country")))
+            and _chosen(p["sector"], filters.get("sector")) and _chosen(p.get("practice"), filters.get("practice"))
+            and (not filters.get("theme") or any(_chosen(x["name"], filters["theme"]) for x in p["themes"]))
+            and (not filters.get("projectLead") or any(_chosen(x, filters["projectLead"]) for x in p["teamLeads"])))
+
+
+def portfolio(username: str, view: str, project_id: str | None = None, period: int = 7, filters: dict | None = None,
               today: date | None = None) -> dict:
-    today = today or date.today()
+    """`filters` holds lists of wanted values: region, country, sector, theme, practice, projectLead, category, method, stage
+    and severity."""
+    today, filters = today or date.today(), {k: v for k, v in (filters or {}).items() if v}
     ids, contract_ids, basis = scope(username, view, project_id)
-    projects = [p for p in (catalog.get_project(i, today) for i in ids) if p]
+    projects = [p for p in (catalog.get_project(i, today) for i in ids) if p and _project_fits(p, filters)]
     ids = [p["projectId"] for p in projects]
-    packages = records.table("package_view", ids)
+    packages = plans.activities(ids)
     contracts = records.table("contract_view", ids)
     if contract_ids is not None:
         contracts = [c for c in contracts if c["contract_id"] in set(contract_ids)]
         packages = [k for k in packages if k["package_id"] in {c["package_id"] for c in contracts}]
-    packages = [k for k in packages if (not category or k["category"] == category) and (not method or k["method_code"] == method)
-                and (not stage or k["status"] == stage)]
-    if category or method or stage:
+    if any(filters.get(f) for f in ("category", "method", "stage")):
+        packages = [k for k in packages if _chosen(k["category"], filters.get("category"))
+                    and _chosen(k["method_code"], filters.get("method")) and _chosen(k["status"], filters.get("stage"))]
         contracts = [c for c in contracts if c["package_id"] in {k["package_id"] for k in packages}]
-    found = rules.warnings(projects, packages, today)
-    if severity:
-        found = [w for w in found if w["severity"] == severity]
-    milestones = _milestones(packages)
+    milestones = plans.milestones(packages, contracts, today)
+    indicators = [{**i, "projectId": p} for p in ids for i in progress.indicators(p)]
+    found = [w for w in rules.warnings(projects, packages, today, milestones, indicators) if _chosen(w["severity"], filters.get("severity"))]
+    manager = view == "contract_manager"
+    if manager:
+        chosen = {c["contract_id"] for c in contracts}
+        found = [w for w in found if w["contractId"] in chosen or not w["packageId"]]
+
+    completion = {c: m for m in milestones if m["obligation"] == "contract" for c in m["contractIds"]}
+    contracts = [{**c, "implementation_status": next((k["plan_status"] for k in packages if k["package_id"] == c["package_id"]), None),
+                  "planned_completion_on": completion.get(c["contract_id"], {}).get("plannedOn"),
+                  "actual_completion_on": completion.get(c["contract_id"], {}).get("actualOn"),
+                  "planned_progress_percent": None, "actual_progress_percent": None, "owner": None} for c in contracts]
 
     since = (today - timedelta(days=period)).isoformat()
     soon = (today + timedelta(days=UPCOMING_DAYS)).isoformat()
-    upcoming = {m["packageId"] for m in milestones
-                if m["status"] != "done" and m["plannedOn"] and today.isoformat() <= m["plannedOn"] <= soon}
+    due = [m for m in milestones if m["status"] == "upcoming" and m["plannedOn"] <= soon]
+    late = [m for m in milestones if m["status"] == "overdue"]
+    upcoming = {m["packageId"] for m in due if m["obligation"] == "procurement"}
     warned = {w["packageId"] for w in found if w["packageId"]}
     new = [w for w in found if w["raisedOn"] >= since]
-    missing = dict(MISSING)
-    health = ({"monitoredContracts": len(contracts), "contractsWithOverdueMilestones": None, "contractsWithAmendments": None,
-               "contractsDueNext30Days": None} if view == "contract_manager" else
-              {"activeProjects": sum(1 for p in projects if p["status"] == "Active"), "activitiesOverdue": None,
+    mine = {c["contract_id"] for c in contracts}
+    health = ({"monitoredContracts": len(contracts),
+               "contractsWithOverdueMilestones": len({c for m in late for c in m["contractIds"]} & mine),
+               "contractsWithAmendments": None,
+               "contractsDueNext30Days": len({c for m in due for c in m["contractIds"]} & mine)} if manager else
+              {"activeProjects": sum(1 for p in projects if p["status"] == "Active"),
+               "activitiesOverdue": len({m["packageId"] for m in late if m["obligation"] == "procurement"}),
                "activitiesDueNext30Days": len(upcoming), "dueActivitiesWithWarnings": len(upcoming & warned)})
+    linked = [w for w in new if w["contractId"]]
+    paid = progress.disbursement(ids)
+    changes = progress.changes(ids)
+    used = {r.get("evidenceId") for group in (milestones, found, changes, indicators) for r in group}
+    used |= {k["evidence_id"] for k in packages} | {y["evidenceId"] for d in paid for y in d["byFiscalYear"]}
+    everything = records.table("plan_activity", ids)
     return {
         "context": {"view": view, "scopeBasis": basis, "reportingDate": today.isoformat(), "comparisonDays": period,
-                    "upcomingDays": UPCOMING_DAYS, "projectIds": ids,
-                    "note": None if ids else "Nothing is assigned to you. Pass projectId, or ask an admin to assign it."},
+                    "upcomingDays": UPCOMING_DAYS, "projectIds": ids, "contractIds": sorted(mine) if manager else None,
+                    "filters": filters, "latestPlanPublishedOn": max((a["plan_date"] for a in everything), default=None),
+                    "note": None if ids else "Nothing is assigned to you, or nothing matches. Pass projectId, or ask an admin "
+                                             "to assign it."},
         "health": health,
         "whatChanged": {"since": since, "projectsWithNewWarnings": len({w["projectId"] for w in new}),
-                        "newHighSeverityWarnings": sum(1 for w in new if w["severity"] == "high"), "resolvedWarnings": None},
-        "projects": projects,
+                        "newHighSeverityWarnings": sum(1 for w in new if w["severity"] == "high"),
+                        "newContractWarnings": len(linked), "newAmendmentWarnings": None, "resolvedWarnings": None},
+        "projects": [{**p, "practice": None} for p in projects],
         "financing": records.table("financing_view", ids),
+        "disbursement": paid,
         "activities": packages,
         "contracts": contracts,
         "milestones": milestones,
         "warnings": found,
         "amendments": None,
-        "dependencies": None,
-        "history": None,
+        "projectChanges": changes,
+        "dependencies": None if manager else plans.dependencies(packages, milestones, projects),
+        "history": progress.history(ids, packages, milestones, contracts, today) if ids else [],
+        "filterOptions": {
+            "region": sorted({p["country"]["region"] for p in projects if p["country"] and p["country"]["region"]}),
+            "country": sorted({p["country"]["code"] for p in projects if p["country"]}),
+            "sector": sorted({p["sector"] for p in projects if p["sector"]}),
+            "theme": sorted({x["name"] for p in projects for x in p["themes"]}), "practice": [],
+            "projectLead": sorted({x for p in projects for x in p["teamLeads"]}),
+            "category": sorted({k["category"] for k in packages if k["category"]}),
+            "method": sorted({k["method_code"] for k in packages if k["method_code"]}),
+            "stage": sorted({k["status"] for k in packages}), "severity": list(rules.ORDER)},
         "evidence": records.sources(),
-        "widgets": {"indicators": ["activityCount", "contractValue", "activeWarnings", "disbursedUsd"],
+        "documents": records.documents(used),
+        "widgets": {"indicators": ["activityCount", "delayedActivities", "upcomingActivities", "averageProcurementDuration",
+                                   "contractValue", "delayedContracts", "activeWarnings", "disbursedUsd", "plannedDisbursementUsd"],
                     "groupBy": ["project", "country", "region", "sector", "procurementMethod"], "saved": []},
-        "coverage": [{"item": k, "status": "missing", "reason": v} for k, v in missing.items()],
+        "coverage": [{"item": k, "status": "missing", "reason": v} for k, v in MISSING.items()]
+        + [{"item": k, "status": "partial", "reason": v} for k, v in PARTIAL.items()],
     }

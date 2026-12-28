@@ -1,0 +1,151 @@
+# Gold tables read from public documents and loan history. Built by databricks/ (gold/projects).
+tables:
+  document:
+    description: "public documents of a project"
+    built_by: databricks/src/prism_data/gold/projects/document.sql
+    key: [doc_id]
+    min_rows: 0
+    kind: derived
+    columns:
+      doc_id: VARCHAR
+      project_id: VARCHAR
+      doc_type: VARCHAR
+      title: VARCHAR
+      published_on: DATE
+      url: VARCHAR
+  plan_activity:
+    description: "an activity in the newest procurement plan that lists it"
+    built_by: databricks/src/prism_data/gold/projects/plan_activity.sql
+    key: [project_id, activity_ref]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      activity_ref: VARCHAR
+      package_id: VARCHAR
+      doc_id: VARCHAR
+      plan_date: DATE
+      description: VARCHAR
+      category: VARCHAR
+      component: VARCHAR
+      review_type: VARCHAR
+      method: VARCHAR
+      market_approach: VARCHAR
+      estimated_usd: DOUBLE
+      actual_usd: DOUBLE
+      status: VARCHAR
+      pdf_page: INTEGER
+  plan_milestone:
+    description: "planned and actual dates of a plan activity"
+    built_by: databricks/src/prism_data/gold/projects/plan_milestone.sql
+    key: [project_id, activity_ref, milestone]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      activity_ref: VARCHAR
+      package_id: VARCHAR
+      milestone: VARCHAR
+      sequence: INTEGER
+      planned_on: DATE
+      actual_on: DATE
+      doc_id: VARCHAR
+      plan_date: DATE
+      pdf_page: INTEGER
+  result_indicator:
+    description: "one indicator in one progress report"
+    built_by: databricks/src/prism_data/gold/projects/result_indicator.sql
+    key: [project_id, report_no, indicator_no]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      report_no: INTEGER
+      reported_on: DATE
+      indicator_no: INTEGER
+      level: VARCHAR
+      component: VARCHAR
+      name: VARCHAR
+      unit: VARCHAR
+      baseline: DOUBLE
+      baseline_on: VARCHAR
+      actual: DOUBLE
+      actual_on: VARCHAR
+      target: DOUBLE
+      target_on: VARCHAR
+      comment: VARCHAR
+      doc_id: VARCHAR
+      pdf_page: INTEGER
+  project_rating:
+    description: "ratings in the progress reports"
+    built_by: databricks/src/prism_data/gold/projects/project_rating.sql
+    key: [project_id, report_no, rating]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      report_no: INTEGER
+      reported_on: DATE
+      rating: VARCHAR
+      value: VARCHAR
+      doc_id: VARCHAR
+  project_change:
+    description: "restructurings and closing dates of a project"
+    built_by: databricks/src/prism_data/gold/projects/project_change.sql
+    key: [project_id, change_type, changed_on]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      change_type: VARCHAR
+      changed_on: DATE
+      description: VARCHAR
+      new_closing_date: DATE
+      doc_id: VARCHAR
+  disbursement_plan:
+    description: "expected and paid disbursements by fiscal year"
+    built_by: databricks/src/prism_data/gold/projects/disbursement_plan.sql
+    key: [project_id, fiscal_year]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      fiscal_year: INTEGER
+      original_usd: DOUBLE
+      revised_usd: DOUBLE
+      actual_usd: DOUBLE
+      reported_on: DATE
+      doc_id: VARCHAR
+  loan_balance:
+    description: "a loan at the end of a month"
+    built_by: databricks/src/prism_data/gold/projects/loan_balance.sql
+    key: [financing_id, period_end]
+    min_rows: 0
+    kind: derived
+    columns:
+      financing_id: VARCHAR
+      project_id: VARCHAR
+      period_end: DATE
+      status: VARCHAR
+      disbursed_usd: DOUBLE
+      undisbursed_usd: DOUBLE
+  site_progress:
+    description: "physical progress stated in a document, with its exact words"
+    built_by: databricks/src/prism_data/gold/projects/site_progress.sql
+    key: [project_id, fact_no]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      fact_no: INTEGER
+      activity: VARCHAR
+      agency: VARCHAR
+      place: VARCHAR
+      location_id: VARCHAR
+      status: VARCHAR
+      percent: DOUBLE
+      is_overall: BOOLEAN
+      as_of: DATE
+      quote: VARCHAR
+      doc_id: VARCHAR
+      pdf_page: INTEGER

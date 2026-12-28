@@ -46,10 +46,23 @@ PYTHONPATH=src python -m prism_data.run --target local --export-gold /tmp/prism_
 cd .. && python run.py sync --parquet /tmp/prism_gold && python run.py up
 ```
 
+## Refresh the document data
+
+Procurement plans, progress reports and restructuring papers are PDFs. This reads them, and the monthly loan balances,
+into `document_facts.jsonl` and `loan_history.jsonl`. It needs `pdfplumber` and a folder outside the repository for the
+downloads.
+
+```sh
+PYTHONPATH=src python -m prism_data.connectors.documents tests/sample P156634 --cache /path/to/folder
+```
+
+`connectors/site_facts.json` holds statements about physical progress that a person picked from those documents. The run
+stops if a quote is not found word for word in its document. Add new statements there after each new report.
+
 ## Not done yet
 
 - Locations come from the v3 projects API as published: they are approximate, and some may be misplaced.
-- Gold views, notices, bids, contracts, plans, documents, ratings and indicators.
+- Bids. Plans, documents, ratings and indicators are loaded for the sample project only.
 - Permissions and masking of individuals' names.
 - Deployment as jobs (asset bundle). Runs are by hand for now.
 - Loans are loaded only for projects already loaded; `effective_date` is empty because the API does not give it.

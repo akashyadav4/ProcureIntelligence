@@ -6,4 +6,6 @@ httpx>=0.27              # the Databricks SQL API, and FastAPI's TestClient
 pyyaml>=6.0              # serving contracts (contracts/)
 requests>=2.31           # Entra ID signing keys (procintel.auth.oidc)
 pyjwt[crypto]>=2.8       # Entra ID access tokens
+pypdf>=4.0               # text of a PDF a user adds to the map
+python-multipart>=0.0.9  # file uploads
 pytest

@@ -1,0 +1,25 @@
+-- site_progress: physical progress stated in a document, with its exact words. Key (project_id, fact_no)
+CREATE TABLE IF NOT EXISTS {silver}.site_progress (
+  `project_id` STRING,
+  `fact_no` INT,
+  `activity` STRING,
+  `agency` STRING,
+  `place` STRING,
+  `location_id` STRING,
+  `status` STRING,
+  `percent` DOUBLE,
+  `is_overall` BOOLEAN,
+  `as_of` DATE,
+  `quote` STRING,
+  `doc_id` STRING,
+  `pdf_page` INT,
+  _source STRING NOT NULL,
+  _source_ref STRING NOT NULL,
+  _ingested_at TIMESTAMP NOT NULL,
+  _as_of TIMESTAMP,
+  _public_from TIMESTAMP NOT NULL,
+  _public_from_estimated BOOLEAN NOT NULL,
+  _classification STRING NOT NULL,
+  _row_hash STRING NOT NULL,
+  _load_id STRING
+) USING DELTA

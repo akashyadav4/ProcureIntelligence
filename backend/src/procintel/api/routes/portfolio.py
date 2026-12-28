@@ -20,12 +20,17 @@ def get_portfolio(
     view: Literal["ttl", "contract_manager"] = Query(...),
     projectId: str | None = Query(None, description="Look at one project instead of your assignments"),
     period: Literal["7", "30", "90"] = Query("7", description="Comparison period in days"),
-    category: str | None = None, method: str | None = None,
-    stage: str | None = Query(None, description="planned, open, awarded, cancelled or unknown"),
-    severity: Literal["high", "medium", "low"] | None = None,
+    region: list[str] | None = Query(None, description="Every filter can be repeated; any of its values matches"),
+    country: list[str] | None = Query(None, description="Country code or name"),
+    sector: list[str] | None = Query(None), theme: list[str] | None = Query(None), practice: list[str] | None = Query(None),
+    projectLead: list[str] | None = Query(None), category: list[str] | None = Query(None),
+    method: list[str] | None = Query(None, description="Method code, e.g. RFB"),
+    stage: list[Literal["planned", "open", "awarded", "cancelled", "unknown"]] | None = Query(None),
+    severity: list[Literal["high", "medium", "low"]] | None = Query(None),
 ) -> dict:
-    return overview.portfolio(security.user_of(request) or "local", view, projectId, int(period), category, method,
-                              stage, severity)
+    return overview.portfolio(security.user_of(request) or "local", view, projectId, int(period), {
+        "region": region, "country": country, "sector": sector, "theme": theme, "practice": practice, "projectLead": projectLead,
+        "category": category, "method": method, "stage": stage, "severity": severity})
 
 
 class Assignment(BaseModel):

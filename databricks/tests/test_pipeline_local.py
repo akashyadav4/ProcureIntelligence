@@ -59,6 +59,15 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(self.rows("SELECT count(*) FROM silver.notice_obs WHERE published_on IS NULL"), [[0]])
         self.assertEqual(self.rows("SELECT count(*) FROM silver.contract WHERE signed_on IS NULL"), [[0]])
 
+    def test_1e_documents(self):
+        counts = run.counts(self.engine)
+        self.assertEqual(counts["gold.plan_activity"], 286)
+        self.assertEqual(counts["gold.site_progress"], 15)
+        self.assertEqual(self.rows("SELECT count(DISTINCT report_no) FROM gold.project_rating"), [[20]])
+        self.assertEqual(self.rows("SELECT CAST(max(new_closing_date) AS STRING) FROM gold.project_change"), [["2026-10-31"]])
+        self.assertEqual(self.rows("SELECT count(*) FROM gold.plan_activity WHERE description IS NOT NULL "
+                                   "AND method = 'Individual Consultant Selection'"), [[0]])
+
     def test_2_checks_pass(self):
         self.assertEqual([c for c in run.check(self.engine) if c[1] == "error" and c[2]], [])
 
@@ -70,7 +79,7 @@ class PipelineTest(unittest.TestCase):
         run.build_gold(self.engine)
         after = run.counts(self.engine)
         self.assertEqual(self.rows(stamps), before)
-        self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 5)  # each load is recorded
+        self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 7)  # each load is recorded
         self.assertEqual(after, counts)
 
     def test_1d_a_point_at_zero_zero_has_no_coordinates(self):

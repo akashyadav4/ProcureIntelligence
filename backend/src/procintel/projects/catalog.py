@@ -8,7 +8,10 @@ from procintel.core import db
 PROJECT_URL = "https://projects.worldbank.org/en/projects-operations/project-detail/{}"
 _COLUMNS = ["project_id", "name", "country_code", "country_name", "region", "sector", "lending_instrument",
             "commitment_usd", "approval_date", "closing_date", "status", "implementing_agency"]
-_SELECT = "SELECT " + ", ".join(f"{c}::VARCHAR AS {c}" if c.endswith("_date") else c for c in _COLUMNS) + " FROM project_profile"
+_SELECT = "SELECT " + ", ".join(f"{c}::VARCHAR AS {c}" if c.endswith("_date") else c for c in _COLUMNS) + " FROM "
+# a progress report can carry a later closing date than the project record, which lags behind extensions
+_PROFILE = """(SELECT p.* REPLACE (greatest(p.closing_date, c.extended_to) AS closing_date) FROM project_profile p LEFT JOIN
+    (SELECT project_id, max(new_closing_date) AS extended_to FROM project_change GROUP BY project_id) c USING (project_id))"""
 
 
 def _project(row: tuple, today: str) -> dict:
@@ -26,7 +29,7 @@ def _project(row: tuple, today: str) -> dict:
 
 def _query(where: list[str], params: list, today: date | None) -> list[dict]:
     today_iso = (today or date.today()).isoformat()
-    sql = _SELECT + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY approval_date DESC NULLS LAST, project_id"
+    sql = _SELECT + _PROFILE + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY approval_date DESC NULLS LAST, project_id"
     con = db.connect(read_only=True)
     try:
         found = [_project(r, today_iso) for r in con.execute(sql, params).fetchall()]
