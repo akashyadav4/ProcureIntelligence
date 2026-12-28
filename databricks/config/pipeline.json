@@ -1,15 +1,97 @@
 {
   "bronze": {
-    "projects": {"table": "projects_api__projects", "licence": "CC BY 4.0", "url": "https://search.worldbank.org/api/v2/projects"},
-    "loans": {"table": "finances_one__loans", "licence": "CC BY 4.0", "url": "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"},
-    "locations": {"table": "geo_locations__locations", "licence": "made-up test rows", "url": "none"}
+    "projects": {
+      "table": "projects_api__projects",
+      "licence": "CC BY 4.0",
+      "url": "https://search.worldbank.org/api/v2/projects"
+    },
+    "loans": {
+      "table": "finances_one__loans",
+      "licence": "CC BY 4.0",
+      "url": "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"
+    },
+    "locations": {
+      "table": "geo_locations__locations",
+      "licence": "made-up test rows",
+      "url": "none"
+    },
+    "notices": {
+      "table": "procnotices__notices",
+      "licence": "CC BY 4.0",
+      "url": "https://search.worldbank.org/api/v2/procnotices"
+    },
+    "awards": {
+      "table": "finances_one__contract_awards",
+      "licence": "CC BY 4.0",
+      "url": "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"
+    }
   },
-  "tables": ["ops/source_load", "bronze/projects_api__projects", "bronze/finances_one__loans", "bronze/geo_locations__locations",
-             "silver/reference/country", "silver/projects/project", "silver/projects/sector", "silver/projects/project_sector",
-             "silver/projects/financing", "silver/projects/location", "silver/projects/project_location",
-             "gold/projects/project_profile"],
-  "silver": ["reference/country", "projects/project", "projects/sector", "projects/project_sector", "projects/financing",
-             "projects/location", "projects/project_location"],
-  "gold": ["projects/project_profile"],
-  "checks": ["projects"]
+  "tables": [
+    "ops/source_load",
+    "bronze/projects_api__projects",
+    "bronze/finances_one__loans",
+    "bronze/geo_locations__locations",
+    "silver/reference/country",
+    "silver/projects/project",
+    "silver/projects/sector",
+    "silver/projects/project_sector",
+    "silver/projects/financing",
+    "silver/projects/location",
+    "silver/projects/project_location",
+    "gold/projects/project_profile",
+    "bronze/procnotices__notices",
+    "bronze/finances_one__contract_awards",
+    "silver/projects/project_team",
+    "silver/projects/theme",
+    "silver/projects/project_theme",
+    "silver/projects/notice",
+    "silver/projects/notice_obs",
+    "silver/projects/award_obs",
+    "silver/projects/contract",
+    "silver/projects/contract_party",
+    "silver/projects/organisation",
+    "silver/projects/package",
+    "silver/projects/notice_package_link",
+    "silver/projects/contract_package_link",
+    "gold/projects/project_team",
+    "gold/projects/project_theme",
+    "gold/projects/financing_view",
+    "gold/projects/package_view",
+    "gold/projects/contract_view",
+    "gold/projects/location_view"
+  ],
+  "silver": [
+    "reference/country",
+    "projects/project",
+    "projects/sector",
+    "projects/project_sector",
+    "projects/financing",
+    "projects/location",
+    "projects/project_location",
+    "projects/project_team",
+    "projects/theme",
+    "projects/project_theme",
+    "projects/notice",
+    "projects/notice_obs",
+    "projects/award_obs",
+    "projects/contract",
+    "projects/contract_party",
+    "projects/organisation",
+    "projects/package",
+    "projects/notice_package_link",
+    "projects/contract_package_link"
+  ],
+  "gold": [
+    "projects/project_profile",
+    "projects/project_team",
+    "projects/project_theme",
+    "projects/financing_view",
+    "projects/package_view",
+    "projects/contract_view",
+    "projects/location_view"
+  ],
+  "checks": [
+    "projects",
+    "procurement"
+  ]
 }

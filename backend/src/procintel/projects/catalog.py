@@ -29,9 +29,28 @@ def _query(where: list[str], params: list, today: date | None) -> list[dict]:
     sql = _SELECT + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY approval_date DESC NULLS LAST, project_id"
     con = db.connect(read_only=True)
     try:
-        return [_project(r, today_iso) for r in con.execute(sql, params).fetchall()]
+        found = [_project(r, today_iso) for r in con.execute(sql, params).fetchall()]
+        _add_details(con, found)
+        return found
     finally:
         con.close()
+
+
+def _add_details(con, projects: list[dict]) -> None:
+    """Themes and team lead names, where those tables are loaded."""
+    by_id = {p["projectId"]: p for p in projects}
+    for p in projects:
+        p["themes"], p["teamLeads"] = [], []
+    loaded = {r[0] for r in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+    if "project_theme" in loaded:
+        for pid, name, level, share in con.execute("SELECT project_id, name, level, share_percent FROM project_theme "
+                                                   "ORDER BY project_id, level, share_percent DESC, name").fetchall():
+            if pid in by_id:
+                by_id[pid]["themes"].append({"name": name, "level": level, "sharePercent": share})
+    if "project_team" in loaded:
+        for pid, name in con.execute("SELECT project_id, name FROM project_team ORDER BY project_id, member_no").fetchall():
+            if pid in by_id:
+                by_id[pid]["teamLeads"].append(name)
 
 
 def list_projects(q: str | None = None, country: str | None = None, active: bool | None = None,
