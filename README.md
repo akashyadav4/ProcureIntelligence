@@ -24,8 +24,8 @@ python run.py up        # starts the API
 
 (If `python` is not found, try `python3`, or on Windows `py`.)
 
-`up` prints the address, your username and password and whether data is loaded, then shows the log live in the same
-terminal. Ctrl+C leaves the log and the API keeps running; `up --no-logs` skips the log.
+`up` prints the address, your username and password, the API token with a request you can paste, and whether data is
+loaded, then shows the log live in the same terminal. Ctrl+C leaves the log and the API keeps running; `up --no-logs` skips the log.
 
 - API documentation: http://127.0.0.1:8100/docs
 - Sign in: user `admin`; the password is also in `backend/.env` (`PROCINTEL_ADMIN_PASSWORD`).
@@ -52,9 +52,10 @@ gateway answers. No API uses a model yet. Never commit `backend/.env`.
 ### Calling the API from your own code
 
 A frontend signs in with `POST /v1/auth/login` and uses the session cookie; forward its calls through its own address, as
-the backend does not accept cookies from another one. Scripts can use a fixed token: add
-`PROCINTEL_API_TOKEN=<at least 24 random characters>` to `backend/.env`, restart, and send it as
-`Authorization: Bearer <token>`. It acts as a planner. Never put it in browser code.
+the backend does not accept cookies from another one. Scripts can use the API token instead: `up` makes a random one the
+first time, keeps it in `backend/.env` (`PROCINTEL_API_TOKEN`) and prints it; send it as `Authorization: Bearer <token>`.
+It acts as a planner, so it cannot manage users or assignments, and signed-in users work as before. To change it, delete
+that line and restart. Never put it in browser code.
 
 ## What is in this repository
 

@@ -113,6 +113,26 @@ def show_password():
     print(f"   Password   {values['PROCINTEL_ADMIN_PASSWORD']}")
 
 
+def ensure_token():
+    """Gives this install its own random API token, once. It is never a fixed value: the code is public."""
+    if len(environment().get("PROCINTEL_API_TOKEN", "").strip()) >= 24:
+        return False
+    if os.environ.get("PROCINTEL_API_TOKEN") or read_env().get("PROCINTEL_API_TOKEN"):
+        stop("PROCINTEL_API_TOKEN is shorter than 24 characters, so the API would ignore it: make it longer or remove it")
+    lines = [l for l in ENV_FILE.read_text().splitlines() if not l.startswith("PROCINTEL_API_TOKEN=")] if ENV_FILE.exists() else []
+    ENV_FILE.write_text("\n".join(lines + [f"PROCINTEL_API_TOKEN={secrets.token_urlsafe(32)}"]) + "\n")
+    ENV_FILE.chmod(0o600)
+    return True
+
+
+def show_token():
+    token = environment().get("PROCINTEL_API_TOKEN", "").strip()
+    curl = "curl.exe" if os.name == "nt" else "curl"
+    print(f"\n   API token  {token}")
+    print("\n   Try it (works without signing in, with the rights of a planner):")
+    print(f'   {curl} -H "Authorization: Bearer {token}" "{URL}/v1/portfolio?view=ttl&projectId=P156634"')
+
+
 def show_ready(gateway):
     with urllib.request.urlopen(URL + "/health", timeout=5) as r:
         has_data = b'"hasData":true' in r.read().replace(b" ", b"")
@@ -121,11 +141,10 @@ def show_ready(gateway):
     print(f"   API        {URL}/v1")
     print(f"   Documents  {URL}/docs")
     show_password()
-    token = "set in backend/.env (send as: Authorization: Bearer <token>)" if read_env().get("PROCINTEL_API_TOKEN") else "not set"
-    print(f"   API token  {token}")
     print(f"   Data       {'loaded' if has_data else 'none yet: run `python run.py sample` (or sync)'}")
     if gateway:
         print("   Gateway    connected (no endpoint uses a model yet)")
+    show_token()
     print("\n   Stop:      python run.py down")
     print("=" * 62, flush=True)
 
@@ -192,9 +211,12 @@ def up(args):
     gateway = "--gateway" in args
     if gateway:
         check_gateway()
+    new_token = ensure_token()
     log_start = LOG_FILE.stat().st_size if LOG_FILE.exists() else 0
     if answering():
         print("already running")
+        if new_token:
+            print("a new API token was made: run `python run.py down`, then `up`, for the API to accept it")
     else:
         start_api(log_start)
     show_ready(gateway)
