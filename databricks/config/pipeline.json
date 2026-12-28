@@ -12,8 +12,8 @@
     },
     "locations": {
       "table": "geo_locations__locations",
-      "licence": "made-up test rows",
-      "url": "none"
+      "licence": "CC BY 4.0",
+      "url": "https://search.worldbank.org/api/v3/projects"
     },
     "notices": {
       "table": "procnotices__notices",
