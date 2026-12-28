@@ -20,6 +20,7 @@ class PipelineTest(unittest.TestCase):
         run.create_tables(cls.engine)
         run.load_bronze(cls.engine, run.config()["bronze"], SAMPLE)
         run.build_silver(cls.engine)
+        run.build_gold(cls.engine)
 
     @classmethod
     def tearDownClass(cls):
@@ -39,6 +40,10 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(self.rows("SELECT count(*) FROM silver.project WHERE closing_date IS NULL"), [[0]])
         self.assertEqual(self.rows("SELECT count(*) FROM silver.financing WHERE balance_as_of IS NULL"), [[0]])
 
+    def test_1b_gold_project_profile(self):
+        self.assertEqual(self.rows("SELECT project_id, country_name, sector, commitment_usd FROM gold.project_profile"),
+                         [["P156634", "Kenya", "Water Supply", 300000000.0]])
+
     def test_2_checks_pass(self):
         self.assertEqual([c for c in run.check(self.engine) if c[1] == "error" and c[2]], [])
 
@@ -47,6 +52,7 @@ class PipelineTest(unittest.TestCase):
         before, counts = self.rows(stamps), run.counts(self.engine)
         run.load_bronze(self.engine, run.config()["bronze"], SAMPLE)
         run.build_silver(self.engine)
+        run.build_gold(self.engine)
         after = run.counts(self.engine)
         self.assertEqual(self.rows(stamps), before)
         self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 3)  # each load is recorded

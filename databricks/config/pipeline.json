@@ -6,8 +6,10 @@
   },
   "tables": ["ops/source_load", "bronze/projects_api__projects", "bronze/finances_one__loans", "bronze/geo_locations__locations",
              "silver/reference/country", "silver/projects/project", "silver/projects/sector", "silver/projects/project_sector",
-             "silver/projects/financing", "silver/projects/location", "silver/projects/project_location"],
+             "silver/projects/financing", "silver/projects/location", "silver/projects/project_location",
+             "gold/projects/project_profile"],
   "silver": ["reference/country", "projects/project", "projects/sector", "projects/project_sector", "projects/financing",
              "projects/location", "projects/project_location"],
+  "gold": ["projects/project_profile"],
   "checks": ["projects"]
 }

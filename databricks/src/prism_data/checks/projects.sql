@@ -97,3 +97,11 @@ UNION ALL
 SELECT 'loans in bronze without a loaded project' AS check_name, 'warning' AS severity, count(*) AS failures FROM (
   SELECT 1 FROM {bronze}.finances_one__loans WHERE get_json_object(body, '$.project_id') NOT IN (SELECT project_id FROM {silver}.project)
 )
+UNION ALL
+SELECT 'project_profile: key is unique' AS check_name, 'error' AS severity, count(*) AS failures FROM (
+  SELECT 1 FROM {gold}.project_profile GROUP BY project_id HAVING count(*) > 1
+)
+UNION ALL
+SELECT 'project_profile has every project' AS check_name, 'error' AS severity, count(*) AS failures FROM (
+  SELECT 1 FROM {silver}.project c LEFT ANTI JOIN {gold}.project_profile p ON c.project_id = p.project_id
+)

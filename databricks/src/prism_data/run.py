@@ -15,7 +15,7 @@ from prism_data.load import load_bronze
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent
-SCHEMAS = ("bronze", "silver", "ops")
+SCHEMAS = ("bronze", "silver", "gold", "ops")
 
 
 def config() -> dict:
@@ -41,6 +41,11 @@ def build_silver(engine) -> None:
         engine.run(sql(engine, SOURCE / "silver" / f"{name}.sql"))
 
 
+def build_gold(engine) -> None:
+    for name in config()["gold"]:
+        engine.run(sql(engine, SOURCE / "gold" / f"{name}.sql"))
+
+
 def check(engine) -> list[tuple[str, str, int]]:
     found = []
     for name in config()["checks"]:
@@ -57,6 +62,7 @@ def pipeline(engine, data: Path) -> bool:
     create_tables(engine)
     load_bronze(engine, config()["bronze"], data)
     build_silver(engine)
+    build_gold(engine)
     for table, rows in counts(engine).items():
         print(f"  {rows:6d}  {table}")
     ok = True

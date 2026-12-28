@@ -1,6 +1,6 @@
 # PRISM data pipeline (Databricks)
 
-Bronze, silver and ops tables from the public data model, loaded by SQL that runs on local Spark and on a
+Bronze, silver, gold and ops tables from the public data model, loaded by SQL that runs on local Spark and on a
 Databricks SQL warehouse. This first part covers country, project, sector, financing and location, shown with one
 project: **P156634** (Water and Sanitation Development Project, Kenya).
 
@@ -9,9 +9,10 @@ project: **P156634** (Water and Sanitation Development Project, Kenya).
 | Folder | Holds |
 |---|---|
 | `config/` | Load order and sources (`pipeline.json`), and an example of the settings each machine keeps |
-| `tables/` | One `CREATE TABLE` per table: bronze, silver, ops |
+| `tables/` | One `CREATE TABLE` per table: bronze, silver, gold, ops |
 | `src/prism_data/connectors/` | Fetches the sample from the World Bank's public APIs |
 | `src/prism_data/silver/` | One `MERGE` per table, from bronze to silver |
+| `src/prism_data/gold/` | One statement per table the backend reads, rebuilt from silver |
 | `src/prism_data/checks/` | Keys, links and allowed values, checked after every load |
 | `tests/sample/` | The sample rows. Projects and loans are real public data; **locations are made up** |
 
