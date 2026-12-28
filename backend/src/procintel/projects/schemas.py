@@ -10,6 +10,12 @@ class Country(BaseModel):
     region: str | None = Field(description="World Bank region")
 
 
+class Theme(BaseModel):
+    name: str
+    level: int = Field(description="1 is the broadest")
+    sharePercent: float | None
+
+
 class Project(BaseModel):
     projectId: str = Field(description="World Bank project id, e.g. P156634")
     name: str | None
@@ -23,6 +29,8 @@ class Project(BaseModel):
     openToday: bool | None = Field(description="True when the closing date has not passed; null without a closing date")
     implementingAgency: str | None
     projectUrl: str
+    themes: list[Theme] = Field(default_factory=list)
+    teamLeads: list[str] = Field(default_factory=list, description="Names only")
 
 
 class ProjectList(BaseModel):

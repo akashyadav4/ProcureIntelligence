@@ -1,0 +1,26 @@
+-- package_view: a package with its notice and contract dates
+CREATE TABLE IF NOT EXISTS {gold}.package_view (
+  `package_id` STRING,
+  `project_id` STRING,
+  `reference` STRING,
+  `description` STRING,
+  `category` STRING,
+  `method_code` STRING,
+  `status` STRING,
+  `first_notice_on` DATE,
+  `deadline_on` DATE,
+  `signed_on` DATE,
+  `notice_count` INT,
+  `contract_count` INT,
+  `contract_value_usd` DOUBLE,
+  `url` STRING,
+  _source STRING NOT NULL,
+  _source_ref STRING NOT NULL,
+  _ingested_at TIMESTAMP NOT NULL,
+  _as_of TIMESTAMP,
+  _public_from TIMESTAMP NOT NULL,
+  _public_from_estimated BOOLEAN NOT NULL,
+  _classification STRING NOT NULL,
+  _row_hash STRING NOT NULL,
+  _load_id STRING
+) USING DELTA

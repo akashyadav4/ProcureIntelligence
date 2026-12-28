@@ -44,6 +44,20 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(self.rows("SELECT project_id, country_name, sector, commitment_usd FROM gold.project_profile"),
                          [["P156634", "Kenya", "Water Supply", 300000000.0]])
 
+    def test_1c_procurement(self):
+        counts = run.counts(self.engine)
+        self.assertEqual(counts["silver.notice"], 399)
+        self.assertEqual(counts["silver.award_obs"], 283)
+        self.assertEqual(counts["silver.contract"], 259)
+        self.assertGreater(counts["silver.package"], 100)
+        self.assertEqual(counts["gold.package_view"], counts["silver.package"])
+        self.assertEqual(counts["gold.contract_view"], 259)
+        self.assertEqual(counts["gold.project_team"], 2)
+        self.assertGreater(counts["gold.project_theme"], 3)
+        self.assertEqual(counts["gold.location_view"], 0)   # the only locations are made-up test rows
+        self.assertEqual(self.rows("SELECT count(*) FROM silver.notice_obs WHERE published_on IS NULL"), [[0]])
+        self.assertEqual(self.rows("SELECT count(*) FROM silver.contract WHERE signed_on IS NULL"), [[0]])
+
     def test_2_checks_pass(self):
         self.assertEqual([c for c in run.check(self.engine) if c[1] == "error" and c[2]], [])
 
@@ -55,7 +69,7 @@ class PipelineTest(unittest.TestCase):
         run.build_gold(self.engine)
         after = run.counts(self.engine)
         self.assertEqual(self.rows(stamps), before)
-        self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 3)  # each load is recorded
+        self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 5)  # each load is recorded
         self.assertEqual(after, counts)
 
     def test_4_checks_notice_a_bad_row(self):

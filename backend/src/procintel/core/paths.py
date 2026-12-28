@@ -9,3 +9,4 @@ DATA_DIR = Path(os.environ.get("PROCINTEL_DATA_DIR") or ROOT / "data").expanduse
 DB_PATH = DATA_DIR / "prism.duckdb"                        # the gold tables, copied from the data source by the sync
 AUTH_DB = DATA_DIR / "auth.duckdb"                         # accounts and sessions
 OPS_DB = DATA_DIR / "ops.duckdb"                           # sync log
+APP_DB = DATA_DIR / "app.duckdb"                           # what people enter (assignments); a sync never touches it

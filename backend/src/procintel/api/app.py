@@ -38,7 +38,7 @@ def create_app() -> FastAPI:
                   docs_url="/docs" if docs else None, redoc_url="/redoc" if docs else None,
                   openapi_url="/openapi.json" if docs else None)
     origins = [o.strip() for o in os.environ.get("PROCINTEL_CORS_ORIGINS", CORS_DEFAULT).split(",") if o.strip()]
-    api.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    api.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                        allow_headers=["Content-Type", "Authorization"])
 
     @api.exception_handler(RequestValidationError)
@@ -47,8 +47,11 @@ def create_app() -> FastAPI:
         return JSONResponse({"error": "invalid request", "detail": errors}, status_code=400)
 
     async def missing_data(_: Request, exc: Exception) -> JSONResponse:
-        if paths.DB_PATH.exists():   # data exists: this is a real fault, not an empty install
-            raise exc
+        if paths.DB_PATH.exists():
+            if not isinstance(exc, duckdb.CatalogException):   # data exists: this is a real fault, not an empty install
+                raise exc
+            return JSONResponse({"error": "the local data is older than this backend: sync again (python run.py sample)"},
+                                status_code=503)
         return JSONResponse({"error": "no data yet: run the sync (python -m procintel.datasource.sync --apply)"},
                             status_code=503, headers={"Retry-After": "60"})
 

@@ -53,3 +53,12 @@ cd .. && python run.py sync --parquet /tmp/prism_gold && python run.py up
 - Permissions and masking of individuals' names.
 - Deployment as jobs (asset bundle). Runs are by hand for now.
 - Loans are loaded only for projects already loaded; `effective_date` is empty because the API does not give it.
+
+## Procurement tables
+
+Notices and contract awards build notices, contracts, suppliers and packages (joined by the procurement reference; links
+are suggestions). Project teams are our addition to the data model; themes follow data model v2. Procurement plans are not
+loaded, so there are no planned milestone dates.
+
+The fetcher drops contact details, notice text and the names of individuals, and replaces team lead names with made-up
+ones unless `--with-team-names` is given. Never commit data fetched with that option.

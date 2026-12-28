@@ -46,3 +46,19 @@ The admin portal still calls them and will be updated later.
 1. Build it in `databricks/` (gold).
 2. Describe it in `contracts/serving/v1/`.
 3. Write its route, and remove its line from `api/routes/pending.py`.
+
+## Portfolio and geospatial
+
+| Endpoint | What it returns |
+|---|---|
+| `GET /v1/portfolio?view=ttl` or `contract_manager` | Projects, activities, contracts, milestones, rule-based warnings |
+| `GET /v1/geospatial` | Projects, countries, packages, contracts, suppliers, filters, layers |
+| `GET /v1/geospatial/projects/{id}/implementation` | One project; sites and progress are not available |
+| `GET /v1/geospatial/data` | The data loaded |
+| `GET /v1/assignments/{user}`, `PUT /v1/assignments/{user}/{project or contract}` | Admin only |
+
+`POST /v1/geospatial/data` and `/v1/geospatial/ask` answer 501.
+
+Anything no loaded source holds is `null` and listed under `coverage`. A user sees a project in the TTL view when their
+username is a team lead's email or an admin assigned it; `?projectId=` looks at any project. The sample carries made-up
+team leads (`team.lead.a@example.com`). After pulling this change, run `python run.py sample` again.

@@ -1,0 +1,97 @@
+# Gold tables for the portfolio and geospatial APIs. Built by databricks/ (gold/projects).
+tables:
+  project_team:
+    description: "team leads of a project"
+    built_by: databricks/src/prism_data/gold/projects/project_team.sql
+    key: [project_id, member_no]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      member_no: INTEGER
+      name: VARCHAR
+      email: VARCHAR
+      role: VARCHAR
+  project_theme:
+    description: "themes of a project"
+    built_by: databricks/src/prism_data/gold/projects/project_theme.sql
+    key: [project_id, theme_id]
+    min_rows: 0
+    kind: derived
+    columns:
+      project_id: VARCHAR
+      theme_id: VARCHAR
+      name: VARCHAR
+      level: INTEGER
+      share_percent: DOUBLE
+  financing_view:
+    description: "loans and credits with latest balances"
+    built_by: databricks/src/prism_data/gold/projects/financing_view.sql
+    key: [financing_id]
+    min_rows: 0
+    kind: derived
+    columns:
+      financing_id: VARCHAR
+      project_id: VARCHAR
+      financier: VARCHAR
+      status: VARCHAR
+      principal_usd: DOUBLE
+      disbursed_usd: DOUBLE
+      undisbursed_usd: DOUBLE
+      balance_as_of: DATE
+  package_view:
+    description: "a package with its notice and contract dates"
+    built_by: databricks/src/prism_data/gold/projects/package_view.sql
+    key: [package_id]
+    min_rows: 0
+    kind: derived
+    columns:
+      package_id: VARCHAR
+      project_id: VARCHAR
+      reference: VARCHAR
+      description: VARCHAR
+      category: VARCHAR
+      method_code: VARCHAR
+      status: VARCHAR
+      first_notice_on: DATE
+      deadline_on: DATE
+      signed_on: DATE
+      notice_count: INTEGER
+      contract_count: INTEGER
+      contract_value_usd: DOUBLE
+      url: VARCHAR
+  contract_view:
+    description: "a contract with its lead supplier"
+    built_by: databricks/src/prism_data/gold/projects/contract_view.sql
+    key: [contract_id]
+    min_rows: 0
+    kind: derived
+    columns:
+      contract_id: VARCHAR
+      project_id: VARCHAR
+      package_id: VARCHAR
+      description: VARCHAR
+      category: VARCHAR
+      method_code: VARCHAR
+      signed_on: DATE
+      amount_usd: DOUBLE
+      organisation_id: VARCHAR
+      supplier_name: VARCHAR
+      supplier_country_code: VARCHAR
+      supplier_count: INTEGER
+      is_individual: BOOLEAN
+  location_view:
+    description: "where projects work (made-up test rows are left out)"
+    built_by: databricks/src/prism_data/gold/projects/location_view.sql
+    key: [location_id, project_id]
+    min_rows: 0
+    kind: derived
+    columns:
+      location_id: VARCHAR
+      project_id: VARCHAR
+      name: VARCHAR
+      country_code: VARCHAR
+      latitude: DOUBLE
+      longitude: DOUBLE
+      precision: VARCHAR
+      is_approximate: BOOLEAN

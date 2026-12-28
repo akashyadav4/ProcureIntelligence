@@ -1,10 +1,13 @@
 """Sync from a folder of gold tables, then the API."""
+import shutil
+
 import duckdb
 import pytest
 from fastapi.testclient import TestClient
 
 from procintel.api.app import create_app
 from procintel.api.routes.pending import PENDING
+from procintel.core import paths
 from procintel.datasource import sync
 from procintel.datasource.parquet import ParquetSource
 
@@ -22,6 +25,9 @@ def gold(folder, select=ROW):
     con = duckdb.connect()
     con.execute(f"COPY (SELECT {select}) TO '{folder / 'project_profile.parquet'}' (FORMAT parquet)")
     con.close()
+    for other in (paths.ROOT / "sample").glob("*.parquet"):   # the other gold tables, from the committed sample
+        if other.name != "project_profile.parquet":
+            shutil.copy(other, folder / other.name)
     return ParquetSource(folder)
 
 
@@ -33,7 +39,6 @@ def client(tmp_path):
 
 
 def test_dry_run_changes_nothing(tmp_path):
-    from procintel.core import paths
     assert sync.run(gold(tmp_path / "gold"))["status"] == "dry-run"
     assert not paths.DB_PATH.exists()
 
