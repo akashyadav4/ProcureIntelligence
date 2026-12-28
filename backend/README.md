@@ -14,6 +14,7 @@ From the top folder, with Python 3.11 or later:
 python run.py setup     # backend/.env with an admin password, and the packages
 python run.py sample    # the one-project sample in backend/sample (P156634)
 python run.py up        # http://127.0.0.1:8100/docs
+python run.py up --gateway   # also checks the company AI gateway (settings: .env.company.example)
 ```
 
 ## Run against Databricks
@@ -62,3 +63,11 @@ The admin portal still calls them and will be updated later.
 Anything no loaded source holds is `null` and listed under `coverage`. A user sees a project in the TTL view when their
 username is a team lead's email or an admin assigned it; `?projectId=` looks at any project. The sample carries made-up
 team leads (`team.lead.a@example.com`). After pulling this change, run `python run.py sample` again.
+
+## Logs and the company gateway
+
+`up` prints the address and the admin login, then shows the log live in the same terminal. Ctrl+C leaves the log and the
+API keeps running; `--no-logs` skips it.
+
+`up --gateway` adds the `PROCINTEL_GATEWAY_*` lines to `.env`, and once they are filled in sends one test request through
+the gateway. It starts only if that works. No endpoint uses a model yet, and embeddings are not set up.
