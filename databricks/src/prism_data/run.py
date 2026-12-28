@@ -6,6 +6,7 @@
 
 import argparse
 import json
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -58,6 +59,16 @@ def counts(engine) -> dict[str, int]:
     return {f"{n[0]}.{n[-1]}": int(engine.run(f"SELECT count(*) FROM {engine.schema(n[0])}.{n[-1]}")[0][0]) for n in names}
 
 
+def export_gold(engine, folder: Path) -> None:
+    """Local only: write each gold table as one <table>.parquet, which the backend can sync from."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in config()["gold"]:
+        table = name.split("/")[-1]
+        with tempfile.TemporaryDirectory() as part:
+            engine.spark.table(f"gold.{table}").coalesce(1).write.mode("overwrite").parquet(part)
+            shutil.copy(next(Path(part).glob("*.parquet")), folder / f"{table}.parquet")
+
+
 def pipeline(engine, data: Path) -> bool:
     create_tables(engine)
     load_bronze(engine, config()["bronze"], data)
@@ -79,6 +90,7 @@ def main() -> int:
     parser.add_argument("--settings", default=str(ROOT / "config" / "settings.local.json"))
     parser.add_argument("--data", default=str(ROOT / "tests" / "sample"))
     parser.add_argument("--warehouse-dir", help="where local tables are kept; a new temporary folder if not given")
+    parser.add_argument("--export-gold", help="local only: also write the gold tables as Parquet files into this folder")
     parser.add_argument("--create-catalog", action="store_true")
     args = parser.parse_args()
     if args.target == "local":
@@ -88,7 +100,10 @@ def main() -> int:
         if args.create_catalog:
             engine.run(f"CREATE CATALOG IF NOT EXISTS {engine.catalog}")
     try:
-        return 0 if pipeline(engine, Path(args.data)) else 1
+        ok = pipeline(engine, Path(args.data))
+        if ok and args.export_gold and args.target == "local":
+            export_gold(engine, Path(args.export_gold))
+        return 0 if ok else 1
     finally:
         engine.close()
 

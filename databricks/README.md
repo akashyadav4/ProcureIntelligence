@@ -39,6 +39,13 @@ PYTHONPATH=src python3 -m prism_data.run --target databricks
 
 Add `--create-catalog` if the catalog does not exist yet. A rerun adds no duplicate rows.
 
+## Feed the backend locally
+
+```sh
+PYTHONPATH=src python -m prism_data.run --target local --export-gold /tmp/prism_gold
+cd .. && python run.py sync --parquet /tmp/prism_gold && python run.py up
+```
+
 ## Not done yet
 
 - Locations: the projects API returns none, so they need the World Bank's locations file.

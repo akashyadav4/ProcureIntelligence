@@ -1,21 +1,13 @@
-"""Liveness check."""
+"""Is the API up, and is there data."""
 from __future__ import annotations
 
 from fastapi import APIRouter
 
+from procintel.core import paths
 
-router = APIRouter()
+router = APIRouter(tags=["health"])
 
 
-@router.get(
-    "/health",
-    summary="Check the server is up",
-    description="""Liveness check: returns `{"ok": true}` while the server process is up and answering.
-It does not check the data, the models or any source; use it for container or load-balancer health checks.
-**Who:** open.
-**Errors:** none (no answer at all means the server is down).
-
-Full guide: docs/api/health.md""",
-)
+@router.get("/health", summary="Check the API", description="**Who:** open. `hasData` is false until the first sync.")
 def health() -> dict:
-    return {"ok": True}
+    return {"ok": True, "hasData": paths.DB_PATH.exists()}

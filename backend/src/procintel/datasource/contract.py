@@ -83,7 +83,7 @@ class Report:
 
 
 def selected_version() -> str:
-    return os.environ.get("PROCINTEL_SERVING_CONTRACT", "").strip() or "v0"
+    return os.environ.get("PROCINTEL_SERVING_CONTRACT", "").strip() or "v1"
 
 
 def versions(root: Path = CONTRACT_DIR) -> list[str]:

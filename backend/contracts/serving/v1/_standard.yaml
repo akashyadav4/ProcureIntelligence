@@ -1,0 +1,13 @@
+# Standard columns every gold table carries (public data model). Checked by procintel.datasource.contract.
+standard_columns:
+  _source:                VARCHAR
+  _source_ref:            VARCHAR
+  _ingested_at:           TIMESTAMP WITH TIME ZONE
+  _as_of:                 TIMESTAMP WITH TIME ZONE
+  _public_from:           TIMESTAMP WITH TIME ZONE
+  _public_from_estimated: BOOLEAN
+  _classification:        VARCHAR
+  _row_hash:              VARCHAR
+  _load_id:               VARCHAR
+required: [_source, _source_ref, _ingested_at, _classification, _row_hash]
+classifications: [public, official_use_only, confidential, strictly_confidential]

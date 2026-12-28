@@ -1,9 +1,8 @@
 """Where the backend's data comes from: one setting picks the source (docs/data/swappable-components.md).
 
 PROCINTEL_DATA_SOURCE selects it:
-  local (default)   the backend's own main database (procintel.datasource.local)
   parquet           a folder of <table>.parquet files, PROCINTEL_PARQUET_DIR (procintel.datasource.parquet)
-  databricks        one Unity Catalog schema through a SQL warehouse, PROCINTEL_DATABRICKS_* (procintel.datasource.databricks)
+  databricks (default)  one Unity Catalog schema through a SQL warehouse, PROCINTEL_DATABRICKS_* (procintel.datasource.databricks)
 
 Adding a source is one module implementing procintel.datasource.base.DataSource plus one line in SOURCES.
 """
@@ -14,17 +13,16 @@ from typing import Callable
 
 from procintel.datasource.base import ChangesNotSupported, DataSource, DataSourceError, TableInfo
 from procintel.datasource.databricks import DatabricksSource
-from procintel.datasource.local import LocalSource
 from procintel.datasource.parquet import ParquetSource
 
-SOURCES: dict[str, Callable[..., DataSource]] = {"local": LocalSource, "parquet": ParquetSource,
+SOURCES: dict[str, Callable[..., DataSource]] = {"parquet": ParquetSource,
                                                "databricks": DatabricksSource}
 
 __all__ = ["ChangesNotSupported", "DataSource", "DataSourceError", "SOURCES", "TableInfo", "get", "selected"]
 
 
 def selected() -> str:
-    return os.environ.get("PROCINTEL_DATA_SOURCE", "").strip().lower() or "local"
+    return os.environ.get("PROCINTEL_DATA_SOURCE", "").strip().lower() or "databricks"
 
 
 def get(name: str | None = None, **options) -> DataSource:

@@ -3,7 +3,7 @@ Code that cannot hold a browser cookie (another team's scripts or dev server) ma
 PROCINTEL_API_TOKEN as "Authorization: Bearer <token>"; it acts as a planner, never as an admin. A Microsoft Entra ID access token sent the
 same way (procintel.auth.oidc) is accepted when it is configured, with the role its claims carry.
 
-The user is put on request.state.user for the route (the response log records a pseudonymous id of it).
+The user is put on request.state.user for the route.
 """
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from fastapi import HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from procintel.auth import has_role, oidc, service
-from procintel.core import visibility
 
 COOKIE = "procintel_session"
 API_TOKEN_ENV = "PROCINTEL_API_TOKEN"
@@ -56,9 +55,6 @@ def require(role: str):
         if not has_role(user["role"], role):
             raise HTTPException(403, f"this needs the {role} role")
         request.state.user = user
-        # Dev mode (core/visibility.py): limit what this request can read. This runs in the request's own task (not a thread), so the
-        # setting reaches the endpoint and every thread it starts.
-        visibility.bind(user["role"])
         return user
     dependency.__name__ = f"require_{role}"
     return dependency

@@ -1,4 +1,4 @@
-"""Logging in and out, the user behind a session, the first admin, and the pseudonymous id used in the logs."""
+"""Logging in and out, the user behind a session, and the first admin."""
 from __future__ import annotations
 
 import hashlib
@@ -82,16 +82,8 @@ def create_user(username: str, password: str, role: str, requested: bool = False
 
 
 def remove_user(username: str) -> bool:
-    """Remove an account (or decline an access request): the account, its sessions, its saved conversations, watch-list
-    and alerts, so a later account with the same name starts empty. The pseudonymous response log and ratings stay:
-    they are the quality measurements and do not name the person. False when there is no such account."""
-    from procintel.insights import alerts
-    from procintel.learning import conversations
-    if not store.delete_user(username):
-        return False
-    conversations.remove_all(pseudonym(username))
-    alerts.forget(username)
-    return True
+    """Remove an account (or decline an access request) and its sessions. False when there is no such account."""
+    return bool(store.delete_user(username))
 
 
 def request_access(username: str, password: str, client: str) -> None:
@@ -134,17 +126,3 @@ def ensure_first_admin() -> str | None:
         return None
     create_user(user, pw, "admin")
     return user
-
-
-def pseudonym(username: str | None) -> str | None:
-    """A stable id for the logs that does not show the username (salted hash; the salt stays in the data folder)."""
-    if not username:
-        return None
-    f = paths.DATA_DIR / "auth_salt"
-    salt = os.environ.get("PROCINTEL_USER_ID_SALT") or (f.read_text().strip() if f.exists() else None)
-    if not salt:
-        salt = secrets.token_hex(16)
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(salt)
-        f.chmod(0o600)
-    return hashlib.sha256(f"{salt}:{username}".encode()).hexdigest()[:16]
