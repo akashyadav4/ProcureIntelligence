@@ -64,6 +64,29 @@ Anything no loaded source holds is `null` and listed under `coverage`. A user se
 username is a team lead's email or an admin assigned it; `?projectId=` looks at any project. The sample carries made-up
 team leads (`team.lead.a@example.com`). After pulling this change, run `python run.py sample` again.
 
+## My Workspace
+
+Plans, notes, tasks, saved items, data views, comparisons, teams and extensions under `/v1/workspace`, plus `/v1/risk`,
+`/v1/experts`, `/v1/exports/{id}` and the short form of `/v1/projects`. All need the planner role; `/docs` lists each call.
+
+What a user saves is kept in `app.duckdb`, is private to that user and is never changed by a data sync. The bearer token
+is one user, `api-token`, so everyone using it sees the same saved items.
+
+Where no data or rules exist, the answer says so in `unavailable` (`[{"item", "reason"}]`) with empty or `null` values:
+
+| Not available | Calls |
+|---|---|
+| Risk scores, recommended actions | `/risk`, plan `risks`, `recommendations` |
+| Lessons, wording suggestions, experts | plan `lessons`, `suggestions`, `/experts` |
+| Plan and draft checks (recorded as `failed`) | `plan-check`, `draft-check` |
+| Reference prices, bidder numbers, debarment | plan `market` |
+| Suggested method, templates, checklists | plan `methods`, `sections` |
+| Reading or checking an extension, team sharing | `extensions` |
+| PDF and XLSX export (DOCX works) | plan `export` |
+
+The plan steps compare with the loaded projects of the plan's country, so with one project they are a thin record of past
+cases, not a forecast. Errors are `application/problem+json`; editing a plan or its text needs `If-Match` with the `ETag`.
+
 ## Logs and the company gateway
 
 `up` prints the address and the admin login, then shows the log live in the same terminal. Ctrl+C leaves the log and the

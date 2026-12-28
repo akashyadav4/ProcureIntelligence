@@ -33,8 +33,18 @@ class Project(BaseModel):
     teamLeads: list[str] = Field(default_factory=list, description="Names only")
 
 
+class ProjectSummary(BaseModel):
+    id: str
+    name: str
+    country: str
+    sector: str
+    status: str
+
+
 class ProjectList(BaseModel):
     total: int = Field(description="Projects matching the filters, before limit and offset")
     limit: int
     offset: int
     projects: list[Project]
+    items: list[ProjectSummary] = Field(default_factory=list, description="The same page, in short form")
+    next_cursor: str | None = None
