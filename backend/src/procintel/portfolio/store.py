@@ -1,16 +1,20 @@
 """Assignments an admin sets: who looks after which project or contract. The public data does not say this for contracts."""
 from __future__ import annotations
 
+import threading
+
 from procintel.core import db, paths
 
 KINDS = ("project", "contract")
+_CREATE = threading.Lock()    # requests arriving together must not create the table at the same time: DuckDB refuses
 
 
 def _connect():
     paths.APP_DB.parent.mkdir(parents=True, exist_ok=True)
     con = db.connect(paths.APP_DB)
-    con.execute("CREATE TABLE IF NOT EXISTS assignments (username VARCHAR, kind VARCHAR, entity_id VARCHAR, "
-                "PRIMARY KEY (username, kind, entity_id))")
+    with _CREATE:
+        con.execute("CREATE TABLE IF NOT EXISTS assignments (username VARCHAR, kind VARCHAR, entity_id VARCHAR, "
+                    "PRIMARY KEY (username, kind, entity_id))")
     return con
 
 
