@@ -1,0 +1,5 @@
+# each machine's own settings, never committed
+config/settings.local.json
+__pycache__/
+spark-warehouse/
+metastore_db/

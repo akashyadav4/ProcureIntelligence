@@ -1,0 +1,5 @@
+{
+  "catalog": "your_dev_catalog",
+  "profile": "your-databricks-cli-profile",
+  "warehouse_id": "your-sql-warehouse-id"
+}

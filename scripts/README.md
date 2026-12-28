@@ -1,5 +1,7 @@
 # Scripts: run PRISM on your machine
 
+> **Out of date:** these scripts start the earlier backend. Use `python run.py` in the top folder.
+
 **Jump to:** [One-line install](#one-line-install) · [macOS, Linux or WSL](#macos-linux-or-wsl) · [Windows](#windows-powershell) ·
 [After it starts](#after-it-starts) · [By hand, no scripts](manual.md) · [Commands](#commands) · [What gets created](#what-gets-created) · [Ports](#ports)
 

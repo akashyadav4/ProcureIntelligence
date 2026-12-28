@@ -1,0 +1,69 @@
+"""The whole pipeline on local Spark, with the sample data.
+
+    PYTHONPATH=src python -m unittest discover tests
+"""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from prism_data import run
+from prism_data.engine import LocalEngine
+
+SAMPLE = Path(__file__).parent / "sample"
+
+
+class PipelineTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = LocalEngine(tempfile.mkdtemp(prefix="prism_test_"))
+        run.create_tables(cls.engine)
+        run.load_bronze(cls.engine, run.config()["bronze"], SAMPLE)
+        run.build_silver(cls.engine)
+        run.build_gold(cls.engine)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.engine.close()
+
+    def rows(self, statement):
+        return [list(r) for r in self.engine.run(statement)]
+
+    def test_1_loads_the_sample(self):
+        counts = run.counts(self.engine)
+        self.assertEqual(counts["silver.project"], 1)
+        self.assertEqual(counts["silver.financing"], 2)
+        self.assertEqual(counts["silver.location"], 2)
+        self.assertEqual(counts["silver.project_sector"], 3)
+        self.assertEqual(self.rows("SELECT sum(share_percent) = 100 FROM silver.project_sector"), [[True]])
+        self.assertEqual(self.rows("SELECT latitude FROM silver.location WHERE name = 'MADE-UP place B'"), [[None]])
+        self.assertEqual(self.rows("SELECT count(*) FROM silver.project WHERE closing_date IS NULL"), [[0]])
+        self.assertEqual(self.rows("SELECT count(*) FROM silver.financing WHERE balance_as_of IS NULL"), [[0]])
+
+    def test_1b_gold_project_profile(self):
+        self.assertEqual(self.rows("SELECT project_id, country_name, sector, commitment_usd FROM gold.project_profile"),
+                         [["P156634", "Kenya", "Water Supply", 300000000.0]])
+
+    def test_2_checks_pass(self):
+        self.assertEqual([c for c in run.check(self.engine) if c[1] == "error" and c[2]], [])
+
+    def test_3_a_second_run_changes_nothing(self):
+        stamps = "SELECT project_id, _ingested_at, _row_hash FROM silver.project ORDER BY project_id"
+        before, counts = self.rows(stamps), run.counts(self.engine)
+        run.load_bronze(self.engine, run.config()["bronze"], SAMPLE)
+        run.build_silver(self.engine)
+        run.build_gold(self.engine)
+        after = run.counts(self.engine)
+        self.assertEqual(self.rows(stamps), before)
+        self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 3)  # each load is recorded
+        self.assertEqual(after, counts)
+
+    def test_4_checks_notice_a_bad_row(self):
+        self.engine.run("UPDATE silver.project SET status = 'Unknown', country_code = 'ZZ' WHERE project_id = 'P156634'")
+        failed = {c[0] for c in run.check(self.engine) if c[2]}
+        self.assertIn("project.status is an allowed value", failed)
+        self.assertIn("project.country_code exists in country", failed)
+
+
+if __name__ == "__main__":
+    unittest.main()

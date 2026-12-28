@@ -1,7 +1,6 @@
 """The local data source: the backend's own main database, read-only, opened through procintel.core.db.
 
-Wherever PROCINTEL_DB_URL puts the main database (DuckDB files by default, or Postgres), this source reads it there.
-Its tables carry no version columns yet, so it reads whole tables only.
+Used by the sync to check the copy it just built. Its tables carry no version columns, so it reads whole tables.
 """
 from __future__ import annotations
 
@@ -22,7 +21,7 @@ class LocalSource:
         self._con = db.connect(self.path, read_only=True)
 
     def _names(self) -> list[str]:
-        """Base tables of the connection's current database and schema (works for a DuckDB file and for Postgres)."""
+        """Base tables of the connection's current database and schema."""
         rows = self._con.execute("SELECT table_name FROM duckdb_tables() WHERE database_name = current_database() "
                                  "AND schema_name = current_schema() ORDER BY 1").fetchall()
         return [r[0] for r in rows]
@@ -38,11 +37,7 @@ class LocalSource:
         return out
 
     def as_of(self) -> datetime | None:
-        """The end of the last successful refresh (procintel.ingestion.refresh logs each run); None if none ran."""
-        if "refresh_log" not in self._names():
-            return None
-        row = self._con.execute("SELECT max(finished_at) FROM refresh_log WHERE status = 'ok'").fetchall()[0]
-        return row[0] if row else None
+        return None
 
     def read(self, table: str, since: str | None = None) -> duckdb.DuckDBPyRelation:
         if since is not None:

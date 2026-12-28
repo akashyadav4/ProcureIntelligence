@@ -1,0 +1,15 @@
+{
+  "bronze": {
+    "projects": {"table": "projects_api__projects", "licence": "CC BY 4.0", "url": "https://search.worldbank.org/api/v2/projects"},
+    "loans": {"table": "finances_one__loans", "licence": "CC BY 4.0", "url": "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"},
+    "locations": {"table": "geo_locations__locations", "licence": "made-up test rows", "url": "none"}
+  },
+  "tables": ["ops/source_load", "bronze/projects_api__projects", "bronze/finances_one__loans", "bronze/geo_locations__locations",
+             "silver/reference/country", "silver/projects/project", "silver/projects/sector", "silver/projects/project_sector",
+             "silver/projects/financing", "silver/projects/location", "silver/projects/project_location",
+             "gold/projects/project_profile"],
+  "silver": ["reference/country", "projects/project", "projects/sector", "projects/project_sector", "projects/financing",
+             "projects/location", "projects/project_location"],
+  "gold": ["projects/project_profile"],
+  "checks": ["projects"]
+}

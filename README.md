@@ -5,6 +5,10 @@ projects, and what to watch out for. Every answer points to the record it came f
 
 [Live demo](https://procureintelligence.vercel.app/) · [Documents](docs/README.md)
 
+> **Changed:** the backend was rebuilt on the new data model ([backend/README.md](backend/README.md), [databricks/README.md](databricks/README.md)).
+> Run it with `python run.py` (see the top of that file). The install scripts, `compose.yaml`, `scripts/` and the parts of this page
+> about the earlier backend are out of date. The admin app needs updating before it works again.
+
 ## Run it on your computer
 
 One Python file, `run.py` in the top folder next to the two install scripts, starts everything: the backend, the admin page and the app. It works the same on Windows, macOS and Linux, including a

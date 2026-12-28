@@ -1,0 +1,21 @@
+# Gold tables the backend reads, projects area. Built by databricks/ (gold/projects).
+tables:
+  project_profile:
+    description: "One project: the facts the project pages show"
+    built_by: databricks/src/prism_data/gold/projects/project_profile.sql
+    key: [project_id]
+    min_rows: 1
+    kind: derived
+    columns:
+      project_id:          VARCHAR
+      name:                VARCHAR
+      country_code:        VARCHAR
+      country_name:        VARCHAR
+      region:              VARCHAR
+      sector:              VARCHAR
+      lending_instrument:  VARCHAR
+      commitment_usd:      DOUBLE
+      approval_date:       DATE
+      closing_date:        DATE
+      status:              VARCHAR
+      implementing_agency: VARCHAR
