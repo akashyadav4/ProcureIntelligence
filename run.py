@@ -5,7 +5,11 @@
     python run.py sample    load the one-project sample (P156634) that comes with the repository: no Databricks needed
     python run.py sync      copy the gold tables into the backend (source: PROCINTEL_DATA_SOURCE in backend/.env)
     python run.py sync --parquet FOLDER     ... from a folder of gold Parquet files instead (no Databricks needed)
-    python run.py up        start the API on port 8100 (PRISM_API_PORT); documentation at /docs
+    python run.py up        start the API on port 8100 (PRISM_API_PORT), print the address and login, then show the logs
+                            live (Ctrl+C leaves them; the API keeps running). --no-logs returns to the prompt instead
+    python run.py up --gateway     ... and first check the company AI gateway with one test request
+    python run.py logs [--follow]  the last lines of the log, or the live log
+    python run.py password  show the admin login again
     python run.py status    is it running
     python run.py down      stop it
 """
@@ -78,6 +82,81 @@ def sync(args):
     sys.exit(subprocess.call(command, cwd=BACKEND, env=environment(extra)))
 
 
+def read_env():
+    values = {}
+    for line in ENV_FILE.read_text().splitlines() if ENV_FILE.exists() else []:
+        line = line.split(" #", 1)[0].strip()
+        if line and not line.startswith("#") and "=" in line:
+            name, value = line.split("=", 1)
+            values[name.strip()] = value.strip().strip("\"'")
+    return values
+
+
+def check_gateway():
+    """Adds the gateway lines backend/.env lacks, then sends one request through the gateway. Never prints a value."""
+    template, have = BACKEND / ".env.company.example", read_env()
+    absent = [line for line in template.read_text().splitlines()
+              if line.startswith("PROCINTEL_GATEWAY_") and line.split("=")[0] not in have]
+    if absent:
+        with ENV_FILE.open("a") as f:
+            f.write("\n# The company AI gateway (see .env.company.example)\n" + "\n".join(absent) + "\n")
+    print("Checking the company AI gateway ...", flush=True)
+    if subprocess.call([venv_python(), "-m", "procintel.core.gateway"], cwd=BACKEND, env=environment()):
+        stop(f"The gateway is not working. Fill in or correct the PROCINTEL_GATEWAY_ lines in {ENV_FILE} and run this again.")
+
+
+def show_password():
+    values = read_env()
+    if not values.get("PROCINTEL_ADMIN_PASSWORD"):
+        stop("no admin password in backend/.env: run `python run.py setup` first")
+    print(f"   Username   {values.get('PROCINTEL_ADMIN_USER', 'admin')}")
+    print(f"   Password   {values['PROCINTEL_ADMIN_PASSWORD']}")
+
+
+def show_ready(gateway):
+    with urllib.request.urlopen(URL + "/health", timeout=5) as r:
+        has_data = b'"hasData":true' in r.read().replace(b" ", b"")
+    print("\n" + "=" * 62)
+    print(" PRISM API IS READY\n")
+    print(f"   API        {URL}/v1")
+    print(f"   Documents  {URL}/docs")
+    show_password()
+    token = "set in backend/.env (send as: Authorization: Bearer <token>)" if read_env().get("PROCINTEL_API_TOKEN") else "not set"
+    print(f"   API token  {token}")
+    print(f"   Data       {'loaded' if has_data else 'none yet: run `python run.py sample` (or sync)'}")
+    if gateway:
+        print("   Gateway    connected (no endpoint uses a model yet)")
+    print("\n   Stop:      python run.py down")
+    print("=" * 62, flush=True)
+
+
+def follow(start):
+    """Prints what the API writes to its log from `start` on, until Ctrl+C. The API keeps running."""
+    print("\nLive log. Ctrl+C leaves it; the API keeps running.\n", flush=True)
+    try:
+        with LOG_FILE.open("rb") as log:
+            log.seek(start)
+            while True:
+                if chunk := log.read():
+                    sys.stdout.write(chunk.decode("utf-8", errors="replace"))
+                    sys.stdout.flush()
+                else:
+                    time.sleep(0.5)
+    except KeyboardInterrupt:
+        print("\nLeft the log. The API is still running (python run.py logs --follow to see it again).")
+
+
+def logs(args):
+    if not LOG_FILE.exists():
+        stop("no log yet: run `python run.py up` first")
+    if args == ["--follow"]:
+        follow(max(0, LOG_FILE.stat().st_size - 2000))
+    elif not args:
+        print("\n".join(LOG_FILE.read_text(errors="replace").splitlines()[-60:]))
+    else:
+        stop(__doc__)
+
+
 def answering():
     try:
         with urllib.request.urlopen(URL + "/health", timeout=2) as r:
@@ -86,23 +165,41 @@ def answering():
         return False
 
 
-def up():
-    if answering():
-        stop(f"already running at {URL}")
+def start_api(log_start):
     NATIVE.mkdir(exist_ok=True)
     detach = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    env = environment()
+    env.setdefault("PROCINTEL_COOKIE_SECURE", "0")   # plain http on this computer, so that sign-in sticks
+    env["PYTHONUNBUFFERED"] = "1"                    # a log line is in the file as soon as it is written
     with LOG_FILE.open("ab") as log:
         process = subprocess.Popen([venv_python(), "-m", "uvicorn", "procintel.api.app:app", "--port", PORT],
-                                   cwd=BACKEND, env=environment(), stdout=log, stderr=log, **detach)
+                                   cwd=BACKEND, env=env, stdout=log, stderr=log, **detach)
     PID_FILE.write_text(str(process.pid))
     for _ in range(60):
         if process.poll() is not None:
+            print(LOG_FILE.read_bytes()[log_start:].decode("utf-8", errors="replace"))
             stop(f"the API stopped while starting; see {LOG_FILE}")
         if answering():
-            print(f"API running at {URL} (documentation: {URL}/docs)")
             return
         time.sleep(0.5)
     stop(f"the API did not answer; see {LOG_FILE}")
+
+
+def up(args):
+    if set(args) - {"--gateway", "--no-logs"}:
+        stop(__doc__)
+    venv_python()
+    gateway = "--gateway" in args
+    if gateway:
+        check_gateway()
+    log_start = LOG_FILE.stat().st_size if LOG_FILE.exists() else 0
+    if answering():
+        print("already running")
+    else:
+        start_api(log_start)
+    show_ready(gateway)
+    if "--no-logs" not in args and sys.stdout.isatty():   # not when a script reads the output: it would wait for ever
+        follow(log_start)
 
 
 def down():
@@ -126,11 +223,12 @@ def status():
 
 
 if __name__ == "__main__":
-    commands = {"setup": setup, "up": up, "down": down, "status": status,
+    commands = {"setup": setup, "down": down, "status": status, "password": show_password,
                 "sample": lambda: sync(["--parquet", str(BACKEND / "sample")])}
     name, rest = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
-    if name == "sync":
-        sync(rest)
+    with_arguments = {"sync": sync, "up": up, "logs": logs}
+    if name in with_arguments:
+        with_arguments[name](rest)
     elif name in commands and not rest:
         commands[name]()
     else:
