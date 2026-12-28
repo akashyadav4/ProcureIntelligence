@@ -3,6 +3,8 @@
     PYTHONPATH=src python -m unittest discover tests
 """
 
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,10 +35,9 @@ class PipelineTest(unittest.TestCase):
         counts = run.counts(self.engine)
         self.assertEqual(counts["silver.project"], 1)
         self.assertEqual(counts["silver.financing"], 2)
-        self.assertEqual(counts["silver.location"], 2)
+        self.assertEqual(counts["silver.location"], 18)
         self.assertEqual(counts["silver.project_sector"], 3)
         self.assertEqual(self.rows("SELECT sum(share_percent) = 100 FROM silver.project_sector"), [[True]])
-        self.assertEqual(self.rows("SELECT latitude FROM silver.location WHERE name = 'MADE-UP place B'"), [[None]])
         self.assertEqual(self.rows("SELECT count(*) FROM silver.project WHERE closing_date IS NULL"), [[0]])
         self.assertEqual(self.rows("SELECT count(*) FROM silver.financing WHERE balance_as_of IS NULL"), [[0]])
 
@@ -54,7 +55,7 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(counts["gold.contract_view"], 259)
         self.assertEqual(counts["gold.project_team"], 2)
         self.assertGreater(counts["gold.project_theme"], 3)
-        self.assertEqual(counts["gold.location_view"], 0)   # the only locations are made-up test rows
+        self.assertEqual(counts["gold.location_view"], 18)
         self.assertEqual(self.rows("SELECT count(*) FROM silver.notice_obs WHERE published_on IS NULL"), [[0]])
         self.assertEqual(self.rows("SELECT count(*) FROM silver.contract WHERE signed_on IS NULL"), [[0]])
 
@@ -71,6 +72,23 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(self.rows(stamps), before)
         self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 5)  # each load is recorded
         self.assertEqual(after, counts)
+
+    def test_1d_a_point_at_zero_zero_has_no_coordinates(self):
+        folder = Path(tempfile.mkdtemp(prefix="prism_zero_"))
+        shutil.copytree(SAMPLE, folder, dirs_exist_ok=True)
+        row = json.loads((folder / "locations.jsonl").read_text().splitlines()[0])
+        row["source_ref"] = "zero"
+        row["body"].update({"GEO Loc ID": "zero", "GEO Loc Name": "MADE-UP zero", "GEO Latitude Number": "0",
+                            "GEO Longitude Number": "0"})
+        with (folder / "locations.jsonl").open("a") as f:
+            f.write(json.dumps(row) + "\n")
+        engine = LocalEngine(tempfile.mkdtemp(prefix="prism_test_"))
+        self.addCleanup(shutil.rmtree, folder)
+        run.create_tables(engine)
+        run.load_bronze(engine, run.config()["bronze"], folder)
+        run.build_silver(engine)
+        found = engine.run("SELECT latitude, longitude FROM silver.location WHERE name = 'MADE-UP zero'")
+        self.assertEqual([list(r) for r in found], [[None, None]])
 
     def test_4_checks_notice_a_bad_row(self):
         self.engine.run("UPDATE silver.project SET status = 'Unknown', country_code = 'ZZ' WHERE project_id = 'P156634'")

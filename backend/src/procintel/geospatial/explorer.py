@@ -53,7 +53,8 @@ def overview(subject: str = "projects", country: str | None = None, sector: str 
         "evidence": records.sources(),
         "coverage": [
             {"item": "locations", "status": "missing" if not mapped else "partial",
-             "reason": "No real location points are loaded." if not mapped else "Some projects have no location."},
+             "reason": "No location points for this selection." if not mapped else
+                       "Points from the project record are approximate, not verified sites. Some projects may have none."},
             {"item": "boundaries", "status": "missing", "reason": "No boundary dataset is loaded."},
             {"item": "events", "status": "missing", "reason": "No event or policy source is loaded."}],
     }

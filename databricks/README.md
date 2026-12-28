@@ -14,7 +14,7 @@ project: **P156634** (Water and Sanitation Development Project, Kenya).
 | `src/prism_data/silver/` | One `MERGE` per table, from bronze to silver |
 | `src/prism_data/gold/` | One statement per table the backend reads, rebuilt from silver |
 | `src/prism_data/checks/` | Keys, links and allowed values, checked after every load |
-| `tests/sample/` | The sample rows. Projects and loans are real public data; **locations are made up** |
+| `tests/sample/` | The sample rows. Real public data for P156634 |
 
 ## Run it on your computer
 
@@ -48,7 +48,7 @@ cd .. && python run.py sync --parquet /tmp/prism_gold && python run.py up
 
 ## Not done yet
 
-- Locations: the projects API returns none, so they need the World Bank's locations file.
+- Locations come from the v3 projects API as published: they are approximate, and some may be misplaced.
 - Gold views, notices, bids, contracts, plans, documents, ratings and indicators.
 - Permissions and masking of individuals' names.
 - Deployment as jobs (asset bundle). Runs are by hand for now.

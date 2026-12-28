@@ -28,6 +28,11 @@ PROJECT_FIELDS = [
 NOTICE_FIELDS = ["id", "project_id", "notice_type", "notice_status", "notice_version_no", "noticedate", "submission_deadline_date",
                  "bid_reference_no", "bid_description", "procurement_group", "procurement_method_code", "project_ctry_code",
                  "notice_lang_name"]
+# our column name -> the projects API's field name
+LOCATION_FIELDS = {"GEO Loc ID": "geo_loc_id", "Place ID": "place_id", "WBG Country Key": "wbg_cntry_key",
+                   "GEO Loc Name": "geo_loc_name", "GEO Latitude Number": "geo_latitude_nbr",
+                   "GEO Longitude Number": "geo_longitude_nbr", "Admin Unit1 Name": "admin_unit1_name",
+                   "Admin Unit2 Name": "admin_unit2_name"}
 LOAN_DATASETS = {"IBRD": ("DS00047", "RS00047"), "IDA": ("DS00001", "RS00001")}
 
 
@@ -65,6 +70,15 @@ def team(found: dict, real: bool) -> list[dict]:
     return [{"name": name, "email": email.lower()} for name, email in leads]
 
 
+def fetch_locations(pid: str) -> list[dict]:
+    """The project's places. Only the v3 projects API returns them."""
+    found = get(f"https://search.worldbank.org/api/v3/projects?format=json&id={quote(pid)}&fl=id,geo_locations")
+    places = (found.get("projects") or {}).get(pid, {}).get("geo_locations") or []
+    return [{"source": "projects_api.geo_locations", "source_ref": f"{pid}:{place.get('geo_loc_id')}",
+             "body": {"Project ID": pid, **{ours: place.get(theirs) or "" for ours, theirs in LOCATION_FIELDS.items()}}}
+            for place in places]
+
+
 def fetch_notices(pid: str) -> list[dict]:
     rows, offset = [], 0
     while True:
@@ -100,7 +114,7 @@ def fetch_awards(pid: str) -> list[dict]:
 
 
 def main(out: Path, project_ids: list[str], real_team: bool = False) -> None:
-    projects, loans, notices, awards = [], [], [], []
+    projects, loans, locations, notices, awards = [], [], [], [], []
     for pid in project_ids:
         url = f"https://search.worldbank.org/api/v2/projects?format=json&id={quote(pid)}&fl=*"
         for found in get(url)["projects"].values():
@@ -113,13 +127,14 @@ def main(out: Path, project_ids: list[str], real_team: bool = False) -> None:
             for row in get(url).get("data", []):
                 ref = row.get("loan_number") or row.get("credit_number")
                 loans.append({"source": f"finances_one.{dataset}", "source_ref": ref, "body": row})
+        locations += fetch_locations(pid)
         notices += fetch_notices(pid)
         awards += fetch_awards(pid)
     out.mkdir(parents=True, exist_ok=True)
-    for name, rows in (("projects", projects), ("loans", loans), ("notices", notices), ("awards", awards)):
+    for name, rows in (("projects", projects), ("loans", loans), ("locations", locations), ("notices", notices), ("awards", awards)):
         write(out / f"{name}.jsonl", rows)
-    print(f"{len(projects)} projects, {len(loans)} loans and credits, {len(notices)} notices, "
-          f"{len(awards)} contract award rows written to {out}")
+    print(f"{len(projects)} projects, {len(loans)} loans and credits, {len(locations)} locations, "
+          f"{len(notices)} notices, {len(awards)} contract award rows written to {out}")
 
 
 if __name__ == "__main__":

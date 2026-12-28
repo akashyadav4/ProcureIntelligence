@@ -64,7 +64,8 @@ def test_project_has_themes_and_lead_names_only(client):
 
 def test_geospatial(client):
     body = client.get("/v1/geospatial").json()
-    assert body["context"]["unmappedProjectIds"] == ["P156634"] and body["locations"] == [] and body["events"] is None
+    assert body["context"]["mappedProjectIds"] == ["P156634"] and body["events"] is None
+    assert len(body["locations"]) == 18 and all(x["is_approximate"] for x in body["locations"])
     impl = client.get("/v1/geospatial/projects/P156634/implementation").json()
     assert impl["sites"] is None and impl["overview"]["actualProgressPercent"] is None
     assert client.get("/v1/geospatial/projects/P000000/implementation").status_code == 404
