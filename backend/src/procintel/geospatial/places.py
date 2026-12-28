@@ -7,6 +7,9 @@ import re
 from procintel.portfolio import plans, records
 
 
+SHORT = r"regexp_replace(lower(name), '\s+(district|county|sub-location)$', '')"      # short() in SQL
+
+
 def short(name: str) -> str:
     return re.sub(r"\s+(district|county|sub-location)$", "", name.lower())
 

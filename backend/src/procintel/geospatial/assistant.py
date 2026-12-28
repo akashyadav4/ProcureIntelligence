@@ -92,7 +92,10 @@ def ask(username: str, question: str, state: dict | None = None, source_ids: lis
     if re.search(r"\b(clear|reset|remove)\b.*\b(filters?|map|everything|all)\b", text):
         return _reply("The filters are cleared.", mapChanges={"rules": [], "subject": "projects"})
     project = _project(state, text)
-    locations = records.table("location_view", [project["projectId"]] if project else None)
+    # only places whose name occurs in the question
+    scope, params = ("AND project_id = ?", [project["projectId"]]) if project else ("", [])
+    locations = records.rows(f"SELECT location_id, name FROM location_view WHERE contains(?, {places.SHORT}) {scope} ORDER BY ALL",
+                             [text, *params])
     named = [x for x in locations if re.search(rf"\b{re.escape(places.short(x['name']))}\b", text)]
     if attached:
         return _attached(attached)
@@ -193,9 +196,9 @@ def _dates(text: str, project: dict, named: list[dict], today: date | None) -> d
 
 
 def _map(text: str, state: dict, place_names: list[str], today: date | None) -> dict:
-    everything = catalog.list_projects(limit=100000)["projects"]
-    conditions = _conditions(text, place_names, sorted({p["sector"] for p in everything if p["sector"]}),
-                             {p["country"]["code"]: p["country"]["name"] for p in everything if p["country"]})
+    sectors = [r["sector"] for r in records.rows("SELECT DISTINCT sector FROM map_project WHERE sector IS NOT NULL ORDER BY 1")]
+    countries = records.rows("SELECT DISTINCT country_code, country_name FROM map_project WHERE country_name IS NOT NULL ORDER BY 1")
+    conditions = _conditions(text, place_names, sectors, {c["country_code"]: c["country_name"] for c in countries})
     changes: dict = {}
     if hit := re.search(r"\bcolou?r(?:ed)?\b.*\bby (?:the )?(?:\w+ )?(\w+)", text):
         colour = next((v for k, v in COLOUR.items() if re.search(rf"\bby\b.*\b{k}", text)), None)
@@ -210,8 +213,9 @@ def _map(text: str, state: dict, place_names: list[str], today: date | None) -> 
             and (not subject or subject == "locations"):
         words = [hit.group(1), hit.group(1).rstrip("s")]
         said = [{"field": "description", "op": "contains", "value": words}]
-        if explorer.overview("packages", custom=[{"conditions": said}], today=today)["results"]["total"]:
-            conditions, subject = said, "packages"
+        with explorer.select(custom=[{"conditions": said}], today=today) as s:
+            if s.matches("packages")["total"]:
+                conditions, subject = said, "packages"
     if not conditions and not changes and not subject:
         return _reply("I did not understand that as a filter, a map change or a question about the loaded records.",
                       clarification="Try one of: " + "; ".join(EXAMPLES) + ".")
@@ -223,9 +227,9 @@ def _map(text: str, state: dict, place_names: list[str], today: date | None) -> 
     question_only = bool(re.match(r"(how many|how much|is there|are there|what|which|who)\b", text)) and "colourBy" not in changes
     kept = [] if question_only else [r for r in state.get("rules") or [] if r.get("name") != "From chat"]
     rule = [{"name": "From chat", "match": "all", "enabled": True, "conditions": conditions}] if conditions else []
-    view = explorer.overview(subject, custom=kept + rule, today=today, wanted={"project": state["projectId"]} if state.get("projectId") else None)
-    names = [i["name"] for i in view["results"]["items"][:5]]
-    total = view["results"]["total"]
+    with explorer.select({"project": state["projectId"]} if state.get("projectId") else None, kept + rule, today=today) as s:
+        found = s.matches(subject, limit=500)
+    names, total = [name for _, name, _ in found["items"][:5]], found["total"]
     what = {"countries": "country", "regions": "region"}.get(subject, subject[:-1]) if total == 1 else subject
     answer = f"{total} {what} match{'es' if total == 1 else ''}." if conditions else f"The map shows {total} {what}."
     if question_only and names:
@@ -239,8 +243,7 @@ def _map(text: str, state: dict, place_names: list[str], today: date | None) -> 
         limits.append("Warnings come from fixed rules and ask someone to look. They are not findings.")
     if any(c["field"] == "valueUsd" for c in conditions):
         limits.append("The value is the awarded amount, or the plan's estimate when nothing is awarded.")
-    ids = [i["id"] for i in view["results"]["items"]]
     return _reply(answer, mapChanges=None if question_only else {**changes, "subject": subject, "rules": kept + rule},
-                  customFilters=rule, summary={"entityType": subject, "total": total, "matchingIds": ids[:500],
-                                               "mapped": view["results"]["mapped"], "unmapped": total - view["results"]["mapped"]},
+                  customFilters=rule, summary={"entityType": subject, "total": total, "matchingIds": [i for i, _, _ in found["items"]],
+                                               "mapped": found["mapped"], "unmapped": total - found["mapped"]},
                   limitations=limits)

@@ -6,7 +6,7 @@ import re
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, File, Form, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -15,6 +15,8 @@ from procintel.geospatial import assistant, explorer, filters, implementation, s
 
 router = APIRouter(tags=["geospatial"])
 Subject = Literal["projects", "countries", "regions", "packages", "suppliers", "locations", "events"]
+Records = Literal["projects", "countries", "regions", "packages", "suppliers", "locations", "events", "contracts", "warnings",
+                  "relationships"]
 
 
 def _bad(reason: str) -> JSONResponse:
@@ -25,53 +27,77 @@ def _user(request: Request) -> str:
     return security.user_of(request) or "local"
 
 
-@router.get("/geospatial", summary="Map, filters, layers and records for a scope",
-            description="Every text filter can be repeated; any of its values matches. `rules` takes custom rules as JSON: "
+class Filters:
+    """The filters both map endpoints take."""
+
+    def __init__(
+        self,
+        region: list[str] | None = Query(None), country: list[str] | None = Query(None, description="Country code or name"),
+        projectId: list[str] | None = Query(None), sector: list[str] | None = Query(None), theme: list[str] | None = Query(None),
+        projectStatus: list[str] | None = Query(None), stage: list[str] | None = Query(None), category: list[str] | None = Query(None),
+        method: list[str] | None = Query(None), agency: list[str] | None = Query(None), severity: list[str] | None = Query(None),
+        place: list[str] | None = Query(None), precision: list[str] | None = Query(None),
+        minValueUsd: float | None = Query(None, ge=0, allow_inf_nan=False),
+        maxValueUsd: float | None = Query(None, ge=0, allow_inf_nan=False),
+        signedFrom: date | None = None, signedTo: date | None = None,
+        bounds: str | None = Query(None, description="west,south,east,north in degrees"),
+        asOf: date | None = Query(None, description="Show what was on record at this past date"),
+        q: str | None = Query(None, max_length=200, description="Words to look for in the names and ids of the subject"),
+        preset: Literal["portfolio", "ttl", "implementation"] | None = None,
+        rules: str | None = Query(None, max_length=20000),
+    ):
+        self.wanted = {
+            "region": region, "country": country, "project": projectId, "sector": sector, "theme": theme,
+            "projectStatus": projectStatus, "stage": stage, "category": category, "method": method, "agency": agency,
+            "severity": severity, "place": place, "precision": precision,
+            "valueUsd": [minValueUsd, maxValueUsd] if minValueUsd is not None or maxValueUsd is not None else None,
+            "signedOn": [d.isoformat() if d else None for d in (signedFrom, signedTo)] if signedFrom or signedTo else None}
+        self.bounds, self.rules, self.q, self.preset = bounds, rules, q, preset
+        self.as_of = asOf.isoformat() if asOf else None
+
+    def read(self) -> dict:
+        """As arguments of the explorer; a wrong one raises BadFilter."""
+        box, custom = None, []
+        if self.bounds:
+            try:
+                west, south, east, north = (float(x) for x in self.bounds.split(","))
+            except ValueError as e:
+                raise filters.BadFilter("bounds needs four numbers: west,south,east,north") from e
+            if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+                raise filters.BadFilter("bounds must be west < east within 180 and south < north within 90")
+            box = (west, south, east, north)
+        if self.rules:
+            try:
+                custom = json.loads(self.rules)
+            except (ValueError, RecursionError) as e:
+                raise filters.BadFilter("rules is not valid JSON") from e
+        return {"wanted": self.wanted, "custom": custom, "q": self.q, "bounds": box, "as_of": self.as_of, "preset": self.preset}
+
+
+@router.get("/geospatial", summary="Map totals, clusters, legend and filters for a scope",
+            description="Counts and groups only; read the records behind them from `/geospatial/records` with the same filters. "
+                        "Every text filter can be repeated; any of its values matches. `rules` takes custom rules as JSON: "
                         '`[{"name", "match": "all"|"any", "enabled", "conditions": [{"field", "op", "value"}]}]` with the fields '
                         "and conditions listed under `filterFields`. **Who:** planner.",
             responses={400: {"description": "A filter is wrong; `error` says why"}})
-def get_geospatial(
-    subject: Subject = "projects",
-    region: list[str] | None = Query(None), country: list[str] | None = Query(None, description="Country code or name"),
-    projectId: list[str] | None = Query(None), sector: list[str] | None = Query(None), theme: list[str] | None = Query(None),
-    projectStatus: list[str] | None = Query(None), stage: list[str] | None = Query(None), category: list[str] | None = Query(None),
-    method: list[str] | None = Query(None), agency: list[str] | None = Query(None), severity: list[str] | None = Query(None),
-    place: list[str] | None = Query(None), precision: list[str] | None = Query(None),
-    minValueUsd: float | None = Query(None, ge=0, allow_inf_nan=False),
-    maxValueUsd: float | None = Query(None, ge=0, allow_inf_nan=False),
-    signedFrom: date | None = None, signedTo: date | None = None,
-    bounds: str | None = Query(None, description="west,south,east,north in degrees"),
-    asOf: date | None = Query(None, description="Show what was on record at this past date"),
-    q: str | None = Query(None, max_length=200, description="Words to look for in the names and ids of the subject"),
-    preset: Literal["portfolio", "ttl", "implementation"] | None = None, colourBy: str | None = None, sizeBy: str | None = None,
-    rules: str | None = Query(None, max_length=20000),
-):
-    box = None
-    if bounds:
-        try:
-            west, south, east, north = (float(x) for x in bounds.split(","))
-        except ValueError:
-            return _bad("bounds needs four numbers: west,south,east,north")
-        if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
-            return _bad("bounds must be west < east within 180 and south < north within 90")
-        box = (west, south, east, north)
-    custom = []
-    if rules:
-        try:
-            custom = json.loads(rules)
-        except (ValueError, RecursionError):
-            return _bad("rules is not valid JSON")
-    wanted = {"region": region, "country": country, "project": projectId, "sector": sector, "theme": theme,
-              "projectStatus": projectStatus, "stage": stage, "category": category, "method": method, "agency": agency,
-              "severity": severity, "place": place, "precision": precision,
-              "valueUsd": [minValueUsd, maxValueUsd] if minValueUsd is not None or maxValueUsd is not None else None,
-              "signedOn": [d.isoformat() if d else None for d in (signedFrom, signedTo)] if signedFrom or signedTo else None}
-    for name, options in (("colourBy", explorer.COLOURS), ("sizeBy", explorer.SIZES)):
-        value = colourBy if name == "colourBy" else sizeBy
+def get_geospatial(subject: Subject = "projects", scope: Filters = Depends(), colourBy: str | None = None, sizeBy: str | None = None):
+    for name, options, value in (("colourBy", explorer.COLOURS, colourBy), ("sizeBy", explorer.SIZES, sizeBy)):
         if value and value not in options[subject]:
             return _bad(f"{name} for {subject} is one of: {', '.join(options[subject]) or 'nothing'}")
     try:
-        return explorer.overview(subject, wanted, custom, q, box, asOf.isoformat() if asOf else None, preset, colourBy, sizeBy)
+        return explorer.overview(subject, colour_by=colourBy, size_by=sizeBy, **scope.read())
+    except filters.BadFilter as e:
+        return _bad(str(e))
+
+
+@router.get("/geospatial/records", summary="The records behind the map, a page at a time",
+            description="Takes the filters of `/geospatial`, and `total` is the same. Ask for the next page with `offset` = "
+                        "`nextOffset`, which is null on the last one. Lists of ids inside a record stop at 100. **Who:** planner.",
+            responses={400: {"description": "A filter is wrong; `error` says why"}})
+def get_records(type: Records = "projects", scope: Filters = Depends(), limit: int = Query(50, ge=1, le=200),
+                offset: int = Query(0, ge=0, le=10**9)):
+    try:
+        return explorer.page(type, limit=limit, offset=offset, **scope.read())
     except filters.BadFilter as e:
         return _bad(str(e))
 

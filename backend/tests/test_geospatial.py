@@ -1,5 +1,6 @@
 """The geospatial API on the committed sample (public data for P156634)."""
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
@@ -9,8 +10,9 @@ from procintel.api.app import create_app
 from procintel.core import paths
 from procintel.datasource import sync
 from procintel.datasource.parquet import ParquetSource
-from procintel.geospatial import implementation
-from procintel.portfolio import plans
+from procintel.geospatial import explorer, implementation
+from procintel.portfolio import plans, progress, records, rules
+from procintel.projects import catalog
 
 IMPL = "/v1/geospatial/projects/P156634/implementation"
 
@@ -35,32 +37,93 @@ def ask(client, question, **more):
     return r.json()
 
 
+def page(client, kind, **params):
+    r = client.get("/v1/geospatial/records", params={"type": kind, "limit": 200, **params})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def every(client, kind, **params):
+    """All records of a kind, page by page."""
+    out, offset = [], 0
+    while offset is not None:
+        body = page(client, kind, offset=offset, **params)
+        out, offset = out + body["items"], body["nextOffset"]
+    assert len(out) == body["total"]
+    return out
+
+
 def test_default_map(client):
     body = get(client)
-    assert body["context"]["mappedProjectIds"] == ["P156634"] and body["results"]["entityType"] == "projects"
-    assert len(body["locations"]) == 18 and all(x["is_approximate"] for x in body["locations"])
-    assert body["projects"][0]["implementationStatus"] == "Satisfactory"
+    assert body["context"]["mappedProjects"] == 1 and body["results"] == {"entityType": "projects", "total": 1, "mapped": 1, "unmapped": 0}
+    assert body["totals"]["locations"] == 18 == sum(c["locations"] for c in body["clusters"])
+    assert body["totals"]["packages"] == 349 and body["countries"][0]["projects"] == 1
+    assert body["legend"]["values"] == [{"value": "Water Supply", "count": 1}]
+    assert not {"projects", "packages", "contracts", "locations"} & set(body)        # records come from their own endpoint
+    project = page(client, "projects")["items"][0]
+    assert project["implementationStatus"] == "Satisfactory" and len(project["locationIds"]) == 18
+    assert all(x["is_approximate"] for x in every(client, "locations"))
 
 
 @pytest.mark.parametrize("subject", ["projects", "countries", "regions", "packages", "suppliers", "locations", "events"])
 def test_every_subject_has_results(client, subject):
     results = get(client, subject=subject)["results"]
-    assert results["entityType"] == subject and results["total"] == len(results["items"]) > 0
+    assert results["entityType"] == subject and results["total"] == len(every(client, subject)) > 0
+
+
+@pytest.mark.parametrize("scope", [{}, {"category": "Works", "place": "Kwale"}, {"severity": "high"}, {"asOf": "2020-01-01"},
+                                   {"bounds": "38,-5,41,-2"}, {"region": "Nowhere"}])
+def test_totals_agree_with_the_records(client, scope):
+    totals = get(client, **scope)["totals"]
+    for kind in ("projects", "countries", "regions", "packages", "contracts", "suppliers", "locations", "events", "relationships"):
+        assert totals[kind] == len(every(client, kind, **scope)), kind
+    warnings = every(client, "warnings", **scope)
+    assert totals["warnings"] == {s: sum(w["severity"] == s for w in warnings) for s in ("high", "medium", "low")}
+
+
+def test_pages_neither_repeat_nor_miss_a_record(client):
+    whole = [k["package_id"] for k in every(client, "packages")]
+    small = [k["package_id"] for o in range(0, 60, 7) for k in page(client, "packages", limit=7, offset=o)["items"]]
+    assert small == whole[:63] and len(set(whole)) == len(whole)
+    beyond = page(client, "packages", offset=10_000)
+    assert beyond["items"] == [] and beyond["nextOffset"] is None and beyond["total"] == len(whole)
+    for wrong in ({"limit": 0}, {"limit": 201}, {"offset": -1}, {"type": "users"}, {"rules": "nonsense"}, {"bounds": "1"}):
+        assert client.get("/v1/geospatial/records", params=wrong).status_code == 400, wrong
+
+
+def test_requests_at_the_same_time_do_not_mix(client):
+    scopes = [{"category": "Works"}, {"category": "Goods"}, {"severity": "high"}, {"place": "Kwale"}] * 6
+    alone = [get(client, subject="packages", **s)["totals"] for s in scopes[:4]] * 6
+    with ThreadPoolExecutor(8) as pool:
+        assert list(pool.map(lambda s: get(client, subject="packages", **s)["totals"], scopes)) == alone
+
+
+def test_the_map_holds_what_the_rules_say(client):
+    """The index is worked out at load; its warnings must match the rules on any day."""
+    projects = catalog.list_projects()["projects"]
+    packages = plans.activities(["P156634"])
+    contracts = records.table("contract_view", ["P156634"])
+    for today in (date(2024, 1, 1), date(2026, 5, 5), date(2026, 10, 31), date(2026, 11, 1), date(2028, 1, 1)):
+        steps = plans.milestones(packages, contracts, today)
+        expected = rules.warnings(projects, packages, today, steps, progress.indicators_of(["P156634"]))
+        found = [explorer.page("warnings", limit=200, offset=o, today=today)["items"] for o in (0, 200)]
+        assert [{k: v for k, v in w.items() if k != "mapped"} for w in found[0] + found[1]] == expected, today
 
 
 def test_filters_agree_with_the_records(client):
-    body = get(client, subject="packages", category="Works", minValueUsd=1_000_000, place="Kwale")
-    assert body["packages"] and body["results"]["total"] == len(body["packages"])
-    assert all(k["category"] == "Works" and (k["contract_value_usd"] or k["estimated_usd"]) >= 1e6 for k in body["packages"])
-    assert {x["name"] for x in body["locations"]} == {"Kwale"}
-    assert {c["package_id"] for c in body["contracts"]} <= {k["package_id"] for k in body["packages"]}
-    assert get(client, region="Nowhere")["projects"] == []
+    scope = {"category": "Works", "minValueUsd": 1_000_000, "place": "Kwale"}
+    packages = every(client, "packages", **scope)
+    assert packages and get(client, subject="packages", **scope)["results"]["total"] == len(packages)
+    assert all(k["category"] == "Works" and (k["contract_value_usd"] or k["estimated_usd"]) >= 1e6 for k in packages)
+    assert {x["name"] for x in every(client, "locations", **scope)} == {"Kwale"}
+    assert {c["package_id"] for c in every(client, "contracts", **scope)} <= {k["package_id"] for k in packages}
+    assert page(client, "projects", region="Nowhere")["items"] == []
 
 
 def test_custom_rules(client):
     rule = {"name": "Either", "match": "any", "conditions": [{"field": "category", "op": "is", "value": "Works"},
                                                              {"field": "method", "op": "is", "value": "RFQ"}]}
-    found = get(client, subject="packages", rules=json.dumps([rule]))["packages"]
+    found = every(client, "packages", rules=json.dumps([rule]))
     assert found and all(k["category"] == "Works" or k["method_code"] == "RFQ" for k in found)
     everything = get(client, subject="packages")["results"]["total"]
     assert len(found) < everything == get(client, subject="packages", rules=json.dumps([{**rule, "enabled": False}]))["results"]["total"]
@@ -70,20 +133,29 @@ def test_custom_rules(client):
         assert r.status_code == 400 and r.json()["error"]
 
 
+def test_values_are_never_read_as_sql(client):
+    for text in ("x' OR 1=1 --", "'); DROP TABLE map_project; --", "%", "?"):
+        rule = [{"conditions": [{"field": "description", "op": "contains", "value": text}]}]
+        assert get(client, country=text)["totals"]["projects"] == 0
+        assert get(client, q=text)["results"]["total"] == 0
+        assert get(client, subject="packages", rules=json.dumps(rule))["results"]["total"] < 349
+    assert get(client)["totals"]["projects"] == 1
+
+
 def test_bounds_and_past_date(client):
-    coast = get(client, subject="locations", bounds="38,-5,41,-2")
-    assert 0 < len(coast["locations"]) < 18 and all(x["latitude"] <= -2 for x in coast["locations"])
+    coast = every(client, "locations", bounds="38,-5,41,-2")
+    assert 0 < len(coast) < 18 and all(x["latitude"] <= -2 for x in coast)
     assert client.get("/v1/geospatial", params={"bounds": "1,2,3"}).status_code == 400
-    past = get(client, subject="packages", asOf="2020-01-01")
-    assert past["contracts"] and all(c["signed_on"] <= "2020-01-01" for c in past["contracts"])
-    assert past["warnings"] == [] and past["projects"][0]["latestProgressOn"] <= "2020-01-01"
+    contracts = every(client, "contracts", asOf="2020-01-01")
+    assert contracts and all(c["signed_on"] <= "2020-01-01" for c in contracts)
+    assert every(client, "warnings", asOf="2020-01-01") == []
+    assert page(client, "projects", asOf="2020-01-01")["items"][0]["latestProgressOn"] <= "2020-01-01"
 
 
 def test_relationships_are_inferred_and_resolve(client):
-    body = get(client)
-    packages, places = {k["package_id"] for k in body["packages"]}, {x["location_id"] for x in body["locations"]}
-    assert body["relationships"] and all(r["basis"] == "inferred" and r["fromId"] in packages and r["toId"] in places
-                                         for r in body["relationships"])
+    links = every(client, "relationships")
+    packages, areas = {k["package_id"] for k in every(client, "packages")}, {x["location_id"] for x in every(client, "locations")}
+    assert links and all(r["basis"] == "inferred" and r["fromId"] in packages and r["toId"] in areas for r in links)
 
 
 def test_implementation(client):
@@ -153,7 +225,8 @@ def test_ask_filters_the_map(client):
     assert fields == {"category": ["Works"], "valueUsd": 1_000_000, "place": ["Garissa District"]}
     same = get(client, subject="packages", rules=json.dumps(reply["mapChanges"]["rules"]))
     assert reply["summary"]["total"] == same["results"]["total"] > 0
-    assert set(reply["summary"]["matchingIds"]) == {i["id"] for i in same["results"]["items"]}
+    assert set(reply["summary"]["matchingIds"]) == {k["package_id"] for k in
+        every(client, "packages", rules=json.dumps(reply["mapChanges"]["rules"]))}
 
 
 def test_ask_answers_from_records(client):

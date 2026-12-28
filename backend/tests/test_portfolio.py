@@ -105,9 +105,13 @@ def test_assigned_contract(client):
 
 
 def test_no_individual_names(client):
-    contracts = client.get("/v1/geospatial").json()["contracts"]
-    people = [c for c in contracts if c["is_individual"]]
+    def every(kind):
+        return [i for offset in (0, 200) for i in client.get("/v1/geospatial/records", params={
+            "type": kind, "limit": 200, "offset": offset}).json()["items"]]
+    people = [c for c in every("contracts") if c["is_individual"]]
     assert people and all(c["supplier_name"] is None and c["description"] is None for c in people)
+    theirs = {c["organisation_id"] for c in people if c["organisation_id"]}
+    assert all(s["name"] is None for s in every("suppliers") if s["supplierId"] in theirs)
 
 
 def test_project_has_themes_and_lead_names_only(client):

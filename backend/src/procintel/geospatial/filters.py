@@ -24,38 +24,49 @@ class BadFilter(ValueError):
     pass
 
 
-def package_value(k: dict) -> float | None:
-    """The awarded value, else the estimate in the plan."""
-    return k["contract_value_usd"] if k["contract_value_usd"] is not None else k["estimated_usd"]
+VALUE = "coalesce(k.awarded_usd, k.estimated_usd)"      # the awarded value, else the estimate in the plan
+# field -> where it is: p a project, k a package, x a location. A list has several values.
+COLUMNS = {"region": "p.region", "country": ["p.country_code", "p.country_name"], "project": ["p.project_id", "p.name"],
+           "sector": "p.sector", "theme": "p.themes", "projectStatus": "p.status", "commitmentUsd": "p.commitment_usd",
+           "stage": "k.stage", "category": "k.category", "method": "k.method", "agency": "k.agency", "severity": "k.severities",
+           "valueUsd": VALUE, "signedOn": "k.signed_on", "description": "k.description", "place": "k.places",
+           "precision": "x.precision"}
 
 
-def value_of(field: str, project: dict, package: dict | None, severities: dict[str, set], places: dict[str, set]):
-    country = project["country"] or {}
-    if field in ("region", "country", "project", "theme", "sector", "projectStatus", "commitmentUsd"):
-        return {"region": country.get("region"), "country": [country.get("code"), country.get("name")],
-                "project": [project["projectId"], project["name"]], "theme": [t["name"] for t in project["themes"]],
-                "sector": project["sector"], "projectStatus": project["status"], "commitmentUsd": project["commitmentUsd"]}[field]
-    if field == "severity":
-        return sorted(severities.get(package["package_id"], ()))
-    if field == "place":
-        return sorted(places.get(package["package_id"], ()))
-    return {"stage": package["status"], "category": package["category"], "method": package["method_code"],
-            "agency": package["agency"], "valueUsd": package_value(package), "signedOn": package["signed_on"],
-            "description": package["description"]}[field]
+def condition(c: dict) -> tuple[str, list]:
+    """One checked condition as SQL. An unknown value matches no condition, `is_not` included: unknown is not different."""
+    column, op, value = COLUMNS[c["field"]], c["op"], c["value"]
+    if FIELDS[c["field"]][2] != "text":
+        if op == "between":
+            sql, params = f"{column} BETWEEN ? AND ?", list(value)
+        else:
+            sql, params = f"{column} {'=' if op == 'is' else '>=' if op in ('at_least', 'on_or_after') else '<='} ?", [value]
+        return f"coalesce({sql}, false)", params
+    if isinstance(column, list):
+        column = f"[{', '.join(column)}]"
+    elif c["field"] not in ("theme", "severity", "place"):
+        column = f"[{column}]"
+    want = [w.lower() for w in (value if isinstance(value, list) else [value])]
+    have = f"list_transform(list_filter({column}, lambda v: v IS NOT NULL), lambda v: lower(v))"
+    if op == "contains":
+        text = f"array_to_string({have}, chr(10))"
+        return f"coalesce({' OR '.join(f'contains({text}, ?)' for _ in want)}, false)", want
+    hit = f"list_has_any({have}, ?::VARCHAR[])"
+    return f"coalesce({f'NOT {hit} AND len({have}) > 0' if op == 'is_not' else hit}, false)", [want]
 
 
-def test(actual, op: str, wanted) -> bool:
-    """An unknown value matches no condition, `is_not` included: unknown is not the same as different."""
-    have = [v for v in (actual if isinstance(actual, list) else [actual]) if v is not None]
-    if not have:
-        return False
-    if op in ("is", "is_not", "contains"):
-        want = [str(w).lower() for w in (wanted if isinstance(wanted, list) else [wanted])]
-        texts = [str(v).lower() for v in have]
-        hit = any(w in t for w in want for t in texts) if op == "contains" else any(t in want for t in texts)
-        return not hit if op == "is_not" else hit
-    low, high = wanted if op == "between" else (wanted, None) if op in ("at_least", "on_or_after") else (None, wanted)
-    return any((low is None or v >= low) and (high is None or v <= high) for v in have)
+def split(rules: list[dict]) -> dict[str, tuple[str, list]]:
+    """The enabled rules as SQL conditions, by what they decide on: a project, a package or a location."""
+    parts: dict[str, list] = {"project": [], "package": [], "location": []}
+    for rule in (r for r in rules if r["enabled"]):
+        kinds = {FIELDS[c["field"]][1] for c in rule["conditions"]}
+        if {"location", "package"} <= kinds:
+            raise BadFilter("a rule cannot mix location precision with package fields")
+        level = "location" if "location" in kinds else "package" if "package" in kinds else "project"
+        found = [condition(c) for c in rule["conditions"]]
+        parts[level].append(("(" + (" AND " if rule["match"] == "all" else " OR ").join(s for s, _ in found) + ")",
+                             [v for _, params in found for v in params]))
+    return {level: (" AND ".join(s for s, _ in found), [v for _, params in found for v in params]) for level, found in parts.items()}
 
 
 def check(rules: list[dict]) -> list[dict]:
@@ -93,37 +104,3 @@ def check(rules: list[dict]) -> list[dict]:
         out.append({"name": str(rule.get("name") or f"Rule {n}")[:200], "match": rule.get("match", "all"),
                     "enabled": rule.get("enabled", True) is not False, "conditions": conditions})
     return out
-
-
-def apply(rules: list[dict], projects: list[dict], packages: list[dict], locations: list[dict], severities: dict[str, set],
-          places: dict[str, set]) -> tuple[list[dict], list[dict], list[dict]]:
-    """(projects, packages, locations) that pass every enabled rule."""
-    by_id = {p["projectId"]: p for p in projects}
-    for rule in (r for r in rules if r["enabled"]):
-        kinds = {FIELDS[c["field"]][1] for c in rule["conditions"]}
-        decide = all if rule["match"] == "all" else any
-
-        def fits(project, package=None, location=None):
-            results = []
-            for c in rule["conditions"]:
-                level = FIELDS[c["field"]][1]
-                if level == "location":
-                    results.append(location is not None and test(location["precision"], c["op"], c["value"]))
-                elif level == "package" and package is None:
-                    results.append(False)
-                else:
-                    results.append(test(value_of(c["field"], project, package, severities, places), c["op"], c["value"]))
-            return decide(results)
-
-        if kinds <= {"project"}:
-            by_id = {i: p for i, p in by_id.items() if fits(p)}
-        elif "location" in kinds:
-            if "package" in kinds:
-                raise BadFilter("a rule cannot mix location precision with package fields")
-            locations = [x for x in locations if x["project_id"] in by_id and fits(by_id[x["project_id"]], location=x)]
-            by_id = {i: p for i, p in by_id.items() if i in {x["project_id"] for x in locations}}
-        else:
-            packages = [k for k in packages if k["project_id"] in by_id and fits(by_id[k["project_id"]], package=k)]
-            by_id = {i: p for i, p in by_id.items() if i in {k["project_id"] for k in packages}}
-    return (list(by_id.values()), [k for k in packages if k["project_id"] in by_id],
-            [x for x in locations if x["project_id"] in by_id])
