@@ -37,7 +37,8 @@ def get_geospatial(
     projectStatus: list[str] | None = Query(None), stage: list[str] | None = Query(None), category: list[str] | None = Query(None),
     method: list[str] | None = Query(None), agency: list[str] | None = Query(None), severity: list[str] | None = Query(None),
     place: list[str] | None = Query(None), precision: list[str] | None = Query(None),
-    minValueUsd: float | None = Query(None, ge=0), maxValueUsd: float | None = Query(None, ge=0),
+    minValueUsd: float | None = Query(None, ge=0, allow_inf_nan=False),
+    maxValueUsd: float | None = Query(None, ge=0, allow_inf_nan=False),
     signedFrom: date | None = None, signedTo: date | None = None,
     bounds: str | None = Query(None, description="west,south,east,north in degrees"),
     asOf: date | None = Query(None, description="Show what was on record at this past date"),
@@ -58,12 +59,8 @@ def get_geospatial(
     if rules:
         try:
             custom = json.loads(rules)
-        except ValueError:
+        except (ValueError, RecursionError):
             return _bad("rules is not valid JSON")
-        if not isinstance(custom, list) or not all(
-                isinstance(r, dict) and isinstance(r.get("conditions"), list) and all(isinstance(c, dict) for c in r["conditions"])
-                for r in custom):
-            return _bad("rules must be a list of rules, each with a list of conditions")
     wanted = {"region": region, "country": country, "project": projectId, "sector": sector, "theme": theme,
               "projectStatus": projectStatus, "stage": stage, "category": category, "method": method, "agency": agency,
               "severity": severity, "place": place, "precision": precision,

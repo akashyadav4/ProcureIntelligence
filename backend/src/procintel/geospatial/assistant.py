@@ -24,8 +24,7 @@ COLOUR = {"stage": "stage", "category": "category", "method": "method", "risk": 
           "agency": "agency", "sector": "sector", "progress": "implementationStatus", "implementation": "implementationStatus",
           "status": "projectStatus"}
 UNITS = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "bn": 1e9, "billion": 1e9}
-EXAMPLES = ["Show works packages above 1 million in Garissa", "What is the latest progress in Wajir?",
-            "How much has been disbursed?", "Colour packages by stage", "Clear the filters"]
+EXAMPLES = ["Show works packages above 1 million", "How much has been disbursed?", "Colour packages by stage", "Clear the filters"]
 
 
 def _amount(number: str, unit: str | None) -> float:
@@ -83,6 +82,7 @@ def _project(state: dict, text: str) -> dict | None:
 def ask(username: str, question: str, state: dict | None = None, source_ids: list[str] | None = None, today: date | None = None) -> dict:
     """`state` is the current map: subject, rules, projectId, colourBy, sizeBy."""
     state, text = state or {}, " ".join(question.lower().split())
+    state["rules"] = filters.check(state.get("rules") or [])
     attached = []
     for source_id in source_ids or []:
         found = sources.catalog(username, source_id)
@@ -159,8 +159,10 @@ def _money(text: str, project: dict, named: list[dict], today: date | None) -> d
 
 def _results(text: str, project: dict, named: list[dict], today: date | None) -> dict | None:
     found = progress.indicators(project["projectId"])
-    asked = set(re.findall(r"[a-z]{5,}", text)) - {"about", "which", "where", "project", "projects", "people", "there", "shows", "water",
-                                                   "target", "targets", "indicator", "indicators", "results", "result", "provided", "under"}
+    words = [set(re.findall(r"[a-z]{5,}", i["name"].lower())) for i in found]
+    common = {w for w in set().union(*words) if sum(w in own for own in words) * 4 > len(words)}     # these tell no result apart
+    asked = set(re.findall(r"[a-z]{5,}", text)) - {"about", "which", "where", "project", "projects", "people", "there", "shows",
+                                                   "target", "targets", "indicator", "indicators", "results", "result", "provided", "under"} - common
     if re.search(SUBJECT["packages"] + "|" + SUBJECT["suppliers"], text):
         return None
     counting = re.search(r"\bhow (?:many|much)\b", text)

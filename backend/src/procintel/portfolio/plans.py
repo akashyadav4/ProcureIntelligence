@@ -5,6 +5,7 @@ and `due_since_plan` when its date passed after the plan came out, so nobody out
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 
 from procintel.portfolio import records
@@ -52,15 +53,27 @@ def activities(project_ids: list[str]) -> list[dict]:
     return out
 
 
+# what stands second in a reference that names no agency: the kind of procurement or its method
+NOT_AGENCIES = {"CW", "GO", "CS", "NC", "RFB", "RFQ", "RFP", "QCBS", "CQS", "LCS", "FBS", "QBS", "INDV", "DIR", "CDS", "ICB", "NCB"}
+
+
+def agency_of(reference: str | None) -> tuple[str, str] | None:
+    """(country code, agency code) from a reference such as KE-NWWDA-229129-CW-RFB or MK-MOF-CW-NCB-001-22."""
+    parts = (reference or "").replace("/", "-").replace(" ", "").upper().split("-")
+    if len(parts) < 3 or not re.fullmatch(r"[A-Z]{2}", parts[0]) or parts[0] in NOT_AGENCIES:
+        return None
+    return (parts[0], parts[1]) if re.search(r"[A-Z]", parts[1]) and parts[1] not in NOT_AGENCIES else None
+
+
 def _joined(package: dict, plan: dict | None) -> dict:
     plan = plan or {}
     status = package["status"]
     if status == "unknown" and plan.get("status") in STAGES:
         status = STAGES[plan["status"]]
-    parts = (package["reference"] or "").replace("/", "-").replace(" ", "").upper().split("-")
+    agency = agency_of(package["reference"])
     return {**package, "status": status, "plan_status": plan.get("status"), "component": plan.get("component"),
             "review_type": plan.get("review_type"), "market_approach": plan.get("market_approach"),
-            "estimated_usd": plan.get("estimated_usd"), "agency": parts[1] if len(parts) > 2 and parts[0] == "KE" else None,
+            "estimated_usd": plan.get("estimated_usd"), "agency": agency[1] if agency else None,
             "duration_days": days(package["signed_on"], package["first_notice_on"])
             if package["signed_on"] and package["first_notice_on"] and package["signed_on"] >= package["first_notice_on"] else None,
             "owner": None, "plan_ref": plan.get("activity_ref"), "plan_published_on": plan.get("plan_date"),

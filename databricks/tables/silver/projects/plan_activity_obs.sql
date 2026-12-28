@@ -1,9 +1,10 @@
--- plan_activity: an activity in the newest procurement plan that lists it. Key (project_id, activity_ref)
-CREATE TABLE IF NOT EXISTS {silver}.plan_activity (
+-- plan_activity_obs: one activity line in one plan. Key (project_id, doc_id, line_no)
+CREATE TABLE IF NOT EXISTS {silver}.plan_activity_obs (
   `project_id` STRING,
+  `doc_id` STRING,
+  `line_no` INT,
   `activity_ref` STRING,
   `package_id` STRING,
-  `doc_id` STRING,
   `plan_date` DATE,
   `description` STRING,
   `category` STRING,

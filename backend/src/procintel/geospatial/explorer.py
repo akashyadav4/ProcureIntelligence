@@ -44,7 +44,7 @@ def overview(subject: str = "projects", wanted: dict | None = None, custom: list
     today = today or date.today()
     chosen = next((p for p in PRESETS if p["presetId"] == preset), None)
     panel = [{"field": f, "op": "is", "value": v} for f, v in (wanted or {}).items() if v not in (None, [], "")]
-    named = filters.check((chosen["rules"] if chosen else []) + (custom or []))
+    named = filters.check(chosen["rules"] if chosen else []) + filters.check(custom or [])
     active = filters.check([{"name": "Filters", "conditions": [_range(c) for c in panel]}] if panel else []) + named
 
     projects = catalog.list_projects(limit=100000, today=today)["projects"]

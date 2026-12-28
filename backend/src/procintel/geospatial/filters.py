@@ -60,28 +60,37 @@ def test(actual, op: str, wanted) -> bool:
 
 def check(rules: list[dict]) -> list[dict]:
     """The rules with every condition checked; a wrong one is refused with a reason a person can act on."""
+    if not isinstance(rules, list):
+        raise BadFilter("rules must be a list")
     out = []
     for n, rule in enumerate(rules, 1):
+        if not isinstance(rule, dict) or not isinstance(rule.get("conditions") or [], list):
+            raise BadFilter("each rule needs a list of conditions")
         conditions = []
         for c in rule.get("conditions") or []:
+            if not isinstance(c, dict):
+                raise BadFilter("a condition is {field, op, value}")
             field, op, value = c.get("field"), c.get("op"), c.get("value")
-            if field not in FIELDS:
+            if not isinstance(field, str) or field not in FIELDS:
                 raise BadFilter(f"unknown field {field!r}; use one of {', '.join(FIELDS)}")
             kind = FIELDS[field][2]
             if op not in OPS[kind]:
                 raise BadFilter(f"{field} takes {', '.join(OPS[kind])}, not {op!r}")
             values = value if isinstance(value, list) else [value]
             right = (int, float) if kind == "number" else str
-            if not values or any(not isinstance(v, right) or isinstance(v, bool) for v in values):
+            if not values or any(not isinstance(v, right) or isinstance(v, bool) or (kind == "number" and not -1e18 < v < 1e18)
+                                 for v in values):
                 raise BadFilter(f"{field} needs a {kind} value")
-            if (op == "between") != (kind != "text" and len(values) == 2 and isinstance(value, list)):
+            if kind != "text" and (isinstance(value, list) and len(value) == 2) != (op == "between"):
                 raise BadFilter(f"{field}: 'between' takes two values and the other conditions take one")
+            if kind != "text" and op != "between" and isinstance(value, list):
+                raise BadFilter(f"{field}: {op} takes one value")
             conditions.append({"field": field, "op": op, "value": value})
         if rule.get("match", "all") not in ("all", "any"):
             raise BadFilter("match is 'all' or 'any'")
         if not conditions:
             raise BadFilter("a rule needs at least one condition")
-        out.append({"name": rule.get("name") or f"Rule {n}", "match": rule.get("match", "all"),
+        out.append({"name": str(rule.get("name") or f"Rule {n}")[:200], "match": rule.get("match", "all"),
                     "enabled": rule.get("enabled", True) is not False, "conditions": conditions})
     return out
 

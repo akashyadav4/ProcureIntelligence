@@ -1,4 +1,4 @@
--- document: public documents of a project. Key (doc_id)
+-- document: public documents of a project. Key (project_id, doc_id)
 CREATE TABLE IF NOT EXISTS {silver}.document (
   `doc_id` STRING,
   `project_id` STRING,

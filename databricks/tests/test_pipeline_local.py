@@ -68,6 +68,13 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(self.rows("SELECT count(*) FROM gold.plan_activity WHERE description IS NOT NULL "
                                    "AND method = 'Individual Consultant Selection'"), [[0]])
 
+    def test_1f_every_plan_version_is_kept(self):
+        counts = run.counts(self.engine)
+        self.assertGreater(counts["silver.plan_activity_obs"], counts["gold.plan_activity"])
+        self.assertEqual(self.rows("SELECT count(*) FROM gold.plan_activity g JOIN silver.plan_activity_obs o "
+                                   "ON o.project_id = g.project_id AND o.activity_ref = g.activity_ref "
+                                   "WHERE o.plan_date > g.plan_date"), [[0]])
+
     def test_2_checks_pass(self):
         self.assertEqual([c for c in run.check(self.engine) if c[1] == "error" and c[2]], [])
 
@@ -79,7 +86,7 @@ class PipelineTest(unittest.TestCase):
         run.build_gold(self.engine)
         after = run.counts(self.engine)
         self.assertEqual(self.rows(stamps), before)
-        self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 7)  # each load is recorded
+        self.assertEqual(after.pop("ops.source_load"), counts.pop("ops.source_load") + 8)  # each load is recorded
         self.assertEqual(after, counts)
 
     def test_1d_a_point_at_zero_zero_has_no_coordinates(self):
@@ -98,6 +105,51 @@ class PipelineTest(unittest.TestCase):
         run.build_silver(engine)
         found = engine.run("SELECT latitude, longitude FROM silver.location WHERE name = 'MADE-UP zero'")
         self.assertEqual([list(r) for r in found], [[None, None]])
+
+    def test_3b_a_newer_document_replaces_the_older_one(self):
+        """New plans and papers arrive with new ids, while bronze keeps the rows of the old ones."""
+        folder = Path(tempfile.mkdtemp(prefix="prism_newer_"))
+        self.addCleanup(shutil.rmtree, folder)
+        rows = [json.loads(line) for line in (SAMPLE / "document_facts.jsonl").read_text().splitlines()]
+        kind = lambda name: [r for r in rows if r["body"]["kind"] == name]  # noqa: E731
+        plan = next(r for r in kind("plan_activity") if len(r["body"]["milestones"]) > 2)
+        ref, activities = plan["body"]["activity_ref"], run.counts(self.engine)["gold.plan_activity"]
+        new = []
+
+        def add(row, doc, **changes):
+            new.append({**row, "source_ref": f"P156634:{doc}:{row['body']['kind']}:{len(new) + 1}",
+                        "body": {**row["body"], "doc_id": doc, **changes}})
+        for doc in ("newer-plan", "newer-paper", "older-plan", "same-report"):
+            add(kind("document")[0], doc)
+        add(plan, "newer-plan", plan_date="2027-01-15", status="Terminated")
+        add(plan, "older-plan", plan_date="2019-01-15", status="Under Review")
+        for year in kind("disbursement_plan"):
+            add(year, "newer-paper", reported_on="2027-02-01", revised_usd=1.0)
+        for fact in kind("result_indicator") + kind("project_rating"):
+            if fact["body"]["report_no"] == 20:
+                add(fact, "same-report", reported_on="2027-03-01")
+        (folder / "document_facts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in new))
+        run.load_bronze(self.engine, run.config()["bronze"], folder)
+        run.build_silver(self.engine)
+        run.build_gold(self.engine)
+        self.assertEqual([c for c in run.check(self.engine) if c[1] == "error" and c[2]], [])
+        self.assertEqual(self.rows(f"SELECT status, doc_id FROM gold.plan_activity WHERE activity_ref = '{ref}'"),
+                         [["Terminated", "newer-plan"]])
+        self.assertEqual(self.rows(f"SELECT DISTINCT doc_id FROM gold.plan_milestone WHERE activity_ref = '{ref}'"), [["newer-plan"]])
+        self.assertEqual(run.counts(self.engine)["gold.plan_activity"], activities)
+        self.assertEqual(self.rows("SELECT DISTINCT doc_id, revised_usd FROM gold.disbursement_plan"), [["newer-paper", 1.0]])
+        self.assertEqual(self.rows("SELECT DISTINCT doc_id FROM gold.result_indicator WHERE report_no = 20"), [["same-report"]])
+
+    def test_3c_one_document_of_two_projects(self):
+        row = json.loads((SAMPLE / "document_facts.jsonl").read_text().splitlines()[0])
+        folder = Path(tempfile.mkdtemp(prefix="prism_shared_"))
+        self.addCleanup(shutil.rmtree, folder)
+        doc = row["body"]["doc_id"]
+        row = {**row, "source_ref": f"P000001:{doc}:document:1", "body": {**row["body"], "project_id": "P000001"}}
+        (folder / "document_facts.jsonl").write_text(json.dumps(row) + "\n")
+        run.load_bronze(self.engine, run.config()["bronze"], folder)
+        run.build_silver(self.engine)
+        self.assertEqual(self.rows(f"SELECT count(*) FROM silver.document WHERE doc_id = '{doc}'"), [[2]])
 
     def test_4_checks_notice_a_bad_row(self):
         self.engine.run("UPDATE silver.project SET status = 'Unknown', country_code = 'ZZ' WHERE project_id = 'P156634'")

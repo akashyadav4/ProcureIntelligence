@@ -34,6 +34,11 @@
       "table": "finances_one__loan_history",
       "licence": "CC BY 4.0",
       "url": "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"
+    },
+    "agency_areas": {
+      "table": "reference__agency_area",
+      "licence": "kept by hand",
+      "url": "databricks/src/prism_data/connectors/agency_areas.json"
     }
   },
   "tables": [
@@ -69,11 +74,13 @@
     "gold/projects/package_view",
     "gold/projects/contract_view",
     "gold/projects/location_view",
+    "bronze/reference__agency_area",
     "bronze/wds__document_facts",
     "bronze/finances_one__loan_history",
     "silver/projects/document",
-    "silver/projects/plan_activity",
-    "silver/projects/plan_milestone",
+    "silver/projects/plan_version",
+    "silver/projects/plan_activity_obs",
+    "silver/projects/plan_milestone_obs",
     "silver/projects/result_indicator",
     "silver/projects/project_rating",
     "silver/projects/project_change",
@@ -88,7 +95,9 @@
     "gold/projects/project_change",
     "gold/projects/disbursement_plan",
     "gold/projects/loan_balance",
-    "gold/projects/site_progress"
+    "gold/projects/site_progress",
+    "silver/projects/agency_area",
+    "gold/projects/agency_area"
   ],
   "silver": [
     "reference/country",
@@ -111,14 +120,16 @@
     "projects/notice_package_link",
     "projects/contract_package_link",
     "projects/document",
-    "projects/plan_activity",
-    "projects/plan_milestone",
+    "projects/plan_version",
+    "projects/plan_activity_obs",
+    "projects/plan_milestone_obs",
     "projects/result_indicator",
     "projects/project_rating",
     "projects/project_change",
     "projects/disbursement_plan",
     "projects/loan_balance",
-    "projects/site_progress"
+    "projects/site_progress",
+    "projects/agency_area"
   ],
   "gold": [
     "projects/project_profile",
@@ -136,7 +147,8 @@
     "projects/project_change",
     "projects/disbursement_plan",
     "projects/loan_balance",
-    "projects/site_progress"
+    "projects/site_progress",
+    "projects/agency_area"
   ],
   "checks": [
     "projects",

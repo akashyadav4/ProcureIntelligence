@@ -1,6 +1,8 @@
-"""Read a project's public World Bank documents and loan history into sample files.
+"""Read projects' public World Bank documents and loan history into sample files.
 
-    python -m prism_data.connectors.documents tests/sample P156634 --cache /some/folder
+    python -m prism_data.connectors.documents tests/sample P156634 [P149990 ...] --cache /some/folder
+
+Rows of other projects already in the files are kept; those of the projects named are replaced.
 
 Needs pdfplumber. Procurement plans, progress reports (ISRs) and restructuring papers are PDFs whose tables have ruled
 lines, so each cell is read on its own. Nothing is guessed: a cell that cannot be read stays empty.
@@ -20,6 +22,10 @@ from prism_data.connectors.web_api import get, write
 
 CLIENT = "procintel-prototype/0.1 (research)"
 SITE_FACTS = Path(__file__).with_name("site_facts.json")
+AGENCY_AREAS = Path(__file__).with_name("agency_areas.json")
+LOAN_HISTORY = [("DS00975", "RS00905", "loan_number"), ("DS00976", "RS00906", "credit_number")]
+LOAN_FIELDS = ("credit_number", "loan_number", "project_id", "end_of_period", "credit_status", "loan_status", "disbursed_amount_us_",
+               "disbursed_amount", "undisbursed_amount_us_", "undisbursed_amount", "cancelled_amount_us_", "cancelled_amount")
 PLAN, REPORT, PAPER = "Procurement Plan", "Implementation Status and Results Report", "Project Paper"
 
 # header of a plan column (letters only, lower case, as it starts) -> our milestone; the order is the order of the steps
@@ -186,6 +192,14 @@ def read_plan(path: Path, doc: dict, pid: str, vocabulary: set[str]) -> list[dic
 
 # --- progress reports
 
+def closing_dates(text: str) -> tuple[str, str] | None:
+    """(original, revised) closing date of the Bank loan or credit that closes last. Trust funds are left out."""
+    day = r"(\d{2}-\w{3}-\d{4})"
+    found = re.findall(rf"\b(?:IBRD|IDA)-?\w+ [A-Z][A-Za-z ]*?(?: \d{{2}}-\w{{3}}-\d{{4}}){{3}} {day} {day}", text)
+    dates = [(iso(original), iso(revised)) for original, revised in found]
+    return max((d for d in dates if all(d)), key=lambda d: d[1], default=None)
+
+
 def read_report(path: Path, doc: dict, pid: str) -> list[dict]:
     import pdfplumber
     out, order, component, level = [], 0, None, None
@@ -247,9 +261,8 @@ def read_report(path: Path, doc: dict, pid: str) -> list[dict]:
         for hit in re.finditer(r"(Restructuring Level \d) Approved on (\d{2}-\w{3}-\d{4})", whole):
             out.append({"kind": "project_change", **base, "change_type": "restructuring", "changed_on": iso(hit.group(2)),
                         "description": hit.group(1)})
-        closing = re.findall(r"IDA-?\d+ Effective(?: \d{2}-\w{3}-\d{4}){3} (\d{2}-\w{3}-\d{4}) (\d{2}-\w{3}-\d{4})", whole)
-        if closing:
-            out.append({"kind": "closing_date", **base, "original_on": iso(closing[0][0]), "revised_on": iso(closing[0][1])})
+        if closing := closing_dates(whole):
+            out.append({"kind": "closing_date", **base, "original_on": closing[0], "revised_on": closing[1]})
     return out
 
 
@@ -289,73 +302,78 @@ def letters_digits(text: str) -> str:
 
 
 def loan_history(pid: str) -> list[dict]:
-    rows, skip = [], 0
-    while True:
-        data = get("https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice?datasetId=DS00976&resourceId=RS00906"
-                   f"&type=json&top=1000&skip={skip}&filter=project_id%3D'{quote(pid)}'").get("data", [])
-        rows += [{"source": "finances_one.DS00976", "source_ref": f"{r['credit_number']}:{r['end_of_period']}",
-                  "body": {k: r.get(k) for k in ("credit_number", "project_id", "end_of_period", "credit_status",
-                                                  "disbursed_amount_us_", "undisbursed_amount_us_", "cancelled_amount_us_")}}
-                 for r in data]
-        skip += len(data)
-        if len(data) < 1000:
-            return rows
+    """Every month end of the project's loans (IBRD) and credits (IDA), with the field names each dataset uses."""
+    rows = []
+    for dataset, resource, number in LOAN_HISTORY:
+        skip = 0
+        while True:
+            data = get("https://datacatalogapi.worldbank.org/dexapps/fone/api/apiservice"
+                       f"?datasetId={dataset}&resourceId={resource}&type=json&top=1000&skip={skip}"
+                       f"&filter=project_id%3D'{quote(pid)}'").get("data", [])
+            rows += [{"source": f"finances_one.{dataset}", "source_ref": f"{r[number]}:{r['end_of_period']}",
+                      "body": {k: r[k] for k in LOAN_FIELDS if k in r}} for r in data]
+            skip += len(data)
+            if len(data) < 1000:
+                break
+    return rows
 
 
-def main(out: Path, pid: str, cache: Path) -> None:
-    cache.mkdir(parents=True, exist_ok=True)
+def read_project(pid: str, cache: Path, notices: Path) -> list[dict]:
     docs = list_documents(pid)
-    by_id = {d["id"]: d for d in docs}
     rows = [{"kind": "document", "project_id": pid, "doc_id": d["id"], "doc_type": d.get("docty"),
              "title": words(d.get("display_title")), "published_on": (d.get("docdt") or "")[:10] or None,
              "url": (d.get("pdfurl") or d.get("url") or "").replace("http://", "https://") or None} for d in docs]
-    readable = [d for d in docs if d.get("pdfurl")]
+    readable = [d for d in docs if d.get("pdfurl") and d.get("docdt")]
     reports = [d for d in readable if d.get("docty") == REPORT]
     papers = sorted((d for d in readable if d.get("docty") == PAPER), key=lambda d: d["docdt"], reverse=True)
     plans = sorted((d for d in readable if d.get("docty") == PLAN and d["docdt"] >= "2023-07"), key=lambda d: d["docdt"], reverse=True)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda d: fetch(d, cache), reports + papers + plans))
 
-    vocabulary = word_list([cache / f"{d['id']}.pdf" for d in reports[:3] + papers[:3]], out / "notices.jsonl")
-    latest: dict[str, str] = {}         # activity -> the newest plan that lists it
+    vocabulary = word_list([cache / f"{d['id']}.pdf" for d in reports[:3] + papers[:3]], notices)
     with ProcessPoolExecutor(4) as pool:
-        read_plans = list(pool.map(read_plan, [cache / f"{d['id']}.pdf" for d in plans], plans, [pid] * len(plans),
-                                   [vocabulary] * len(plans)))
-        read_reports = list(pool.map(read_report, [cache / f"{d['id']}.pdf" for d in reports], reports, [pid] * len(reports)))
-    for doc, found in zip(plans, read_plans):
-        for row in found:
-            key = row["activity_ref"]
-            if key not in latest:
-                latest[key] = doc["id"]
-            if latest[key] == doc["id"]:
-                rows.append(row)
-    for found in read_reports:
-        rows += found
+        read_plans = pool.map(read_plan, [cache / f"{d['id']}.pdf" for d in plans], plans, [pid] * len(plans), [vocabulary] * len(plans))
+        read_reports = pool.map(read_report, [cache / f"{d['id']}.pdf" for d in reports], reports, [pid] * len(reports))
+        for found in (*read_plans, *read_reports):      # every plan is kept: silver finds the newest line of each activity
+            rows += found
     for doc in papers:                  # the newest paper that has the table
         if table := read_disbursement_plan(cache / f"{doc['id']}.pdf", doc, pid):
             rows += table
             break
-    rows += read_site_facts(by_id, cache, pid)
+    return rows + read_site_facts({d["id"]: d for d in docs}, cache, pid)
 
-    seen: dict[str, int] = {}
-    lines = []
-    for row in rows:
-        ref = f"{row['doc_id']}:{row['kind']}"
-        seen[ref] = seen.get(ref, 0) + 1
-        lines.append({"source": "wds", "source_ref": f"{ref}:{seen[ref]}", "body": row})
-    write(out / "document_facts.jsonl", lines)
-    history = loan_history(pid)
-    write(out / "loan_history.jsonl", history)
-    kinds: dict[str, int] = {}
-    for row in rows:
-        kinds[row["kind"]] = kinds.get(row["kind"], 0) + 1
-    print(kinds, len(history), "loan months")
+
+def save(path: Path, project_ids: list[str], rows: list[dict]) -> None:
+    """Write the rows, keeping what the file already holds about other projects."""
+    lines = path.read_text().splitlines() if path.exists() else []
+    kept = [line for line in lines if line.strip() and json.loads(line)["body"].get("project_id") not in project_ids]
+    write(path, rows)
+    path.write_text("".join(line + "\n" for line in kept) + path.read_text())
+
+
+def main(out: Path, project_ids: list[str], cache: Path) -> None:
+    cache.mkdir(parents=True, exist_ok=True)
+    facts, history = [], []
+    for pid in project_ids:
+        rows, seen, kinds = read_project(pid, cache, out / "notices.jsonl"), {}, {}
+        for row in rows:                # a document can belong to several projects, so the project is part of the reference
+            ref = f"{pid}:{row['doc_id']}:{row['kind']}"
+            seen[ref] = seen.get(ref, 0) + 1
+            kinds[row["kind"]] = kinds.get(row["kind"], 0) + 1
+            facts.append({"source": "wds", "source_ref": f"{ref}:{seen[ref]}", "body": row})
+        months = loan_history(pid)
+        history += months
+        print(pid, kinds, len(months), "loan months")
+    save(out / "document_facts.jsonl", project_ids, facts)
+    save(out / "loan_history.jsonl", project_ids, history)
+    write(out / "agency_areas.jsonl", [{"source": "reference", "source_ref": f"{a['country_code']}:{a['agency']}", "body": a}
+                                       for a in json.loads(AGENCY_AREAS.read_text())])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
-    parser.add_argument("project")
+    parser.add_argument("projects", nargs="+")
     parser.add_argument("--cache", type=Path, required=True, help="folder for the downloaded PDFs, outside the repository")
     a = parser.parse_args()
-    main(a.out, a.project, a.cache)
+    main(a.out, a.projects, a.cache)

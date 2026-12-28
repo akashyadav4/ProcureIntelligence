@@ -36,6 +36,7 @@ CATALOG = {     # table: title, type, category, what a row means
     "site_progress": ("Reported physical progress", "record", "project", "Progress stated in a document, with its exact words."),
     "document": ("Project documents", "document", "project", "Public documents of a project, with their links."),
 }
+PRIVATE_FIELDS = {"email"}      # never listed or sampled, whichever table has them
 HAS_LOCATION = {"location_view", "site_progress"}
 LATITUDE, LONGITUDE = ("latitude", "lat", "y"), ("longitude", "lon", "lng", "long", "x")
 
@@ -74,8 +75,8 @@ def _table(name: str, detail: bool) -> dict:
              "limitations": ["Points are approximate."] if name == "location_view" else []}
     if detail:
         fields = records.rows(f"SELECT column_name AS name, column_type AS type FROM (DESCRIBE {name})")
-        entry["fields"] = [f for f in fields if not f["name"].startswith("_")]
-        entry["sample"] = records.table(name)[:5]
+        entry["fields"] = [f for f in fields if not f["name"].startswith("_") and f["name"] not in PRIVATE_FIELDS]
+        entry["sample"] = [{k: v for k, v in row.items() if k not in PRIVATE_FIELDS} for row in records.table(name)[:5]]
     return entry
 
 
@@ -98,10 +99,14 @@ def catalog(username: str, source_id: str | None = None, q: str | None = None, c
 
 def _fetch(url: str) -> tuple[bytes, str]:
     import httpx
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError as e:
+        raise BadSource("the link is not a valid address") from e
     hosts = [h.strip().lower() for h in os.environ.get("PROCINTEL_SOURCE_HOSTS", "worldbank.org").split(",") if h.strip()]
     host = (parts.hostname or "").lower()
-    if parts.scheme != "https" or parts.port not in (None, 443) or not any(host == h or host.endswith("." + h) for h in hosts):
+    if parts.scheme != "https" or port not in (None, 443) or not any(host == h or host.endswith("." + h) for h in hosts):
         raise BadSource(f"links must start with https:// and be on {', '.join(hosts)}; download the file and add it instead")
     body = b""
     try:
@@ -112,7 +117,7 @@ def _fetch(url: str) -> tuple[bytes, str]:
                 body += part
                 if len(body) > MAX_BYTES:
                     raise BadSource("the file is larger than 5 MB")
-    except httpx.HTTPError as e:
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
         raise BadSource("the link could not be read") from e
     return body, parts.path.rsplit("/", 1)[-1] or host
 
@@ -135,22 +140,33 @@ def _read(body: bytes, name: str) -> tuple[list[dict], str]:
     if kind in ("json", "geojson"):
         try:
             data = json.loads(text)
-        except ValueError as e:
+        except (ValueError, RecursionError) as e:
             raise BadSource("the JSON could not be read") from e
         if isinstance(data, dict) and data.get("type") == "FeatureCollection":
             rows = []
-            for feature in data.get("features") or []:
-                row, shape = dict(feature.get("properties") or {}), feature.get("geometry") or {}
-                if shape.get("type") == "Point" and len(shape.get("coordinates") or []) >= 2:
+            features = data.get("features") or []
+            if not isinstance(features, list):
+                raise BadSource("the GeoJSON needs a list of features")
+            for feature in features[:MAX_ROWS]:
+                properties, shape = (feature.get("properties") or {}, feature.get("geometry") or {}) if isinstance(feature, dict) else (0, 0)
+                if not isinstance(properties, dict) or not isinstance(shape, dict):
+                    raise BadSource("each GeoJSON feature needs properties and a geometry")
+                row, point = dict(properties), shape.get("coordinates")
+                if shape.get("type") == "Point":
+                    if not isinstance(point, list) or len(point) < 2:
+                        raise BadSource("a GeoJSON point needs two coordinates")
                     row["longitude"], row["latitude"] = shape["coordinates"][:2]
                 rows.append(row)
-            return rows[:MAX_ROWS], ""
+            return rows, ""
         rows = data if isinstance(data, list) else [data]
         if not all(isinstance(r, dict) for r in rows):
             raise BadSource("the JSON must be a list of records")
         return rows[:MAX_ROWS], ""
     if kind == "csv":
-        return [dict(r) for _, r in zip(range(MAX_ROWS), csv.DictReader(io.StringIO(text)))], ""
+        try:
+            return [dict(r) for _, r in zip(range(MAX_ROWS), csv.DictReader(io.StringIO(text)))], ""
+        except csv.Error as e:
+            raise BadSource("the CSV could not be read; a field may be longer than 131,072 characters") from e
     if kind in ("txt", "md"):
         return [], text[:MAX_TEXT]
     raise BadSource("use a csv, json, geojson, txt, md or pdf file")
@@ -159,7 +175,7 @@ def _read(body: bytes, name: str) -> tuple[list[dict], str]:
 def _number(value) -> float | None:
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -195,6 +211,11 @@ def add(username: str, title: str | None, body: bytes | None = None, name: str |
     if url is not None:
         body, name = _fetch(url)
     rows, text = _read(body, name or "")
+    try:        # what cannot be stored and sent back: infinite numbers, broken characters, very deep nesting
+        content = json.dumps({"rows": rows, "text": text}, default=str, allow_nan=False)
+        json.dumps({"rows": rows, "text": text, "title": title}, default=str, ensure_ascii=False).encode()
+    except (ValueError, RecursionError) as e:
+        raise BadSource("it holds values that cannot be stored, such as infinite numbers, broken characters or very deep nesting") from e
     if not rows and not text.strip():
         raise BadSource("nothing readable was found in it")
     found = _recognise(rows, text)
@@ -217,7 +238,7 @@ def add(username: str, title: str | None, body: bytes | None = None, name: str |
     try:
         con.execute("INSERT INTO user_sources VALUES (?, ?, ?, ?, ?)",
                     [entry["sourceId"], username, datetime.now(timezone.utc).isoformat(), json.dumps(entry),
-                     json.dumps({"rows": rows, "text": text}, default=str)])
+                     content])
     finally:
         con.close()
     return {"source": entry, "recognised": found, "status": "ready" if linked else "needs_clarification",

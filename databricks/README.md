@@ -56,8 +56,13 @@ downloads.
 PYTHONPATH=src python -m prism_data.connectors.documents tests/sample P156634 --cache /path/to/folder
 ```
 
+Name several projects to read them in one run. Rows of other projects already in the files are kept. Every published plan
+is kept too (`plan_version`, `plan_activity_obs`, `plan_milestone_obs`); gold shows the newest line of each activity.
+
 `connectors/site_facts.json` holds statements about physical progress that a person picked from those documents. The run
 stops if a quote is not found word for word in its document. Add new statements there after each new report.
+`connectors/agency_areas.json` lists the area an agency serves, by country. An agency that is not listed is related to a
+place only when a description names the place.
 
 ## Not done yet
 
@@ -70,8 +75,8 @@ stops if a quote is not found word for word in its document. Add new statements 
 ## Procurement tables
 
 Notices and contract awards build notices, contracts, suppliers and packages (joined by the procurement reference; links
-are suggestions). Project teams are our addition to the data model; themes follow data model v2. Procurement plans are not
-loaded, so there are no planned milestone dates.
+are suggestions). Project teams are our addition to the data model; themes follow data model v2. Procurement plans,
+with their planned dates, come from the document data above.
 
 The fetcher drops contact details, notice text and the names of individuals, and replaces team lead names with made-up
 ones unless `--with-team-names` is given. Never commit data fetched with that option.

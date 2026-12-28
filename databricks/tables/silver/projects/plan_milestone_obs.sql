@@ -1,15 +1,12 @@
--- plan_milestone: planned and actual dates of a plan activity. Key (project_id, activity_ref, milestone)
-CREATE TABLE IF NOT EXISTS {silver}.plan_milestone (
+-- plan_milestone_obs: planned and actual date of one step of a plan line. Key (project_id, doc_id, line_no, milestone)
+CREATE TABLE IF NOT EXISTS {silver}.plan_milestone_obs (
   `project_id` STRING,
-  `activity_ref` STRING,
-  `package_id` STRING,
+  `doc_id` STRING,
+  `line_no` INT,
   `milestone` STRING,
   `sequence` INT,
   `planned_on` DATE,
   `actual_on` DATE,
-  `doc_id` STRING,
-  `plan_date` DATE,
-  `pdf_page` INT,
   _source STRING NOT NULL,
   _source_ref STRING NOT NULL,
   _ingested_at TIMESTAMP NOT NULL,

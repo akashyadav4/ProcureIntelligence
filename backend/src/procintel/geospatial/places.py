@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import re
 
-# water companies of this programme and the county they are named after or serve
-AGENCY_PLACE = {"WAJWASCO": "wajir", "GAWASCO": "garissa", "KWAWASCO": "kwale", "KIMAWASCO": "kilifi", "MAWASCO": "kilifi",
-                "TAVEVO": "taita taveta", "MOWASCO": "mombasa", "LAWASCO": "lamu"}
+from procintel.portfolio import plans, records
 
 
 def short(name: str) -> str:
@@ -17,13 +15,14 @@ def relationships(packages: list[dict], locations: list[dict]) -> list[dict]:
     by_project: dict[str, list[dict]] = {}
     for x in locations:
         by_project.setdefault(x["project_id"], []).append(x)
+    serves = {(a["country_code"], a["agency"]): short(a["place"]) for a in records.table("agency_area")}
     out = []
     for k in packages:
         text = (k["description"] or "").lower()
         for x in by_project.get(k["project_id"], []):
             name = short(x["name"])
             named = re.search(rf"\b{re.escape(name)}\b", text) is not None
-            if named or AGENCY_PLACE.get(k["agency"]) == name:
+            if named or serves.get(plans.agency_of(k["reference"])) == name:
                 out.append({"fromType": "package", "fromId": k["package_id"], "toType": "location", "toId": x["location_id"],
                             "type": "named_in_description" if named else "agency_service_area", "basis": "inferred",
                             "evidenceId": k["evidence_id"],

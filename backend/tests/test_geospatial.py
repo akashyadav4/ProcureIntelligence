@@ -10,6 +10,7 @@ from procintel.core import paths
 from procintel.datasource import sync
 from procintel.datasource.parquet import ParquetSource
 from procintel.geospatial import implementation
+from procintel.portfolio import plans
 
 IMPL = "/v1/geospatial/projects/P156634/implementation"
 
@@ -181,3 +182,56 @@ def test_added_data_is_private(client, monkeypatch):
     from procintel.geospatial import sources
     mine = sources.add("ana", "t", b"a,b\n1,2\n", "a.csv")["source"]["sourceId"]
     assert sources.catalog("ben", mine) is None and not sources.remove("ben", mine) and sources.remove("ana", mine)
+
+
+@pytest.mark.parametrize("name,body", [
+    ("a.geojson", '{"type":"FeatureCollection","features":[1]}'),
+    ("a.geojson", '{"type":"FeatureCollection","features":5}'),
+    ("a.geojson", '{"type":"FeatureCollection","features":[{"geometry":{"type":"Point","coordinates":5}}]}'),
+    ("a.geojson", '{"type":"FeatureCollection","features":[{"properties":[1]}]}'),
+    ("a.json", "[" * 200_000 + "]" * 200_000),
+    ("a.json", '[{"x": Infinity}]'),
+    ("a.csv", "a,b\n1," + "x" * 200_000)])
+def test_malformed_files_are_refused(client, name, body):
+    assert client.post("/v1/geospatial/data", files={"file": (name, body)}).status_code == 400
+
+
+@pytest.mark.parametrize("url", ["https://[", "https://worldbank.org:abc/x", "https://worldbank.org:99999/x"])
+def test_malformed_links_are_refused(client, url):
+    assert client.post("/v1/geospatial/data", data={"url": url}).status_code == 400
+
+
+@pytest.mark.parametrize("rules", [
+    5, [5], [{"conditions": 5}], [{"conditions": ["x"]}], [{"conditions": []}],
+    [{"conditions": [{"field": [1], "op": "is", "value": "x"}]}],
+    [{"conditions": [{"field": "valueUsd", "op": "at_least", "value": 10 ** 400}]}],
+    [{"conditions": [{"field": "valueUsd", "op": "at_least", "value": [1]}]}]])
+def test_malformed_rules_are_refused(client, rules):
+    assert client.get("/v1/geospatial", params={"rules": json.dumps(rules)}).status_code == 400
+    asked = client.post("/v1/geospatial/ask", json={"question": "show works packages", "map": {"rules": rules}})
+    assert asked.status_code in (400, 422)
+
+
+def test_numbers_must_be_finite(client):
+    assert client.get("/v1/geospatial", params={"minValueUsd": "nan"}).status_code == 400
+
+
+def test_team_emails_are_not_shown(client):
+    r = client.get("/v1/geospatial/data", params={"sourceId": "project_team"})
+    assert r.status_code == 200
+    source = r.json()["sources"][0]
+    assert source["sample"] and "email" not in {f["name"] for f in source["fields"]}
+    assert "@" not in r.text
+
+
+@pytest.mark.parametrize("reference,expected", [
+    ("KE-NWWDA-229129-CW-RFB", ("KE", "NWWDA")), ("KE/WAJWASCO/12/CW", ("KE", "WAJWASCO")),
+    ("MK-MOF-CW-NCB-001-22", ("MK", "MOF")), ("TZ-DAWASA-1-GO-RFQ", ("TZ", "DAWASA")),
+    ("KE-229129-CW-RFB", None), ("MK-CW-NCB-001", None), ("CW-01-2020", None), ("", None), (None, None)])
+def test_agency_is_read_for_any_country(reference, expected):
+    assert plans.agency_of(reference) == expected
+
+
+def test_agency_areas_come_from_the_table(client):
+    links = [r for r in client.get(IMPL).json()["relationships"] if r["type"] == "agency_service_area"]
+    assert links

@@ -3,7 +3,7 @@ tables:
   document:
     description: "public documents of a project"
     built_by: databricks/src/prism_data/gold/projects/document.sql
-    key: [doc_id]
+    key: [project_id, doc_id]
     min_rows: 0
     kind: derived
     columns:
@@ -149,3 +149,13 @@ tables:
       quote: VARCHAR
       doc_id: VARCHAR
       pdf_page: INTEGER
+  agency_area:
+    description: "the area an agency serves, a hand-kept list"
+    built_by: databricks/src/prism_data/gold/projects/agency_area.sql
+    key: [country_code, agency]
+    min_rows: 0
+    kind: derived
+    columns:
+      country_code: VARCHAR
+      agency: VARCHAR
+      place: VARCHAR
