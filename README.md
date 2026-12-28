@@ -6,84 +6,55 @@ projects, and what to watch out for. Every answer points to the record it came f
 [Live demo](https://procureintelligence.vercel.app/) · [Documents](docs/README.md)
 
 > **Changed:** the backend was rebuilt on the new data model ([backend/README.md](backend/README.md), [databricks/README.md](databricks/README.md)).
-> Run it with `python run.py` (see the top of that file). The install scripts, `compose.yaml`, `scripts/` and the parts of this page
-> about the earlier backend are out of date. The admin app needs updating before it works again.
+> The frontend and admin app are not started with it and need updating. The install scripts, `compose.yaml`, `scripts/` and the
+> sections below "Run it on your computer" still describe the earlier version.
 
 ## Run it on your computer
 
-One Python file, `run.py` in the top folder next to the two install scripts, starts everything: the backend, the admin page and the app. It works the same on Windows, macOS and Linux, including a
-company computer where shell scripts are blocked, because it is plain Python and downloads nothing but packages.
-
-**1. Install two free programs (once).** Skip any you already have.
-
-- Python 3.13: https://www.python.org/downloads/
-- Node.js (the "LTS" version): https://nodejs.org
-
-**2. Get the project and start it.** Download it from GitHub (the green **Code** button, then **Download ZIP**) and unzip it, or clone it.
-Open a terminal in the project folder and run:
+This starts the backend API with the sample project (P156634). You need Python 3.11 or newer and Git; Node.js, Databricks
+and Docker are not needed. It is plain Python, so it works where shell scripts are blocked.
 
 ```sh
-python run.py setup     # once, a few minutes: installs the packages and builds the pages
-python run.py up        # starts everything and waits until it answers
+git clone https://github.com/akashyadav4/ProcureIntelligence.git    # first time; later: git pull
+cd ProcureIntelligence
+python run.py setup     # once: installs the packages, writes backend/.env with your admin password
+python run.py sample    # loads the sample data; run it again after pulling new data
+python run.py up        # starts the API
 ```
 
-(If `python` is not found, try `python3`, or on Windows `py`.) The other commands: `status` (what is running), `logs` (where the output
-goes), `password` (show your admin login again) and `down` (stop everything). Nothing else is needed: no Docker, no Git, no installer.
-No AI model is installed: you enter them in the admin page, step 4 below. For the company's model gateway, see
-[backend/docs/gateway.md](backend/docs/gateway.md).
+(If `python` is not found, try `python3`, or on Windows `py`.)
 
-*Prefer one line that does all of that on a fresh computer?* Mac or Linux (Terminal app):
+`up` prints the address, your username and password and whether data is loaded, then shows the log live in the same
+terminal. Ctrl+C leaves the log and the API keeps running; `up --no-logs` skips the log.
+
+- API documentation: http://127.0.0.1:8100/docs
+- Sign in: user `admin`; the password is also in `backend/.env` (`PROCINTEL_ADMIN_PASSWORD`).
+- The portfolio view is empty until something is assigned to you. To look at the sample project, add `projectId=P156634`.
+
+| Command | What it does |
+|---|---|
+| `python run.py status` | Is it running |
+| `python run.py logs` / `logs --follow` | The last log lines / the live log |
+| `python run.py password` | Show the admin login again |
+| `python run.py down` | Stop it |
+
+### With the company AI gateway
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.sh | bash
+python run.py up --gateway
 ```
 
-Windows (PowerShell):
+The first run adds empty `PROCINTEL_GATEWAY_*` lines to `backend/.env` and lists what is missing. Fill in the chat URL, the
+model name, and either the four Azure login values or a ready token
+([what each one is](backend/.env.company.example)), then run it again. It sends one test request and starts only if the
+gateway answers. No API uses a model yet. Never commit `backend/.env`.
 
-```powershell
-irm https://raw.githubusercontent.com/akashyadav4/ProcureIntelligence/main/install.ps1 | iex
-```
+### Calling the API from your own code
 
-It puts everything in a folder called `prism` in your home folder and starts it, using the shell scripts `scripts/native.sh` and `scripts\native.ps1`
-(the same steps as `run.py`). Typing the steps yourself instead: [scripts/manual.md](scripts/manual.md).
-
-**What you will see:** lines of progress scroll by while it downloads and sets things up. That is normal. If something you need is
-missing, it says what to install and stops; install it and run the same line again. When it is finished, the last thing in the terminal
-is a box with your **admin username and password**, like this:
-
-```
-==============================================================
- YOUR LOGIN FOR THE ADMIN PAGE. Please copy it now:
-   Address:   http://127.0.0.1:3100
-   Username:  admin
-   Password:  (a long random password, different for everyone)
-==============================================================
-```
-
-**Copy the username and password before you close the window.** You will need them in step 3.
-
-**3. Copy your login, then open PRISM.** When it is done, the terminal prints a box with your admin **username and password**. Copy them
-now. (Lost them? Run `python run.py password`, or look in the file `backend/.env` (`prism/backend/.env` if you used the one-line
-installer), on the line `PROCINTEL_ADMIN_PASSWORD=`.)
-
-- Admin page: http://localhost:3100. Sign in with that username and password.
-- The app itself: http://localhost:3000
-
-**4. Set it up (first time only), in the admin page.**
-
-1. Go to **Settings**, then **Models**. Fill in the three AI models (answer, search, check). Use the "Test this model" button on each.
-2. Go to the **Data** page and switch **data intake** on. PRISM then loads the real World Bank data. This takes a while, and you can
-   watch it on the **Jobs** page.
-
-That is all. To try it quickly first, set **Reports to load first** to 20 in **Settings** before you switch data intake on.
-
-**Stop it:** open a terminal in the project folder and run `python run.py down`.
-**Start it again:** `python run.py up`. Your data stays. (If you used the one-line installer, the project folder is `prism`, and
-`scripts/native.sh down` / `scripts/native.sh up --full` do the same; Windows: `scripts\native.ps1 down` / `up -Full`.)
-
-**Something went wrong, or you want the details?** [scripts/README.md](scripts/README.md) explains every step and message.
-**Docker instead?** [scripts/docker.md](scripts/docker.md).
-**Not even Python scripts allowed?** [scripts/manual.md](scripts/manual.md) has the few commands to type by hand.
+A frontend signs in with `POST /v1/auth/login` and uses the session cookie; forward its calls through its own address, as
+the backend does not accept cookies from another one. Scripts can use a fixed token: add
+`PROCINTEL_API_TOKEN=<at least 24 random characters>` to `backend/.env`, restart, and send it as
+`Authorization: Bearer <token>`. It acts as a planner. Never put it in browser code.
 
 ## What is in this repository
 
