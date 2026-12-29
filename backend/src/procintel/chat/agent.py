@@ -19,9 +19,12 @@ HISTORY = 10
 MESSAGE_CHARS = 4000
 RESULT_CHARS = 12000
 NO_ANSWER = "I could not find this in the loaded records."
+RETRY = ("You have not looked anything up for this question. Run a lookup now, even for a follow-up, and answer only from "
+         "what it returns, with its source number.")
 
 SYSTEM = """You are PRISM, an assistant for public procurement. Today is {today}.
 Answer only from what the lookups return. Never use figures or names from your own knowledge.
+Run a lookup for every question, follow-ups too: earlier messages are not a source. Never guess a project id.
 Each result has a "source" number. After each statement, cite the source it came from, like [1].
 Write a citation exactly as [1], with plain square brackets.
 If the question names no project, look up the loaded projects: with only one, answer about it; with several, ask which.
@@ -88,7 +91,7 @@ def run(question: str, history: list[dict], about: str = "", today: date | None 
     messages.append({"role": "user", "content": question})
     sources: list[dict] = []
     last_rows: list[dict] = []
-    final = ""
+    final, retried = "", False
     for step in range(MAX_STEPS + 1):
         yield "status", "thinking" if step == 0 else "writing"
         last = step == MAX_STEPS
@@ -96,7 +99,11 @@ def run(question: str, history: list[dict], about: str = "", today: date | None 
         calls = [] if last else _calls(message, native)
         if not calls:
             final = (message.get("content") or "").strip()
-            break
+            if sources or retried or last:
+                break
+            retried = True      # with earlier messages in view, a model may answer from them, or from nowhere
+            messages += [{"role": "assistant", "content": final}, {"role": "user", "content": RETRY}]
+            continue
         yield "status", "searching"
         if native:
             messages.append({"role": "assistant", "content": message.get("content"), "tool_calls": message["tool_calls"]})

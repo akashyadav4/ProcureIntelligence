@@ -77,7 +77,7 @@ def test_an_answer_is_streamed_saved_and_backed_by_records(client, monkeypatch):
 
 
 def test_an_answer_without_a_source_is_no_answer(client, monkeypatch):
-    model(monkeypatch, say("Paris is the capital of France [3]."))
+    model(monkeypatch, say("Paris is the capital of France [3]."), say("It is Paris [1]."))
     chat = client.post(CHAT, json={}).json()
     answer = ask(client, chat["id"], "What is the capital of France?")[-1][1]["answer"]
     assert answer["status"] == "no_answer" and answer["text"] == agent.NO_ANSWER
@@ -160,3 +160,24 @@ def test_a_single_project_lookup_still_gives_rows_for_a_table(client, monkeypatc
     monkeypatch.setattr(gateway, "complete", lambda *a, **k: next(replies))
     answer = [v for kind, v in agent.run("How is it rated?", [], "") if kind == "answer"][0]
     assert {"rating", "value"} <= set(answer["rows"][0])
+
+
+def test_a_reply_without_a_lookup_is_asked_again(client, monkeypatch):
+    sent = model(monkeypatch, say("About 12 contracts."), call("summarize", dataset="contracts", group_by="method"),
+                 say("These are the totals [1]."))
+    chat = client.post(CHAT, json={}).json()
+    assert ask(client, chat["id"], "And how many contracts?")[-1][1]["answer"]["status"] == "answered"
+    assert sent[1][0][-1]["content"] == agent.RETRY
+
+
+def test_a_summary_counts_records_not_groups(client):
+    contracts = records.table("contract_view", [PROJECT])
+    got = lookups.run("summarize", {"dataset": "contracts", "group_by": "supplier"})
+    assert got["total"] == len(contracts) > got["groups"] > got["shown"]
+    assert got["total_usd"] == pytest.approx(sum(c["amount_usd"] or 0 for c in contracts))
+
+
+def test_an_unknown_project_id_names_the_loaded_ones(client):
+    with pytest.raises(lookups.BadArgument, match=PROJECT):
+        lookups.run("search_contracts", {"project_id": "1"})
+
