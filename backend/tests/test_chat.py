@@ -143,3 +143,11 @@ def test_the_gateway_sends_the_tools(monkeypatch):
     with httpx.Client(transport=httpx.MockTransport(reply)) as http:
         message = gateway.complete([{"role": "user", "content": "hi"}], lookups.schemas(), client=http)
     assert message["tool_calls"] and len(seen["tools"]) == len(lookups.LOOKUPS)
+
+
+def test_citations_in_other_brackets_are_read():
+    sources = [{"number": 1, "title": "a"}, {"number": 2, "title": "b"}]
+    done = agent.finish("Closes in 2026【2†project】【2†financing】. Both say so [1, 2].", sources, [])
+    assert done["status"] == "answered"
+    assert done["text"] == "Closes in 2026[1]. Both say so [2][1]."
+    assert [c["title"] for c in done["citations"]] == ["b", "a"]

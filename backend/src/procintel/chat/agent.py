@@ -23,6 +23,8 @@ NO_ANSWER = "I could not find this in the loaded records."
 SYSTEM = """You are PRISM, an assistant for public procurement. Today is {today}.
 Answer only from what the lookups return. Never use figures or names from your own knowledge.
 Each result has a "source" number. After each statement, cite the source it came from, like [1].
+Write a citation exactly as [1], with plain square brackets.
+If the question names no project, look up the loaded projects: with only one, answer about it; with several, ask which.
 If the records do not hold the answer, say so plainly. There is no risk model, no lessons and no expert list, and the
 contents of documents are not loaded: only their titles.
 "rows" may be a part of the matches: "total" and "total_usd" cover all of them.
@@ -112,19 +114,26 @@ def run(question: str, history: list[dict], about: str = "", today: date | None 
     yield "answer", finish(final, sources, last_rows)
 
 
+# Models write citations their own way: [1], 【1】, 【1†source】 or [1, 2].
+CITATION = re.compile(r"[\[【]\s*(\d+(?:\s*,\s*\d+)*)\s*(?:†[^\]】]*)?[\]】]")
+
+
 def finish(text: str, sources: list[dict], rows: list[dict]) -> dict:
     """Keeps only the citations the answer uses, numbered in order, and drops markers that point nowhere."""
     order: list[int] = []
 
     def renumber(match: re.Match) -> str:
-        number = int(match.group(1))
-        if not 1 <= number <= len(sources):
-            return ""
-        if number not in order:
-            order.append(number)
-        return f"[{order.index(number) + 1}]"
+        marks = ""
+        for number in map(int, match.group(1).split(",")):
+            if not 1 <= number <= len(sources):
+                continue
+            if number not in order:
+                order.append(number)
+            marks += f"[{order.index(number) + 1}]"
+        return marks
 
-    text = re.sub(r"\[(\d+)\]", renumber, text).strip()
+    text = CITATION.sub(renumber, text)
+    text = re.sub(r"(\[\d+\])\1+", r"\1", text).strip()
     cited = [{**sources[n - 1], "number": i + 1} for i, n in enumerate(order)]
     if not cited or not text:
         return {"status": "no_answer", "text": NO_ANSWER, "citations": [], "rows": [], "lookups": len(sources)}

@@ -152,9 +152,9 @@ def search_documents(args: dict) -> dict:
 
 # name: (function, title of the citation, dataset, what the model reads, arguments, required arguments)
 LOOKUPS = {
-    "list_projects": (list_projects, "Project records", "plans", "The loaded projects.", {"text": TEXT}, ()),
+    "list_projects": (list_projects, "Project records", "plans", "The loaded projects, with their ids, names and closing dates.", {"text": TEXT}, ()),
     "get_project": (get_project, "Project and financing records", "plans",
-                    "One project: dates, commitment, financing, disbursement and changes.", {"project_id": TEXT}, ("project_id",)),
+                    "One project: approval and closing dates, status, commitment, financing, amounts disbursed and changes.", {"project_id": TEXT}, ("project_id",)),
     "project_progress": (project_progress, "Progress reports", "plans",
                          "One project's latest ratings, result indicators and site progress.", {"project_id": TEXT}, ("project_id",)),
     "search_packages": (search_packages, "Procurement package records", "plans",
