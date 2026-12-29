@@ -151,3 +151,12 @@ def test_citations_in_other_brackets_are_read():
     assert done["status"] == "answered"
     assert done["text"] == "Closes in 2026[1]. Both say so [2][1]."
     assert [c["title"] for c in done["citations"]] == ["b", "a"]
+
+
+def test_a_single_project_lookup_still_gives_rows_for_a_table(client, monkeypatch):
+    replies = iter([{"tool_calls": [{"id": "1", "function": {"name": "project_progress",
+                                                             "arguments": json.dumps({"project_id": PROJECT})}}]},
+                    {"content": "Rated [1]."}])
+    monkeypatch.setattr(gateway, "complete", lambda *a, **k: next(replies))
+    answer = [v for kind, v in agent.run("How is it rated?", [], "") if kind == "answer"][0]
+    assert {"rating", "value"} <= set(answer["rows"][0])

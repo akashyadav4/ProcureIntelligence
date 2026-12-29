@@ -103,7 +103,8 @@ def run(question: str, history: list[dict], about: str = "", today: date | None 
             messages.append({"role": "assistant", "content": message.get("content") or ""})
         for call_id, name, raw in calls:
             out, result = _lookup(name, raw, sources)
-            rows = result.get("rows")
+            # A single project has no "rows": its ratings or credits are what a table is made from.
+            rows = result.get("rows") or result.get("latest_ratings") or result.get("financing")
             if rows:
                 last_rows = rows
             text = json.dumps(out, default=str)[:RESULT_CHARS]
