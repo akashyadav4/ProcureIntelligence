@@ -217,6 +217,6 @@ export function procurementGroup(code: string | null) {
 }
 
 export function procurementMethod(code: string | null) {
-  const methods: Record<string, string> = { RFQ: "Request for quotations", RFB: "Request for bids", RFP: "Request for proposals", QCBS: "Quality and cost-based selection", CQS: "Consultant qualifications selection", CDS: "Direct selection", DS: "Direct selection", INDV: "Individual consultant selection", LCS: "Least-cost selection", QBS: "Quality-based selection", FBS: "Fixed-budget selection" };
+  const methods: Record<string, string> = { RFQ: "Request for quotations", RFB: "Request for bids", RFP: "Request for proposals", QCBS: "Quality and cost-based selection", CQS: "Consultant qualifications selection", CDS: "Direct selection", DS: "Direct selection", DIR: "Direct selection", INDV: "Individual consultant selection", LCS: "Least-cost selection", QBS: "Quality-based selection", FBS: "Fixed-budget selection" };
   return code ? methods[code] ?? code : "Not reported";
 }

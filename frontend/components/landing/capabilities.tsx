@@ -51,7 +51,7 @@ const items = [
   {
     title: "Ask Pixie in plain language",
     body: "Ask about a package or a past project. Pixie, the PRISM assistant, opens the relevant page and cites its sources. It takes no action on your behalf.",
-    href: "/workspace?view=chats",
+    href: "/assistant",
     link: "Ask Pixie",
     card: "Pixie",
     steps: ["Ask a question", "Find the package or record", "Answer with citations", "Open the right page", "Leave the decision to you"],

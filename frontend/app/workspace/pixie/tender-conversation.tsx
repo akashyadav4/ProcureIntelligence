@@ -1,14 +1,16 @@
 "use client";
 
-import { ArrowUp, BookOpen, CalendarDays, Check, ChevronDown, FileText, FolderOpen, ListChecks, MessageSquare, Mic, Paperclip, Route, ShieldAlert, Sparkles, Square, Volume2, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, FileText, MessageSquare, Mic, Paperclip, Sparkles, Square, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
 import { PixieAvatar } from "./prism-companion";
 import type { AskSource } from "./ask-stream";
+import { answerModel, documentTypes, fileSize, maxMessageLength, starters, useChatDocuments, workspacePrompts } from "./chat-options";
 import { usePixieVoiceInput, type PixieSpeech } from "./pixie-voice";
 
-export type TenderTurn = { question: string; answer: string; sources?: AskSource[] };
+/** `at` is when it was answered. Only the chat page saves it. */
+export type TenderTurn = { question: string; answer: string; sources?: AskSource[]; at?: string };
 export type PendingTenderTurn = TenderTurn & { status: string; error?: string };
 
 export type TenderContext = {
@@ -16,35 +18,6 @@ export type TenderContext = {
   method: string;
   tenderDate: string;
 };
-
-const starters = [
-  { label: "Build a tender timeline", icon: CalendarDays },
-  { label: "Check what’s missing", icon: ListChecks },
-  { label: "Draft the next steps", icon: Route },
-];
-
-// Documents people attach on the chat page. Pixie's answer service does not read them yet,
-// so they stay in this browser tab and the box says so.
-const documentTypes = ".pdf,.doc,.docx,.txt,.md,.csv,.xls,.xlsx,.ppt,.pptx";
-const maxDocuments = 5;
-const maxDocumentBytes = 25 * 1024 * 1024;
-
-function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
-const maxMessageLength = 1500;
-// The answer model's name as the chat page shows it. The model itself is set on the
-// server (PROCINTEL_LLM_MODEL); change this label to match it.
-const answerModel = "GPT-4o";
-
-const workspacePrompts = [
-  { label: "Find lessons", prompt: "Find lessons from similar procurements.", icon: BookOpen },
-  { label: "Review risks", prompt: "What risks should I check before issuing a tender?", icon: ShieldAlert },
-  { label: "Open projects", prompt: "Show projects", icon: FolderOpen },
-];
 
 export function TenderConversation({ inline = false, planning, turns, pending, notice, onSend, visible, speech }: {
   inline?: boolean;
@@ -67,31 +40,11 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
   });
   const listening = dictation.starting || dictation.active || dictation.finishing;
   const fileInput = useRef<HTMLInputElement>(null);
-  const [documents, setDocuments] = useState<File[]>([]);
-  const [documentNotice, setDocumentNotice] = useState("");
+  const { documents, notice: documentNotice, attach, remove } = useChatDocuments();
   const [dragging, setDragging] = useState(false);
   const [modelMenu, setModelMenu] = useState(false);
   const used = Math.round(draft.length / maxMessageLength * 100);
 
-  function attach(files: FileList | File[]) {
-    const accepted = documentTypes.split(",");
-    const added: File[] = [];
-    const skipped: string[] = [];
-    for (const file of Array.from(files)) {
-      const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-      if (!accepted.includes(extension)) skipped.push(`${file.name} is not a supported document type`);
-      else if (file.size > maxDocumentBytes) skipped.push(`${file.name} is larger than 25 MB`);
-      else added.push(file);
-    }
-    const next = [...documents];
-    for (const file of added) {
-      if (next.some((item) => item.name === file.name && item.size === file.size)) continue;
-      if (next.length >= maxDocuments) { skipped.push(`Only ${maxDocuments} documents can be attached`); break; }
-      next.push(file);
-    }
-    setDocuments(next);
-    setDocumentNotice(skipped.length ? [...new Set(skipped)].join(". ") + "." : "");
-  }
   const suggestions = planning ? starters.map((starter) => ({ ...starter, prompt: starter.label })) : workspacePrompts;
   const answering = !!pending && !pending.error;
 
@@ -205,7 +158,7 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
               <span className="chat-document-name" title={file.name}>{file.name}</span>
               <span className="chat-document-size">{fileSize(file.size)}</span>
               <button type="button" aria-label={`Remove ${file.name}`} title="Remove" onClick={() => {
-                setDocuments((current) => current.filter((_, position) => position !== index));
+                remove(index);
                 messageInput.current?.focus();
               }}><X size={14} aria-hidden="true" /></button>
             </li>)}

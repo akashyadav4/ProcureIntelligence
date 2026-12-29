@@ -24,7 +24,7 @@ export const packageTabLabels: Record<PackageTab, string> = {
 };
 
 const views = {
-  home: "Home",
+  home: "Portfolio",
   projects: "Projects",
   pinned: "Pinned projects",
   archived: "Archived projects",
@@ -33,6 +33,7 @@ const views = {
 
 const commands: Partial<Record<string, NavigationIntent["target"]>> = {
   home: "home",
+  portfolio: "home",
   projects: "projects",
   "pinned projects": "pinned",
   "archived projects": "archived",
@@ -120,7 +121,7 @@ export async function resolveNavigation(intent: NavigationIntent, {
   const { target, packageQuery } = intent;
   const workspaceView = workspaceViews.find((view) => view === target);
   if (workspaceView) {
-    return { href: workspaceView === "projects" ? "/workspace" : `/workspace?view=${workspaceView}`, message: `Opened ${views[workspaceView]}.` };
+    return { href: { home: "/portfolio", chats: "/assistant", projects: "/workspace" }[workspaceView as string] ?? `/workspace?view=${workspaceView}`, message: `Opened ${views[workspaceView]}.` };
   }
 
   const activeProjects = projects.filter((project) => !project.archived || project.id === currentProjectId);

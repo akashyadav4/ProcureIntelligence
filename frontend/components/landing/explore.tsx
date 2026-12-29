@@ -7,8 +7,8 @@ import Link from "next/link";
 type Entry = { tag: string; title: string; href: string; image: string };
 
 const tryIt: Entry[] = [
-  { tag: "Workspace · Sample plan", title: "Open the Rural roads sample plan", href: "/workspace", image: "/prism/explore/road.jpg" },
-  { tag: "Workspace · Pixie", title: "Ask Pixie about a package or a past project", href: "/workspace?view=chats", image: "/prism/explore/footbridge.jpg" },
+  { tag: "Workspace · Projects", title: "Open a project and see its procurement packages", href: "/workspace", image: "/prism/explore/road.jpg" },
+  { tag: "Workspace · Pixie", title: "Ask Pixie about a package or a past project", href: "/assistant", image: "/prism/explore/footbridge.jpg" },
   { tag: "Walkthrough · Riverbend", title: "Follow the evidence from past projects to a new bridge", href: "/hero/landscape-memory", image: "/prism/riverbend-bridge.webp" },
 ];
 

@@ -4,7 +4,7 @@
 
 PRISM (Procurement Risk, Intelligence & Strategic Management) helps World Bank staff plan and monitor procurement. It brings package records, planned dates, comparable procurements, and lessons from past projects into one workspace.
 
-The interface starts with the decisions staff need to make. Home shows upcoming milestones, packages that need attention, and recent work. Each package opens with an overview. Tabs show the plan, next steps, timeline, comparables, risks, and lessons. Users can open supporting records where they review a finding. Pixie answers questions and opens relevant views while keeping the current project or package in context.
+The interface starts with the decisions staff need to make. The top bar has six sections: Search and Chat, Portfolio, My Workspace, Browse, Explore, and Data Workbench. Portfolio shows upcoming milestones and packages that need attention. My Workspace holds projects, procurement plans, documents, the simulation sandbox, and extensions. Each package opens with an overview. Tabs show the plan, next steps, timeline, comparables, risks, and lessons. Users can open supporting records where they review a finding. Pixie answers questions and opens relevant views while keeping the current project or package in context.
 
 ## Code architecture
 
@@ -14,7 +14,9 @@ The frontend uses Next.js App Router, React, and TypeScript. Paths below are rel
 | --- | --- |
 | [`app/page.tsx`](app/page.tsx), [`components/landing/`](components/landing/), [`components/hero/`](components/hero/) | The landing page, workflow examples, and hero illustrations |
 | [`app/workspace/page.tsx`](app/workspace/page.tsx), [`app/workspace/workspace.tsx`](app/workspace/workspace.tsx) | The workspace route and the client component that coordinates views, URL state, and saved projects |
-| [`app/workspace/home/`](app/workspace/home/) | Attention lists, the tender outlook, and recent work |
+| [`app/workspace/home/`](app/workspace/home/) | Attention lists, the tender outlook, and recent work, shown in [Portfolio](app/portfolio/page.tsx) and the workspace overview |
+| [`app/(spaces)/`](<app/(spaces)/>) | The parts of My Workspace apart from Projects, Browse, Explore, and Data Workbench |
+| [`app/assistant/`](app/assistant/) | Search and Chat, one page |
 | [`app/workspace/projects/`](app/workspace/projects/) | Project cards, the project catalog, and project documents |
 | [`app/workspace/packages/`](app/workspace/packages/) | Package detail tabs and the data helpers they use |
 | [`app/workspace/pixie/`](app/workspace/pixie/) | Chat, voice, saved conversations, and Pixie's navigation commands |
@@ -24,7 +26,9 @@ The frontend uses Next.js App Router, React, and TypeScript. Paths below are rel
 | [`app/api/`](app/api/), [`scripts/`](scripts/) | Server routes for monitoring, Pixie, and the demo profile, plus the demo seed script |
 | [`components/ui/`](components/ui/), [`public/`](public/) | Shared UI components and static assets |
 
-Workspace features call the Next.js routes under `app/api/`. These routes connect to the hosted procurement API or local demo services. The sample package uses bundled data. The guest workspace saves state in browser storage. The James demo account saves state in SQLite.
+Workspace features call the Next.js routes under `app/api/`. These routes connect to the hosted procurement API or local demo services. The pages show records from the backend only: a part the backend does not have yet says so. The guest workspace saves state in browser storage. The James demo account saves state in SQLite.
+
+The simulation sandbox plays the finished tenders of a plan's country against its dates. The numbers come from the records of `/v1/geospatial` ([`tender-times.ts`](app/workspace/planning/tender-times.ts)). Price and weather tests need `/v1/scenario-options` and `/v1/scenarios`, which the backend does not have yet.
 
 To contribute, start at the route for the screen you want to change. Follow its imports to the feature folder. Keep feature components, data helpers, and their tests together. Use `app/globals.css` for shared styles and `app/workspace/workspace.css` for styles shared across workspace views. Read service credentials from the environment in server routes.
 
@@ -40,7 +44,7 @@ npm ci
 npm run dev
 ```
 
-Open the workspace and select **Explore a sample project** on the Projects page to use bundled data. [Local workspace](http://localhost:3000/workspace)
+Open the workspace. The Projects page lists the projects of the backend, and opening one adds it to your workspace. [Local workspace](http://localhost:3000/workspace)
 
 ### Optional services
 

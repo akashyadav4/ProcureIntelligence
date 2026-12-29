@@ -1,0 +1,91 @@
+/* Styles of the chat page. A CSS module, so nothing here can reach another page. Ported from Report FE. */
+
+/* The assistant's robot. While it works it sways, blinks and looks about; done, it stands still. */
+.robot {
+  overflow: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .working .body {
+    animation: sway 1.8s ease-in-out infinite;
+    transform-origin: 16px 27px;
+  }
+  .working .eyes {
+    animation: look 3.6s ease-in-out infinite;
+  }
+  .working .eye {
+    animation: blink 3.6s linear infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .working .light {
+    animation: glow 0.9s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .working .arm {
+    animation: wave 0.9s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+  }
+  .word {
+    animation: arrive 0.3s ease-out;
+  }
+  .dot {
+    animation: dot 1.2s ease-in-out infinite;
+  }
+  .dot:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .dot:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes sway {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-1.5px) rotate(3deg); }
+}
+@keyframes look {
+  0%, 20%, 100% { transform: translateX(0); }
+  30%, 50% { transform: translateX(-1.6px); }
+  60%, 85% { transform: translateX(1.6px); }
+}
+@keyframes blink {
+  0%, 52%, 58%, 100% { transform: scaleY(1); }
+  55% { transform: scaleY(0.1); }
+}
+@keyframes glow {
+  from { opacity: 0.45; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1.2); }
+}
+@keyframes wave {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes dot {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(-3px); }
+}
+
+/* Behind the chat: dots, and the graphs that form on them (GAP in chat-graphs.tsx). Both thin out behind the words. */
+.dots {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--wb-primary) 32%, transparent) 1.3px, transparent 1.8px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 38rem 19rem at 50% 46%, rgb(0 0 0 / .25) 62%, #000 135%);
+}
+.graphs {
+  color: var(--wb-primary);
+  mask-image: radial-gradient(ellipse 38rem 19rem at 50% 46%, transparent 62%, #000 135%);
+}
+.backdrop[data-talking="true"] .dots {
+  mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / .2) calc(50% - 31rem), rgb(0 0 0 / .2) calc(50% + 31rem), #000);
+}
+.backdrop[data-talking="true"] .graphs {
+  mask-image: linear-gradient(90deg, #000, transparent calc(50% - 31rem), transparent calc(50% + 31rem), #000);
+}
+
+@media (min-width: 64rem) {
+  .sidebar { width: var(--chat-sidebar-width, 18rem); }
+}

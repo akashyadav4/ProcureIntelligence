@@ -4,7 +4,7 @@ import { Archive, ArrowRight, CalendarDays, FolderOpen, MoreHorizontal, Pencil, 
 import Link from "next/link";
 import { formatDate, type CatalogProject } from "../monitoring/monitoring-data";
 import { projectClosesSoon, type ProjectCardWork } from "./project-card-data";
-import type { Project } from "../workspace";
+import type { Project } from "../workspace-projects";
 
 const monthName = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 
@@ -22,10 +22,12 @@ export function ProjectCard({ project, catalogProject, today, work, onPin, onArc
   const statusId = `project-card-status-${project.id}`;
   const dateId = `project-card-date-${project.id}`;
   const details = catalogProject ?? (project.catalog?.projectId === project.reference ? project.catalog : undefined);
-  const location = [project.country || details?.country.name, details?.projectId || project.reference].filter(Boolean).join(" · ");
   const active = details?.packages.active;
   const packageCount = active === undefined ? project.packages.length : active;
   const packageLabel = active === undefined ? (project.monitoring ? "draft package" : "package") : "active package";
+  // A card that asks for attention still says how many packages are active.
+  const location = [project.country || details?.country.name, details?.projectId || project.reference,
+    work.attention > 0 && active !== undefined && `${active} active package${active === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   const closingDate = details?.closingDate?.slice(0, 10);
   const next = work.next && Number.isFinite(Date.parse(work.next.date)) ? work.next : undefined;
   const showClosing = closingDate && closingDate >= today && Number.isFinite(Date.parse(closingDate))
@@ -67,9 +69,8 @@ export function ProjectCard({ project, catalogProject, today, work, onPin, onArc
         <div className="project-card-header">
           <span className="project-card-badge" aria-hidden="true"><FolderOpen size={18} /></span>
           <h2 id={titleId}>{project.name}</h2>
-          {(location || project.pinned || project.sample) && <p className="project-card-location">
+          {(location || project.pinned) && <p className="project-card-location">
             {location && <span>{location}</span>}
-            {project.sample && <span className="project-sample-tag">Sample</span>}
             {project.pinned && <Star className="project-pin" size={14} fill="currentColor" aria-label="Pinned" />}
           </p>}
           {status && <p id={statusId} className="project-card-status" data-attention={attention}>

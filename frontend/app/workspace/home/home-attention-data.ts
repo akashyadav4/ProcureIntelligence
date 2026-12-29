@@ -38,7 +38,7 @@ export function attentionQuery(filters?: AttentionFilters) {
 }
 
 export function attentionUrl(filters?: AttentionFilters) {
-  return `/workspace/home?${attentionQuery(filters)}`;
+  return `/portfolio?${attentionQuery(filters)}`;
 }
 
 export function rankAttentionPackages<T extends AttentionPackage>(tracked: T[]) {
