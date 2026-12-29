@@ -2,7 +2,7 @@
 """Run the PRISM backend on your own computer. Standard library only; works on Windows, macOS and Linux.
 
     python run.py setup     once: backend/.env (with an admin password) and the Python packages in backend/.venv
-    python run.py sample    load the one-project sample (P156634) that comes with the repository: no Databricks needed
+    python run.py sample    load the one-project sample (P156634) and example items: no Databricks needed
     python run.py sync      copy the gold tables into the backend (source: PROCINTEL_DATA_SOURCE in backend/.env)
     python run.py sync --parquet FOLDER     ... from a folder of gold Parquet files instead (no Databricks needed)
     python run.py up        start the API on port 8100 (PRISM_API_PORT), print the address and login, then show the logs
@@ -80,6 +80,16 @@ def sync(args):
         command += ["--source", "parquet"]
         extra["PROCINTEL_PARQUET_DIR"] = str(Path(args[1]).resolve())
     sys.exit(subprocess.call(command, cwd=BACKEND, env=environment(extra)))
+
+
+def sample():
+    """The sample data, then a few example items so that no workspace screen starts empty."""
+    try:
+        sync(["--parquet", str(BACKEND / "sample")])
+    except SystemExit as done:
+        if done.code:
+            raise
+    sys.exit(subprocess.call([venv_python(), "-m", "procintel.workspace.examples"], cwd=BACKEND, env=environment()))
 
 
 def read_env():
@@ -246,7 +256,7 @@ def status():
 
 if __name__ == "__main__":
     commands = {"setup": setup, "down": down, "status": status, "password": show_password,
-                "sample": lambda: sync(["--parquet", str(BACKEND / "sample")])}
+                "sample": sample}
     name, rest = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
     with_arguments = {"sync": sync, "up": up, "logs": logs}
     if name in with_arguments:

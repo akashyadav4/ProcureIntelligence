@@ -77,6 +77,10 @@ version has none: the map answers 503 until the next sync.
 
 ## My Workspace
 
+`python run.py sample` also adds example plans, notes, tasks, saved items and an assigned project for the shared token and
+the first admin, so that the calls below have something to show. A user who already has items is left alone, and a sync of
+real data adds none.
+
 Plans, notes, tasks, saved items, data views, comparisons, teams and extensions under `/v1/workspace`, plus `/v1/risk`,
 `/v1/experts`, `/v1/exports/{id}` and the short form of `/v1/projects`. All need the planner role; `/docs` lists each call.
 
