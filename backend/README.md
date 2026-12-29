@@ -52,13 +52,20 @@ The admin portal still calls them and will be updated later.
 
 | Endpoint | What it returns |
 |---|---|
-| `GET /v1/portfolio?view=ttl` or `contract_manager` | Projects, activities, contracts, milestones, rule-based warnings |
-| `GET /v1/geospatial` | Projects, countries, packages, contracts, suppliers, filters, layers |
-| `GET /v1/geospatial/projects/{id}/implementation` | One project; sites and progress are not available |
-| `GET /v1/geospatial/data` | The data loaded |
+| `GET /v1/portfolio?view=ttl` or `contract_manager` | Projects, activities, contracts, planned and actual milestones, warnings, disbursement against plan, six months of history |
+| `GET /v1/geospatial` | Every map subject with one set of filters, custom `rules`, `bounds`, `asOf` and presets |
+| `GET /v1/geospatial/projects/{id}/implementation` | One project: areas, works, reported progress, results per report, future plan. `?asOf=` and `?compareTo=` take a date |
+| `GET /v1/geospatial/data` | The data loaded and the project's documents; `?q=` searches |
+| `POST /v1/geospatial/data` | Add your own csv, json, geojson, txt, md or pdf, or a link. Private to you. `DELETE .../{id}` removes it |
+| `POST /v1/geospatial/ask` | The map agent. It works with fixed rules, not a language model, and answers only from loaded records |
 | `GET /v1/assignments/{user}`, `PUT /v1/assignments/{user}/{project or contract}` | Admin only |
 
-`POST /v1/geospatial/data` and `/v1/geospatial/ask` answer 501.
+Milestones, results, ratings and progress are read from public procurement plans, progress reports and restructuring
+papers. Each record names its document (`evidenceId`, listed under `documents`). What no public source holds is null and
+listed under `coverage`: contract amendments, progress per contract, exact work sites, owners.
+
+A milestone is `overdue` when it was already late in the newest public plan (`asOf`), and `due_since_plan` when its date
+passed after that plan came out, so its state is not known. Links are fetched only from `PROCINTEL_SOURCE_HOSTS`.
 
 Anything no loaded source holds is `null` and listed under `coverage`. A user sees a project in the TTL view when their
 username is a team lead's email or an admin assigned it; `?projectId=` looks at any project. The sample carries made-up

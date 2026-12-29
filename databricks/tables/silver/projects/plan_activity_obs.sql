@@ -1,0 +1,28 @@
+-- plan_activity_obs: one activity line in one plan. Key (project_id, doc_id, line_no)
+CREATE TABLE IF NOT EXISTS {silver}.plan_activity_obs (
+  `project_id` STRING,
+  `doc_id` STRING,
+  `line_no` INT,
+  `activity_ref` STRING,
+  `package_id` STRING,
+  `plan_date` DATE,
+  `description` STRING,
+  `category` STRING,
+  `component` STRING,
+  `review_type` STRING,
+  `method` STRING,
+  `market_approach` STRING,
+  `estimated_usd` DOUBLE,
+  `actual_usd` DOUBLE,
+  `status` STRING,
+  `pdf_page` INT,
+  _source STRING NOT NULL,
+  _source_ref STRING NOT NULL,
+  _ingested_at TIMESTAMP NOT NULL,
+  _as_of TIMESTAMP,
+  _public_from TIMESTAMP NOT NULL,
+  _public_from_estimated BOOLEAN NOT NULL,
+  _classification STRING NOT NULL,
+  _row_hash STRING NOT NULL,
+  _load_id STRING
+) USING DELTA
