@@ -1,12 +1,13 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowLeft, ArrowRight, BellRing, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardList, FileText, Folder, FolderOpen, HardHat, History, Inbox, Layers3, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Sparkles, Star, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, BellRing, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardCheck, ClipboardList, FileText, Folder, FolderOpen, HardHat, Inbox, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Sparkles, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
+import { AvailableProjects } from "./projects/available-projects";
 import { ProjectCatalog } from "./projects/project-catalog";
 import { ApiResponse, MonitoringState, SourceValue } from "./monitoring/monitoring-detail";
 import {
@@ -17,180 +18,43 @@ import { useMonitoring } from "./monitoring/use-monitoring";
 import { ProjectCard } from "./projects/project-card";
 import { summarizeProjectWork } from "./projects/project-card-data";
 import { ProjectDocuments } from "./projects/project-documents";
+import { Planning } from "./planning/planning";
+import { planningUrl } from "./planning/plan-data";
 import { WorkspaceLoading } from "./workspace-loading";
 import { WorkspaceCompanion } from "./pixie/workspace-companion";
-import { packageTabLabels, packageTabs, packageTabUrl, projectUrl, resolveNavigation, type NavigationIntent, type PackageTab } from "./pixie/companion-navigation";
+import { packageTabs, packageTabUrl, projectUrl, resolveNavigation, type NavigationIntent, type PackageTab } from "./pixie/companion-navigation";
 import { saveChatTurn, updatePixiePreferences, usePixiePreferences, useWorkspaceChats, type PixiePreferences } from "./pixie/workspace-chats";
 import { usePixieSpeech, type PixieSpeech } from "./pixie/pixie-voice";
-import { ChatHistory, chatUrl, type HistoryItem, type WorkspaceArea } from "./navigation/workspace-navigation";
+import { ChatHistory, chatUrl, type WorkspaceArea } from "./navigation/workspace-navigation";
 import { WorkspaceSearch } from "./navigation/workspace-search";
-import { rememberWork, useRecentWork } from "./home/recent-work";
+import { WorkspaceMenu } from "./navigation/workspace-menu";
+import { rememberWork } from "./home/recent-work";
 import { workspaceKey as storageKey } from "./demo-account/demo-state";
-import { readUserValue, useDemoProfile, writeUserValue } from "./demo-account/demo-storage";
+import { useDemoProfile } from "./demo-account/demo-storage";
+import { addCatalogProject, chatIdentity, isProjectReference, loadProjectPackages, readProjects, readStorage, save, savePackageTurn, subscribe, type Package, type Project } from "./workspace-projects";
 import { PackageDetail } from "./packages/package-detail";
-import { draftMissingFields, packageNextStepCounts, readPackageActions, type PackageActions, type PackageComparablesData, type PackageReviewSummary, type PackageTimeline } from "./packages/package-review-data";
+import { packageActionsQuery, usePackageReview, useTrackedPackages } from "./packages/use-tracked-packages";
+import { readPackageActions } from "./packages/package-review-data";
 import { AttentionRows, FullAttentionList } from "./home/home-attention-list";
 import { attentionUrl, rankAttentionPackages, readAttentionFilters } from "./home/home-attention-data";
-import { procurementTimelineSchema, projectTimelinesSchema, type ProcurementTimeline, type ProjectTimelines } from "./packages/package-timeline-data";
-import { nextPlannedMilestone, trackedPlan, type TrackedPlan, type TrackedSchedule } from "./home/home-tender-data";
+import { procurementTimelineSchema, type ProcurementTimeline } from "./packages/package-timeline-data";
+
+import { trackedPlan } from "./home/home-tender-data";
 import type { PackageEvidence } from "./packages/package-risks-and-lessons";
 import type { TenderTurn } from "./pixie/tender-conversation";
 
-type Package = { id: string; name: string; category: string; method: string; tenderDate: string; conversation?: TenderTurn[] };
 type PackageListItem = Package & { monitoring?: PackageSummary };
-type FollowedPackage = Pick<Package, "id" | "name" | "category"> & {
-  plan?: TrackedPlan;
-  review?: PackageReviewSummary & { query: string };
-};
-export type Project = { id: string; name: string; reference: string; country?: string; archived?: boolean; pinned?: boolean; sample?: boolean; sampleVersion?: number; monitoring?: true; catalog?: CatalogProject; packages: Package[]; followedPackages?: FollowedPackage[] };
-
-const sampleAttentionPackages: Package[] = [
-  { id: "drainage-culverts", name: "Drainage and culvert improvements", category: "Works", method: "Request for bids", tenderDate: "" },
-  { id: "materials-testing", name: "Materials testing services", category: "Consulting services", method: "", tenderDate: "2027-03-23" },
-];
-
-const sampleProject = {
-  name: "Rural roads improvement",
-  reference: "",
-  country: "Bangladesh",
-  sample: true,
-  sampleVersion: 2,
-  packages: [
-    { id: "roads", name: "Road rehabilitation works", category: "Works", method: "Request for bids", tenderDate: "2027-02-18" },
-    { id: "supervision", name: "Construction supervision", category: "Consulting services", method: "Quality and cost-based selection", tenderDate: "2027-02-04" },
-    { id: "equipment", name: "Road safety equipment", category: "Goods", method: "Request for quotations", tenderDate: "2027-03-09" },
-    ...sampleAttentionPackages,
-  ],
-} satisfies Omit<Project, "id">;
-
 function missingDetails(item: Package) {
   return [!item.method && "method", !item.tenderDate && "tender date"].filter(Boolean).join(" and ");
-}
-
-function sampleRoadsQuery(project: Project | undefined, draft: Package | undefined) {
-  return project?.sample && draft?.id === "roads"
-    ? new URLSearchParams({ id: draft.id, tenderDate: draft.tenderDate }).toString()
-    : null;
-}
-
-function packageActionsQuery(project: Project, packageId: string) {
-  const draft = project.packages.find(({ id }) => id === packageId);
-  if (draft) return sampleRoadsQuery(project, draft);
-  return project.monitoring && packageId.startsWith(project.reference + "/")
-    ? new URLSearchParams({ id: packageId }).toString()
-    : null;
-}
-
-function usePackageReview(query: string | null, followedProjectId: string | undefined, packageId: string | null, onError: (message: string) => void) {
-  const request = useMonitoring<PackageActions>(query ? "/actions?" + query : null, 95_000);
-  const data = request.data;
-  useEffect(() => {
-    if (!followedProjectId || !packageId || !query || !data) return;
-    const checked = readPackageActions(packageId, data);
-    if (!checked) return;
-    const review = { query, ...checked.summary };
-
-    try {
-      save((current) => {
-        const project = current.find(({ id }) => id === followedProjectId);
-        const followed = project?.followedPackages;
-        const item = followed?.find(({ id }) => id === packageId);
-        if (!project || !followed || !item || packageActionsQuery(project, packageId) !== query
-          || JSON.stringify(item.review) === JSON.stringify(review)) return current;
-        const updated = followed.map((entry) => entry.id === packageId ? { ...entry, review } : entry);
-        return current.map((entry) => entry.id === project.id ? { ...entry, followedPackages: updated } : entry);
-      });
-    } catch {
-      onError("Could not save the Next Steps counts. Check your browser storage.");
-    }
-  }, [query, followedProjectId, packageId, data, onError]);
-
-  return request;
 }
 
 function homePackageUrl(projectId: string, packageId: string, tab: PackageTab) {
   return packageTabUrl(`${projectUrl(projectId)}&package=${encodeURIComponent(packageId)}`, tab);
 }
 
-function PendingPackageReview({ projectId, packageId, query, reviewKey, onFailure }: {
-  projectId: string;
-  packageId: string;
-  query: string;
-  reviewKey: string;
-  onFailure: (key: string) => void;
-}) {
-  const fail = useCallback(() => onFailure(reviewKey), [onFailure, reviewKey]);
-  const { error, data } = usePackageReview(query, projectId, packageId, fail);
-
-  useEffect(() => {
-    if (error || (data && !readPackageActions(packageId, data))) fail();
-  }, [data, error, fail, packageId]);
-
-  return null;
-}
-
-type ProjectTrackedPlans = Map<string, Map<string, TrackedPlan> | null>;
-
-function projectTimelinesPath(reference: string) {
-  return "/projects/" + encodeURIComponent(reference) + "/package-timelines?planned=true";
-}
-
-function LoadTrackedPlans({ reference, setPlans }: {
-  reference: string;
-  setPlans: Dispatch<SetStateAction<ProjectTrackedPlans>>;
-}) {
-  const { data, error } = useMonitoring<ProjectTimelines>(projectTimelinesPath(reference), 95_000);
-  useEffect(() => {
-    if (!data && !error) return;
-    const { data: record } = projectTimelinesSchema.safeParse(data);
-    const plans = record?.projectId === reference
-      ? new Map(record.packages.filter(({ projectId }) => projectId === reference)
-        .map((timeline) => [timeline.packageId, trackedPlan(timeline)]))
-      : null;
-    setPlans((current) => new Map(current).set(reference, plans));
-  }, [data, error, reference, setPlans]);
-  return null;
-}
-
-function useTrackedPackages(projects: Project[], dateKey: string) {
-  const [projectPlans, setProjectPlans] = useState<ProjectTrackedPlans>(() => new Map());
-  const [failedReviews, setFailedReviews] = useState<Set<string>>(() => new Set());
-  const markReviewFailed = useCallback((key: string) => {
-    setFailedReviews((current) => current.has(key) ? current : new Set(current).add(key));
-  }, []);
-  const followed = projects.flatMap((project) => (project.followedPackages ?? []).map((entry) => {
-    const draft = project.packages.find(({ id }) => id === entry.id);
-    const query = packageActionsQuery(project, entry.id);
-    const review = entry.review?.query === query ? entry.review : undefined;
-    const counts = packageNextStepCounts(draft ? draftMissingFields(draft) : [], review);
-    const linked = !draft && project.monitoring && entry.id.startsWith(project.reference + "/");
-    const plan = entry.plan ?? projectPlans.get(project.reference)?.get(entry.id);
-    const needsPlan = linked && !entry.plan;
-    const schedule: TrackedSchedule | undefined = draft
-      ? draft.tenderDate ? { kind: "planned", date: draft.tenderDate, label: "Tender notice" } : { kind: "missing" }
-      : plan ? nextPlannedMilestone(plan, dateKey)
-        : needsPlan && !projectPlans.has(project.reference) ? undefined : { kind: "unavailable" };
-    return { project, item: draft ?? entry, linked, needsPlan, schedule, query, review, actionCount: review?.actionCount ?? 0, ...counts };
-  }));
-  const unchecked = followed.flatMap(({ project, item, query, review }) => query && !review
-    ? [{ project, item, query, key: JSON.stringify([project.id, item.id, query]) }] : []);
-  const pending = unchecked.filter(({ key }) => !failedReviews.has(key));
-  const failedCount = unchecked.length - pending.length;
-  const loaders = <>
-    {pending.slice(0, 6).map(({ project, item, query, key }) => <PendingPackageReview key={key}
-      projectId={project.id} packageId={item.id} query={query} reviewKey={key} onFailure={markReviewFailed} />)}
-    {[...new Set(followed.filter(({ needsPlan }) => needsPlan).map(({ project }) => project.reference))]
-      .map((reference) => <LoadTrackedPlans key={reference} reference={reference} setPlans={setProjectPlans} />)}
-  </>;
-  return { followed, uncheckedCount: unchecked.length, pendingCount: pending.length, failedCount, loaders, retry: () => setFailedReviews(new Set()) };
-}
-
-function WorkspaceHome({ projects, profileName, chats, preview, openSample, error, showAllAttention, today, tracked }: {
+function WorkspaceHome({ projects, profileName, error, showAllAttention, today, tracked }: {
   projects: Project[];
   profileName?: string;
-  chats: HistoryItem[];
-  preview: boolean;
-  openSample: (packageId: string, tab: PackageTab) => void;
   error: string;
   showAllAttention: boolean;
   today: Date;
@@ -209,31 +73,11 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
   </div>;
   const attentionPackageUrl = (projectId: string, packageId: string) => homePackageUrl(projectId, packageId, "next-steps");
 
-  const chatRows = new Map(chats.map(({ id, title }) => [id, { title, detail: "Resume Pixie chat", href: chatUrl(id) }]));
-  const recent = useRecentWork().flatMap((work) => {
-    if (work.kind === "chat") {
-      const row = chatRows.get(work.id);
-      chatRows.delete(work.id);
-      return row ? [row] : [];
-    }
-    const project = projects.find(({ id }) => id === work.projectId);
-    if (!project) return [];
-    const draft = project.packages.find(({ id }) => id === work.packageId);
-    if (!draft && !(project.monitoring && work.packageId.startsWith(project.reference + "/"))) return [];
-    return [{
-      title: draft?.name ?? work.title,
-      detail: `Resume ${packageTabLabels[work.tab]} · ${project.name}`,
-      href: homePackageUrl(project.id, work.packageId, work.tab),
-    }];
-  });
-  const continueWorking = [...recent, ...chatRows.values()].slice(0, 3);
-
-  const dateProjects: (Pick<Project, "name" | "packages"> & { id?: string })[] = preview ? [sampleProject] : projects;
   const hour = today.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const trackedKeys = new Set(followed.map(({ project, item }) => `${project.id}/${item.id}`));
   const reviewKeys = new Set(attention.map(({ project, item }) => `${project.id}/${item.id}`));
-  const draftDates = dateProjects.flatMap((project) => project.packages.map((item) => {
+  const draftDates = projects.flatMap((project) => project.packages.map((item) => {
     const key = `${project.id}/${item.id}`;
     return { project, item, date: item.tenderDate, label: "Tender notice", tracked: trackedKeys.has(key), needsReview: reviewKeys.has(key) };
   }));
@@ -261,9 +105,9 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
         packageUrl={attentionPackageUrl} checks={attentionChecks} pending={uncheckedCount > 0} /> : <>
         <header className="home-hero">
           <div className="home-hero-text">
-            <p className="home-hero-date">{todayLabel}</p>
-            <h1 className="workspace-home-greeting">{greeting}{profileName && `, ${profileName}`}.</h1>
-            <p className="home-hero-lead">Your tracked packages, coming dates and recent work in one place.</p>
+            <p className="home-hero-date">{greeting}{profileName && `, ${profileName}`} · {todayLabel}</p>
+            <h1 className="workspace-home-greeting">Portfolio</h1>
+            <p className="home-hero-lead">The packages you track across your projects: what needs attention and what comes next.</p>
           </div>
           <dl className="home-stats">
             {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
@@ -287,7 +131,7 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
             </div>}
             {attentionChecks}
           </section>
-          <section className="workspace-home-section home-card" aria-labelledby="home-dates" data-view="timeline">
+          <section className="workspace-home-section home-card home-card-wide" aria-labelledby="home-dates" data-view="timeline">
             <div className="home-card-heading">
               <span className="home-card-icon"><CalendarDays size={18} aria-hidden="true" /></span>
               <h2 id="home-dates">Important dates</h2>
@@ -309,89 +153,17 @@ function WorkspaceHome({ projects, profileName, chats, preview, openSample, erro
                   </>;
                   return (
                     <li key={`${project.id}/${item.id}`}>
-                      {project.id
-                        ? <Link className="workspace-home-row" href={homePackageUrl(project.id, item.id, needsReview ? "next-steps" : "timeline")}>{row}</Link>
-                        : <button type="button" className="workspace-home-row" onClick={() => openSample(item.id, "timeline")}>{row}</button>}
+                      <Link className="workspace-home-row" href={homePackageUrl(project.id, item.id, needsReview ? "next-steps" : "timeline")}>{row}</Link>
                     </li>
                   );
                 })}
               </ul> : <p className="workspace-home-empty">No upcoming dates on record.</p>}
             </div>
           </section>
-          <section className="workspace-home-section home-card" aria-labelledby="home-continue">
-            <div className="home-card-heading">
-              <span className="home-card-icon"><History size={18} aria-hidden="true" /></span>
-              <h2 id="home-continue">Continue working</h2>
-            </div>
-            {continueWorking.length > 0 ? <>
-            <ul className="workspace-home-list">
-              {continueWorking.map(({ title, detail, href }) => <li key={href}>
-                <Link className="workspace-home-row" href={href}>
-                  <span className="workspace-home-package">
-                    <strong>{title}</strong>
-                    <span>{detail}</span>
-                  </span>
-                  <ChevronRight size={16} className="workspace-home-arrow" aria-hidden="true" />
-                </Link>
-              </li>)}
-            </ul>
-            </> : <p className="workspace-home-empty">Packages and chats you open appear here.</p>}
-          </section>
         </div>
       </>}
     </div>
   );
-}
-
-function readStorage() {
-  try {
-    return readUserValue(storageKey) ?? "[]";
-  } catch {
-    return null;
-  }
-}
-
-function subscribe(listener: () => void) {
-  window.addEventListener("storage", listener);
-  window.addEventListener(storageKey, listener);
-  return () => {
-    window.removeEventListener("storage", listener);
-    window.removeEventListener(storageKey, listener);
-  };
-}
-
-function readProjects(raw: string | null): Project[] {
-  if (raw === null) throw new Error("Workspace storage is unavailable.");
-  const projects: Project[] = JSON.parse(raw);
-  if (!Array.isArray(projects)) throw new Error("Invalid workspace data.");
-  return projects.map((project) => {
-    const version = project.sampleVersion ?? 0;
-    if (!project.sample || version >= sampleProject.sampleVersion) return project;
-    const packages = version < 1 ? project.packages.map((item) => {
-      const defaults = sampleProject.packages.find(({ id }) => id === item.id);
-      if (!defaults) return item;
-      return { ...item, method: item.method || defaults.method, tenderDate: item.tenderDate || defaults.tenderDate };
-    }) : project.packages;
-    const addedPackages = sampleAttentionPackages.filter((item) => !packages.some(({ id }) => id === item.id));
-    return {
-      ...project,
-      country: version < 1 ? project.country || sampleProject.country : project.country,
-      sampleVersion: sampleProject.sampleVersion,
-      packages: [...packages, ...addedPackages],
-    };
-  });
-}
-
-function save(update: (current: Project[]) => Project[]) {
-  const current = readProjects(readStorage());
-  const updated = update(current);
-  if (updated === current) return;
-  try {
-    writeUserValue(storageKey, JSON.stringify(updated));
-  } catch {
-    throw new Error("Could not save to this browser. Check your browser storage and try again.");
-  }
-  window.dispatchEvent(new Event(storageKey));
 }
 
 function field(data: FormData, name: string) {
@@ -443,7 +215,7 @@ function ProjectNavigation({ projects, project, section, view, signedIn }: {
   projects: Project[];
   signedIn: boolean;
   project?: Project;
-  section: "packages" | "package" | "documents";
+  section: "packages" | "package" | "planning" | "documents";
   view: string;
 }) {
   const active = projects.filter((item) => !item.archived);
@@ -457,6 +229,9 @@ function ProjectNavigation({ projects, project, section, view, signedIn }: {
         <ul>
           <li><Link href={projectUrl(project.id)} aria-current={section === "package" ? "location" : section === "packages" ? "page" : undefined}>
             <ClipboardList size={16} aria-hidden="true" /> Packages
+          </Link></li>
+          <li><Link href={planningUrl(project.id)} aria-current={section === "planning" ? "page" : undefined}>
+            <ClipboardCheck size={16} aria-hidden="true" /> Planning
           </Link></li>
           <li><Link href={projectUrl(project.id) + "&tab=documents"} aria-current={section === "documents" ? "page" : undefined}>
             <FileText size={16} aria-hidden="true" /> Documents
@@ -527,7 +302,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   const packageId = searchParams.get("package");
   const tab = searchParams.get("tab");
   const packageTab = packageTabs.find((view) => view === tab) ?? "overview";
-  const section = packageId ? "package" : tab === "documents" ? "documents" : "packages";
+  const section = packageId ? "package" : tab === "documents" ? "documents" : tab === "planning" ? "planning" : "packages";
   const savedProjectInfo = project?.catalog?.projectId === project?.reference ? project?.catalog : undefined;
   const linkedReference = project?.monitoring ? project.reference : null;
   const monitoredProject = useMonitoring<ProjectRecord>(linkedReference ? "/projects/" + encodeURIComponent(linkedReference) + "?include=packages" : null);
@@ -544,25 +319,21 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   const packageRecord = monitoredPackage.data?.packageId === monitoredPackageId && monitoredPackage.data?.projectId === linkedReference &&
     Array.isArray(monitoredPackage.data.notices) && Array.isArray(monitoredPackage.data.warnings) ? monitoredPackage.data : undefined;
   const activePackage = project?.packages.find(({ id }) => id === packageId);
-  const sampleQuery = sampleRoadsQuery(project, activePackage);
-  const sampleRoads = !!sampleQuery;
   const evidenceQuery = project && packageId ? packageActionsQuery(project, packageId) : null;
   const packageDetails = activePackage ?? (packageRecord && monitoringPackageDetails(packageRecord));
   const followedPackage = project?.followedPackages?.find(({ id }) => id === packageId);
   const packageEvidence = useMonitoring<PackageEvidence>(evidenceQuery ? "/risks-and-lessons?" + evidenceQuery : null);
-  const sampleTimeline = useMonitoring<PackageTimeline>(sampleQuery ? "/timeline?" + sampleQuery : null);
   const timelineRequest = useMonitoring<ProcurementTimeline>(monitoredPackageId ? "/timeline?" + new URLSearchParams({ id: monitoredPackageId }) : null, 95_000);
   const { data: timeline } = procurementTimelineSchema.safeParse(timelineRequest.data);
   const packageTimeline = timeline?.packageId === monitoredPackageId && timeline?.projectId === linkedReference ? timeline : undefined;
   const packageTimelineError = timelineRequest.error ?? (timelineRequest.data && !packageTimeline ? "Could not read the timeline for this package." : undefined);
   const packageActions = usePackageReview(evidenceQuery, followedPackage ? project?.id : undefined, packageId, setError);
-  const packageComparables = useMonitoring<PackageComparablesData>(sampleRoads ? "/comparables?id=roads" : null);
   const view = home ? "home" : searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
   const area: WorkspaceArea = home ? "home" : !projectId && !searchParams.has("edit") && (view === "home" || view === "chats") ? view : "projects";
   const showAllAttention = searchParams.get("attention") === "all";
   const sidebarCollapsed = area !== "home" && collapsedSidebars[area];
   const drawerOpen = compact && mobileNav;
-  const areaLabel = area === "home" ? "Home" : area === "chats" ? "Chat" : "Workspace";
+  const areaLabel = area === "home" ? "Portfolio" : area === "chats" ? "Chat" : "My Workspace";
   const savedChats = useWorkspaceChats();
   const [openedChatId, setOpenedChatId] = useState<string>();
   const packageChats = projects.flatMap((entry) => entry.packages.flatMap((draft) =>
@@ -573,7 +344,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   const chatProject = project ?? selectedDraftChat?.project ?? projects.find((item) =>
     item.id === (savedChat?.workspaceProjectId ?? (chatId.startsWith("project:") ? chatId.slice(8) : undefined))
     || (!!savedChat?.projectId && item.reference === savedChat.projectId));
-  const chatProjectId = chatProject?.reference && /^P\d{6}$/.test(chatProject.reference) ? chatProject.reference : undefined;
+  const chatProjectId = isProjectReference(chatProject?.reference) ? chatProject?.reference : undefined;
   const chatPackageId = project ? monitoredPackageId ?? undefined : savedChat?.packageId;
   const chatDraft = project ? activePackage : selectedDraftChat?.draft
     ?? chatProject?.packages.find(({ id }) => id === savedChat?.workspacePackageId);
@@ -594,7 +365,6 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
     ? projects.map((item) => item.id === project.id ? { ...item, packages: allPackages } : item)
     : projects;
   const activeProjects = projects.filter((item) => !item.archived);
-  const homePreview = area === "home" && !profileName && !activeProjects.some((item) => item.packages.length || item.sample);
   const visibleProjects = projects.filter((item) =>
     (view === "archived" ? item.archived : !item.archived) &&
     (view !== "pinned" || item.pinned));
@@ -603,16 +373,15 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   const showProjectGallery = area === "projects" && !projectId && !editProject;
   const tracked = useTrackedPackages(area === "home" ? activeProjects
     : showProjectGallery && view !== "archived" ? visibleProjects : [], dateKey);
-  const showCatalog = projectMode === "catalog" || (
-    showProjectGallery && visibleProjects.some((item) => item.monitoring)
-  );
+  const showCatalog = projectMode === "catalog" || showProjectGallery;
   const catalog = useMonitoring<ProjectCatalogData>(showCatalog ? "/projects" : null);
   const projectList = catalog.data?.projects;
   const catalogProjects = Array.isArray(projectList) && projectList.every(isCatalogProject) ? projectList : undefined;
+  const catalogError = catalog.error ?? (catalog.data && !catalogProjects ? "The project API returned an unreadable list." : undefined);
   const catalogById = new Map(catalogProjects?.map((record) => [record.projectId, record]));
+  const linkedReferences = projects.filter((item) => item.monitoring).map((item) => item.reference);
 
   if (sort === "name") visibleProjects.sort((a, b) => a.name.localeCompare(b.name));
-  const latest = activeProjects[0];
   const nextTender = project?.packages.map((item) => item.tenderDate).filter(Boolean).sort()[0];
 
   function openProjectCatalog(trigger: HTMLButtonElement) {
@@ -627,37 +396,18 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   }
 
   function linkProject(record: CatalogProject) {
-    const reference = record.projectId;
-    const name = record.name.trim();
-    if (!/^P\d{6}$/.test(reference) || !name) throw new Error("This source project has an invalid ID or name.");
-    const country = countryName(record.country.code) || record.country.name;
-    const id = crypto.randomUUID();
-    save((current) => {
-      const existing = current.find((item) => item.reference === reference);
-      if (existing?.monitoring) throw new Error("This project is already in the workspace.");
-      const linked: Project = existing
-        ? { ...existing, monitoring: true, catalog: record, archived: false, country: existing.country || country }
-        : { id, name, reference, country, monitoring: true, catalog: record, packages: [] };
-      return [linked, ...current.filter((item) => item.id !== existing?.id)];
-    });
-    finishAddingProject(name);
+    finishAddingProject(addCatalogProject(record));
   }
 
-  function openSample(packageId?: string, tab: PackageTab = "overview") {
-    const existing = readProjects(readStorage()).find((item) => item.sample && !item.archived);
-    const id = existing?.id ?? crypto.randomUUID();
-    if (!existing) save((current) => [{ ...sampleProject, id }, ...current]);
-    const href = projectUrl(id);
-    if (packageId) navigate(packageTabUrl(`${href}&package=${encodeURIComponent(packageId)}`, tab));
-    else router.push(href);
-  }
-
-  function openSampleFromHome(id?: string, tab?: PackageTab) {
+  /** A project of the source system opens in one step: it joins the workspace, then its page opens. */
+  function openCatalogProject(record: CatalogProject) {
     try {
-      openSample(id, tab);
+      addCatalogProject(record);
+      const added = readProjects(readStorage()).find((item) => item.reference === record.projectId);
+      if (added) router.push(projectUrl(added.id));
       setError("");
-    } catch {
-      setError("Could not open the package or project. Check your browser storage.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not open the project. Check your browser storage.");
     }
   }
 
@@ -734,29 +484,10 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   }
 
   function saveWorkspaceTurn(turn: TenderTurn, destination?: string) {
-    if (!selectedDraftChat) {
-      const params = new URLSearchParams(destination?.split("?")[1]);
-      const targetProject = projects.find(({ id }) => id === params.get("project"));
-      const targetPackage = params.get("package") ?? undefined;
-      const reference = targetProject ? targetProject.reference : chatProjectId;
-      saveChatTurn({
-        id: chatId,
-        projectId: reference && /^P\d{6}$/.test(reference) ? reference : undefined,
-        packageId: targetProject ? (targetPackage?.startsWith(reference + "/") ? targetPackage : undefined) : chatPackageId,
-        workspaceProjectId: targetProject?.id ?? chatProject?.id,
-        workspacePackageId: targetProject ? targetPackage : chatDraft?.id,
-      }, turn);
-      rememberWork({ kind: "chat", id: chatId });
-      return;
-    }
-    save((current) => {
-      const entry = current.find(({ id }) => id === selectedDraftChat.project.id);
-      const item = entry?.packages.find(({ id }) => id === selectedDraftChat.draft.id);
-      if (!entry || !item) throw new Error("This package is no longer available.");
-      const updated = { ...item, conversation: [...(item.conversation ?? []), turn] };
-      const packages = entry.packages.map((record) => record.id === item.id ? updated : record);
-      return [{ ...entry, packages }, ...current.filter(({ id }) => id !== entry.id)];
-    });
+    if (selectedDraftChat) savePackageTurn(selectedDraftChat.project.id, selectedDraftChat.draft.id, turn);
+    else saveChatTurn(chatIdentity(chatId, projects, {
+      projectId: chatProjectId, packageId: chatPackageId, workspaceProjectId: chatProject?.id, workspacePackageId: chatDraft?.id,
+    }, destination), turn);
     rememberWork({ kind: "chat", id: chatId });
   }
 
@@ -788,19 +519,8 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
       currentPackageId: chatDraft?.id ?? chatPackageId,
       loadPackages: async ({ id, packages: drafts }) => {
         const entry = projects.find((item) => item.id === id);
-        if (!entry?.monitoring) return drafts;
-        if (entry.id === project?.id && projectRecord) return allPackages;
-
-        try {
-          const response = await fetch("/api/monitoring/projects/" + encodeURIComponent(entry.reference) + "?include=packages", {
-            signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-          });
-          const record = response.ok ? await response.json() : undefined;
-          if (isProjectRecord(record, entry.reference)) return [...drafts, ...record.packageList.map(monitoringPackageDetails)];
-        } catch (error) {
-          if (signal.aborted) throw error;
-        }
-        throw new Error(`Could not load packages for ${entry.name}. Try again or give the project ID.`);
+        if (!entry) return drafts;
+        return entry.monitoring && entry.id === project?.id && projectRecord ? allPackages : loadProjectPackages(entry, signal);
       },
     });
   }
@@ -879,10 +599,10 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
     })();
   }, [sourceReference, packageId, packageTab, router]);
 
+  const projectNavigation = <ProjectNavigation projects={projects} project={project} section={section} view={view} signedIn={!!profileName} />;
   const navigation = area !== "home" && <div className="workspace-nav">
     <p className="workspace-sidebar-title">{areaLabel}</p>
-    {area === "chats" && <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} />}
-    {area === "projects" && <ProjectNavigation projects={projects} project={project} section={section} view={view} signedIn={!!profileName} />}
+    {area === "chats" ? <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} /> : projectNavigation}
   </div>;
   const companion = <WorkspaceCompanion key={chatId}
     inline={area === "chats"} draft={chatDraft} history={selectedDraftChat?.draft.conversation ?? savedChat?.turns} saveTurn={saveWorkspaceTurn}
@@ -916,18 +636,18 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
     </WorkspaceForm>
   );
 
-  return (
+  return (<>
     <div className="workspace-shell" data-area={area} data-sidebar-collapsed={sidebarCollapsed}>
-      {navigation && <aside id="workspace-sidebar" aria-label={areaLabel} className="workspace-sidebar" hidden={sidebarCollapsed}>{navigation}</aside>}
+      {area === "projects" ? <WorkspaceMenu inside={!!projectId || !!editProject}>{projectNavigation}</WorkspaceMenu> : navigation && <aside id="workspace-sidebar" aria-label={areaLabel} className="workspace-sidebar" hidden={sidebarCollapsed}>{navigation}</aside>}
       <main id="workspace-main" className="workspace-main" tabIndex={-1}>
-        {/* Home has no top bar: the WBG Prism bar above already names it. */}
+        {/* Portfolio has no top bar: the WBG Prism bar above already names it. */}
         {area !== "home" && <header className="workspace-topbar">
           <div className="workspace-width workspace-topbar-inner">
-          {/* The WBG Prism bar carries Home, My Projects and Ask Prism, so the workspace has no icon rail;
-              this button shows or hides the projects or chats sidebar on wide screens. */}
-          {navigation && !compact && <button type="button" ref={railTrigger} className="workspace-sidebar-toggle"
+          {/* The WBG Prism bar carries the sections, so the workspace has no icon rail;
+              this button shows or hides the chats sidebar on wide screens. The projects menu has its own. */}
+          {area === "chats" && !compact && <button type="button" ref={railTrigger} className="workspace-sidebar-toggle"
             aria-expanded={!sidebarCollapsed} aria-controls="workspace-sidebar" onClick={() => toggleSidebar(area)}
-            aria-label={sidebarCollapsed ? (area === "chats" ? "Show chat history" : "Show project navigation") : (area === "chats" ? "Hide chat history" : "Hide project navigation")}
+            aria-label={sidebarCollapsed ? "Show chat history" : "Hide chat history"}
             title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}><PanelLeft size={20} aria-hidden="true" /></button>}
           {navigation && <Dialog.Root open={drawerOpen} onOpenChange={setMobileNav}>
             <Dialog.Trigger className="workspace-mobile-toggle" aria-controls={drawerOpen ? "workspace-mobile-sidebar" : undefined}
@@ -951,14 +671,14 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
           </Dialog.Root>}
           {area === "chats" && <span className="workspace-area-label"><MessagesSquare size={16} aria-hidden="true" /> {areaLabel}</span>}
           {area === "projects" && <>
-            <Link href="/workspace"><Layers3 size={16} aria-hidden="true" /> {areaLabel}</Link>
+            <Link href="/workspace"><Folder size={16} aria-hidden="true" /> Projects</Link>
             {project && <>
               <ChevronRight size={14} aria-hidden="true" />
               {packageId ? <Link className="workspace-project-crumb" href={projectUrl(project.id)}>{project.name}</Link> : <span>{project.name}</span>}
             </>}
             {project && packageId && <><ChevronRight size={14} aria-hidden="true" /><span>Package</span></>}
           </>}
-          {area !== "chats" && <WorkspaceSearch projects={searchProjects} preview={homePreview ? { project: sampleProject, open: openSampleFromHome } : undefined} />}
+          {area !== "chats" && <WorkspaceSearch projects={searchProjects} />}
           {preferences.miniHidden && <button type="button" className="workspace-show-pixie" data-show-pixie aria-label="Show Pixie" title="Show Pixie" onClick={() => {
             updatePixiePreferences({ miniHidden: false });
             requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".prism-companion")?.focus());
@@ -966,8 +686,8 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
           </div>
         </header>}
         {tracked.loaders}
-        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} profileName={profileName} chats={[...savedChats, ...packageChats]} preview={homePreview}
-          error={error} showAllAttention={showAllAttention} openSample={openSampleFromHome} />}
+        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} profileName={profileName}
+          error={error} showAllAttention={showAllAttention} />}
         {area === "chats" && <div className="workspace-width workspace-chat-content">
           <div className="workspace-chat-heading">
             <h1 className={chatTitle ? "workspace-chat-title" : "sr-only"}>{chatTitle ?? "New chat"}</h1>
@@ -984,11 +704,10 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
               <h1>{packageId && project ? "Package unavailable"
                 : project?.name ?? (projectId ? "Project unavailable" : editProject ? "Edit project" : view === "pinned" ? "Pinned projects" : view === "archived" ? "Archived projects" : "Projects")}</h1>
               <p>{packageId && project ? "This package is unavailable in this project."
-                : project?.sample ? "Sample project · Illustrative procurement data"
                 : project ? ([project.country, project.reference, projectRecord?.status ?? savedProjectInfo?.status,
                   projectClosingDate && "Closes " + formatDate(projectClosingDate)].filter(Boolean).join(" · ") || "Project procurement plan")
                 : projectId ? "This project is unavailable in this browser."
-                : "Your projects, procurement plans, and conversations."}</p>
+                : "Your projects, with their packages, plans, and documents."}</p>
               </div>
             </div>
             {!projectId && !editProject && <Button type="button" onClick={(event) => openProjectCatalog(event.currentTarget)}><Plus /> Add project</Button>}
@@ -1011,8 +730,8 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
               <Dialog.Close asChild><button type="button" className="workspace-add-close" aria-label="Close project dialog"><X size={20} aria-hidden="true" /></button></Dialog.Close>
               {projectMode === "catalog"
                 ? <ProjectCatalog projects={catalogProjects} retry={catalog.retry}
-                    loadError={catalog.error ?? (catalog.data && !catalogProjects ? "The project API returned an unreadable list." : undefined)}
-                    references={projects.filter((item) => item.monitoring).map((item) => item.reference)}
+                    loadError={catalogError}
+                    references={linkedReferences}
                     onAdd={linkProject} onCreateDraft={() => setProjectMode("draft")} />
                 : projectDetailsForm}
             </Dialog.Content>
@@ -1041,20 +760,16 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                     <p>{view === "archived" ? "Archived projects stay here until you restore them." : "Pin a project to see it here."}</p>
                   </div>}
                 </section>
-              ) : (
+              ) : catalogProjects?.every(({ projectId }) => linkedReferences.includes(projectId)) && (
                 <div className="project-empty-state">
                   <span className="project-empty-icon" aria-hidden="true"><Inbox size={22} /></span>
                   <h2>No projects yet</h2>
-                  <p>There is nothing to display right now. Add your first project to get started.</p>
+                  <p>PRISM has no projects to show yet. Add a draft project to get started.</p>
                   <Button type="button" onClick={(event) => openProjectCatalog(event.currentTarget)}><Plus /> Add project</Button>
-                  <button className="project-sample-link" type="button" onClick={() => {
-                    try { openSample(); setError(""); } catch { setError("Could not open the sample. Check your browser storage."); }
-                  }}>Or explore a sample project <ArrowRight size={15} /></button>
                 </div>
               )}
-              {latest && !projects.some((item) => item.sample) && <button className="project-sample-link" type="button" onClick={() => {
-                try { openSample(); setError(""); } catch { setError("Could not open the sample. Check your browser storage."); }
-              }}>Explore a sample project <ArrowRight size={15} /></button>}
+              {view === "all" && <AvailableProjects projects={catalogProjects?.filter(({ projectId }) => !linkedReferences.includes(projectId))}
+                first={activeProjects.length === 0} error={catalogError} retry={catalog.retry} onOpen={openCatalogProject} />}
             </>
           )}
           {packageId && showAllAttention && <Link className="workspace-attention-link workspace-attention-return"
@@ -1062,20 +777,20 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
             <ArrowLeft size={16} aria-hidden="true" /> Back to packages that need attention
           </Link>}
           {activePackage && <PackageDetail key={activePackage.id} details={activePackage}
-            isSample={!!project?.sample} view={packageTab} onViewChange={changePackageTab}
-            timelineRequest={sampleRoads ? sampleTimeline : undefined} actionsRequest={sampleRoads ? packageActions : undefined}
-            comparablesRequest={sampleRoads ? packageComparables : undefined} evidenceRequest={sampleRoads ? packageEvidence : undefined}
+            view={packageTab} onViewChange={changePackageTab}
             followed={!!followedPackage} onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps}
             onEdit={() => setForm(activePackage)} editor={editing?.id === activePackage.id ? packageEditor : undefined} />}
           {monitoredPackageId && (packageRecord
             ? <PackageDetail key={packageRecord.packageId} details={monitoringPackageDetails(packageRecord)}
-                isSample={false} monitoring={packageRecord} followed={!!followedPackage}
+                monitoring={packageRecord} followed={!!followedPackage}
                 onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps}
                 procurementTimelineRequest={{ data: packageTimeline, error: packageTimelineError, retry: timelineRequest.retry }}
                 documents={documents} actionsRequest={packageActions} evidenceRequest={packageEvidence} view={packageTab} onViewChange={changePackageTab} />
             : <MonitoringState resource="package" retry={monitoredPackage.retry}
                 error={monitoredPackage.error ?? (monitoredPackage.data ? "The monitoring API returned an unreadable package." : undefined)} />
           )}
+          {project && section === "planning" && <Planning linked={!!linkedReference}
+            project={project} />}
           {project && section === "documents" && (
             <section className="project-documents" aria-labelledby="project-documents-title">
               <h2 id="project-documents-title">Documents</h2>
@@ -1197,14 +912,14 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
       </main>
       {area !== "chats" && companion}
     </div>
-  );
+  </>);
 }
 
-/** The workspace. `home` renders its Home screen, served at /workspace/home. */
+/** The workspace. `home` renders the Portfolio screen, served at /portfolio. */
 export function Workspace({ home = false }: { home?: boolean }) {
   const params = useSearchParams();
   const projectId = home ? null : params.get("project");
-  const base = home ? "/workspace/home" : "/workspace";
+  const base = home ? "/portfolio" : "/workspace";
   const href = params.size ? `${base}?${params}` : base;
   const nextFocus = useRef<string | null>(null);
   const [collapsedSidebars, setCollapsedSidebars] = useState({ projects: false, chats: false });

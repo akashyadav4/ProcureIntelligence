@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!token) return errorResponse(503, "The PRISM server needs an API token.");
 
   try {
-    const upstream = await fetch(apiUrl() + "/ask/stream", {
+    const ask = (path: string) => fetch(apiUrl() + path, {
       method: "POST",
       headers: {
         Accept: "text/event-stream",
@@ -32,10 +32,19 @@ export async function POST(request: Request) {
       redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]),
     });
+    // The hosted backend has the address without a version, and a local one has it under /v1.
+    let upstream = await ask("/ask/stream");
+    if (upstream.status === 404) {
+      await upstream.body?.cancel();
+      upstream = await ask("/v1/ask/stream");
+    }
 
     const contentType = upstream.headers.get("Content-Type");
     if (!upstream.ok || !upstream.body || !contentType?.startsWith("text/event-stream")) {
       await upstream.body?.cancel();
+      if (upstream.status === 404 || upstream.status === 501) {
+        return errorResponse(501, "The backend cannot answer questions yet. You can still name a project or a package to open it.");
+      }
       if (upstream.status === 429) return errorResponse(429, "The answer service is busy. Try again shortly.");
       if (upstream.status === 401 || upstream.status === 403) {
         return errorResponse(502, "The answer service rejected the PRISM server token.");

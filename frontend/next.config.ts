@@ -6,9 +6,15 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Home moved from /workspace?view=home to /workspace/home; old links still land there.
+  // Home became Portfolio, and the workspace chats and Search moved to Search and Chat. Old links still land there.
   async redirects() {
-    return [{ source: "/workspace", has: [{ type: "query", key: "view", value: "home" }], destination: "/workspace/home", permanent: false }];
+    return [
+      { source: "/workspace", has: [{ type: "query", key: "view", value: "home" }], destination: "/portfolio", permanent: false },
+      { source: "/workspace/home", destination: "/portfolio", permanent: false },
+      { source: "/workspace", has: [{ type: "query", key: "view", value: "chats" }], destination: "/assistant", permanent: false },
+      { source: "/search", has: [{ type: "query", key: "q" }], destination: "/assistant/search", permanent: false },
+      { source: "/search", destination: "/assistant", permanent: false },
+    ];
   },
 };
 

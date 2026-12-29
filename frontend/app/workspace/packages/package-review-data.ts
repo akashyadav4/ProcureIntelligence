@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { ComparablePackage } from "../monitoring/monitoring-data";
 
 export const packageActionsSchema = z.object({
   package_id: z.string(),
@@ -59,14 +58,6 @@ export function packageNextStepCounts(missingFields: string[], summary?: Package
     verifyCount: summary?.verifyCount ?? 0,
   };
 }
-
-export const packageTimelineSchema = z.object({
-  packageId: z.string(),
-  milestones: z.array(z.object({ label: z.string(), plannedDate: z.iso.date().nullable() })),
-});
-
-export type PackageTimeline = z.infer<typeof packageTimelineSchema>;
-export type PackageComparablesData = { packageId: string; comparables: ComparablePackage[] };
 
 const fieldLabels: Readonly<Record<string, string>> = {
   activity_reference: "Activity reference",

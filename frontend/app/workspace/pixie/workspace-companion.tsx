@@ -3,11 +3,10 @@
 import { GripHorizontal, Maximize2, Minus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PrismCompanion } from "./prism-companion";
-import { askQuestion } from "./ask-stream";
+import { askPixie, pixieErrorMessage, unfinishedCommand, type FindNavigation } from "./ask-pixie";
 import { getPixiePreferences, type PixiePreferences } from "./workspace-chats";
 import type { PixieSpeech } from "./pixie-voice";
 import type { HistoryItem } from "../navigation/workspace-navigation";
-import { isNavigationRequest, readNavigationCommand, type NavigationIntent, type NavigationResult } from "./companion-navigation";
 import { TenderConversation, type PendingTenderTurn, type TenderContext, type TenderTurn } from "./tender-conversation";
 
 export function WorkspaceCompanion({
@@ -22,7 +21,7 @@ export function WorkspaceCompanion({
   packageId?: string;
   hasProject?: boolean;
   hasPackage?: boolean;
-  findNavigation?: (intent: NavigationIntent, signal: AbortSignal) => Promise<NavigationResult>;
+  findNavigation?: FindNavigation;
   navigate?: (href: string) => void;
   speech?: PixieSpeech;
   preferences: PixiePreferences;
@@ -85,53 +84,20 @@ export function WorkspaceCompanion({
     const sourceUrl = window.location.href;
     setPending({ question, answer: "", status: "Reading your request…" });
 
-    const context = [
-      projectId && `World Bank project ${projectId}`,
-      packageId && `procurement package ${packageId}`,
-      draft?.category && `draft category ${draft.category}`,
-      draft?.method && `draft method ${draft.method}`,
-      draft?.tenderDate && `planned tender date ${draft.tenderDate}`,
-    ].filter(Boolean).join("; ");
-
     try {
-      let navigation: NavigationResult | undefined;
-      if (findNavigation) {
-        const command = readNavigationCommand(question);
-        if (command) navigation = await findNavigation(command, controller.signal);
-        const reportQuestion = /^(?:why|how long|what could|explain|summarize|draft|build|check)\b/i.test(question);
-        if (!navigation?.href && (!command || command.packageQuery || command.projectQuery) && !reportQuestion) {
-          try {
-            const response = await fetch("/api/pixie/navigation", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ question, previous: previousNavigation.current, hasProject, hasPackage }),
-              signal: controller.signal,
-            });
-            const result: { intent?: NavigationIntent; message?: string } = await response.json();
-            if (!response.ok) throw new Error(result.message);
-            if (result.intent) navigation = await findNavigation(result.intent, controller.signal);
-            else if (!navigation && isNavigationRequest(question)) {
-              navigation = { message: "Which workspace view should I open? You can name a project, package, or tab." };
-            }
-          } catch (error) {
-            if (controller.signal.aborted || (!navigation && isNavigationRequest(question))) throw error;
-          }
-        }
-      }
-      previousNavigation.current = navigation && !navigation.href ? previousNavigation.current ?? question : undefined;
-
-      if (!navigation) setPending((turn) => turn && { ...turn, status: "Searching the reports…" });
-      const recent = turns.slice(-2).map((turn) => `User: ${turn.question.slice(0, 250)}\nPixie: ${turn.answer.slice(0, 450)}`).join("\n");
-      const reportQuestion = [question, context && `Context: ${context}.`, recent && `Previous turns:\n${recent}`].filter(Boolean).join("\n\n");
-      const result = navigation ? { answer: navigation.message, sources: [] } :
-        await askQuestion(reportQuestion, controller.signal, (event) => {
-        setPending((turn) => {
-          if (!turn) return turn;
-          return event.type === "stage"
-            ? { ...turn, status: event.text }
-            : { ...turn, answer: [turn.answer, event.text].filter(Boolean).join("\n\n") };
-        });
+      const { navigation, ...result } = await askPixie(question, {
+        projectId, packageId, draft, hasProject, hasPackage, turns, previous: previousNavigation.current,
+      }, {
+        findNavigation, signal: controller.signal, onProgress: (event) => {
+          setPending((turn) => {
+            if (!turn) return turn;
+            return event.type === "stage"
+              ? { ...turn, status: event.text }
+              : { ...turn, answer: [turn.answer, event.text].filter(Boolean).join("\n\n") };
+          });
+        },
       });
+      previousNavigation.current = unfinishedCommand(question, previousNavigation.current, navigation);
       if (controller.signal.aborted) return;
 
       const shouldNavigate = navigation?.href && window.location.href === sourceUrl;
@@ -157,9 +123,7 @@ export function WorkspaceCompanion({
       if (!inline && !planner.current?.open) setUnread((count) => count + 1);
     } catch (error) {
       if (!controller.signal.aborted) {
-        const message = error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError)
-          ? error.message
-          : "Could not load the answer. Try again.";
+        const message = pixieErrorMessage(error);
         setPending((turn) => turn && { ...turn, error: message });
         if (spoken && getPixiePreferences().voiceReplies) speech?.play(message);
         if (!inline && !planner.current?.open) setUnread((count) => count + 1);

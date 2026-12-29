@@ -1,0 +1,77 @@
+/* The four phases. Each has its own colour; a phase that has not started shows a pale version of it. */
+.ribbonBox, .line {
+  & [data-phase="understand"] { --phase: var(--nx-primary); }
+  & [data-phase="decide"] { --phase: var(--nx-highlight); }
+  & [data-phase="draft"] { --phase: var(--nx-secondary); }
+  & [data-phase="review"] { --phase: #0f9d8a; }
+  & [data-phase] { --shade: var(--phase); }
+  & [data-phase][data-state="todo"] { --shade: color-mix(in srgb, var(--phase) 30%, var(--wb-surface)); }
+}
+
+.ribbonBox { container-type: inline-size; margin-block: .5rem 1.5rem; }
+.ribbon { position: relative; }
+.ribbon > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.arc { fill: none; stroke: var(--shade); stroke-width: 28; filter: drop-shadow(0 6px 8px rgb(15 23 42 / .12)); }
+.arrow { fill: none; stroke: var(--shade); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.joint { fill: color-mix(in srgb, var(--shade) 78%, #04213f); }
+.ribbon li { position: absolute; top: 18.5%; width: 17.93%; aspect-ratio: 1; }
+.ribbon li > a {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: .75rem;
+  border-radius: 50%; background: var(--wb-surface); box-shadow: var(--shadow-xl); color: var(--wb-ink); text-align: center;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.ribbon li[data-state="current"] > a { box-shadow: 0 0 0 3px var(--phase), var(--shadow-xl); }
+.phaseIcon { width: 1.75rem; height: 1.75rem; margin-bottom: .375rem; color: var(--phase); }
+.ribbon strong { color: var(--wb-ink-heading); font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; }
+.about { max-width: 9rem; margin-top: .125rem; color: var(--wb-ink-muted); font-size: .8125rem; line-height: 1.125rem; }
+.state { margin-top: .375rem; font-size: .8125rem; line-height: 1.125rem; font-weight: 600; }
+[data-state="todo"] .state { color: var(--wb-ink-muted); font-weight: 400; }
+.badge { position: absolute; top: 4%; right: 4%; display: grid; place-items: center; width: 2rem; height: 2rem; border: 3px solid var(--shade); border-radius: 50%; background: var(--wb-surface); color: var(--wb-ink-heading); font-size: .875rem; font-weight: 700; }
+/* The arrows of the second and fourth circles run above them, so their numbers sit below. */
+@container (min-width: 58.01rem) { .ribbon li:nth-child(even) .badge { top: auto; bottom: 4%; } }
+@media (hover: hover) { .ribbon li > a:hover { transform: translateY(-3px); } .ribbon li > a:hover strong { text-decoration: underline; text-underline-offset: 3px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arc { stroke-dasharray: 1; animation: draw 420ms ease-out both; }
+  g[data-phase="decide"] .arc { animation-delay: 200ms; }
+  g[data-phase="draft"] .arc { animation-delay: 400ms; }
+  g[data-phase="review"] .arc { animation-delay: 600ms; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Too narrow for the ribbon: the circles stand on one line, with their words beside them. */
+@container (max-width: 58rem) {
+  .ribbon > svg { display: none; }
+  .ribbon ol { display: grid; gap: 1.25rem; }
+  .ribbon li { position: relative; top: auto; left: auto !important; width: auto; aspect-ratio: auto; }
+  .ribbon li:not(:last-child)::after { content: ""; position: absolute; top: 4rem; bottom: -1.25rem; left: 1.875rem; width: .375rem; background: var(--shade); }
+  .ribbon li > a { display: grid; grid-template-columns: 4rem minmax(0, 1fr); column-gap: 1rem; justify-items: start; align-content: center; min-height: 4.75rem; padding: 0; border-radius: 8px; background: none; box-shadow: none !important; text-align: start; }
+  .phaseIcon { grid-row: 1 / 4; z-index: 1; width: 4rem; height: 4rem; margin: 0; padding: 1.125rem; border: .375rem solid var(--shade); border-radius: 50%; background: var(--wb-surface); box-shadow: var(--shadow-md); }
+  .about { max-width: none; }
+  .state { margin-top: .125rem; }
+  .badge { top: -.25rem; right: auto; left: 2.75rem; z-index: 2; width: 1.625rem; height: 1.625rem; border-width: 2px; font-size: .75rem; }
+}
+
+.line { margin-block: 1.25rem; }
+.line ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.line li { position: relative; }
+.line li:not(:last-child)::after { content: ""; position: absolute; top: 1.25rem; left: calc(50% + 1.5rem); right: calc(-50% + 1.5rem); height: .25rem; border-radius: 4px; background: var(--shade); }
+.line a { display: grid; justify-items: center; gap: .375rem; padding-bottom: .25rem; color: var(--wb-ink-muted); font-size: .875rem; text-align: center; }
+.line a > span:first-child { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 4px solid var(--shade); border-radius: 50%; background: var(--wb-surface); color: var(--wb-ink-heading); }
+.line a:hover { color: var(--wb-ink); text-decoration: underline; text-underline-offset: 3px; }
+.line a[aria-current] { color: var(--wb-ink-heading); font-weight: 600; }
+.line a[aria-current] > span:first-child { background: var(--phase); color: var(--wb-surface); border-color: var(--phase); }
+
+.nextUp { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem 2rem; }
+.nextUp h2 { font-size: 1.25rem; font-weight: 600; }
+.nextUp ol { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: .75rem; color: var(--wb-ink-muted); font-size: .875rem; }
+@media (max-width: 40rem) { .nextUp { grid-template-columns: minmax(0, 1fr); } .line a { font-size: .75rem; } }
+
+.editor { min-height: 14rem !important; }
+.findings { display: grid; gap: .75rem; }
+.findings li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .625rem; align-items: start; }
+.findings svg { margin-top: .125rem; color: var(--wb-success); }
+.findings li[data-result="check"] svg { color: var(--wb-warning-icon); }
+.findings q { background: var(--wb-warning-bg); }
+.suggestion { padding: 1rem; border-inline-start: 4px solid var(--wb-primary); background: var(--wb-tint); }
+.suggestion p + p { margin-block: .25rem .75rem; }

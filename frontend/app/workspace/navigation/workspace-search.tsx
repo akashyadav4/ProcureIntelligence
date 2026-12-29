@@ -4,12 +4,9 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, ClipboardList, Folder, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Project } from "../workspace";
+import type { Project } from "../workspace-projects";
 
-export function WorkspaceSearch({ projects, preview }: {
-  projects: Project[];
-  preview?: { project: Omit<Project, "id">; open: (packageId?: string) => void };
-}) {
+export function WorkspaceSearch({ projects }: { projects: Project[] }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -25,16 +22,15 @@ export function WorkspaceSearch({ projects, preview }: {
   }, []);
 
   const searchTerms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const availableProjects = preview ? [...projects, { ...preview.project, id: undefined }] : projects;
-  const entries = availableProjects.filter((project) => !project.archived).flatMap((project) => {
-    const href = project.id ? `/workspace?project=${encodeURIComponent(project.id)}` : undefined;
+  const entries = projects.filter((project) => !project.archived).flatMap((project) => {
+    const href = `/workspace?project=${encodeURIComponent(project.id)}`;
     return [
-      { id: project.id ?? "preview", name: project.name, context: [project.country, project.reference].filter(Boolean).join(" · ") || "Project",
+      { id: project.id, name: project.name, context: [project.country, project.reference].filter(Boolean).join(" · ") || "Project",
         keywords: "", href, packageId: undefined },
       ...project.packages.map((item) => ({
         id: `${project.id}/${item.id}`, name: item.name, context: project.name,
         keywords: [project.reference, project.country, item.category].join(" "),
-        href: href ? `${href}&package=${encodeURIComponent(item.id)}` : undefined, packageId: item.id,
+        href: `${href}&package=${encodeURIComponent(item.id)}`, packageId: item.id,
       })),
     ];
   }).filter((item) => {
@@ -64,8 +60,7 @@ export function WorkspaceSearch({ projects, preview }: {
               </>;
               return <li key={item.id}>
                 <Dialog.Close asChild>
-                  {item.href ? <Link href={item.href}>{label}</Link>
-                    : <button type="button" onClick={() => preview?.open(item.packageId)}>{label}</button>}
+                  <Link href={item.href}>{label}</Link>
                 </Dialog.Close>
               </li>;
             })}</ul> : <p>{searchTerms.length ? "No matching projects or packages." : "Add a project to start your workspace."}</p>}

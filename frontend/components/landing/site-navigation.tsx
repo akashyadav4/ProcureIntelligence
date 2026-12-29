@@ -1,25 +1,24 @@
 "use client";
 
-import { FolderKanban, House, Menu, MessageSquareText, X } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, Compass, Layers3, MapPinned, Menu, MessagesSquare, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 
+/* The sections of PRISM, in the order of the wireframe. `paths` are the addresses that belong to each one. */
 const links = [
-  { id: "home", href: "/workspace/home", label: "Home", Icon: House },
-  { id: "projects", href: "/workspace?view=all", label: "My Projects", Icon: FolderKanban },
-  { id: "ask", href: "/workspace?view=chats", label: "Ask PRISM", Icon: MessageSquareText },
+  { id: "search", href: "/assistant", label: "Search and Chat", Icon: MessagesSquare, paths: ["/assistant"] },
+  { id: "portfolio", href: "/portfolio", label: "Portfolio", Icon: BriefcaseBusiness, paths: ["/portfolio"] },
+  { id: "workspace", href: "/my-workspace", label: "My Workspace", Icon: Layers3, paths: ["/my-workspace", "/workspace", "/plans", "/documents", "/sandbox", "/extensions"] },
+  { id: "browse", href: "/browse", label: "Browse", Icon: Compass, paths: ["/browse"] },
+  { id: "explore", href: "/explore", label: "Explore", Icon: MapPinned, paths: ["/explore"] },
+  { id: "workbench", href: "/workbench", label: "Data Workbench", Icon: ChartColumn, paths: ["/workbench"] },
 ];
 
-/* Which link the page belongs to: /workspace/home is Home, the workspace chats are
-   Ask Prism, and the rest of the workspace (projects, packages) is My Projects.
-   The landing page marks none; the logo leads back to it. */
+/* The landing page belongs to none; the logo leads back to it. */
 function useCurrent() {
   const pathname = usePathname();
-  const view = useSearchParams().get("view");
-  if (pathname === "/workspace/home") return "home";
-  if (pathname !== "/workspace") return null;
-  return view === "chats" ? "ask" : "projects";
+  return links.find(({ paths }) => paths.some((path) => pathname === path || pathname.startsWith(`${path}/`)))?.id ?? null;
 }
 
 function Links({ onNavigate }: { onNavigate: () => void }) {

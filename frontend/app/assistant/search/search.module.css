@@ -1,0 +1,59 @@
+/* A search page in the usual form: one round search box, tabs under it, and results down the left. */
+.home { display: grid; justify-items: center; gap: 1.25rem; max-width: 44rem; margin-inline: auto; padding-block: clamp(2rem, 12vh, 7rem) 2rem; text-align: center; }
+.home h1 { font-size: 2rem; line-height: 2.5rem; font-weight: 600; }
+.home .box { max-width: none; margin: 0; }
+.examples { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.examples a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1rem; border: 1px solid var(--wb-line-strong); border-radius: 999px; background: var(--wb-surface); color: var(--wb-primary); font-size: .875rem; font-weight: 600; }
+.examples a:hover { background: var(--wb-tint-hover); }
+
+.box { display: flex; align-items: center; width: 100%; max-width: 46rem; padding: .25rem .375rem .25rem .5rem; border: 1px solid var(--wb-line-strong); border-radius: 999px; background: var(--wb-surface); box-shadow: var(--shadow-sm); }
+.box:focus-within { outline: 2px solid var(--wb-focus); outline-offset: 2px; }
+.box input[type="search"][type] { flex: 1; min-width: 0; min-height: 2.75rem; border: 0; outline: none; background: none; font-size: 1.0625rem; }
+.box input::-webkit-search-cancel-button { display: none; }
+.box button { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--wb-ink-muted); cursor: pointer; }
+.box button:hover { background: var(--wb-tint-hover); color: var(--wb-ink); }
+.box .go { color: var(--wb-primary); }
+
+.tabs { margin-top: .75rem; border-bottom: 1px solid var(--wb-line); }
+.tabs ul { display: flex; gap: 1.5rem; overflow-x: auto; scrollbar-width: none; }
+.tabs a { display: flex; align-items: center; min-height: 2.75rem; border-bottom: 3px solid transparent; color: var(--wb-ink-muted); font-size: .9375rem; font-weight: 600; white-space: nowrap; }
+.tabs a:hover { color: var(--wb-ink); }
+.tabs a:focus-visible { outline-offset: -3px; }
+.tabs a[aria-current] { border-color: currentColor; color: var(--wb-ink-heading); }
+
+/* A filter in use is tinted and says its value. */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 46rem; padding-top: 1rem; font-size: .875rem; }
+.filters select[aria-label] { width: auto; max-width: 100%; min-height: 2.75rem; padding-inline: .875rem; border: 1px solid var(--wb-line-strong); border-radius: 999px; background: var(--wb-surface); font-size: .875rem; }
+.filters select[data-on="true"] { border-color: var(--wb-primary); background: var(--wb-tint); color: var(--wb-primary); font-weight: 600; }
+.home .filters { justify-content: center; padding-top: 0; }
+.guided { display: grid; justify-items: center; gap: .75rem; margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--wb-line); }
+.guided h2 { font-size: 1rem; font-weight: 600; }
+.filters button { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; padding-inline: .5rem; color: var(--wb-primary); font-weight: 600; cursor: pointer; }
+.filters button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.filters p { margin-inline-start: auto; color: var(--wb-ink-muted); }
+.found { display: grid; gap: 2.25rem; transition: opacity 150ms ease; }
+.found[aria-busy="true"] { opacity: .5; }
+
+.page { display: grid; gap: 2.25rem; max-width: 46rem; padding-top: 1.25rem; }
+.page h2 { font-weight: 600; }
+.results { display: grid; gap: 2.25rem; }
+.source { display: flex; align-items: center; gap: .75rem; line-height: 1.25rem; }
+.source > div { min-width: 0; }
+.source p { overflow-wrap: anywhere; }
+.mark { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--wb-tint); color: var(--wb-primary); }
+.result h2 { margin-top: .375rem; font-size: 1.375rem; line-height: 1.875rem; overflow-wrap: anywhere; }
+.result h2 a { color: var(--wb-primary); }
+.result h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.snippet { margin-top: .125rem; }
+.snippet b, .cards b { font-weight: 700; }
+
+.answer { padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--wb-line); border-radius: 12px; background: var(--wb-surface); box-shadow: var(--shadow-sm); }
+.answerText { font-size: 1.0625rem; line-height: 1.75rem; }
+.rowHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
+.rowHead h2 { font-size: 1.25rem; line-height: 1.75rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.cards li > * { display: grid; gap: .5rem; align-content: start; height: 100%; padding: 1rem; border: 1px solid var(--wb-line); border-radius: 12px; background: var(--wb-surface); overflow-wrap: anywhere; }
+.cards strong { font-weight: 600; }
+.cards a strong { color: var(--wb-primary); }
+.cards a:hover { border-color: var(--wb-primary); }
+@media (max-width: 40rem) { .answer { padding: 1rem; } .home h1 { font-size: 1.625rem; line-height: 2rem; } }

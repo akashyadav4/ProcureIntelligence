@@ -1,0 +1,5 @@
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.groups a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 100%; padding: 1rem 1.25rem; border: 1px solid var(--wb-line); border-radius: 8px; background: var(--wb-surface); box-shadow: var(--shadow-sm); }
+.groups a:hover { border-color: var(--wb-primary); }
+.groups strong { display: block; color: var(--wb-ink-heading); font-weight: 600; }
+.groups svg { flex: none; color: var(--wb-primary); }

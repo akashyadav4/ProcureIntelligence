@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiToken, apiUrl } from "@/lib/server-config";
-import { sampleRoads } from "../sample-roads";
+import { lacksPackages, packageRecord, packagesPath, withCounts, withPackageList } from "../project-packages";
 
 const recordsBackend = "https://procintel-admin.vercel.app/api/backend";
 const headers = { "Cache-Control": "no-store" };
@@ -18,16 +18,6 @@ export async function GET(
   const isMap = resource.length === 1 && resource[0] === "map";
 
   const id = query.get("id");
-  if (resource.length === 1 && id === "roads" && ["timeline", "actions", "comparables", "risks-and-lessons"].includes(resource[0])) {
-    const tenderDate = query.get("tenderDate") ?? "2027-02-18";
-    const date = z.iso.date().safeParse(tenderDate);
-    if (tenderDate && !date.success) return errorResponse(400, "Use YYYY-MM-DD for the planned tender date.");
-    const sample = sampleRoads(date.data ?? null);
-    if (resource[0] === "timeline") return Response.json(sample.timeline, { headers });
-    if (resource[0] === "actions") return Response.json(sample.actions, { headers });
-    if (resource[0] === "comparables") return Response.json(sample.comparables, { headers });
-    if (resource[0] === "risks-and-lessons") return Response.json(sample.evidence, { headers });
-  }
 
   let endpoint: string;
   let fallbackBackend: string | undefined;
@@ -77,15 +67,36 @@ export async function GET(
 
   try {
     const timeout = AbortSignal.timeout(["actions", "timeline"].includes(resource[0]) || resource[2] === "package-timelines" ? 90_000 : 20_000);
-    const response = await fetch(apiUrl(fallbackBackend) + endpoint, {
+    const ask = (path: string) => fetch(apiUrl(fallbackBackend) + path, {
       headers: { Accept: "application/json", Authorization: "Bearer " + token },
       cache: "no-store",
       redirect: "error",
       signal: isMap ? AbortSignal.any([request.signal, timeout]) : timeout,
     });
+    const response = await ask(endpoint);
+    const kept = { "Cache-Control": "private, max-age=300" };
+    const today = new Date().toISOString().slice(0, 10);
+
+    // The packages come with the map when the backend does not send them with the project, or one by one.
+    if (resource[0] === "projects" && resource.length < 3 && response.ok) {
+      const body = await response.json();
+      const listed = resource.length === 1 && Array.isArray(body?.projects);
+      if (listed ? !body.projects.some(lacksPackages) : !lacksPackages(body)) return Response.json(body, { headers: kept });
+      const map = await ask(packagesPath(resource[1]));
+      if (!map.ok) return errorResponse(502, "The monitoring API did not send the packages of this project.");
+      const { packages = [] } = await map.json();
+      return Response.json(listed ? { ...body, projects: body.projects.map((project: Record<string, unknown>) => withCounts(project, packages)) } : withPackageList(body, packages, today), { headers: kept });
+    }
+    if (resource[0] === "package-detail" && (response.status === 404 || response.status === 501)) {
+      const map = await ask(packagesPath(id!.split("/")[0]));
+      const { projects = [], packages = [] } = map.ok ? await map.json() : {};
+      const record = packageRecord(id!, projects, packages, today);
+      if (record) return Response.json(record, { headers: kept });
+    }
 
     if (!response.ok) {
       await response.body?.cancel();
+      if (response.status === 501) return errorResponse(501, "The PRISM backend does not have this part yet.");
       if (response.status === 404) return errorResponse(404, "The monitoring API could not find this record.");
       if (response.status === 409 && resource[0] === "risks-and-lessons") {
         return errorResponse(409, "A country and a procurement method are required to assess this package.");

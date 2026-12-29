@@ -15,7 +15,7 @@ import { PackageComparables } from "./package-comparables";
 import { formatDate, stageLabel, type PackageRecord, type ProjectDocument } from "../monitoring/monitoring-data";
 import { packageTabs, packageTabLabels, type PackageTab } from "../pixie/companion-navigation";
 
-import { draftMissingFields, packageTimelineSchema, readPackageActions, type PackageActions, type PackageComparablesData, type PackageTimeline } from "./package-review-data";
+import { draftMissingFields, readPackageActions, type PackageActions } from "./package-review-data";
 import type { useMonitoring } from "../monitoring/use-monitoring";
 
 type RequestData<T extends object> = ReturnType<typeof useMonitoring<T>>;
@@ -30,8 +30,6 @@ const tabIcons = {
   lessons: BookOpen,
 };
 
-const exampleComparables = ["Regional roads improvement", "District roads renewal"];
-
 /** Whole days from today to a date (negative when the date has passed). */
 function daysFromToday(date: string) {
   const today = new Date();
@@ -45,9 +43,8 @@ function relativeDay(days: number) {
   return `${-days} ${days === -1 ? "day" : "days"} past plan`;
 }
 
-export function PackageDetail({ details, isSample, monitoring, view, onViewChange, onEdit, editor, timelineRequest, actionsRequest, comparablesRequest, evidenceRequest, procurementTimelineRequest, documents, followed, onToggleFollow, onRefresh }: {
+export function PackageDetail({ details, monitoring, view, onViewChange, onEdit, editor, actionsRequest, evidenceRequest, procurementTimelineRequest, documents, followed, onToggleFollow, onRefresh }: {
   details: { id: string; name: string; category: string; method: string; tenderDate: string };
-  isSample: boolean;
   monitoring?: PackageRecord;
   view: PackageTab;
   onViewChange: (view: PackageTab) => void;
@@ -56,11 +53,9 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
   onRefresh: () => void;
   onEdit?: () => void;
   editor?: ReactNode;
-  timelineRequest?: RequestData<PackageTimeline>;
   procurementTimelineRequest?: RequestData<ProcurementTimeline>;
   documents?: ProjectDocument[];
   actionsRequest?: RequestData<PackageActions>;
-  comparablesRequest?: RequestData<PackageComparablesData>;
   evidenceRequest?: RequestData<PackageEvidence>;
 }) {
   const tabRefs = useRef<Partial<Record<PackageTab, HTMLButtonElement>>>({});
@@ -81,13 +76,11 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
   }
   const date = details.tenderDate ? <time dateTime={details.tenderDate}>{formatDate(details.tenderDate)}</time> : "Not scheduled";
   const missingFields = monitoring ? [] : draftMissingFields(details);
-  const timeline = packageTimelineSchema.safeParse(timelineRequest?.data);
-  const timelineMilestones = timeline.data?.packageId === details.id ? timeline.data.milestones : undefined;
   const procurementTimeline = procurementTimelineRequest?.data;
   const schedule = view === "overview" && procurementTimeline ? summarizeSchedule(procurementTimeline) : undefined;
-  const nextMilestone = schedule?.nextMilestone ?? timelineMilestones?.[0] ?? (!monitoring && !timelineRequest
+  const nextMilestone = schedule?.nextMilestone ?? (!monitoring
     ? { label: "Publish tender", plannedDate: details.tenderDate || null } : undefined);
-  const timelineLoading = [procurementTimelineRequest, timelineRequest].some((request) => request && !request.data && !request.error);
+  const timelineLoading = !!procurementTimelineRequest && !procurementTimelineRequest.data && !procurementTimelineRequest.error;
   const nextDays = nextMilestone?.plannedDate ? daysFromToday(nextMilestone.plannedDate) : undefined;
   const milestones = details.category === "Consulting services"
     ? ["Prepare the terms of reference", "Issue the request for proposals", "Evaluate proposals", "Award the contract"]
@@ -98,7 +91,7 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
       <div className="package-detail-heading">
         <div>
           <h1>{details.name}</h1>
-          <p>{[details.category, monitoring && stageLabel(monitoring), isSample && "Sample package"].filter(Boolean).join(" · ")}</p>
+          <p>{[details.category, monitoring && stageLabel(monitoring)].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="package-detail-actions">
           <Button type="button" variant="outline" aria-label="Refresh Next Steps" title="Refresh Next Steps"
@@ -128,7 +121,6 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
         </Tabs.List>
         <Tabs.Content value="overview" className="package-view">
           <div className="package-overview">
-            {isSample && <p className="package-overview-note">Illustrative data for this sample package.</p>}
             <section className="package-card package-next" aria-labelledby="package-next-milestone">
               <div className="package-next-body">
                 <p className="package-overline" id="package-next-milestone">Next milestone</p>
@@ -171,25 +163,14 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
         </Tabs.Content>
         <Tabs.Content value="next-steps" className="package-view">
           <PackageNextSteps packageId={details.id} draft={!monitoring} missingFields={missingFields}
-            request={actionsRequest} isSample={isSample}
+            request={actionsRequest}
             onEdit={onEdit} editor={editor} onViewLessons={() => openTab("lessons")} />
         </Tabs.Content>
         <Tabs.Content value="timeline" className="package-view">
           {procurementTimelineRequest ? (
             procurementTimeline ? <ProcurementTimelineView timeline={procurementTimeline} />
               : <MonitoringState resource="timeline" retry={procurementTimelineRequest.retry} error={procurementTimelineRequest.error} />
-          ) : timelineRequest ? <>
-            <h2>Planned milestones</h2>
-            {timelineMilestones ? <>
-              {isSample && <p>Illustrative schedule for this sample package.</p>}
-              {timelineMilestones.length ? <ol className="package-milestones">
-                {timelineMilestones.map(({ label, plannedDate }) => <li key={label} data-scheduled={!!plannedDate}>
-                  <span>{label}</span><span>{plannedDate ? <time dateTime={plannedDate}>{formatDate(plannedDate)}</time> : "Not scheduled"}</span>
-                </li>)}
-              </ol> : <p>No milestones available for this package.</p>}
-            </> : <MonitoringState resource="timeline" retry={timelineRequest.retry}
-              error={timelineRequest.error ?? (timelineRequest.data ? "Could not read the timeline for this package." : undefined)} />}
-          </> : monitoring ? <PackageMonitoringTimeline record={monitoring} /> : <>
+          ) : monitoring ? <PackageMonitoringTimeline record={monitoring} /> : <>
           <h2>Planned milestones</h2>
           <p>{details.category === "Consulting services" ? "The saved tender date is shown above the suggested milestones." : "The publication date comes from the package. The other milestones are suggested."}</p>
           {details.category === "Consulting services" && <p className="package-timeline-date"><strong>Planned tender date</strong> · {date}</p>}
@@ -205,27 +186,10 @@ export function PackageDetail({ details, isSample, monitoring, view, onViewChang
         </Tabs.Content>
         <Tabs.Content value="comparables" className="package-view">
           <h2 className="sr-only">Comparable packages</h2>
-          {comparablesRequest ? comparablesRequest.data?.packageId === details.id ? <>
-            {isSample && <p>Illustrative records. These examples do not support a timeline estimate.</p>}
-            <PackageComparables comparables={comparablesRequest.data.comparables} />
-          </> : <MonitoringState resource="comparable packages" retry={comparablesRequest.retry}
-            error={comparablesRequest.error ?? (comparablesRequest.data ? "Could not read the comparable packages." : undefined)} />
-            : monitoring ? <PackageComparables comparables={monitoring.comparables} /> : isSample ? <>
-            <p>Illustrative records. These examples do not support a timeline estimate.</p>
-            <ul className="package-evidence-list">
-              {exampleComparables.map((name) => <li key={name}><strong>{name}</strong><span>{details.category} · Example package</span></li>)}
-            </ul>
-          </> : <p>No comparable packages are linked to this package.</p>}
+          {monitoring ? <PackageComparables comparables={monitoring.comparables} /> : <p>No comparable packages are linked to this package.</p>}
         </Tabs.Content>
         <Tabs.Content value="lessons" className="package-view">
-          {evidenceRequest ? <PackageRisksAndLessons packageId={details.id} request={evidenceRequest} isSample={isSample} /> : isSample ? <>
-            <h2>Sample lessons</h2>
-            <p>Illustrative lessons for this sample project.</p>
-            <ul className="package-evidence-list">
-              <li><strong>Allow time for document review</strong><span>Set a review date and agree who will clear the tender documents before publication.</span></li>
-              <li><strong>Confirm the scope early</strong><span>Resolve open questions on specifications or terms of reference before setting the tender date.</span></li>
-            </ul>
-          </> : <>
+          {evidenceRequest ? <PackageRisksAndLessons packageId={details.id} request={evidenceRequest} /> : <>
             <h2 className="sr-only">Risks and lessons</h2>
             <p>Evidence is available for packages linked to the project catalog.</p>
           </>}

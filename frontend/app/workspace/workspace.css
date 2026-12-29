@@ -350,9 +350,6 @@
 }
 .project-card:focus-within { outline: 2px solid var(--desk-blue); outline-offset: 3px; }
 .project-card-menu { position: absolute; inset-block-start: .75rem; inset-inline-end: .75rem; z-index: 1; }
-.project-sample-tag {
-  padding: .0625rem .5rem; border-radius: 999px; background: var(--desk-pressed); color: var(--desk-muted); font-size: .6875rem; font-weight: 500;
-}
 .project-pin { flex: none; color: var(--desk-blue); }
 .project-menu-trigger { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 10px; color: var(--desk-muted); cursor: pointer; }
 .project-menu-trigger:hover { background: var(--desk-pressed); color: var(--desk-ink); }
@@ -437,8 +434,6 @@
 .project-gallery-empty { display: grid; justify-items: center; gap: .875rem; padding: 5rem 1rem; text-align: center; }
 .project-gallery-empty > svg { color: var(--desk-blue); }
 .project-gallery-empty p { font-size: .875rem; color: var(--desk-muted); }
-.project-sample-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: 1rem; color: var(--desk-blue); font-size: .8125rem; cursor: pointer; }
-.project-sample-link:hover { text-decoration: underline; }
 
 /* Projects view with nothing in it: one dashed panel with the next step. */
 .project-empty-state {
@@ -453,7 +448,23 @@
 }
 .workspace-main .project-empty-state h2 { font-size: 1.25rem; }
 .project-empty-state p { max-width: 22rem; color: var(--desk-muted); font-size: .9375rem; line-height: 1.6; margin-bottom: .5rem; }
-.project-empty-state .project-sample-link { margin-top: 0; font-size: .875rem; }
+
+/* The projects PRISM has that are not in this workspace yet. */
+.available-projects { margin-top: 2rem; }
+.workspace-main .available-projects > h2 { font-size: 1.125rem; }
+.available-projects > p { margin-bottom: 1rem; color: var(--desk-muted); font-size: .875rem; }
+.available-projects ul { display: grid; gap: .75rem; }
+.available-projects li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem;
+  padding: 1rem 1.25rem; border: 1px solid var(--desk-border); border-radius: var(--desk-radius); background: var(--desk-paper);
+}
+.available-projects h3 { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.available-projects li p { margin-top: .125rem; color: var(--desk-muted); font-size: .8125rem; }
+@media (max-width: 34rem) {
+  .available-projects li { grid-template-columns: auto minmax(0, 1fr); }
+  .available-projects li > button { grid-column: 1 / -1; }
+}
+
 .workspace-notice { margin-bottom: 1rem; border-radius: 6px; background: var(--desk-blue-soft); color: var(--desk-blue-strong); padding: .75rem 1rem; font-size: .8125rem; }
 
 .workspace-search-overlay { position: fixed; inset: 0; z-index: 60; background: #001c3880; }
@@ -774,7 +785,6 @@
 .package-step-editor { margin-top: 1.25rem; max-width: 42rem; }
 .package-step-editor .workspace-form { background: var(--desk-surface); }
 .package-next-steps :is(button, summary):focus-visible { outline: 2px solid var(--desk-blue); outline-offset: 2px; }
-.package-view .package-step-sample { margin-bottom: 1rem; font-size: .75rem; }
 .package-milestones { margin-top: 1.25rem; }
 .package-milestones li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding: .875rem 0 .875rem 1.125rem; border-bottom: 1px solid var(--desk-border); }
 .package-milestones li::before { content: ""; position: absolute; top: 1.35rem; left: 0; width: .45rem; height: .45rem; border: 1px solid var(--desk-blue); border-radius: 50%; }

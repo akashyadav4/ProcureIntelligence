@@ -154,10 +154,9 @@ function RiskList({ risks, caveats }: { risks: Risk[]; caveats: string[] }) {
   </ul>;
 }
 
-export function PackageRisksAndLessons({ packageId, request, isSample }: {
+export function PackageRisksAndLessons({ packageId, request }: {
   packageId: string;
   request: ReturnType<typeof useMonitoring<PackageEvidence>>;
-  isSample?: boolean;
 }) {
   const { data, error, retry } = request;
   const evidence = isPackageEvidence(data, packageId) ? data : undefined;
@@ -171,7 +170,6 @@ export function PackageRisksAndLessons({ packageId, request, isSample }: {
   return <div className="package-risk-evidence">
     <section aria-label="Risk signals">
       <h2>Risk signals</h2>
-      {isSample && <p>Illustrative evidence for this sample package.</p>}
       {risks.length ? <RiskList risks={risks} caveats={evidence.caveats} /> : <p>No risk signals reported for this package.</p>}
     </section>
 

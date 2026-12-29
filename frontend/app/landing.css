@@ -31,6 +31,8 @@
     color: #fff; font-size: .875rem; font-weight: 600; white-space: nowrap;
   }
   .site-nav-features svg { width: 1rem; height: 1rem; color: #fff; }
+  /* Six links with icons fit beside the name only on a wide bar. Below 76rem the links are behind the menu button. */
+  @media (width < 90rem) { .site-nav-features svg { display: none; } }
   @media (hover: hover) { .site-nav-features a:hover { border-bottom-color: var(--wb-line-strong); } }
   .site-nav-features a[aria-current="page"] { border-bottom-color: #fff; }
   .site-nav-action { display: flex; align-items: center; gap: .5rem; min-width: 0; }
@@ -176,7 +178,7 @@
   .faq-grid { @apply grid items-start gap-10; grid-template-columns: 1fr 1.35fr; }
   .faq h2 { max-width: 16ch; font-size: 1.5rem; line-height: 2rem; font-weight: 700; }
   .faq .ui-accordion-trigger { @apply min-h-16 py-4 text-base sm:text-lg; }
-  @media (max-width: 63.99rem) {
+  @media (width < 76rem) {
     .site-nav-menu-wrap { order: 2; }
     .site-nav-action { order: 3; }
     .site-nav-menu { position: static; }
@@ -191,10 +193,13 @@
       flex-direction: column; background: var(--wb-surface); border-bottom: 1px solid var(--wb-line); box-shadow: var(--wb-shadow-popover);
     }
     .site-nav-features[data-open="true"] { display: flex; }
+    .site-nav-features svg { display: block; }
     .site-nav-features a, .site-nav-features svg { color: var(--wb-primary); }
     .site-nav-features a { min-height: 2.75rem; border: 0; border-radius: var(--wb-radius-sm); }
     .site-nav-features a:hover { background: var(--wb-tint); }
   }
+  /* A phone has room for the name or the logo beside the three buttons, not both. */
+  @media (width < 30rem) { .site-header .wb-bar-logo { display: none; } }
   @media (max-width: 640px) {
     .faq-grid { @apply grid-cols-1 gap-7; }
     .faq h2 { max-width: none; }

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export type WorkspaceArea = "home" | "projects" | "chats";
 
 export function chatUrl(id?: string) {
-  return "/workspace?view=chats" + (id ? "&chat=" + encodeURIComponent(id) : "");
+  return "/assistant" + (id ? "/conversations/" + encodeURIComponent(id) : "");
 }
 
 export type HistoryItem = { id: string; title: string };

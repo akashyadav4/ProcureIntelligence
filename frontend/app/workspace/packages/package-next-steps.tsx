@@ -48,12 +48,11 @@ export function PackageStepCounts({ attentionCount, verifyCount }: {
   );
 }
 
-export function PackageNextSteps({ packageId, draft, missingFields, request, isSample, onEdit, editor, onViewLessons }: {
+export function PackageNextSteps({ packageId, draft, missingFields, request, onEdit, editor, onViewLessons }: {
   packageId: string;
   draft: boolean;
   missingFields: string[];
   request?: ReturnType<typeof useMonitoring<PackageActions>>;
-  isSample?: boolean;
   onEdit?: () => void;
   editor?: ReactNode;
   onViewLessons: () => void;
@@ -69,7 +68,6 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, isS
   return (
     <div className="package-next-steps">
       <h2 className="package-steps-title sr-only">Next Steps</h2>
-      {isSample && review && <p className="package-step-sample">Illustrative recommendations for this sample package.</p>}
       {editor && <div className="package-step-editor">{editor}</div>}
       <section className="package-steps-section" aria-label="Missing details">
         <header className="package-steps-section-heading">

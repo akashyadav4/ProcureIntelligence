@@ -4,7 +4,8 @@ import { chatsKey as storageKey, preferencesKey } from "../demo-account/demo-sta
 import { isDemoSignedIn, readUserValue, writeUserValue } from "../demo-account/demo-storage";
 
 export type ChatIdentity = { id: string; projectId?: string; packageId?: string; workspaceProjectId?: string; workspacePackageId?: string };
-export type SavedChat = ChatIdentity & { title: string; turns: TenderTurn[] };
+/** `updatedAt` is missing on chats saved before the chat page needed it. */
+export type SavedChat = ChatIdentity & { title: string; turns: TenderTurn[]; updatedAt?: string };
 
 export type PixiePreferences = { chatId: string; voiceReplies: boolean; miniHidden: boolean };
 const defaults: PixiePreferences = { chatId: "workspace", voiceReplies: true, miniHidden: false };
@@ -82,13 +83,16 @@ function readChats(raw: string | null): SavedChat[] {
   return chats;
 }
 
-export function useWorkspaceChats() {
-  const snapshot = useSyncExternalStore(subscribe, readSnapshot, () => "[]");
+export function readSavedChats(snapshot = readSnapshot()) {
   try {
     return readChats(snapshot);
   } catch {
     return [];
   }
+}
+
+export function useWorkspaceChats() {
+  return readSavedChats(useSyncExternalStore(subscribe, readSnapshot, () => "[]"));
 }
 
 export function saveChatTurn(identity: ChatIdentity, turn: TenderTurn) {
@@ -98,6 +102,7 @@ export function saveChatTurn(identity: ChatIdentity, turn: TenderTurn) {
     ...identity,
     title: existing?.title ?? turn.question.replace(/\s+/g, " ").slice(0, 120),
     turns: [...(existing?.turns ?? []), turn],
+    updatedAt: new Date().toISOString(),
   };
   writeUserValue(storageKey, JSON.stringify([updated, ...chats.filter((chat) => chat.id !== identity.id)]));
   window.dispatchEvent(new Event(storageKey));

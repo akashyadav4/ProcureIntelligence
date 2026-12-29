@@ -1,0 +1,6 @@
+.resizer > span {
+  position: absolute; inset-block: 0; inset-inline-start: 50%; width: 2px; transform: translateX(-50%);
+  background: transparent; transition: background-color 120ms;
+}
+.resizer:hover > span { background: color-mix(in srgb, var(--wb-primary) 55%, transparent); }
+.resizer:focus-visible > span, .resizer[data-dragging] > span { background: var(--wb-primary); }

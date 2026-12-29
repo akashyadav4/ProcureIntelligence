@@ -22,7 +22,7 @@ export function Closing() {
         </p>
         <div className="closing-actions">
           <Link className="closing-cta" href="/workspace">Open the workspace</Link>
-          <Link className="closing-cta closing-cta-ghost" href="/workspace?view=chats">Ask Pixie a question</Link>
+          <Link className="closing-cta closing-cta-ghost" href="/assistant">Ask Pixie a question</Link>
         </div>
       </div>
     </section>
