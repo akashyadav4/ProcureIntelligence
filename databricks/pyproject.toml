@@ -7,3 +7,5 @@ dependencies = []
 [project.optional-dependencies]
 # only for running on this computer; match the Spark version of the workspace
 local = ["pyspark==4.2.0", "delta-spark==4.5.0"]
+# only for reading the project documents (connectors/documents.py)
+documents = ["pdfplumber>=0.11"]

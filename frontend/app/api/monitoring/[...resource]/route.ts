@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiToken, apiUrl } from "@/lib/server-config";
-import { lacksPackages, packageRecord, packagesPath, withCounts, withPackageList } from "../project-packages";
+import { allRecords } from "../../map-records";
+import { lacksPackages, ofProject, packageRecord, withCounts, withPackageList } from "../project-packages";
 
 const recordsBackend = "https://procintel-admin.vercel.app/api/backend";
 const headers = { "Cache-Control": "no-store" };
@@ -77,20 +78,20 @@ export async function GET(
     const kept = { "Cache-Control": "private, max-age=300" };
     const today = new Date().toISOString().slice(0, 10);
 
-    // The packages come with the map when the backend does not send them with the project, or one by one.
+    // The packages come from the map's records when the backend does not send them with the project, or one by one.
     if (resource[0] === "projects" && resource.length < 3 && response.ok) {
       const body = await response.json();
       const listed = resource.length === 1 && Array.isArray(body?.projects);
       if (listed ? !body.projects.some(lacksPackages) : !lacksPackages(body)) return Response.json(body, { headers: kept });
-      const map = await ask(packagesPath(resource[1]));
-      if (!map.ok) return errorResponse(502, "The monitoring API did not send the packages of this project.");
-      const { packages = [] } = await map.json();
+      const { items, failed } = await allRecords(ask, "packages", ofProject(resource[1]));
+      if (failed) return errorResponse(502, "The monitoring API did not send the packages of this project.");
+      const packages = items as Parameters<typeof withCounts>[1];
       return Response.json(listed ? { ...body, projects: body.projects.map((project: Record<string, unknown>) => withCounts(project, packages)) } : withPackageList(body, packages, today), { headers: kept });
     }
     if (resource[0] === "package-detail" && (response.status === 404 || response.status === 501)) {
-      const map = await ask(packagesPath(id!.split("/")[0]));
-      const { projects = [], packages = [] } = map.ok ? await map.json() : {};
-      const record = packageRecord(id!, projects, packages, today);
+      const only = ofProject(id!.split("/")[0]);
+      const [projects, packages] = await Promise.all([allRecords(ask, "projects", only), allRecords(ask, "packages", only)]);
+      const record = packageRecord(id!, projects.items, packages.items as Parameters<typeof withCounts>[1], today);
       if (record) return Response.json(record, { headers: kept });
     }
 

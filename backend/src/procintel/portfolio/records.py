@@ -31,7 +31,18 @@ def table(name: str, project_ids: list[str] | None = None) -> list[dict]:
 def sources() -> list[dict]:
     """Where the loaded data came from and how fresh it is, one entry per source."""
     out = []
-    for name in ("project_profile", "financing_view", "package_view", "contract_view", "location_view"):
+    for name in ("project_profile", "financing_view", "package_view", "contract_view", "location_view", "plan_activity",
+                 "result_indicator", "project_rating", "loan_balance", "disbursement_plan", "site_progress"):
         out += rows(f"SELECT _source AS sourceId, '{name}' AS dataset, count(*) AS records, "
                     f"strftime(max(_ingested_at), '%Y-%m-%d') AS retrievedOn FROM {name} GROUP BY _source ORDER BY 1")
     return out
+
+
+def documents(doc_ids: set[str | None]) -> list[dict]:
+    """The public documents that records point to with their evidence id."""
+    wanted = sorted(d for d in doc_ids if d)
+    if not wanted:
+        return []
+    marks = ", ".join("?" for _ in wanted)
+    return rows("SELECT doc_id AS evidenceId, title, doc_type AS type, strftime(published_on, '%Y-%m-%d') AS publishedOn, url, "
+                f"'Data' AS basis FROM document WHERE doc_id IN ({marks}) ORDER BY published_on DESC, doc_id", wanted)

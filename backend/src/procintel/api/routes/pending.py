@@ -9,8 +9,6 @@ from fastapi.responses import JSONResponse
 router = APIRouter(tags=["not available yet"])
 
 PENDING = [
-    ("POST", "/geospatial/data", "adding your own data"),
-    ("POST", "/geospatial/ask", "the map assistant"),
     ("GET", "/projects/{project_id}/documents", "project documents and timelines"),
     ("GET", "/projects/{project_id}/package-timelines", "project documents and timelines"),
     ("GET", "/packages/{package_id:path}/risks-and-lessons", "packages"),

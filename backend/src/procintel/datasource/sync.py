@@ -3,8 +3,9 @@
     1 check    the source against the serving contract; any failure stops here
     2 copy     the contract tables into a new DuckDB file
     3 verify   the new file against the contract, and its row counts against what the source gave
-    4 swap     the new file in (atomic rename; the previous one is kept as <db>.before-sync.duckdb)
-    5 log      every run in sync_log
+    4 index    what the map searches and counts, worked out once from the copied tables
+    5 swap     the new file in (atomic rename; the previous one is kept as <db>.before-sync.duckdb)
+    6 log      every run in sync_log
 
 A failure at any step leaves the serving store untouched. A dry run (the default) stops after step 1.
 
@@ -29,6 +30,7 @@ from procintel.datasource import contract
 from procintel.datasource.base import DataSource
 from procintel.datasource.local import LocalSource
 from procintel.datasource.parquet import export
+from procintel.geospatial import index
 
 LOG_DDL = """CREATE TABLE IF NOT EXISTS sync_log (id VARCHAR PRIMARY KEY, finished_at TIMESTAMP, source VARCHAR,
     mode VARCHAR, status VARCHAR, tables JSON, error VARCHAR)"""
@@ -83,6 +85,7 @@ def run(source: DataSource, apply: bool = False, db_path: Path | None = None, op
             check_new.close()
         if not after.ok or got != result["tables"]:
             raise RuntimeError("the new copy failed verification")
+        index.build(new, work)
         if db_path.exists():
             shutil.copy2(db_path, db_path.with_name(db_path.stem + ".before-sync.duckdb"))
         os.replace(new, db_path)

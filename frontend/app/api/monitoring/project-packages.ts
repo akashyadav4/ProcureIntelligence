@@ -23,7 +23,8 @@ function summary(item: Package, today: string) {
 }
 
 export const lacksPackages = (project: Row) => !!project?.projectId && !project.packages && !project.packageList;
-export const packagesPath = (projectId?: string) => `/v1/geospatial${projectId ? `?projectId=${projectId}` : ""}`;
+/** The filter that keeps one project's records, or none. */
+export const ofProject = (projectId?: string) => new URLSearchParams(projectId ? { projectId } : {});
 
 const own = (packages: Package[], project: Row) => packages.filter(({ project_id }) => project_id === project.projectId);
 

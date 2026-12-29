@@ -1,0 +1,10 @@
+[
+  {"country_code": "KE", "agency": "WAJWASCO", "place": "Wajir"},
+  {"country_code": "KE", "agency": "GAWASCO", "place": "Garissa"},
+  {"country_code": "KE", "agency": "KWAWASCO", "place": "Kwale"},
+  {"country_code": "KE", "agency": "KIMAWASCO", "place": "Kilifi"},
+  {"country_code": "KE", "agency": "MAWASCO", "place": "Kilifi"},
+  {"country_code": "KE", "agency": "TAVEVO", "place": "Taita Taveta"},
+  {"country_code": "KE", "agency": "MOWASCO", "place": "Mombasa"},
+  {"country_code": "KE", "agency": "LAWASCO", "place": "Lamu"}
+]

@@ -6,11 +6,27 @@ import uuid
 from pathlib import Path
 
 
+BATCH_CHARACTERS = 200_000
+
+
 def text(value) -> str:
     """A value as a SQL string literal."""
     if value is None:
         return "NULL"
     return "'" + str(value).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def batches(values: list[str]) -> list[list[str]]:
+    """Groups small enough for one statement."""
+    out, size = [[]], 0
+    for value in values:
+        length = len(json.dumps(value))      # as sent: every non-ASCII character is escaped
+        if out[-1] and size + length > BATCH_CHARACTERS:
+            out.append([])
+            size = 0
+        out[-1].append(value)
+        size += length
+    return out
 
 
 def load_bronze(engine, sources: dict, data: Path) -> None:
@@ -29,13 +45,14 @@ def load_bronze(engine, sources: dict, data: Path) -> None:
             content_hash = hashlib.sha256(body.encode()).hexdigest()
             values.append(f"({text(row['source'])}, {text(row['source_ref'])}, {text(content_hash)}, {text(body)})")
         table = f"{bronze}.{source['table']}"
-        engine.run(
-            f"MERGE INTO {table} AS t USING (SELECT * FROM VALUES {', '.join(values)} "
-            "AS v(_source, _source_ref, content_hash, body)) AS s "
-            "ON t._source = s._source AND t._source_ref = s._source_ref AND t.content_hash = s.content_hash "
-            "WHEN NOT MATCHED THEN INSERT (_source, _source_ref, _ingested_at, _load_id, content_hash, body) "
-            f"VALUES (s._source, s._source_ref, current_timestamp(), {text(load_id)}, s.content_hash, s.body)"
-        )
+        for batch in batches(values):
+            engine.run(
+                f"MERGE INTO {table} AS t USING (SELECT * FROM VALUES {', '.join(batch)} "
+                "AS v(_source, _source_ref, content_hash, body)) AS s "
+                "ON t._source = s._source AND t._source_ref = s._source_ref AND t.content_hash = s.content_hash "
+                "WHEN NOT MATCHED THEN INSERT (_source, _source_ref, _ingested_at, _load_id, content_hash, body) "
+                f"VALUES (s._source, s._source_ref, current_timestamp(), {text(load_id)}, s.content_hash, s.body)"
+            )
         checksum = hashlib.sha256(file.read_bytes()).hexdigest()
         retrieved = rows[0]["retrieved_at"]
         engine.run(

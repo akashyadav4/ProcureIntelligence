@@ -53,7 +53,7 @@ def test_projects(client):
     body = client.get("/v1/projects", params={"q": "water", "country": "ke"}).json()
     assert body["total"] == 1
     p = client.get("/v1/projects/P156634").json()
-    assert (p["approvedOn"], p["closingDate"], p["commitmentUsd"]) == ("2017-04-26", "2025-10-31", 300000000.0)
+    assert (p["approvedOn"], p["closingDate"], p["commitmentUsd"]) == ("2017-04-26", "2026-10-31", 300000000.0)   # extended: from the progress reports
     assert client.get("/v1/projects", params={"active": True}).json()["total"] == 0
     assert client.get("/v1/projects/P000000").status_code == 404
 
