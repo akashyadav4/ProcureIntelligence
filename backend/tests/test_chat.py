@@ -181,3 +181,11 @@ def test_an_unknown_project_id_names_the_loaded_ones(client):
     with pytest.raises(lookups.BadArgument, match=PROJECT):
         lookups.run("search_contracts", {"project_id": "1"})
 
+
+def test_an_argument_that_may_be_left_out_may_be_null(client):
+    by_name = {s["function"]["name"]: s["function"]["parameters"]["properties"] for s in lookups.schemas()}
+    assert by_name["summarize"]["project_id"]["type"] == ["string", "null"]
+    assert by_name["summarize"]["dataset"]["type"] == "string"
+    args = {"dataset": "contracts", "group_by": "method", "project_id": None}
+    assert lookups.run("summarize", args)["total"]
+

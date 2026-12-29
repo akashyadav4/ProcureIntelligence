@@ -178,8 +178,10 @@ LOOKUPS = {
 
 
 def schemas() -> list[dict]:
+    # An argument that may be left out may also be null: some models send null, and some services then refuse the reply.
     return [{"type": "function", "function": {"name": name, "description": about, "parameters": {
-                "type": "object", "properties": {k: dict(v) for k, v in args.items()}, "required": list(required)}}}
+                "type": "object", "required": list(required),
+                "properties": {k: {"type": v["type"] if k in required else [v["type"], "null"]} for k, v in args.items()}}}}
             for name, (_, _, _, about, args, required) in LOOKUPS.items()]
 
 
