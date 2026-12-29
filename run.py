@@ -180,12 +180,14 @@ def show_ready(gateway):
         print("   AI model   filled in, not checked (`up --gateway` sends a test request)")
     show_token()
     if missing:
-        print(f"\n   Please set the AI model in {ENV_FILE}:")
+        print(f"\n   Please set the AI model in {ENV_FILE}")
+        print("   With a Groq key (testing), this one line is enough:")
+        print("      PROCINTEL_GATEWAY_TOKEN=<your key>")
+        print("   With the company gateway, fill in these:")
         for name in missing:
             print(f"      {name}=")
-        print("   To test with a Groq key, paste it after PROCINTEL_GATEWAY_TOKEN= and leave the others empty.")
         if any(name.endswith("TENANT_ID") for name in missing):
-            print("   (With an API key, fill in PROCINTEL_GATEWAY_TOKEN instead of the four login lines.)")
+            print("   (a ready token in PROCINTEL_GATEWAY_TOKEN replaces the four login lines)")
         print("   Then: python run.py down, and python run.py up")
     print("\n   Stop:      python run.py down")
     print("=" * 62, flush=True)
