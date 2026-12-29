@@ -83,7 +83,10 @@ def get_project(args: dict) -> dict:
     if not _text(args, "project_id"):
         raise BadArgument("project_id is needed")
     ids = _ids(args)
-    return {"project": _rows("project_profile", ids)[:1], "financing": _rows("financing_view", ids),
+    # The profile holds the closing date before the latest extensions; the catalog has the current one.
+    closing = facts.project(ids[0])["closingDate"]
+    return {"project": [{**r, "closing_date": closing} for r in _rows("project_profile", ids)[:1]],
+            "financing": _rows("financing_view", ids),
             "disbursement_plan": _rows("disbursement_plan", ids)[-6:], "changes": _rows("project_change", ids)[-LIMIT:]}
 
 

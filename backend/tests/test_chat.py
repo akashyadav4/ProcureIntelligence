@@ -10,6 +10,7 @@ from procintel.chat import agent, lookups
 from procintel.core import gateway, paths
 from procintel.datasource import sync
 from procintel.datasource.parquet import ParquetSource
+from procintel.portfolio import records
 
 PROJECT = "P156634"
 CHAT = "/v1/assistant/conversations"
@@ -119,6 +120,9 @@ def test_every_lookup_reads_the_sample_and_refuses_bad_arguments(client):
         result = lookups.run(name, given.get(name, {}))
         assert any(result.values()), name
         assert lookups.citation(name, given.get(name, {}), result, 1)["title"]
+    extended = max(r["new_closing_date"] for r in records.table("project_change", [PROJECT]) if r["new_closing_date"])
+    assert lookups.run("get_project", {"project_id": PROJECT})["project"][0]["closing_date"] == extended
+    assert lookups.run("list_projects", {})["rows"][0]["closing_date"] == extended
     big = lookups.run("search_packages", {"min_usd": "1000000"})
     assert big["total"] and all(r["contract_value_usd"] >= 1_000_000 for r in big["rows"])
     for name, args in (("search_packages", {"min_usd": "a lot"}), ("get_project", {"project_id": "P0"}),
