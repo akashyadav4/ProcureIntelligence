@@ -161,12 +161,6 @@ export const anything = z.unknown();
 export const catalogUrl = "/api/monitoring/projects?limit=200";
 export const catalogSchema = z.object({ projects: z.array(z.custom<CatalogProject & ProjectTopics>(isCatalogProject)) });
 type ProjectTopics = { sector?: string | null; themes?: { name: string }[] };
-/** The map of projects. The backend has it, and the contract does not name it. */
-export const mapSchema = z.object({
-  projects: z.array(z.custom<CatalogProject & ProjectTopics & { implementationStatus?: string | null; latestProgressOn?: string | null }>(isCatalogProject)),
-  locations: z.array(z.object({ location_id: text, project_id: text, name: maybe, latitude: z.number().nullable(), longitude: z.number().nullable(), is_approximate: z.boolean().nullish() })),
-});
-
 export const useContract = <T,>(path: string | null, schema: z.ZodType<T>, version: string | number = "") => useApi(path === null ? null : base + path, schema, version);
 /** Opens a new chat with the start of a question already written. */
 export const askUrl = (start: string) => `/assistant?ask=${at(start)}`;

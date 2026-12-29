@@ -158,13 +158,6 @@
 }
 .site-switch[aria-checked="true"] span { transform: translateX(1.25rem); background: #0b1424; }
 @media (prefers-reduced-motion: reduce) { .site-switch, .site-switch span { transition: none; } }
-/* The Home greeting panel stays navy in the dark theme. */
-:root[data-theme="dark"] .home-hero {
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgba(40, 198, 240, .28) 0%, transparent 55%),
-    linear-gradient(135deg, #0b2545 0%, #12407a 100%);
-}
-
 /* Bands that are navy in both themes keep the light-theme colours for the buttons and text inside them. */
 :root[data-theme="dark"] :is(.hero, .closing) {
   --wb-primary: #004370;

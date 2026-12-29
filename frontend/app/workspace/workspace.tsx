@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowLeft, ArrowRight, BellRing, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardCheck, ClipboardList, FileText, Folder, FolderOpen, HardHat, Inbox, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, ShieldAlert, Sparkles, Star, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardCheck, ClipboardList, FileText, Folder, FolderOpen, HardHat, Inbox, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, ShieldAlert, Sparkles, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -38,8 +38,6 @@ import { addCatalogProject, chatIdentity, isProjectReference, loadProjectPackage
 import { PackageDetail } from "./packages/package-detail";
 import { packageActionsQuery, usePackageReview, useTrackedPackages } from "./packages/use-tracked-packages";
 import { readPackageActions } from "./packages/package-review-data";
-import { AttentionRows, FullAttentionList } from "./home/home-attention-list";
-import { attentionUrl, rankAttentionPackages, readAttentionFilters } from "./home/home-attention-data";
 import { procurementTimelineSchema, type ProcurementTimeline } from "./packages/package-timeline-data";
 
 import { trackedPlan } from "./home/home-tender-data";
@@ -49,124 +47,6 @@ import type { TenderTurn } from "./pixie/tender-conversation";
 type PackageListItem = Package & { monitoring?: PackageSummary };
 function missingDetails(item: Package) {
   return [!item.method && "method", !item.tenderDate && "tender date"].filter(Boolean).join(" and ");
-}
-
-function homePackageUrl(projectId: string, packageId: string, tab: PackageTab) {
-  return packageTabUrl(`${projectUrl(projectId)}&package=${encodeURIComponent(packageId)}`, tab);
-}
-
-function WorkspaceHome({ projects, profileName, error, showAllAttention, today, tracked }: {
-  projects: Project[];
-  profileName?: string;
-  error: string;
-  showAllAttention: boolean;
-  today: Date;
-  tracked: ReturnType<typeof useTrackedPackages>;
-}) {
-  const firstDate = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const { followed, uncheckedCount, pendingCount, failedCount, retry } = tracked;
-  const attention = rankAttentionPackages(followed);
-  const attentionChecks = uncheckedCount > 0 && <div className="workspace-home-check workspace-attention-checks">
-    <p role="status">
-      {pendingCount > 0 && `Checking Next Steps for ${pendingCount} ${pendingCount === 1 ? "package" : "packages"}…`}
-      {pendingCount > 0 && failedCount > 0 && " "}
-      {failedCount > 0 && `Could not check ${failedCount} ${failedCount === 1 ? "package" : "packages"}.`}
-    </p>
-    {failedCount > 0 && <Button variant="outline" type="button" onClick={retry}>Retry checks</Button>}
-  </div>;
-  const attentionPackageUrl = (projectId: string, packageId: string) => homePackageUrl(projectId, packageId, "next-steps");
-
-  const hour = today.getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const trackedKeys = new Set(followed.map(({ project, item }) => `${project.id}/${item.id}`));
-  const reviewKeys = new Set(attention.map(({ project, item }) => `${project.id}/${item.id}`));
-  const draftDates = projects.flatMap((project) => project.packages.map((item) => {
-    const key = `${project.id}/${item.id}`;
-    return { project, item, date: item.tenderDate, label: "Tender notice", tracked: trackedKeys.has(key), needsReview: reviewKeys.has(key) };
-  }));
-  const linkedDates = followed.flatMap(({ project, item, linked, schedule, attentionCount, verifyCount }) =>
-    linked && schedule?.kind === "planned"
-      ? [{ project, item, date: schedule.date, label: schedule.label, tracked: true, needsReview: !!(attentionCount || verifyCount) }]
-      : []);
-  const upcoming = [...draftDates, ...linkedDates]
-    .filter(({ date }) => Date.parse(date) >= firstDate)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const dateRows = upcoming.slice(0, 6);
-  const todayLabel = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  const stats = [
-    { label: "Tracked packages", value: followed.length },
-    { label: "Need attention", value: attention.length },
-    { label: "Upcoming dates", value: upcoming.length },
-  ];
-
-  return (
-    <div className="workspace-width workspace-content workspace-home-content">
-      {error && <p role="alert" className="workspace-error">{error}</p>}
-      {showAllAttention ? <FullAttentionList rows={attention}
-        projects={[...new Map(followed.map(({ project }) => [project.id, project])).values()]
-          .sort((a, b) => a.name.localeCompare(b.name))}
-        packageUrl={attentionPackageUrl} checks={attentionChecks} pending={uncheckedCount > 0} /> : <>
-        <header className="home-hero">
-          <div className="home-hero-text">
-            <p className="home-hero-date">{greeting}{profileName && `, ${profileName}`} · {todayLabel}</p>
-            <h1 className="workspace-home-greeting">Portfolio</h1>
-            <p className="home-hero-lead">The packages you track across your projects: what needs attention and what comes next.</p>
-          </div>
-          <dl className="home-stats">
-            {stats.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          </dl>
-        </header>
-        <div className="workspace-home-sections">
-          <section className="workspace-home-section home-card home-card-wide" aria-labelledby="home-attention" data-view="next-steps">
-            <div className="home-card-heading">
-              <span className="home-card-icon" data-tone="alert"><BellRing size={18} aria-hidden="true" /></span>
-              <h2 id="home-attention">Packages that need your attention</h2>
-              {attention.length > 0 && <span className="home-card-count">{attention.length}</span>}
-            </div>
-            {attention.length > 0 ? <>
-              <AttentionRows rows={attention.slice(0, 3)} packageUrl={attentionPackageUrl} />
-              {attention.length > 3 && <Link className="workspace-attention-link" href={`${attentionUrl()}#attention-list`}>
-                View all {attention.length} packages <ArrowRight size={16} aria-hidden="true" />
-              </Link>}
-            </> : uncheckedCount === 0 && <div className="workspace-home-empty workspace-home-attention-empty">
-              <p>{followed.length > 0 && "No tracked packages need attention. "}The packages you track appear here.</p>
-              <Button asChild variant="outline"><Link href="/workspace">Browse packages <ArrowRight aria-hidden="true" /></Link></Button>
-            </div>}
-            {attentionChecks}
-          </section>
-          <section className="workspace-home-section home-card home-card-wide" aria-labelledby="home-dates" data-view="timeline">
-            <div className="home-card-heading">
-              <span className="home-card-icon"><CalendarDays size={18} aria-hidden="true" /></span>
-              <h2 id="home-dates">Important dates</h2>
-              {upcoming.length > 0 && <span className="home-card-count">{upcoming.length}</span>}
-            </div>
-            <div id="home-date-results">
-              {dateRows.length ? <ul className="workspace-home-list">
-                {dateRows.map(({ project, item, date, label, needsReview }) => {
-                  const row = <>
-                    <time className="workspace-home-date" dateTime={date} aria-label={formatDate(date)}>
-                      <span>{new Date(date.slice(0, 10)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</span>
-                      {new Date(date.slice(0, 10)).getUTCDate()}
-                    </time>
-                    <span className="workspace-home-package">
-                      <strong>{item.name}</strong>
-                      <span>{label} · {project.name}{needsReview && " · Open Next Steps"}</span>
-                    </span>
-                    <ChevronRight size={16} className="workspace-home-arrow" aria-hidden="true" />
-                  </>;
-                  return (
-                    <li key={`${project.id}/${item.id}`}>
-                      <Link className="workspace-home-row" href={homePackageUrl(project.id, item.id, needsReview ? "next-steps" : "timeline")}>{row}</Link>
-                    </li>
-                  );
-                })}
-              </ul> : <p className="workspace-home-empty">No upcoming dates on record.</p>}
-            </div>
-          </section>
-        </div>
-      </>}
-    </div>
-  );
 }
 
 function field(data: FormData, name: string) {
@@ -277,10 +157,7 @@ function isCompactWorkspace() {
   return window.matchMedia(compactWorkspaceQuery).matches;
 }
 
-type WorkspaceSidebar = Exclude<WorkspaceArea, "home">;
-
-function WorkspaceScreen({ home, projects, profileName, projectId, navigate, chatId, preferences, speech, collapsedSidebars, toggleSidebar }: {
-  home: boolean;
+function WorkspaceScreen({ projects, profileName, projectId, navigate, chatId, preferences, speech, collapsedSidebars, toggleSidebar }: {
   projects: Project[];
   profileName?: string;
   projectId: string | null;
@@ -288,8 +165,8 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   chatId: string;
   preferences: PixiePreferences;
   speech?: PixieSpeech;
-  collapsedSidebars: Record<WorkspaceSidebar, boolean>;
-  toggleSidebar: (area: WorkspaceSidebar) => void;
+  collapsedSidebars: Record<WorkspaceArea, boolean>;
+  toggleSidebar: (area: WorkspaceArea) => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -332,12 +209,12 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   const packageTimeline = timeline?.packageId === monitoredPackageId && timeline?.projectId === linkedReference ? timeline : undefined;
   const packageTimelineError = timelineRequest.error ?? (timelineRequest.data && !packageTimeline ? "Could not read the timeline for this package." : undefined);
   const packageActions = usePackageReview(evidenceQuery, followedPackage ? project?.id : undefined, packageId, setError);
-  const view = home ? "home" : searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
-  const area: WorkspaceArea = home ? "home" : !projectId && !searchParams.has("edit") && (view === "home" || view === "chats") ? view : "projects";
+  const view = searchParams.get("view") === "local" ? "all" : searchParams.get("view") ?? "all";
+  const area: WorkspaceArea = !projectId && !searchParams.has("edit") && view === "chats" ? "chats" : "projects";
   const showAllAttention = searchParams.get("attention") === "all";
-  const sidebarCollapsed = area !== "home" && collapsedSidebars[area];
+  const sidebarCollapsed = collapsedSidebars[area];
   const drawerOpen = compact && mobileNav;
-  const areaLabel = area === "home" ? "Portfolio" : area === "chats" ? "Chat" : "My Workspace";
+  const areaLabel = area === "chats" ? "Chat" : "My Workspace";
   const savedChats = useWorkspaceChats();
   const [openedChatId, setOpenedChatId] = useState<string>();
   const packageChats = projects.flatMap((entry) => entry.packages.flatMap((draft) =>
@@ -375,8 +252,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   const today = new Date();
   const dateKey = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())).toISOString().slice(0, 10);
   const showProjectGallery = area === "projects" && !projectId && !editProject;
-  const tracked = useTrackedPackages(area === "home" ? activeProjects
-    : showProjectGallery && view !== "archived" ? visibleProjects : [], dateKey);
+  const tracked = useTrackedPackages(showProjectGallery && view !== "archived" ? visibleProjects : [], dateKey);
   const showCatalog = projectMode === "catalog" || showProjectGallery;
   const catalog = useMonitoring<ProjectCatalogData>(showCatalog ? "/projects" : null);
   const projectList = catalog.data?.projects;
@@ -604,7 +480,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   }, [sourceReference, packageId, packageTab, router]);
 
   const projectNavigation = <ProjectNavigation projects={projects} project={project} section={section} view={view} />;
-  const navigation = area !== "home" && <div className="workspace-nav">
+  const navigation = <div className="workspace-nav">
     <p className="workspace-sidebar-title">{areaLabel}</p>
     {area === "chats" ? <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} /> : projectNavigation}
   </div>;
@@ -642,10 +518,9 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
 
   return (<>
     <div className="workspace-shell" data-area={area} data-sidebar-collapsed={sidebarCollapsed}>
-      {area === "projects" ? <WorkspaceMenu inside={!!projectId || !!editProject}>{projectNavigation}</WorkspaceMenu> : navigation && <aside id="workspace-sidebar" aria-label={areaLabel} className="workspace-sidebar" hidden={sidebarCollapsed}>{navigation}</aside>}
+      {area === "projects" ? <WorkspaceMenu inside={!!projectId || !!editProject}>{projectNavigation}</WorkspaceMenu> : <aside id="workspace-sidebar" aria-label={areaLabel} className="workspace-sidebar" hidden={sidebarCollapsed}>{navigation}</aside>}
       <main id="workspace-main" className="workspace-main" tabIndex={-1}>
-        {/* Portfolio has no top bar: the WBG Prism bar above already names it. */}
-        {area !== "home" && <header className="workspace-topbar">
+        <header className="workspace-topbar">
           <div className="workspace-width workspace-topbar-inner">
           {/* The WBG Prism bar carries the sections, so the workspace has no icon rail;
               this button shows or hides the chats sidebar on wide screens. The projects menu has its own. */}
@@ -653,7 +528,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
             aria-expanded={!sidebarCollapsed} aria-controls="workspace-sidebar" onClick={() => toggleSidebar(area)}
             aria-label={sidebarCollapsed ? "Show chat history" : "Hide chat history"}
             title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}><PanelLeft size={20} aria-hidden="true" /></button>}
-          {navigation && <Dialog.Root open={drawerOpen} onOpenChange={setMobileNav}>
+          <Dialog.Root open={drawerOpen} onOpenChange={setMobileNav}>
             <Dialog.Trigger className="workspace-mobile-toggle" aria-controls={drawerOpen ? "workspace-mobile-sidebar" : undefined}
               aria-label={area === "chats" ? "Open chat history" : "Open project navigation"}><PanelLeft size={20} aria-hidden="true" /></Dialog.Trigger>
             <Dialog.Portal>
@@ -672,7 +547,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                 {navigation}
               </Dialog.Content>
             </Dialog.Portal>
-          </Dialog.Root>}
+          </Dialog.Root>
           {area === "chats" && <span className="workspace-area-label"><MessagesSquare size={16} aria-hidden="true" /> {areaLabel}</span>}
           {area === "projects" && <>
             <Link href="/workspace"><Folder size={16} aria-hidden="true" /> Projects</Link>
@@ -688,10 +563,8 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
             requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".prism-companion")?.focus());
           }}><Sparkles size={20} aria-hidden="true" /></button>}
           </div>
-        </header>}
+        </header>
         {tracked.loaders}
-        {area === "home" && <WorkspaceHome today={today} tracked={tracked} projects={activeProjects} profileName={profileName}
-          error={error} showAllAttention={showAllAttention} />}
         {area === "chats" && <div className="workspace-width workspace-chat-content">
           <div className="workspace-chat-heading">
             <h1 className={chatTitle ? "workspace-chat-title" : "sr-only"}>{chatTitle ?? "New chat"}</h1>
@@ -776,10 +649,9 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                 first={activeProjects.length === 0} error={catalogError} retry={catalog.retry} onOpen={openCatalogProject} />}
             </>
           )}
-          {packageId && showAllAttention && <Link className="workspace-attention-link workspace-attention-return"
-            href={`${attentionUrl(readAttentionFilters(searchParams))}#attention-list`}>
-            <ArrowLeft size={16} aria-hidden="true" /> Back to packages that need attention
-          </Link>}
+          {packageId && showAllAttention && <Button asChild variant="link">
+            <Link href="/portfolio/ttl#portfolio-signals"><ArrowLeft aria-hidden="true" /> Back to Portfolio signals</Link>
+          </Button>}
           {activePackage && <PackageDetail key={activePackage.id} details={activePackage}
             view={packageTab} onViewChange={changePackageTab}
             followed={!!followedPackage} onToggleFollow={toggleFollowedPackage} onRefresh={refreshNextSteps}
@@ -911,12 +783,10 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   </>);
 }
 
-/** The workspace. `home` renders the Portfolio screen, served at /portfolio. */
-export function Workspace({ home = false }: { home?: boolean }) {
+export function Workspace() {
   const params = useSearchParams();
-  const projectId = home ? null : params.get("project");
-  const base = home ? "/portfolio" : "/workspace";
-  const href = params.size ? `${base}?${params}` : base;
+  const projectId = params.get("project");
+  const href = params.size ? `/workspace?${params}` : "/workspace";
   const nextFocus = useRef<string | null>(null);
   const [collapsedSidebars, setCollapsedSidebars] = useState({ projects: false, chats: false });
   const demo = useDemoProfile();
@@ -963,7 +833,7 @@ export function Workspace({ home = false }: { home?: boolean }) {
     </main>;
   }
 
-  return <WorkspaceScreen key={`${profileId ?? "guest"}/${home ? "home" : projectId ?? "projects"}`} home={home} projects={projects} profileName={profileName} projectId={projectId} navigate={navigate} chatId={chatId} preferences={preferences} speech={speech}
+  return <WorkspaceScreen key={`${profileId ?? "guest"}/${projectId ?? "projects"}`} projects={projects} profileName={profileName} projectId={projectId} navigate={navigate} chatId={chatId} preferences={preferences} speech={speech}
     collapsedSidebars={collapsedSidebars} toggleSidebar={(area) => {
       setCollapsedSidebars((current) => ({ ...current, [area]: !current[area] }));
     }} />;

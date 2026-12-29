@@ -9,6 +9,7 @@ import { SidebarResizer, useSidebar } from "@/components/sidebar";
 import styles from "./workspace-menu.module.css";
 
 type View = { path: string; href?: string; label: string; Icon: LucideIcon; counted?: string };
+type SectionLink = Omit<View, "counted"> & { current?: "page" | "true"; count?: [number, string] };
 
 const views: View[] = [
   { path: "/my-workspace", label: "Overview", Icon: LayoutDashboard },
@@ -30,29 +31,40 @@ function Menu({ inside, children }: { inside?: boolean; children?: ReactNode }) 
 }
 
 function OpenMenu({ pathname, inside, children }: { pathname: string; inside?: boolean; children: ReactNode }) {
-  const aside = useRef<HTMLElement>(null);
-  const sidebar = useSidebar("workspace", { min: 208, max: 420 });
-  const { open, width } = sidebar;
   const documents = useContract("document-counts", documentCountsSchema).data?.total;
+  const links: SectionLink[] = views.map(({ counted, ...view }) => ({
+    ...view,
+    count: counted && documents ? [documents, counted] : undefined,
+    current: !within(pathname, view.path) ? undefined : inside || pathname !== view.path ? "true" : "page",
+  }));
+  return <SectionMenu name="workspace" title="My Workspace" links={links}>{children}</SectionMenu>;
+}
+
+export function SectionMenu({ name, title, links, children }: { name: string; title: string; links: SectionLink[]; children?: ReactNode }) {
+  const aside = useRef<HTMLElement>(null);
+  const sidebar = useSidebar(name, { min: 208, max: 420 });
+  const { open, width } = sidebar;
   const Toggle = open ? PanelLeftClose : PanelLeftOpen;
   const action = open ? "Close the menu" : "Open the menu";
+  const id = `${name}-views`;
   return (
     <aside ref={aside} className={styles.menu} data-open={open} style={open && width ? ({ "--menu-width": `${width}px` } as CSSProperties) : undefined}>
       <div className={styles.scroll}>
         <div className={styles.head}>
-          {open ? <p>My Workspace</p> : null}
-          <button type="button" className={styles.toggle} aria-label={action} title={action} aria-expanded={open} aria-controls="workspace-views" onClick={() => sidebar.setOpen(!open)}><Toggle size={20} aria-hidden="true" /></button>
+          {open ? <p>{title}</p> : null}
+          <button type="button" className={styles.toggle} aria-label={action} title={action} aria-expanded={open} aria-controls={id} onClick={() => sidebar.setOpen(!open)}><Toggle size={20} aria-hidden="true" /></button>
         </div>
-        <nav aria-label="My Workspace" id="workspace-views">
-          <ul className={styles.views}>{views.map(({ path, href = path, label, Icon, counted }) => (
-            <li key={path}>
-              <Link href={href} title={open ? undefined : label} aria-current={!within(pathname, path) ? undefined : inside || pathname !== path ? "true" : "page"}>
+        <nav aria-label={title} id={id}>
+          <ul className={styles.views}>{links.map(({ path, href = path, label, Icon, current, count }) => {
+            const [number, what] = count ?? [0, ""];
+            return <li key={path}>
+              <Link href={href} title={open ? undefined : label} aria-current={current}>
                 <span className={styles.icon}><Icon size={18} aria-hidden="true" /></span>
                 <span className={open ? styles.label : `${styles.label} sr-only`}>{label}</span>
-                {open && counted && documents ? <span className={styles.count} title={`${documents} ${counted}`}>{documents.toLocaleString("en-US")}<span className="sr-only"> {counted}</span></span> : null}
+                {open && number ? <span className={styles.count} title={`${number} ${what}`}>{number.toLocaleString("en-US")}<span className="sr-only"> {what}</span></span> : null}
               </Link>
-            </li>
-          ))}</ul>
+            </li>;
+          })}</ul>
         </nav>
         {open ? <div className={styles.more}>{children}</div> : null}
       </div>

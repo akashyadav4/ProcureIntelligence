@@ -18,6 +18,7 @@ router = APIRouter(tags=["portfolio"])
 def get_portfolio(
     request: Request,
     view: Literal["ttl", "contract_manager"] = Query(...),
+    scope: Literal["assigned", "all"] = Query("assigned", description="Assigned records or all accessible projects"),
     projectId: str | None = Query(None, description="Look at one project instead of your assignments"),
     period: Literal["7", "30", "90"] = Query("7", description="Comparison period in days"),
     region: list[str] | None = Query(None, description="Every filter can be repeated; any of its values matches"),
@@ -30,7 +31,7 @@ def get_portfolio(
 ) -> dict:
     return overview.portfolio(security.user_of(request) or "local", view, projectId, int(period), {
         "region": region, "country": country, "sector": sector, "theme": theme, "practice": practice, "projectLead": projectLead,
-        "category": category, "method": method, "stage": stage, "severity": severity})
+        "category": category, "method": method, "stage": stage, "severity": severity}, all_accessible=scope == "all")
 
 
 class Assignment(BaseModel):

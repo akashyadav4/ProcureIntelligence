@@ -14,6 +14,7 @@ import { ProjectCard } from "@/app/workspace/projects/project-card";
 import { summarizeProjectWork } from "@/app/workspace/projects/project-card-data";
 import { save } from "@/app/workspace/workspace-projects";
 import { messageOf, useApi } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 import { AddItem } from "../documents/add-item";
 import { anything, at, catalogSchema, catalogUrl, ratingTone, send, taskSchema, tasksSchema, useContract, watchListSchema, whyMissing, type Workspace } from "../shared/contract";
 import { Split, statusParts } from "../shared/charts";
@@ -21,6 +22,7 @@ import { DateText, PageHead, Pending } from "../shared/ui";
 import { countLevels, highestRated, levels, riskItems } from "../shared/risk-causes";
 import { RatingDial } from "../shared/risk-visuals";
 import { useMyRisks } from "../shared/use-my-risks";
+import shared from "../shared/dashboard.module.css";
 import own from "./overview.module.css";
 import { AddWatch } from "./add-watch";
 import "@/app/workspace/workspace.css";
@@ -46,11 +48,11 @@ type Home = { data?: Workspace; error?: Error; retry: () => void };
 
 function Tile({ id, title, Icon, count, actions, children }: { id: string; title: string; Icon: LucideIcon; count?: number; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className={own.tile} aria-labelledby={id}>
+    <section className={cn(shared.card, own.tile)} aria-labelledby={id}>
       <header className={own.tileHead}>
-        <span className={own.tileIcon}><Icon size={18} aria-hidden="true" /></span>
+        <span className={shared.icon}><Icon size={18} aria-hidden="true" /></span>
         <h2 id={id}>{title}</h2>
-        {count ? <span className={own.count}>{count}</span> : null}
+        {count ? <span className={shared.count}>{count}</span> : null}
         <div className={own.tileActions}>{actions}</div>
       </header>
       {children}
