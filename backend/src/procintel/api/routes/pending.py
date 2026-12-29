@@ -10,12 +10,6 @@ router = APIRouter(tags=["not available yet"])
 
 PENDING = [
     ("GET", "/projects/{project_id}/documents", "project documents and timelines"),
-    ("GET", "/projects/{project_id}/package-timelines", "project documents and timelines"),
-    ("GET", "/packages/{package_id:path}/risks-and-lessons", "packages"),
-    ("GET", "/packages/{package_id:path}/map", "packages"),
-    ("GET", "/packages/{package_id:path}/timeline", "packages"),
-    ("GET", "/packages/{package_id:path}/actions", "packages"),
-    ("GET", "/packages/{package_id:path}", "packages"),
     ("GET", "/plan-checks", "packages"),
     ("POST", "/packages/{package_id:path}/plan-check", "packages"),
     ("GET", "/monitoring/projects", "monitoring"),

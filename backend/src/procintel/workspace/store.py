@@ -57,6 +57,14 @@ def get(kind: str, owner: str, item_id: str, what: str | None = None) -> dict:
     return _record(row)
 
 
+def anyones(kind: str, item_id: str) -> list[tuple[str, dict]]:
+    """(owner, record) whoever owns it. Only for what is shared by naming people, as reviews are; the caller checks."""
+    with _db() as con:
+        rows = con.execute("SELECT id, created_at, updated_at, body, owner FROM workspace_items WHERE kind = ? AND id = ?",
+                           [kind, item_id]).fetchall()
+    return [(r[4], _record(r)) for r in rows]
+
+
 def create(kind: str, owner: str, body: dict) -> dict:
     item_id, at = f"{kind.replace('_', '-')}-{uuid.uuid4().hex[:12]}", now()
     with _db() as con:
