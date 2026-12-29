@@ -68,12 +68,12 @@ export type Answer = {
 
 export type Feedback = "helpful" | "not_helpful";
 export type Message = { id: string; role: "user" | "assistant"; text: string; answer?: Answer | null; feedback?: Feedback | null; created_at: string; /** Not in the contract: a made-up answer that an earlier version saved. */ sample?: boolean };
-export type Output = "auto" | "text" | "table" | "chart" | "map";
 export type Evidence = { id: string; reason: string; checks: string[]; citations: Citation[] };
 
-/** What a reply reports on its way: a stage, a finished paragraph, a page to open, or a problem to mention. */
+/** What a reply reports on its way: a stage, the answer so far or a finished paragraph of it, a page to open, or a problem to mention. */
 export type Progress = {
   stage: (stage: string) => void;
+  draft?: (answer: string) => void;
   text?: (paragraph: string) => void;
   open?: (href: string) => void;
   notice?: (text: string) => void;
@@ -81,14 +81,14 @@ export type Progress = {
 
 /** What the chat page needs, from the PRISM API or from Ask PRISM. */
 export type ChatService = {
-  /** Answers come from Ask PRISM: text from the reports, page commands, and no output choice or feedback. */
+  /** Answers come from Ask PRISM: text from the reports, page commands, and no feedback. */
   reports: boolean;
   maxLength: number;
   list(): Promise<Conversation[]>;
   create(): Promise<Conversation>;
   messages(conversationId: string): Promise<Message[]>;
   /** Resolves with the finished reply. */
-  send(conversationId: string, question: { text: string; output: Output }, progress: Progress, signal: AbortSignal): Promise<Message>;
+  send(conversationId: string, question: { text: string }, progress: Progress, signal: AbortSignal): Promise<Message>;
   feedback(messageId: string, value: Feedback): Promise<void>;
   evidence(claimId: string): Promise<Evidence>;
 };

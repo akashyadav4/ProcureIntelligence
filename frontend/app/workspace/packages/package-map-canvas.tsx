@@ -70,7 +70,7 @@ export default function PackageMapCanvas({ snapshot, satellite, onSelect }: {
     const shapes = sites.features.map((site) => {
       const country = site.properties.precision === "country";
       const layer = draw(site.geometry, site.properties.name + (country ? " · Country context" : ""), { kind: "site", id: site.id }, {
-        color: country ? "#495764" : "#184751", weight: 2, fillOpacity: country ? 0.8 : 0.09,
+        color: country ? "var(--wb-line-strong)" : "var(--wb-navy)", weight: 2, fillOpacity: country ? 0.8 : 0.09,
         fillColor: country ? "#fff" : undefined,
         dashArray: country || site.properties.precision === "approximate" ? "4 4" : undefined,
       }, country ? 8 : 6);

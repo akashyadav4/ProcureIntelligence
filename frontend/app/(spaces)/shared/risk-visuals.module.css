@@ -1,0 +1,48 @@
+.frame { container-type: inline-size; }
+.summary { display: grid; gap: 1rem; }
+.summary h2 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: var(--wb-ink-heading); }
+.summary h2 + p { margin-block: .25rem 1rem; color: var(--wb-ink-muted); font-size: .875rem; }
+@container (min-width: 48rem) { .summary:has(> :nth-child(2)) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+/* The digital speedometer, on a dark panel: the ring and the ticks light up to the rating, and the middle names it. */
+.rating { display: flex; flex-direction: column; }
+.rating .dial { flex: 1; }
+.dial { display: grid; align-content: center; justify-items: center; padding: 1.25rem .75rem 1rem; border-radius: 14px; background: radial-gradient(circle at 50% 48%, var(--wb-stage-glow), var(--wb-stage) 68%); }
+.dial svg { width: 100%; max-width: 25rem; overflow: visible; }
+.dial path { fill: none; stroke: var(--wb-stage-dim); stroke-width: 4; }
+.dial [data-lit="true"] path { stroke: var(--wb-stage-lit); stroke-width: 6; }
+.dial [data-on="true"] path { stroke: var(--wb-stage-bright); stroke-width: 9; filter: drop-shadow(0 0 5px var(--wb-stage-lit)); }
+.dial text { fill: var(--wb-stage-muted); font-size: 11.5px; dominant-baseline: middle; }
+.dial [data-on="true"] text { fill: var(--wb-stage-ink); font-weight: 700; }
+.dial line { stroke: var(--wb-stage-dim); stroke-width: 1.5; stroke-linecap: round; }
+.dial line[data-lit="true"] { stroke: var(--wb-stage-bright); stroke-width: 2.5; filter: drop-shadow(0 0 2px var(--wb-stage-lit)); }
+.dial circle { fill: var(--wb-stage); stroke: var(--wb-stage-lit); stroke-width: 1.5; filter: drop-shadow(0 0 8px var(--wb-stage-lit)); }
+.dial .reading { fill: var(--wb-stage-ink); font-size: 17px; font-weight: 700; text-anchor: middle; }
+.pill rect { fill: var(--wb-stage-glow); stroke: var(--wb-stage-bright); }
+.dial .pill text { fill: var(--wb-stage-ink); font-weight: 600; text-anchor: middle; }
+.dial figcaption { margin-top: .5rem; color: var(--wb-stage-muted); font-size: .8125rem; text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .dial line[data-lit="true"], .dial g[data-lit="true"] { animation: light .4s ease-out backwards; }
+}
+@keyframes light { from { opacity: .2; } }
+
+.note { display: flex; gap: .5rem; margin-top: 1rem; color: var(--wb-ink-muted); font-size: .8125rem; line-height: 1.25rem; }
+.note svg { flex: none; margin-top: .125rem; }
+
+/* The heatmap, in shades of blue, darker for more risk. The main cause at each level is filled, and every cell has its number. */
+.map { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
+.map th { font-size: .875rem; line-height: 1.25rem; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+.map thead th { padding-bottom: .25rem; color: var(--wb-ink-muted); font-size: .8125rem; text-align: center; }
+.map thead th:first-child { width: 40%; text-align: start; }
+.map tbody th { padding-inline-end: .5rem; }
+.map td { padding: 0; }
+.map td > * { display: grid; place-items: center; width: 100%; min-height: 2.75rem; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.map span { background: var(--wb-page); color: var(--wb-ink-muted); }
+.map button { background: var(--wb-surface); color: var(--wb-ink-heading); font-size: 1.0625rem; font-weight: 700; cursor: pointer; }
+.map button[data-main="true"] { background: var(--level); color: var(--on); }
+.map button { box-shadow: inset 0 0 0 2px var(--level); }
+.map button:hover { box-shadow: inset 0 0 0 2px var(--level), 0 0 0 2px var(--level); }
+.map [data-level="high"] { --level: var(--wb-blue-5); --on: var(--wb-on-blue-5); }
+.map [data-level="medium"] { --level: var(--wb-blue-3); --on: var(--wb-navy); }
+.map [data-level="low"] { --level: var(--wb-blue-2); --on: var(--wb-on-blue-2); }
+@media (forced-colors: active) { .gauge path { forced-color-adjust: none; } .map button { border: 1px solid; } }

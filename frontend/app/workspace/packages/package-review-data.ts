@@ -31,8 +31,10 @@ export function readPackageActions(packageId: string, data: unknown) {
   const { data: review } = packageActionsSchema.safeParse(data);
   if (!review || review.package_id !== packageId) return undefined;
   const { actions, toVerify } = groupPackageActions(review);
+  // The backend also lists its own findings here when it could not write any. That is not a field of the plan.
+  const noFindings = review.unavailable_fields.find(({ field }) => field === "findings")?.reason;
   return {
-    review, actions, toVerify,
+    review: { ...review, unavailable_fields: review.unavailable_fields.filter(({ field }) => field !== "findings") }, noFindings, actions, toVerify,
     summary: {
       missingFields: review.missing_fields.map(({ field }) => planFieldLabel(field)),
       actionCount: actions.length,

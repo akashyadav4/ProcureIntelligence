@@ -32,6 +32,43 @@ export const checkSchema = z.object({
 export type Check = z.infer<typeof checkSchema>;
 export const planSourcesSchema = listOf(z.object({ id: text, section: text, kind: text }));
 export const riskSchema = z.object({ overall: level.nullable(), parts: z.array(z.object({ kind: text, level })), claim_id: maybe, unavailable });
+const riskSource = z.object({ id: text, title: text, published_on: maybe, url: maybe }).nullable();
+export type RiskSource = z.infer<typeof riskSource>;
+/** The risk of each project, from the records. `/risk` of the contract is for scores, which the backend does not have yet. */
+export const risksSchema = listOf(z.object({
+  project_id: text, name: text, country: maybe, loaded: z.boolean(),
+  rating: z.object({ report_no: z.number(), reported_on: text, value: text, source: riskSource }).nullable(),
+  /** The part of the loan that is paid out, in percent. */
+  paid: z.object({ percent: z.number(), as_of: maybe }).nullable(),
+  /** The packages in the procurement plans, without the cancelled ones, and how many of them the plans record as finished. */
+  finished: z.object({ done: z.number(), total: z.number(), as_of: maybe }).nullable(),
+  warnings: z.array(z.object({ id: text, rule: text, title: text, reason: text, dimension: text, severity: level, package_id: maybe, package_name: maybe, since: maybe, source: riskSource })),
+}));
+export type ProjectRisk = z.infer<typeof risksSchema>["items"][number];
+/** Packages with an estimate and a contract, so that the two sums compare the same packages. */
+const signedSums = z.object({ count: z.number(), estimated_usd: z.number(), contract_usd: z.number() });
+const planGroup = z.object({
+  name: maybe, packages: z.number(), finished: z.number(), estimated_usd: z.number(), days: z.number().nullable(), timed: z.number(), signed: signedSums,
+  /** Contracts signed after their planned date, of those with both dates. */
+  signing: z.object({ late: z.number(), count: z.number() }),
+});
+export type PlanGroup = z.infer<typeof planGroup>;
+/** What the published procurement plans of one project show. Not in the contract: it is worked out from the records. */
+export const planAnalysisSchema = z.object({
+  project_id: text, newest: z.object({ published_on: maybe, url: maybe }).nullable(),
+  packages: z.object({ total: z.number(), finished: z.number(), estimated_usd: z.number() }),
+  signed: signedSums,
+  /** The middle number of days from notice to contract, and how many packages it comes from. */
+  tender: z.object({ days: z.number(), count: z.number() }).nullable(),
+  steps: z.array(z.object({ name: text, days_late: z.number(), late: z.number(), count: z.number() })),
+  methods: z.array(planGroup), categories: z.array(planGroup),
+});
+export type PlanAnalysis = z.infer<typeof planAnalysisSchema>;
+/** The colour of a World Bank risk rating. The page always shows the rating in the report's own word. */
+export const ratingTone = (value: string): Level => {
+  const word = value.toLowerCase();
+  return word === "low" ? "low" : word === "moderate" ? "medium" : "high";
+};
 export const expertsSchema = listOf(z.object({ type: z.enum(["person", "community"]), id: text, title: text, similar_project_count: z.number().nullish() }));
 
 export const reviewSchema = z.object({ id: text, reviewer: person, status: z.enum(["waiting", "approved", "changes_requested"]), message: maybe, comment: maybe });
@@ -63,8 +100,14 @@ export const tasksSchema = listOf(taskSchema);
 export type Task = z.infer<typeof taskSchema>;
 export const artifactSchema = z.object({ id: text, name: text, kind: text, plan_id: maybe, tags: z.array(text), content: answerBlock.nullish(), text: maybe, citations: z.array(citation).optional(), created_at: text });
 export const artifactsSchema = listOf(artifactSchema);
-const documentFields = z.object({ id: text, name: text, format: z.enum(["document", "data", "model"]), plan_id: maybe, tags: z.array(text), updated_at: text });
-export const documentsSchema = listOf(documentFields);
+const documentFields = z.object({ id: text, name: text, format: z.enum(["document", "data", "model"]), plan_id: maybe, tags: z.array(text), updated_at: text, url: maybe });
+/* The public documents with what PRISM read from them, put together in app/api/document-library.ts. */
+const evidence = z.object({ kind: z.enum(["statement", "rating", "result", "change", "package", "risk"]), text, detail: maybe, page: z.number().nullish(), on: maybe });
+export type Evidence = z.infer<typeof evidence>;
+const libraryDocument = z.object({ id: text, name: text, type: text.nullable(), project_id: text, published_on: text, url: text.nullable(), evidence: z.array(evidence).nullable() });
+export type LibraryDocument = z.infer<typeof libraryDocument>;
+export const librarySchema = listOf(libraryDocument);
+export const documentCountsSchema = z.object({ total: z.number(), projects: z.record(text, z.number()) });
 export const documentSchema = documentFields.extend({ passages: z.array(z.object({ locator: text, text })), original_language: maybe, translated: z.boolean().optional(), extension_id: maybe });
 
 const attention = z.object({ id: text, kind: z.enum(["due", "missing_step", "assigned", "suggestion"]), title: text, reason: maybe, route: text, due_date: maybe });
@@ -145,11 +188,11 @@ export async function finish<T extends { status: string; unavailable?: { reason:
 /** The page here for a place the contract names, such as "/workspace/plans/PL-001/decide". */
 export function pageFor(route: string) {
   if (/^\/(?:assistant|workbench)(?:[/?]|$)/.test(route)) return route;
-  if (/^\/search(?:\?|$)/.test(route)) return `/assistant${route}`;
+  if (/^\/search(?:\?|$)/.test(route)) return "/assistant";
+  if (route === "/workspace/risk") return "/my-workspace/risk";
   const plan = route.match(/^\/workspace\/plans(\/.*)?$/);
   if (plan) return `/plans${plan[1] ?? ""}`;
   const [, kind, id] = route.match(/^\/workspace\/(notes|tasks|artifacts|documents)(?:\/([\w-]+))?$/) ?? [];
   if (kind) return id ? `/documents/${id}` : `/documents?tab=${kind}`;
-  const [, run] = route.match(/^\/workspace\/sandbox\/([\w-]+)$/) ?? [];
-  return run ? `/sandbox/${run}` : "/my-workspace";
+  return "/my-workspace";
 }

@@ -4,24 +4,18 @@ import { ArrowUp, FileText, Mic, Paperclip, Square, X } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
 import { answerModel, documentTypes, fileSize, type useChatDocuments } from "@/app/workspace/pixie/chat-options";
 import { usePixieVoiceInput } from "@/app/workspace/pixie/pixie-voice";
-import type { Output } from "./chat-types";
 
-const outputs: { value: Output; label: string }[] = [
-  { value: "auto", label: "Automatic" }, { value: "text", label: "Text" }, { value: "table", label: "Table" }, { value: "chart", label: "Chart" },
-];
 const tool = "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-60 aria-pressed:bg-primary aria-pressed:text-primary-foreground pointer-coarse:size-11";
 const count = new Intl.NumberFormat("en");
 
 type Props = {
   input: RefObject<HTMLTextAreaElement | null>;
   empty: boolean;
-  /** Answers come from Ask PRISM: documents can be attached, and there is no output choice. */
+  /** Answers come from Ask PRISM: documents can be attached. */
   reports: boolean;
   maxLength: number;
   draft: string;
   setDraft: (text: string | ((current: string) => string)) => void;
-  output: Output;
-  setOutput: (output: Output) => void;
   documents: ReturnType<typeof useChatDocuments>;
   /** `answering` is this chat; `working` is any chat. */
   answering: boolean;
@@ -31,7 +25,7 @@ type Props = {
 };
 
 /** The message box, with the tools of Ask PRISM: documents, dictation, the message length and the answer model. */
-export function ChatComposer({ input, empty, reports, maxLength, draft, setDraft, output, setOutput, documents, answering, working, onSend, onStop }: Props) {
+export function ChatComposer({ input, empty, reports, maxLength, draft, setDraft, documents, answering, working, onSend, onStop }: Props) {
   const files = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   // Dictation fills the box. The person still reads and sends the message.
@@ -96,14 +90,6 @@ export function ChatComposer({ input, empty, reports, maxLength, draft, setDraft
         ) : null}
         <button type="button" aria-pressed={listening} disabled={dictation.finishing} aria-label="Dictate a message" title={listening ? "Stop dictation" : "Dictate a message"}
           onClick={dictation.toggle} className={tool}><Mic aria-hidden className="size-4.5" /></button>
-        {reports ? null : (
-          <label className="ms-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="max-sm:sr-only">Show as</span>
-            <select value={output} onChange={(event) => setOutput(event.target.value as Output)} className="min-h-9 cursor-pointer rounded-md border border-border bg-card px-2 text-foreground pointer-coarse:min-h-11">
-              {outputs.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-        )}
         <div className="ms-auto flex items-center gap-3 ps-2">
           {draft ? <span className={`text-xs tabular-nums ${draft.length >= maxLength * 0.9 ? "font-semibold text-(--wb-warning)" : "text-muted-foreground"}`}>
             <span className="sr-only">Message length: </span>{count.format(draft.length)}<span aria-hidden> / </span><span className="sr-only"> of </span>{count.format(maxLength)}

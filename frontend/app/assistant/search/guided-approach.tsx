@@ -7,13 +7,14 @@ import { codeLabel, roles } from "@/app/workspace/planning/plan-data";
 import { messageOf, useApi } from "@/lib/api-client";
 import { catalogSchema, catalogUrl, destinationSchema, pageFor, send } from "@/app/(spaces)/shared/contract";
 import { Choices, Field } from "@/app/(spaces)/shared/guide";
+import { plansUrl } from "@/app/(spaces)/plans/phases";
 import styles from "@/app/(spaces)/shared/spaces.module.css";
 import { Modal } from "@/app/(spaces)/shared/ui";
 import own from "./search.module.css";
 
+// “Find information” opened the search page, which is hidden for now.
 const goals = [
-  { value: "prepare_plan", label: "Prepare a procurement plan" },
-  { value: "find_information", label: "Find information" },
+  { value: "analyse_plans", label: "See how procurement plans went" },
   { value: "create_report", label: "Create a report" },
 ];
 
@@ -31,13 +32,15 @@ export function GuidedApproach() {
 function Questions() {
   const router = useRouter();
   const { data } = useApi(catalogUrl, catalogSchema);
-  const [goal, setGoal] = useState("prepare_plan");
+  const [goal, setGoal] = useState("analyse_plans");
   const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (state.busy) return;
     const form = new FormData(event.currentTarget);
     const project = String(form.get("project")), role = String(form.get("role"));
+    // The plan analysis has one page, so the backend need not choose it.
+    if (goal === "analyse_plans") return router.push(plansUrl(project));
     setState({ busy: true });
     try {
       const { data: found } = await send("POST", "guided-approach", destinationSchema, { goal, ...(project && { project }), ...(role && { user_role: role }) });

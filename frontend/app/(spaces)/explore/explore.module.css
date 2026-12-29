@@ -1,4 +1,9 @@
 .map, .mapLoading { height: clamp(20rem, 56vh, 34rem); border: 1px solid var(--wb-line); border-radius: 8px; background: var(--wb-surface-2); overflow: hidden; isolation: isolate; }
+/* Leaflet brings its own greys, so the map's own parts are named here. */
+.map:global(.leaflet-container) { background: var(--wb-surface-2); }
+.map :global(.leaflet-control.leaflet-bar) { border-color: var(--wb-line-strong); }
+.map :global(.leaflet-bar a) { border-color: var(--wb-line); background: var(--wb-surface); color: var(--wb-ink); }
+.map :global(.leaflet-bar a:hover) { background: var(--wb-tint); }
 .map:focus-visible { outline: 2px solid var(--wb-focus); outline-offset: 2px; }
 .mapLoading { display: grid; place-items: center; }
 .approximate { stroke-dasharray: 3 3; }

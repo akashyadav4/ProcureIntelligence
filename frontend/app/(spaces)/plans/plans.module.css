@@ -1,11 +1,11 @@
-/* The four phases. Each has its own colour; a phase that has not started shows a pale version of it. */
+/* The four phases. Each has its own colour; a phase that has not started is grey. */
 .ribbonBox, .line {
-  & [data-phase="understand"] { --phase: var(--nx-primary); }
-  & [data-phase="decide"] { --phase: var(--nx-highlight); }
-  & [data-phase="draft"] { --phase: var(--nx-secondary); }
-  & [data-phase="review"] { --phase: #0f9d8a; }
+  & [data-phase="understand"] { --phase: var(--wb-primary); }
+  & [data-phase="decide"] { --phase: var(--wb-info-icon); }
+  & [data-phase="draft"] { --phase: var(--wb-chart-blue); }
+  & [data-phase="review"] { --phase: var(--wb-chart-4); }
   & [data-phase] { --shade: var(--phase); }
-  & [data-phase][data-state="todo"] { --shade: color-mix(in srgb, var(--phase) 30%, var(--wb-surface)); }
+  & [data-phase][data-state="todo"] { --shade: var(--wb-chart-pale); }
 }
 
 .ribbonBox { container-type: inline-size; margin-block: .5rem 1.5rem; }
@@ -13,7 +13,8 @@
 .ribbon > svg { display: block; width: 100%; height: auto; overflow: visible; }
 .arc { fill: none; stroke: var(--shade); stroke-width: 28; filter: drop-shadow(0 6px 8px rgb(15 23 42 / .12)); }
 .arrow { fill: none; stroke: var(--shade); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.joint { fill: color-mix(in srgb, var(--shade) 78%, #04213f); }
+.joint { fill: var(--wb-primary-pressed); }
+.joint[data-state="todo"] { fill: var(--wb-chart-grey); }
 .ribbon li { position: absolute; top: 18.5%; width: 17.93%; aspect-ratio: 1; }
 .ribbon li > a {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: .75rem;

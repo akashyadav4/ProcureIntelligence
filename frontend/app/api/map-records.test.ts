@@ -7,7 +7,7 @@ const project = { projectId: "P100001", name: "Dummy water project", country: { 
 const items: Record<string, Record<string, unknown>[]> = {
   projects: [project],
   locations: [{ location_id: "L1", project_id: "P100001" }],
-  packages: Array.from({ length: 450 }, (_, i) => ({ package_id: `P100001/${i}`, project_id: "P100001", status: i < 100 ? "awarded" : "open" })),
+  packages: Array.from({ length: 450 }, (_, i) => ({ package_id: `P100001/${i}`, project_id: "P100001", status: i < 100 ? "awarded" : "open", plan_status: i < 100 ? "Completed" : null, first_notice_on: "2026-01-05" })),
 };
 const ask = async (path: string) => {
   const query = new URL(path, "http://backend").searchParams;

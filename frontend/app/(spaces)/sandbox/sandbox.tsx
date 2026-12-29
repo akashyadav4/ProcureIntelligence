@@ -31,7 +31,7 @@ export function Sandbox() {
     <PageHead title="Simulation sandbox" intro="Play past tenders against a plan's dates, with another method or start date. Your plan stays the same." />
     <div className={styles.stack}>
       {!plans.data ? <Pending what="plans" error={plans.error} retry={plans.retry} />
-        : !plan ? <Card title="Start with a plan"><p className={styles.muted}>A simulation needs a plan with a country and a target date.</p><div className="mt-4"><Button asChild><Link href="/plans/new">Start a plan</Link></Button></div></Card>
+        : !plan ? <Card title="No saved plan to simulate"><p className={styles.muted}>A simulation needs a saved plan, and new plans are off for now. The plan analysis shows how the published plans went.</p><div className="mt-4"><Button asChild variant="outline"><Link href="/plans">See the plan analysis</Link></Button></div></Card>
         : <Card title="How past tenders went"><div className={styles.stack}>
           <Field id="sim-plan" label="Plan">{(props) => <select {...props} className="max-w-[40rem]" value={plan} onChange={(event) => setPicked(event.target.value)}>{list.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>}</Field>
           <Tested key={plan} id={plan} />

@@ -1,5 +1,8 @@
 import { ID, proxyToApi, type ProxyEndpoint } from "@/lib/api-proxy";
+import { documentCounts, documentLibrary } from "../../document-library";
 import { mapRecords } from "../../map-records";
+import { planAnalysis } from "../../plan-analysis";
+import { riskRecords } from "../../risk-records";
 
 /* The endpoints of the PRISM API contract, v0.5, that the pages in app/(spaces) use. Plans themselves are in /api/workspace. */
 const get = (path: string, query?: string[]): ProxyEndpoint => ({ method: "GET", path: new RegExp(`^${path}$`), upstream: "/v1/", query });
@@ -28,6 +31,10 @@ const endpoints: ProxyEndpoint[] = [
   get("dimensions/[a-z-]+", paged), send("POST", "guided-approach"),
   // The map is in the backend, not in the contract.
   { ...get("geospatial", ["country", "sector", "projectId"]), read: mapRecords, timeoutMs: slow },
+  { ...get("document-library", ["project_id"]), read: documentLibrary, timeoutMs: slow },
+  { ...get("document-counts"), read: documentCounts },
+  { ...get("risk", ["project_id"]), read: riskRecords, timeoutMs: slow },
+  { ...get("plan-analysis", ["project_id"]), read: planAnalysis, timeoutMs: slow },
   send("POST", "data-queries", slow),
   get("workbench/(?:reports|report-templates|conflicts|missing-results)", paged), get(`workbench/reports/${ID}`),
   send("POST", "workbench/reports"), send("PUT", `workbench/(?:reports|missing-results)/${ID}`), send("POST", `workbench/conflicts/${ID}/resolution`),

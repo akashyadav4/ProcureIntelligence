@@ -128,6 +128,8 @@ export type PackageRecord = PackageSummary & {
   closingDate: string | null;
   notices: { noticeId: string; type: string; date: string | null; version: number | null; awardDate?: string | null }[];
   isr: unknown;
+  /** The contract value, or the plan's estimate while there is no contract. */
+  valueUsd?: number | null;
 };
 
 export const lifecycle = {
@@ -203,6 +205,12 @@ export function stageLabel(record: PackageSummary) {
   if (record.status === "replaced") return "Replaced";
   if (record.status === "cancelled" || record.status === "canceled") return "Canceled";
   return "Stage not reported";
+}
+
+/** How long a tender took, or how long it has been open. */
+export function tenderAge({ ageDays, awardDate }: Pick<PackageSummary, "ageDays" | "awardDate">) {
+  if (ageDays == null) return "Not reported";
+  return `${ageDays} ${ageDays === 1 ? "day" : "days"} ${awardDate ? "from notice to contract" : "since the notice"}`;
 }
 
 export function projectMatches(record: CatalogProject, query: string) {

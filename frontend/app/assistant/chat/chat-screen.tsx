@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, MessagesSquare, PanelLeftClose, PanelLeftOpen, Search, SquarePen, X } from "lucide-react";
+import { Download, MessagesSquare, PanelLeftClose, PanelLeftOpen, SquarePen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -21,7 +21,7 @@ type Shown = { messageId: string; number: number | null } | null | undefined;
 
 const iconButton = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground";
 
-// Search and the chats on the left, the conversation or the search results, and the sources of an answer on the right.
+// The chats on the left, the conversation or the search results, and the sources of an answer on the right.
 // Below 1024px one shows at a time. After Report FE's chat page. `children` is the page itself: the results on
 // /assistant/search, and nothing on a chat, which this draws.
 export function ChatScreen({ children }: { children: ReactNode }) {
@@ -45,10 +45,10 @@ export function ChatScreen({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <aside ref={aside} id="chat-sidebar" aria-label="Search and chats" style={width ? ({ "--chat-sidebar-width": `${width}px` } as CSSProperties) : undefined}
+      <aside ref={aside} id="chat-sidebar" aria-label="Chats" style={width ? ({ "--chat-sidebar-width": `${width}px` } as CSSProperties) : undefined}
         className={`${styles.sidebar} ${listOpen ? "flex w-full" : "hidden"} ${open ? "lg:flex" : "lg:hidden"} relative min-h-0 shrink-0 flex-col border-e border-border bg-card`}>
         <ChatSidebar conversations={chat.conversations} activeId={id} loading={!service && !error} onOpen={() => { speech.stop(); setListOpen(false); setShown(undefined); }} close={<>
-          <button type="button" aria-label="Close search and chats" onClick={() => setListOpen(false)} className={`${iconButton} lg:hidden`}><X aria-hidden className="size-5" /></button>
+          <button type="button" aria-label="Close the chats" onClick={() => setListOpen(false)} className={`${iconButton} lg:hidden`}><X aria-hidden className="size-5" /></button>
           <button type="button" aria-label="Close the sidebar" title="Close the sidebar" aria-expanded aria-controls="chat-sidebar" className={`${iconButton} max-lg:hidden`}
             onClick={() => { sidebar.setOpen(false); requestAnimationFrame(() => reopen.current?.focus()); }}><PanelLeftClose aria-hidden className="size-5" /></button>
         </>} />
@@ -58,10 +58,9 @@ export function ChatScreen({ children }: { children: ReactNode }) {
       <main id="main" className={`${listOpen || (chosen && !searching) ? "hidden lg:flex" : "flex"} relative isolate min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}>
         {searching ? null : <ChatGraphs busy={pending !== null && !pending.failed} talking={Boolean(messages?.length || pending)} />}
         <div className={`flex min-h-11 shrink-0 items-center gap-1 px-4 pt-2 ${searching && open ? "lg:hidden" : ""}`}>
-          <Button type="button" variant="outline" className="lg:hidden" onClick={() => setListOpen(true)}><MessagesSquare aria-hidden /> Search and chats</Button>
+          <Button type="button" variant="outline" className="lg:hidden" onClick={() => setListOpen(true)}><MessagesSquare aria-hidden /> Chats</Button>
           {open ? null : <div className="flex gap-1 max-lg:hidden">
             <button ref={reopen} type="button" aria-label="Open the sidebar" title="Open the sidebar" aria-expanded={false} aria-controls="chat-sidebar" onClick={() => sidebar.setOpen(true)} className={iconButton}><PanelLeftOpen aria-hidden className="size-5" /></button>
-            <Link href="/assistant/search" aria-label="Search" title="Search" className={iconButton}><Search aria-hidden className="size-5" /></Link>
             <Link href={chatHref(null)} aria-label="New chat" title="New chat" className={iconButton}><SquarePen aria-hidden className="size-5" /></Link>
           </div>}
           {!searching && service && conversation && messages?.length ? (

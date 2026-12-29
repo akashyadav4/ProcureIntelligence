@@ -7,7 +7,7 @@ import styles from "./shared/spaces.module.css";
 /** The frame of the pages built from the wireframe: the PRISM bar, the menu of My Workspace on its own pages, and the page. */
 export default function SpacesLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-colors="wb">
       <SiteHeader />
       <div className={styles.frame}>
         <WorkspaceMenu />

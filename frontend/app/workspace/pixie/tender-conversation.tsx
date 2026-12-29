@@ -6,7 +6,7 @@ import { PrismMark } from "@/components/prism-mark";
 import { Button } from "@/components/ui/button";
 import { PixieAvatar } from "./prism-companion";
 import type { AskSource } from "./ask-stream";
-import { answerModel, documentTypes, fileSize, maxMessageLength, starters, useChatDocuments, workspacePrompts } from "./chat-options";
+import { answerModel, documentTypes, fileSize, maxMessageLength, starters, useChatDocuments, promptsFor } from "./chat-options";
 import { usePixieVoiceInput, type PixieSpeech } from "./pixie-voice";
 
 /** `at` is when it was answered. Only the chat page saves it. */
@@ -45,7 +45,7 @@ export function TenderConversation({ inline = false, planning, turns, pending, n
   const [modelMenu, setModelMenu] = useState(false);
   const used = Math.round(draft.length / maxMessageLength * 100);
 
-  const suggestions = planning ? starters.map((starter) => ({ ...starter, prompt: starter.label })) : workspacePrompts;
+  const suggestions = planning ? starters.map((starter) => ({ ...starter, prompt: starter.label })) : promptsFor(true);
   const answering = !!pending && !pending.error;
 
   useEffect(() => {

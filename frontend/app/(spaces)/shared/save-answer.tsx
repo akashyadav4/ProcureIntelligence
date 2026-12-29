@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { AnswerBlock, Citation } from "@/app/assistant/chat/chat-types";
+import { plainOf } from "@/app/assistant/chat/reply-text";
 import { planListSchema } from "@/app/workspace/planning/plan-data";
 import { usePlanData } from "@/app/workspace/planning/use-plans";
 import { messageOf } from "@/lib/api-client";
@@ -30,7 +31,7 @@ export function SaveAnswer({ answer, trigger }: { answer: SavedAnswer; trigger: 
 /** The answer as plain text, with its sources under it. */
 export function answerAsText({ text, citations }: Pick<SavedAnswer, "text" | "citations">) {
   const sources = citations.map(({ number, title, locator }) => `[${number}] ${[title, locator].filter(Boolean).join(", ")}`);
-  return [text.replaceAll("**", "").trim(), sources.length ? `Sources:\n${sources.join("\n")}` : ""].filter(Boolean).join("\n\n");
+  return [plainOf(text).trim(), sources.length ? `Sources:\n${sources.join("\n")}` : ""].filter(Boolean).join("\n\n");
 }
 
 function SaveForm({ answer, onClose }: { answer: SavedAnswer; onClose: () => void }) {

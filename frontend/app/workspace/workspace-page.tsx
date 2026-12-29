@@ -8,7 +8,7 @@ import "./pixie/chat.css";
 /** The page body shared by /workspace and /portfolio: the WBG Prism bar and the workspace. */
 export function WorkspacePageBody({ home = false }: { home?: boolean }) {
   return (
-    <div className="workspace">
+    <div className="workspace" data-colors={home ? undefined : "wb"}>
       <SiteHeader skipTo="#workspace-main" />
       <Suspense fallback={<WorkspaceLoading />}>
         <Workspace home={home} />

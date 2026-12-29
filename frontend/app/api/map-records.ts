@@ -1,6 +1,6 @@
 /* The backend sends the map as totals, and the records behind it a page at a time. These read every page of one kind and
    put them together in the shape the screens read. */
-import { withCounts } from "./monitoring/project-packages";
+import { packageStates, withCounts } from "./monitoring/project-packages";
 
 type Ask = (path: string) => Promise<Response>;
 type Row = Record<string, unknown>;
@@ -39,5 +39,6 @@ export async function mapRecords(ask: Ask, query: URLSearchParams): Promise<Resp
   const failed = projects.failed ?? locations.failed ?? packages.failed;
   if (failed) return failed;
   const listed = packages.items as Parameters<typeof withCounts>[1];
-  return Response.json({ projects: projects.items.map((project) => withCounts(project, listed)), locations: locations.items, packages: packages.items });
+  const states = await packageStates(ask, projects.items.map(({ projectId }) => String(projectId)));
+  return Response.json({ projects: projects.items.map((project) => withCounts(project, listed, states)), locations: locations.items, packages: packages.items });
 }

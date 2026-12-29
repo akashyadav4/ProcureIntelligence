@@ -49,10 +49,10 @@ export function Tag({ children }: { children: ReactNode }) {
 }
 
 /** Links that switch between the parts of one page. */
-export function PageTabs({ label, tabs, current }: { label: string; tabs: { id: string; label: string; href: string }[]; current: string }) {
+export function PageTabs({ label, tabs, current }: { label: string; tabs: { id: string; label: string; href: string; count?: number }[]; current: string }) {
   return (
     <nav className={styles.tabs} aria-label={label}>
-      {tabs.map((tab) => <Link key={tab.id} href={tab.href} aria-current={tab.id === current ? "page" : undefined}>{tab.label}</Link>)}
+      {tabs.map((tab) => <Link key={tab.id} href={tab.href} aria-current={tab.id === current ? "page" : undefined}>{tab.label}{tab.count === undefined ? null : <span className={styles.tabCount}>{tab.count.toLocaleString("en-US")}</span>}</Link>)}
     </nav>
   );
 }

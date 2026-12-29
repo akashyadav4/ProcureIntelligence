@@ -1,11 +1,12 @@
-import { PlanList } from "./plan-list";
+import { PlanAnalysis } from "@/app/(spaces)/plans/plan-analysis";
+import { SavedPlans } from "@/app/(spaces)/plans/plans";
 import { PlanningEmpty, type PlanningProject } from "./planning-empty";
 
-/** The Planning part of a project: its plans, which open in the four-phase plan pages. `linked`: the project is in the catalog. */
+/** The Planning part of a project: what its published procurement plans show. `linked`: the project is in the catalog. */
 export function Planning({ project, linked }: { project: PlanningProject; linked: boolean }) {
-  if (linked) return <PlanList project={project} />;
   return <section className="project-documents" aria-labelledby="planning-title">
     <h2 id="planning-title">Planning</h2>
-    <PlanningEmpty title="No plans available">Plans are for projects linked to the project catalog.</PlanningEmpty>
+    {linked ? <div className="grid gap-6"><PlanAnalysis key={project.reference} reference={project.reference} /><SavedPlans reference={project.reference} /></div>
+      : <PlanningEmpty title="No plan analysis available">The analysis is for projects linked to the project catalog.</PlanningEmpty>}
   </section>;
 }

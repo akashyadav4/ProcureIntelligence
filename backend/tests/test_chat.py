@@ -14,6 +14,7 @@ from procintel.portfolio import records
 
 PROJECT = "P156634"
 CHAT = "/v1/assistant/conversations"
+STREAM = gateway.stream
 
 
 @pytest.fixture
@@ -22,6 +23,12 @@ def client():
     assert result["status"] == "applied", result["error"]
     with TestClient(create_app()) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def in_one_piece(monkeypatch):
+    """The model's messages come whole from `gateway.complete`, which the tests replace. `a_gateway` streams instead."""
+    monkeypatch.setattr(gateway, "stream", lambda messages, tools=None: iter([("message", gateway.complete(messages, tools))]))
 
 
 def call(name, **args):
@@ -113,8 +120,12 @@ def test_wrong_requests(client):
     assert client.get("/v1/evidence/claim-none").status_code == 404
 
 
+def a_package():
+    return lookups.run("search_packages", {"status": "finished", "limit": 1})["rows"][0]["package_id"]
+
+
 def test_every_lookup_reads_the_sample_and_refuses_bad_arguments(client):
-    given = {"get_project": {"project_id": PROJECT}, "project_progress": {"project_id": PROJECT},
+    given = {"get_project": {"project_id": PROJECT}, "get_package": {"package_id": a_package()}, "project_progress": {"project_id": PROJECT},
              "summarize": {"dataset": "packages", "group_by": "status"}}
     for name in lookups.LOOKUPS:
         result = lookups.run(name, given.get(name, {}))
@@ -126,7 +137,8 @@ def test_every_lookup_reads_the_sample_and_refuses_bad_arguments(client):
     big = lookups.run("search_packages", {"min_usd": "1000000"})
     assert big["total"] and all(r["contract_value_usd"] >= 1_000_000 for r in big["rows"])
     for name, args in (("search_packages", {"min_usd": "a lot"}), ("get_project", {"project_id": "P0"}),
-                       ("summarize", {"dataset": "contracts", "group_by": "status"}), ("drop_table", {})):
+                       ("summarize", {"dataset": "contracts", "group_by": "status"}), ("list_risks", {"level": "huge"}),
+                       ("search_packages", {"status": "lost"}), ("get_package", {"package_id": "P0/none"}), ("drop_table", {})):
         with pytest.raises(lookups.BadArgument):
             lookups.run(name, args)
 
@@ -160,3 +172,167 @@ def test_a_single_project_lookup_still_gives_rows_for_a_table(client, monkeypatc
     monkeypatch.setattr(gateway, "complete", lambda *a, **k: next(replies))
     answer = [v for kind, v in agent.run("How is it rated?", [], "") if kind == "answer"][0]
     assert {"rating", "value"} <= set(answer["rows"][0])
+
+
+def test_risks_and_states_are_those_the_screens_show(client):
+    shown = client.get("/v1/portfolio", params={"view": "ttl", "projectId": PROJECT}).json()["warnings"]
+    risks = lookups.run("list_risks", {"project_id": PROJECT})
+    assert risks["total"] == len(shown) == sum(risks["count_by_level"].values())
+    high = lookups.run("list_risks", {"level": "high"})
+    assert high["total"] == risks["count_by_level"]["high"] and {r["level"] for r in high["rows"]} == {"high"}
+    timelines = client.get(f"/v1/projects/{PROJECT}/package-timelines").json()["packages"]
+    finished = lookups.run("search_packages", {"status": "finished"})
+    assert finished["total"] == sum(p["status"] == "finished" for p in timelines)
+    late = lookups.run("search_steps", {"status": "late", "limit": 3})
+    assert len(late["rows"]) == 3 < late["total"] and all(r["days_late"] > 0 for r in late["rows"])
+
+
+def test_words_are_matched_loosely(client):
+    name = lookups.run("search_contracts", {"limit": 1})["rows"][0]["description"]
+    first = " ".join(name.split()[:4])
+    assert lookups.run("search_contracts", {"text": f"when will the {first} finish"})["total"]
+    assert lookups.run("search_contracts", {"text": "zzzz qqqq xxxx"})["total"] == 0
+
+
+def test_optional_arguments_may_be_null(client, monkeypatch):
+    properties = {s["function"]["name"]: s["function"]["parameters"] for s in lookups.schemas()}
+    assert properties["search_contracts"]["properties"]["text"]["type"] == ["string", "null"]
+    assert properties["get_project"]["properties"]["project_id"]["type"] == "string"
+    model(monkeypatch, call("search_contracts", project_id=None, supplier=None, limit=5), say("These are the largest [1]."))
+    chat = client.post(CHAT, json={}).json()
+    answer = ask(client, chat["id"], "What are the largest contracts?")[-1][1]["answer"]
+    assert "None" not in answer["citations"][0]["title"]
+    table = answer["blocks"][-1]
+    assert [b["title"] for b in answer["blocks"][:-1]] == ["Contracts", "Contract value in total"]
+    assert table["type"] == "table" and table["title"] == "Contracts" and table["citation_numbers"] == [1]
+    assert len(table["data"]["rows"]) == 5 < table["data"]["total_rows"] and table["data"]["truncated"]
+    headings = {c["label"]: c for c in table["data"]["columns"]}
+    assert headings["Value"]["unit"] == "USD" and headings["Signed"]["type"] == "date" and "Contract id" not in headings
+    assert answer["follow_ups"] and "What are the largest contracts?" not in answer["follow_ups"]
+
+
+def test_a_table_is_shown_only_when_the_answer_cites_a_list(client, monkeypatch):
+    chat = client.post(CHAT, json={}).json()
+    model(monkeypatch, call("get_project", project_id=PROJECT), say("It closes in 2026 [1]."))
+    assert ask(client, chat["id"], "When does it close?")[-1][1]["answer"]["blocks"] == []
+    model(monkeypatch, call("search_contracts"), call("list_risks", level="high"), say("Five high risks [2]."))
+    blocks = ask(client, chat["id"], "What are the high risks?")[-1][1]["answer"]["blocks"]
+    assert [b["title"] for b in blocks if b["type"] == "table"] == ["Risks: high"]
+    model(monkeypatch, call("search_contracts"), say("Here [1]."))
+    assert ask(client, chat["id"], "Largest contracts?", output="text")[-1][1]["answer"]["blocks"] == []
+
+
+def test_a_busy_gateway_is_waited_for_once_and_then_named(client, monkeypatch):
+    waits, replies = [], [gateway.GatewayBusy("429", 3), call("list_risks"), say("Some [1].")]
+
+    def complete(*_, **__):
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(gateway, "complete", complete)
+    monkeypatch.setattr(agent.time, "sleep", waits.append)
+    chat = client.post(CHAT, json={}).json()
+    assert ask(client, chat["id"], "Risks?")[-1][1]["answer"]["status"] == "answered" and waits == [3]
+    replies[:] = [gateway.GatewayBusy("429", 60)]
+    name, data = ask(client, chat["id"], "Risks?")[-1]
+    assert name == "error" and data["code"] == "gateway_busy" and waits == [3]
+
+
+def test_the_gateway_says_how_long_to_wait(monkeypatch):
+    for name, value in {"CHAT_URL": "https://gateway.test/{model}", "LLM_MODEL": "m", "TOKEN": "t"}.items():
+        monkeypatch.setenv(gateway.PREFIX + name, value)
+    for headers, wait in (({"retry-after": "7"}, 7), ({}, 60)):
+        with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(429, headers=headers))) as http:
+            with pytest.raises(gateway.GatewayBusy) as busy:
+                gateway.complete([], client=http)
+        assert busy.value.wait == wait
+
+
+def test_the_model_reads_less_than_the_table_holds():
+    brief = agent._brief({"total": 0, "url": "x", "note": None, "rows": [{"a": 1, "b": None}] * 15})
+    assert brief == {"total": 0, "rows": [{"a": 1}] * agent.ROWS}
+
+
+def a_gateway(monkeypatch, *replies):
+    """A gateway that streams: each reply is a list of deltas, or a whole response."""
+    for name, value in {"CHAT_URL": "https://gateway.test/{model}", "LLM_MODEL": "m", "TOKEN": "t"}.items():
+        monkeypatch.setenv(gateway.PREFIX + name, value)
+    queue = list(replies)
+
+    def reply(request):
+        assert json.loads(request.content)["stream"] is True
+        found = queue.pop(0)
+        if isinstance(found, httpx.Response):
+            return found
+        lines = [f"data: {json.dumps({'choices': [{'delta': d}]})}" for d in found]
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, text="\n\n".join([*lines, "data: [DONE]", ""]))
+
+    http = httpx.Client(transport=httpx.MockTransport(reply))
+    monkeypatch.setattr(gateway, "stream", lambda messages, tools=None: STREAM(messages, tools, http))
+
+
+def asked_in_pieces(name, args):
+    given = json.dumps(args)
+    return [{"tool_calls": [{"index": 0, "id": "c1", "function": {"name": name, "arguments": given[:5]}}]},
+            {"tool_calls": [{"index": 0, "function": {"arguments": given[5:]}}]}]
+
+
+def test_text_arrives_as_it_is_written_once_it_cites_a_source(client, monkeypatch):
+    pieces = ["The largest ", "is one [", "1]. ", "It ended ", "2022-09-08."]
+    a_gateway(monkeypatch, asked_in_pieces("search_contracts", {"limit": 3}), [{"content": p} for p in pieces])
+    chat = client.post(CHAT, json={}).json()
+    events = ask(client, chat["id"], "Largest contract?")
+    assert [d["text"] for n, d in events if n == "text"] == ["The largest is one [1]. ", "It ended ", "2022-09-08."]
+    assert events[-1][1]["text"] == "The largest is one [1]. It ended Sep 8, 2022."
+
+
+def test_text_without_a_source_is_never_shown(client, monkeypatch):
+    a_gateway(monkeypatch, [{"content": "Paris "}, {"content": "is the capital [3]."}])
+    events = ask(client, client.post(CHAT, json={}).json()["id"], "What is the capital of France?")
+    assert "text" not in [n for n, _ in events] and events[-1][1]["answer"]["status"] == "no_answer"
+
+
+def test_a_stream_may_be_refused_cut_short_or_come_whole(monkeypatch):
+    whole = httpx.Response(200, json={"choices": [{"message": say("Hello")}]})
+    cut = httpx.Response(200, headers={"content-type": "text/event-stream"}, text='data: {"choices": [{"delta": {"content": "Hel"}}]}\n\n')
+    a_gateway(monkeypatch, whole, cut, httpx.Response(429, headers={"retry-after": "7"}))
+    assert list(gateway.stream([])) == [("message", say("Hello"))]
+    with pytest.raises(gateway.GatewayError, match="stopped"):
+        list(gateway.stream([]))
+    with pytest.raises(gateway.GatewayBusy) as busy:
+        list(gateway.stream([]))
+    assert busy.value.wait == 7
+
+
+def test_one_marker_for_a_run_from_the_same_source():
+    assert agent._quiet("A [1]. B [1].\n\n- C [1]\n- D [2]\n- E [2]") == "A. B [1].\n\n- C [1]\n- D\n- E [2]"
+    assert agent._quiet("A [1][2]. B [2].") == "A [1][2]. B [2]."
+
+
+def test_figures_and_charts_come_with_broad_answers(client, monkeypatch):
+    chat = client.post(CHAT, json={}).json()
+    model(monkeypatch, call("get_project", project_id=PROJECT), say("It is a water project. " * 12 + "[1]"))
+    figures = [b for b in ask(client, chat["id"], "Tell me about it")[-1][1]["answer"]["blocks"] if b["type"] == "metric"]
+    project = lookups.run("get_project", {"project_id": PROJECT})
+    paid = sum(f["disbursed_usd"] for f in project["financing"])
+    assert [f["title"] for f in figures][:2] == ["Loan", "Loan paid out"] and all(f["citation_numbers"] == [1] for f in figures)
+    assert figures[1]["value"] == round(100 * paid / project["project"][0]["commitment_usd"]) and figures[1]["unit"] == "%"
+    model(monkeypatch, call("list_risks"), say("Most are medium [1]."))
+    blocks = ask(client, chat["id"], "Risks?")[-1][1]["answer"]["blocks"]
+    risks = lookups.run("list_risks", {})
+    assert [b["value"] for b in blocks if b["type"] == "metric"] == [risks["count_by_level"].get(level, 0) for level in ("high", "medium", "low")]
+    assert [b["type"] for b in blocks if b["type"] != "metric"] == ["chart", "table"]
+    model(monkeypatch, call("summarize", dataset="contracts", group_by="year"), say("It peaked [1]."))
+    blocks = ask(client, chat["id"], "By year?")[-1][1]["answer"]["blocks"]
+    assert [(b["type"], b["title"]) for b in blocks] == [("chart", "Contract value by year")]
+
+
+def test_the_highest_counts_come_from_every_group_not_only_the_largest_by_value(client):
+    counts = {}
+    for r in records.table("contract_view", [PROJECT]):
+        if r["supplier_name"]:
+            counts[r["supplier_name"]] = counts.get(r["supplier_name"], 0) + 1
+    ranked = lookups.run("summarize", {"dataset": "contracts", "group_by": "supplier"})["highest_counts_of_all"]
+    assert list(ranked.values()) == sorted(counts.values(), reverse=True)[:5] and all(counts[k] == n for k, n in ranked.items())

@@ -23,9 +23,6 @@
 .more { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--wb-line); }
 .more:empty { display: none; }
 .more h2 { padding: .25rem .625rem .375rem; color: var(--wb-ink-muted); font-size: .8125rem; font-weight: 400; }
-.recent a { display: block; padding: .5rem .625rem; border-radius: 8px; font-size: .875rem; line-height: 1.25rem; }
-.recent a:hover { background: var(--wb-tint-hover); }
-.recent small { display: block; color: var(--wb-ink-muted); font-size: .8125rem; }
 
 /* The projects page draws its own frame round the menu. */
 :global(.workspace-shell):has(> .menu) { grid-template-columns: auto minmax(0, 1fr); }

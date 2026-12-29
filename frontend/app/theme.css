@@ -33,7 +33,18 @@
   --shadow-xl: 0 12px 28px rgba(15, 23, 42, .16);
   --shadow-2xl: 0 18px 42px rgba(15, 23, 42, .18);
 
-  /* The World Bank tokens the app reads, mapped onto Nexus. */
+  /* The World Bank elevation and radii the app reads, mapped onto Nexus. */
+  --wb-shadow-popover: var(--shadow-lg);
+  --wb-shadow-float: var(--shadow-md);
+  --wb-radius-xs: 4px;
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 8px;
+  --wb-radius-lg: 12px;
+}
+
+/* The World Bank colours, mapped onto Nexus. Pages marked data-colors="wb" (My Workspace, Browse, Explore, Data Workbench
+   and Chat) keep the colours of the design guide, which globals.css holds. The dark theme is the same on every page. */
+:root:not(:has([data-colors="wb"])), :root[data-theme="dark"] {
   --wb-page: var(--nx-surface);
   --wb-surface: var(--nx-white);
   --wb-surface-2: #e6ebf1;
@@ -53,12 +64,6 @@
   --wb-success-icon: var(--nx-success);
   --wb-warning-icon: var(--nx-warning);
   --wb-error-icon: var(--nx-error);
-  --wb-shadow-popover: var(--shadow-lg);
-  --wb-shadow-float: var(--shadow-md);
-  --wb-radius-xs: 4px;
-  --wb-radius-sm: 6px;
-  --wb-radius-md: 8px;
-  --wb-radius-lg: 12px;
 }
 
 /* Nexus headings are 600 at every level. */
@@ -113,6 +118,16 @@
   --wb-error-icon: #ff6b72;
   --wb-neutral-bg: #1d2e46;
   --wb-neutral: #c3d0df;
+  --wb-chart-1: #34a7f2;
+  --wb-chart-2: #ff9800;
+  --wb-chart-4: #4ec2c0;
+  --wb-chart-pale: #3d4c5c;
+  /* The blue scale turns round, so the most still stands out the most. */
+  --wb-blue-2: #0169a1;
+  --wb-blue-4: #75ccec;
+  --wb-blue-5: #e3f6fd;
+  --wb-on-blue-2: #ffffff;
+  --wb-on-blue-5: #002244;
   --wb-shadow-popover: 0 8px 28px rgba(0, 0, 0, .55);
   --wb-shadow-float: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .5);
   --primary-foreground: #0b1424;

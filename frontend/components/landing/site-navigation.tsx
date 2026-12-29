@@ -7,7 +7,7 @@ import { Suspense, useRef, useState } from "react";
 
 /* The sections of PRISM, in the order of the wireframe. `paths` are the addresses that belong to each one. */
 const links = [
-  { id: "search", href: "/assistant", label: "Search and Chat", Icon: MessagesSquare, paths: ["/assistant"] },
+  { id: "search", href: "/assistant", label: "Chat", Icon: MessagesSquare, paths: ["/assistant"] },
   { id: "portfolio", href: "/portfolio", label: "Portfolio", Icon: BriefcaseBusiness, paths: ["/portfolio"] },
   { id: "workspace", href: "/my-workspace", label: "My Workspace", Icon: Layers3, paths: ["/my-workspace", "/workspace", "/plans", "/documents", "/sandbox", "/extensions"] },
   { id: "browse", href: "/browse", label: "Browse", Icon: Compass, paths: ["/browse"] },

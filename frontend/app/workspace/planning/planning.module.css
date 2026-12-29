@@ -1,6 +1,4 @@
 /* Planning: uses the workspace palette (--desk-*) and status colours (--wb-*), so both themes work. */
-.state { padding: .25rem 1.25rem 1.25rem; }
-.count { padding: .75rem 1.25rem; border-top: 1px solid var(--desk-border); color: var(--desk-muted); font-size: .8125rem; }
 .muted { color: var(--desk-muted); font-size: .875rem; }
 .source { margin-top: .5rem; color: var(--desk-muted); font-size: .8125rem; line-height: 1.25rem; }
 
@@ -8,20 +6,12 @@
   display: inline-flex; align-items: center; gap: .375rem; width: fit-content; padding: .125rem .625rem; border-radius: 999px;
   background: var(--wb-neutral-bg); color: var(--wb-neutral); font-size: .8125rem; line-height: 1.25rem; white-space: nowrap;
 }
-.badge[data-tone="in_progress"], .badge[data-tone="medium"], .badge[data-tone="suggested"] { background: var(--wb-tint); color: var(--desk-blue-strong); }
+.badge[data-tone="in_progress"], .badge[data-tone="suggested"] { background: var(--wb-tint); color: var(--desk-blue-strong); }
 .badge[data-tone="signed"] { background: var(--wb-success-bg); color: var(--wb-success); }
-.badge[data-tone="high"] { background: var(--wb-warning-bg); color: var(--wb-warning); }
-
-/* The list of plans */
-.tableScroll { overflow-x: auto; }
-.plans { width: 100%; border-collapse: collapse; font-size: .875rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; }
-.plans thead th { padding: .75rem 1rem; background: var(--desk-surface); color: var(--desk-muted); font-size: .8125rem; font-weight: 600; text-align: start; }
-.plans tbody :is(th, td) { padding: 1rem; overflow-wrap: break-word; border-top: 1px solid var(--desk-border); text-align: start; vertical-align: top; font-weight: 400; }
-.plans :is(th, td):first-child { padding-inline-start: 1.25rem; }
-.plans tbody tr:hover { background: var(--desk-surface); }
-.plans a { color: var(--desk-blue-strong); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-.plans time { white-space: nowrap; }
-.plans small { display: block; margin-top: .25rem; color: var(--desk-muted); font-size: .8125rem; }
+/* Levels of risk are shades of blue, darker for more. */
+.badge[data-tone="low"] { background: var(--wb-blue-2); color: var(--wb-on-blue-2); }
+.badge[data-tone="medium"] { background: var(--wb-blue-3); color: var(--wb-navy); }
+.badge[data-tone="high"] { background: var(--wb-blue-5); color: var(--wb-on-blue-5); }
 
 /* A plan beside similar projects */
 .finding { margin-bottom: 1rem; font-size: 1.125rem; line-height: 1.75rem; }
@@ -37,15 +27,3 @@
 .axis span:first-child { transform: none; }
 .axis span:last-child { transform: translateX(-100%); }
 .axisName { color: var(--desk-muted); font-size: .75rem; text-align: center; }
-
-/* On phones each plan is a block, with the column name beside each value. */
-@media (max-width: 48rem) {
-  .plans thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .plans, .plans tbody, .plans tr, .plans tbody :is(th, td) { display: block; }
-  .plans tr { padding: 1rem; border-top: 1px solid var(--desk-border); }
-  .plans tbody tr:first-child { border-top: 0; }
-  .plans tbody :is(th, td), .plans :is(th, td):first-child { padding: 0; border: 0; }
-  .plans tbody td { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .5rem; margin-top: .5rem; }
-  .plans tbody td::before { content: attr(data-label); color: var(--desk-muted); font-size: .8125rem; }
-  .plans td small { grid-column: 2; margin: 0; }
-}

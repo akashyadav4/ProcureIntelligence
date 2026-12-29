@@ -1,11 +1,10 @@
-/* The Overview: one wide card to go on with, then equal cards in a grid. */
+/* The Overview: two equal cards a row. */
 .page { container-type: inline-size; display: grid; gap: 1.25rem; }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-@container (max-width: 68rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 @container (max-width: 42rem) { .cards { grid-template-columns: minmax(0, 1fr); } }
 
-.tile, .hero { min-width: 0; border: 1px solid var(--wb-line); border-radius: 16px; background: var(--wb-surface); box-shadow: var(--shadow-sm); }
-.tile { display: flex; flex-direction: column; min-height: 21rem; padding: 1rem 1.25rem 1.25rem; }
+.tile { min-width: 0; border: 1px solid var(--wb-line); border-radius: 16px; background: var(--wb-surface); box-shadow: var(--shadow-sm); }
+.tile { display: flex; flex-direction: column; padding: 1rem 1.25rem 1.25rem; }
 .tileHead { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; margin-bottom: .75rem; }
 .tileIcon { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 10px; background: var(--wb-tint); color: var(--wb-primary); }
 .tileHead h2 { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; }
@@ -17,47 +16,17 @@
 .empty { display: grid; flex: 1; place-content: center; justify-items: center; gap: .75rem; padding: 1rem; color: var(--wb-ink-muted); font-size: .875rem; text-align: center; }
 
 /* The rows of a card: an icon, what it is, and one thing to do. */
-.rows { display: grid; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); }
 .rows > li { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; padding-block: .5rem; }
 .rows > li + li { border-top: 1px solid var(--wb-line); }
 .rowIcon { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; background: var(--wb-page); color: var(--wb-ink-muted); }
-.rowIcon[data-kind="due"] { background: var(--wb-error-bg); color: var(--wb-error); }
-.rowIcon[data-kind="missing_step"] { background: var(--wb-warning-bg); color: var(--wb-warning); }
-.rowIcon[data-kind="assigned"] { background: var(--wb-info-bg); color: var(--wb-info); }
-.rowIcon[data-kind="suggestion"] { background: var(--wb-success-bg); color: var(--wb-success); }
 .rowText { flex: 1; min-width: 0; }
 .rowText > :is(a, strong) { display: block; overflow: hidden; font-size: .9375rem; line-height: 1.375rem; font-weight: 600; text-overflow: ellipsis; }
+.oneLine > :is(a, p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot { margin-top: auto; padding-top: .75rem; }
 .rowText > a:hover { color: var(--wb-primary); text-decoration: underline; text-underline-offset: 3px; }
 .rowText > p { color: var(--wb-ink-muted); font-size: .8125rem; line-height: 1.25rem; }
-.rowActions { display: flex; flex: none; margin-inline-end: -.5rem; }
 .problem { margin-bottom: .5rem; color: var(--wb-error); font-size: .875rem; font-weight: 600; }
-
-/* Continue where you left off */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); overflow: hidden; }
-.heroMain { display: grid; align-content: space-between; gap: 1.25rem; padding: 1.5rem; }
-.heroTop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem 2rem; }
-.heroTop h2 { color: var(--wb-ink-muted); font-size: .875rem; font-weight: 600; }
-.heroTop h3 { margin-top: .25rem; font-size: 1.5rem; line-height: 2rem; font-weight: 600; overflow-wrap: anywhere; }
-.heroTop p { margin-top: .125rem; color: var(--wb-ink-muted); }
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
-.steps a { display: grid; gap: .5rem; padding: .75rem .25rem .25rem; border-radius: 8px; font-size: .875rem; }
-.steps a::before { content: ""; height: .375rem; border-radius: 999px; background: var(--wb-surface-2); }
-.steps [data-state="done"] a::before { background: var(--wb-success-icon); }
-.steps [data-state="current"] a::before { background: var(--wb-primary); }
-.steps a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.steps span { display: flex; align-items: center; gap: .375rem; }
-.steps strong { font-weight: 600; }
-.steps small { color: var(--wb-ink-muted); font-size: .8125rem; }
-.steps [data-state="todo"] :is(svg, strong) { color: var(--wb-ink-muted); }
-.steps [data-state="current"] svg { color: var(--wb-primary); }
-.steps [data-state="done"] svg { color: var(--wb-success); }
-.heroFacts { display: flex; flex-wrap: wrap; gap: .75rem 2.5rem; padding-top: 1.125rem; border-top: 1px solid var(--wb-line); font-size: .9375rem; }
-.heroFacts dt { color: var(--wb-ink-muted); font-size: .8125rem; }
-.recent { padding: 1.5rem 1.25rem; border-inline-start: 1px solid var(--wb-line); background: var(--wb-page); }
-.recent h2 { margin-bottom: .5rem; font-size: .875rem; font-weight: 600; }
-.recent .rowIcon { background: var(--wb-surface); }
-@container (max-width: 56rem) { .hero { grid-template-columns: minmax(0, 1fr); } .recent { border-inline-start: 0; border-top: 1px solid var(--wb-line); } }
-@container (max-width: 34rem) { .heroMain { padding: 1.25rem 1rem; } .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* My projects: the card of the projects page, one at a time. */
 .spotlight { display: flex; flex: 1; flex-direction: column; gap: .5rem; }
@@ -65,14 +34,16 @@
 .spotlight :global(.project-card) h2 { overflow-wrap: anywhere; font-size: 1.0625rem; line-height: 1.35; font-weight: 600; }
 .pager { display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--wb-ink-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 
-/* My risk: how many plans have each level, then the ones to look at first. */
-.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .5rem; }
-.levels > div { padding: .625rem .75rem; border-radius: 10px; background: var(--wb-page); }
-.levels dt { display: flex; align-items: center; gap: .375rem; color: var(--wb-ink-muted); font-size: .8125rem; }
-.levels dd { color: var(--wb-ink-heading); font-size: 1.5rem; line-height: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-/* The colours of the risk badges. */
-.levels [data-level="high"][data-some="true"] { background: var(--wb-warning-bg); & dt, & dd { color: var(--wb-warning); } }
-.levels [data-level="medium"][data-some="true"] { background: var(--wb-tint); & dt, & dd { color: var(--desk-blue-strong); } }
+/* My risk: how many risks have each level. Each one is a link. */
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .75rem; }
+.levels a { display: block; padding: .625rem .75rem; border: 1px solid transparent; border-radius: 10px; background: var(--wb-page); }
+.levels a:hover { border-color: currentColor; }
+.levels span { display: block; color: var(--wb-ink-muted); font-size: .8125rem; }
+.levels strong { display: block; color: var(--wb-ink-heading); font-size: 1.5rem; line-height: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Shades of blue, darker for more risk. */
+.levels [data-level="high"][data-some="true"] { background: var(--wb-blue-5); color: var(--wb-on-blue-5); & span, & strong { color: inherit; } }
+.levels [data-level="medium"][data-some="true"] { background: var(--wb-blue-3); color: var(--wb-navy); & span, & strong { color: inherit; } }
+.levels [data-level="low"][data-some="true"] { background: var(--wb-blue-2); color: var(--wb-on-blue-2); & span, & strong { color: inherit; } }
 
 .notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem; }
 .notes a { display: block; padding: .75rem .875rem; border-radius: 10px; background: var(--wb-page); }

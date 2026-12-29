@@ -1,11 +1,14 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, ArrowLeft, ArrowRight, BellRing, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardCheck, ClipboardList, FileText, Folder, FolderOpen, HardHat, Inbox, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, Sparkles, Star, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, BellRing, CalendarDays, Check, CircleAlert, ChevronRight, ClipboardCheck, ClipboardList, FileText, Folder, FolderOpen, HardHat, Inbox, MessagesSquare, Package as PackageIcon, PanelLeft, Pencil, Plus, ShieldAlert, Sparkles, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { PrismMark } from "@/components/prism-mark";
+import { DocumentLibrary } from "@/app/(spaces)/documents/document-library";
+import { Split, statusParts } from "@/app/(spaces)/shared/charts";
+import { documentCountsSchema, useContract } from "@/app/(spaces)/shared/contract";
+import { ProjectRiskSection } from "@/app/(spaces)/shared/risk-levels";
 import { Button } from "@/components/ui/button";
 import { AvailableProjects } from "./projects/available-projects";
 import { ProjectCatalog } from "./projects/project-catalog";
@@ -13,11 +16,11 @@ import { ApiResponse, MonitoringState, SourceValue } from "./monitoring/monitori
 import {
   countryName, formatDate, formatUsd, isCatalogProject, isProjectDocument, isProjectRecord, lifecycle, monitoringPackageDetails, packageStage,
   type CatalogProject, type PackageRecord, type PackageSummary, type ProjectCatalogData, type ProjectRecord,
+  tenderAge,
 } from "./monitoring/monitoring-data";
 import { useMonitoring } from "./monitoring/use-monitoring";
 import { ProjectCard } from "./projects/project-card";
 import { summarizeProjectWork } from "./projects/project-card-data";
-import { ProjectDocuments } from "./projects/project-documents";
 import { Planning } from "./planning/planning";
 import { planningUrl } from "./planning/plan-data";
 import { WorkspaceLoading } from "./workspace-loading";
@@ -126,7 +129,7 @@ function WorkspaceHome({ projects, profileName, error, showAllAttention, today, 
                 View all {attention.length} packages <ArrowRight size={16} aria-hidden="true" />
               </Link>}
             </> : uncheckedCount === 0 && <div className="workspace-home-empty workspace-home-attention-empty">
-              <p>{followed.length > 0 && "No tracked packages need attention. "}Open a package and select <strong>+</strong> to track it.</p>
+              <p>{followed.length > 0 && "No tracked packages need attention. "}The packages you track appear here.</p>
               <Button asChild variant="outline"><Link href="/workspace">Browse packages <ArrowRight aria-hidden="true" /></Link></Button>
             </div>}
             {attentionChecks}
@@ -211,14 +214,14 @@ function EmptyState({ icon, title, children }: { icon: ReactNode; title: string;
   );
 }
 
-function ProjectNavigation({ projects, project, section, view, signedIn }: {
+function ProjectNavigation({ projects, project, section, view }: {
   projects: Project[];
-  signedIn: boolean;
   project?: Project;
-  section: "packages" | "package" | "planning" | "documents";
+  section: "packages" | "package" | "planning" | "risk" | "documents";
   view: string;
 }) {
   const active = projects.filter((item) => !item.archived);
+  const documents = useContract(project?.monitoring ? "document-counts" : null, documentCountsSchema).data?.projects[project?.reference ?? ""];
   const recent = active.filter((item) => item.id !== project?.id).slice(0, 5);
 
   return (
@@ -233,8 +236,11 @@ function ProjectNavigation({ projects, project, section, view, signedIn }: {
           <li><Link href={planningUrl(project.id)} aria-current={section === "planning" ? "page" : undefined}>
             <ClipboardCheck size={16} aria-hidden="true" /> Planning
           </Link></li>
+          <li><Link href={projectUrl(project.id) + "&tab=risk"} aria-current={section === "risk" ? "page" : undefined}>
+            <ShieldAlert size={16} aria-hidden="true" /> Risk
+          </Link></li>
           <li><Link href={projectUrl(project.id) + "&tab=documents"} aria-current={section === "documents" ? "page" : undefined}>
-            <FileText size={16} aria-hidden="true" /> Documents
+            <FileText size={16} aria-hidden="true" /> Documents{documents ? <span className="workspace-nav-count" title={`${documents} documents`}>{documents.toLocaleString("en-US")}</span> : null}
           </Link></li>
         </ul>
       </section>}
@@ -249,8 +255,6 @@ function ProjectNavigation({ projects, project, section, view, signedIn }: {
       {!active.length && !project && <p>Your projects will appear here.</p>}
       <div className="workspace-nav-footer">
         <Link href="/workspace?view=archived" aria-current={!project && view === "archived" ? "page" : undefined}><Archive size={17} aria-hidden="true" /> Archived</Link>
-        <Link href="/">About PRISM <ArrowRight size={15} aria-hidden="true" /></Link>
-        {!signedIn && <div className="workspace-preview-account"><span><PrismMark /></span><div><strong>Preview workspace</strong><small>Saved on this device</small></div></div>}
       </div>
     </nav>
   );
@@ -302,7 +306,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
   const packageId = searchParams.get("package");
   const tab = searchParams.get("tab");
   const packageTab = packageTabs.find((view) => view === tab) ?? "overview";
-  const section = packageId ? "package" : tab === "documents" ? "documents" : tab === "planning" ? "planning" : "packages";
+  const section = packageId ? "package" : tab === "documents" ? "documents" : tab === "planning" || tab === "risk" ? tab : "packages";
   const savedProjectInfo = project?.catalog?.projectId === project?.reference ? project?.catalog : undefined;
   const linkedReference = project?.monitoring ? project.reference : null;
   const monitoredProject = useMonitoring<ProjectRecord>(linkedReference ? "/projects/" + encodeURIComponent(linkedReference) + "?include=packages" : null);
@@ -599,7 +603,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
     })();
   }, [sourceReference, packageId, packageTab, router]);
 
-  const projectNavigation = <ProjectNavigation projects={projects} project={project} section={section} view={view} signedIn={!!profileName} />;
+  const projectNavigation = <ProjectNavigation projects={projects} project={project} section={section} view={view} />;
   const navigation = area !== "home" && <div className="workspace-nav">
     <p className="workspace-sidebar-title">{areaLabel}</p>
     {area === "chats" ? <ChatHistory chats={savedChats} packageChats={packageChats} activeId={chatId} onNew={startChat} /> : projectNavigation}
@@ -791,18 +795,16 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
           )}
           {project && section === "planning" && <Planning linked={!!linkedReference}
             project={project} />}
+          {project && section === "risk" && <section className="project-documents" aria-labelledby="project-risk-title">
+            <h2 id="project-risk-title">Risk</h2>
+            {linkedReference ? <ProjectRiskSection key={linkedReference} reference={linkedReference} workspaceId={project.id} />
+              : <EmptyState icon={<ShieldAlert size={24} aria-hidden="true" />} title="No risks available">Risks are for projects linked to the project catalog.</EmptyState>}
+          </section>}
           {project && section === "documents" && (
             <section className="project-documents" aria-labelledby="project-documents-title">
               <h2 id="project-documents-title">Documents</h2>
-              {linkedReference && !projectRecord
-                ? <MonitoringState resource="project documents" retry={monitoredProject.retry} error={projectLoadError} />
-                : projectRecord && !documents
-                  ? <MonitoringState resource="project documents" retry={monitoredProject.retry} error="The project API returned an unreadable document list." />
-                  : documents?.length
-                    ? <ProjectDocuments documents={documents} />
-                    : <EmptyState icon={<FileText size={24} aria-hidden="true" />} title="No documents available">
-                        {linkedReference ? "The project API has no documents for this project." : "Documents appear for projects linked to the project catalog."}
-                      </EmptyState>}
+              {linkedReference ? <DocumentLibrary key={linkedReference} project={linkedReference} />
+                : <EmptyState icon={<FileText size={24} aria-hidden="true" />} title="No documents available">Documents appear for projects linked to the project catalog.</EmptyState>}
             </section>
           )}
           {project && section === "packages" && (
@@ -819,18 +821,13 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                   : project.packages.length > 0 && <div><dt>Earliest tender</dt>
                     <dd>{nextTender ? <time dateTime={nextTender}>{formatDate(nextTender)}</time> : "Unscheduled"}</dd></div>}
                 {projectPackageCounts && <div className="project-facts-status"><dt>Package status</dt><dd>
-                  <ul className="project-package-status" aria-label="Packages by status">
-                    {(["active", "finished", "stale", "replaced"] as const).map((status) => <li key={status} data-status={status}>
-                      {projectPackageCounts[status]} {status}
-                    </li>)}
-                  </ul>
+                  <Split label="Packages by status" parts={statusParts(projectPackageCounts)} />
                 </dd></div>}
               </dl>
               </section>}
               <div className="workspace-toolbar">
                 <div><h2 id="workspace-list-title">Procurement plan</h2>
                   {!linkedReference && <p className="procurement-description">Shape each package. Plan the next step.</p>}</div>
-                <Button type="button" onClick={() => setForm("new")} disabled={form !== null}><Plus /> Add package</Button>
               </div>
               {packageEditor}
               {linkedReference && !projectRecord && <MonitoringState resource="project data" retry={monitoredProject.retry} error={projectLoadError} />}
@@ -850,13 +847,12 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                       </select>
                     </label>}
                   </div>
-                  <div className="package-columns" aria-hidden="true"><span>Package</span><span>Procurement method</span><span>{projectRecord ? "Tender start / age" : "Tender date"}</span><span>{projectRecord ? "Status / phase" : "Details"}</span><span /></div>
+                  <div className="package-columns" aria-hidden="true"><span>Package</span><span>Procurement method</span><span>{projectRecord ? "Tender start" : "Tender date"}</span><span>{projectRecord ? "Status / phase" : "Details"}</span><span /></div>
                   {packages.length > 0 ? <ul className="workspace-list">
                     {packages.map((item) => {
                       const monitoring = item.monitoring;
                       const groupCode = monitoring?.procGroup;
                       const methodCode = monitoring?.methodCode;
-                      const age = monitoring?.ageDays;
                       const missing = missingDetails(item);
                       const CategoryIcon = item.category === "Works" ? HardHat : item.category === "Goods" ? PackageIcon : Users;
                       return <li key={item.id} className="workspace-package">
@@ -875,7 +871,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                           <span>
                             {monitoring && <span className="sr-only">Tender start </span>}
                             {item.tenderDate ? <time dateTime={item.tenderDate}>{formatDate(item.tenderDate)}</time> : <span className="package-value-empty">{monitoring ? "Not reported" : "Not scheduled"}</span>}
-                            {monitoring && <small className="package-row-meta">{age == null ? "Age not reported" : `${age} ${age === 1 ? "day" : "days"} old`}</small>}
+                            {monitoring?.ageDays != null && <small className="package-row-meta">{tenderAge(monitoring)}</small>}
                           </span>
                         </span>
                         {monitoring ? <span className="workspace-package-stage">
@@ -897,7 +893,7 @@ function WorkspaceScreen({ home, projects, profileName, projectId, navigate, cha
                     : "No packages match this stage."}</p>}
                 </div>
               ) : !form && (!linkedReference || projectRecord) && <EmptyState title="No packages yet" icon={<ClipboardList size={25} aria-hidden="true" />}>
-                {projectRecord ? "The project API returned no packages." : "Add a package to record its procurement method and planned tender date."}
+                {projectRecord ? "The project API returned no packages." : "This project has no packages on record."}
               </EmptyState>}
               {projectRecord && <>
                 {projectRecord.isr != null && <details className="monitoring-response">

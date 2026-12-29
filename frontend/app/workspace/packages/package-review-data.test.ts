@@ -33,3 +33,10 @@ test("uses the same counts for draft gaps, applicable actions, and lessons to ve
   });
   assert.equal(readPackageActions("another-package", actions), undefined);
 });
+
+test("a backend without lessons says why there are no actions, and does not list it as a field of the plan", () => {
+  const actions = { ...review(), unavailable_fields: [{ field: "findings", reason: "No past lessons are loaded." }, { field: "category", reason: "Not readable." }] };
+  const checked = readPackageActions("P1/A", actions);
+  assert.equal(checked?.noFindings, "No past lessons are loaded.");
+  assert.deepEqual(checked?.review.unavailable_fields.map(({ field }) => field), ["category"]);
+});
