@@ -153,7 +153,7 @@ def show_ready(gateway):
     show_password()
     print(f"   Data       {'loaded' if has_data else 'none yet: run `python run.py sample` (or sync)'}")
     if gateway:
-        print("   Gateway    connected (no endpoint uses a model yet)")
+        print("   Gateway    connected (the chat uses it)")
     show_token()
     print("\n   Stop:      python run.py down")
     print("=" * 62, flush=True)

@@ -75,6 +75,16 @@ team leads (`team.lead.a@example.com`). After pulling this change, run `python r
 The sync works out the map's tables (`map_*`, see `geospatial/index.py`) after copying the data. A store synced by an older
 version has none: the map answers 503 until the next sync.
 
+## Chat
+
+`/v1/assistant/conversations`, its `messages` (a stream), `feedback`, and `/v1/evidence/{claim_id}` follow the v0.5 contract.
+The model is the company gateway's: fill in `backend/.env` and start with `python run.py up --gateway`. Without it the chats
+can be listed and started, and a question returns an error event.
+
+The model picks from fixed lookups on the gold tables (`src/procintel/chat/lookups.py`); it writes no queries. An answer that
+cites none of them is returned as `no_answer`. Its figures are not checked one by one. The contents of documents are not
+loaded, only their titles. Set `PROCINTEL_CHAT_TOOLS=off` for a model that cannot call tools.
+
 ## My Workspace
 
 `python run.py sample` also adds example plans, notes, tasks, saved items and an assigned project for the shared token and
