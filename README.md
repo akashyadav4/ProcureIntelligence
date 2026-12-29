@@ -6,37 +6,40 @@ projects, and what to watch out for. Every answer points to the record it came f
 [Live demo](https://procureintelligence.vercel.app/) · [Documents](docs/README.md)
 
 > **Changed:** the backend was rebuilt on the new data model ([backend/README.md](backend/README.md), [databricks/README.md](databricks/README.md)).
-> The frontend and admin app are not started with it and need updating. The install scripts, `compose.yaml`, `scripts/` and the
+> `run.py` starts the backend and the web app; the admin app is not started and needs updating. The install scripts, `compose.yaml`, `scripts/` and the
 > sections below "Run it on your computer" still describe the earlier version.
 
 ## Run it on your computer
 
-This starts the backend API with the sample project (P156634). You need Python 3.11 or newer and Git; Node.js, Databricks
-and Docker are not needed. It is plain Python, so it works where shell scripts are blocked.
+This starts the backend API and the web app with the sample project (P156634). You need Python 3.11 or newer, Git, and for
+the web app Node.js 22.13 or later; Databricks and Docker are not needed. It is plain Python, so it works where shell scripts are blocked.
 
 ```sh
 git clone https://github.com/akashyadav4/ProcureIntelligence.git    # first time; later: git pull
 cd ProcureIntelligence
 python run.py setup     # once: installs the packages, writes backend/.env with your admin password
 python run.py sample    # loads the sample data; run it again after pulling new data
-python run.py up        # starts the API
+python run.py up        # starts the API and the web app
 ```
 
 (If `python` is not found, try `python3`, or on Windows `py`.)
 
-`up` prints the address, your username and password, the API token with a request you can paste, and whether data is
-loaded, then shows the log live in the same terminal. Ctrl+C leaves the log and the API keeps running; `up --no-logs` skips the log.
+`up` prints the web app's address, the API's, your username and password, the API token with a request you can paste, and
+whether data is loaded, then shows both logs live in the same terminal (`api |` and `web |`). Ctrl+C leaves the logs and
+both keep running; `up --no-logs` skips them. The first `up` installs the web app's packages. `up --api-only` leaves the web
+app out.
 
+- Web app: http://127.0.0.1:3000 (the next free port if that one is taken; `up` prints it). It talks to your own API.
 - API documentation: http://127.0.0.1:8100/docs
 - Sign in: user `admin`; the password is also in `backend/.env` (`PROCINTEL_ADMIN_PASSWORD`).
 - The portfolio view is empty until something is assigned to you. To look at the sample project, add `projectId=P156634`.
 
 | Command | What it does |
 |---|---|
-| `python run.py status` | Is it running |
-| `python run.py logs` / `logs --follow` | The last log lines / the live log |
+| `python run.py status` | What is running |
+| `python run.py logs` / `logs --follow` | The last log lines / the live logs |
 | `python run.py password` | Show the admin login again |
-| `python run.py down` | Stop it |
+| `python run.py down` | Stop both |
 
 ### The AI model (chat)
 

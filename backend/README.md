@@ -86,6 +86,19 @@ The model picks from fixed lookups on the gold tables (`src/procintel/chat/looku
 cites none of them is returned as `no_answer`. Its figures are not checked one by one. The contents of documents are not
 loaded, only their titles. Set `PROCINTEL_CHAT_TOOLS=off` for a model that cannot call tools.
 
+## Packages, documents, search and briefs
+
+| Calls | What the loaded data gives | What it does not |
+|---|---|---|
+| `/v1/packages/{id}` with `timeline`, `actions`, `risks-and-lessons`, `map`; `/v1/projects/{id}/package-timelines` | Notices, contracts, planned and actual plan dates, rule warnings, packages of the same method or category, project locations | No forecast, lessons, findings or actions; no site of a package itself. Predicted values are null |
+| `/v1/documents`, `/v1/files` | Titles, types and links of the public documents; your own tags, plan links and uploads | Document contents. Passages are only the quotes the data holds |
+| `/v1/search`, `/v1/search/answer` | Word search over projects, contracts, documents, suppliers, people, countries; the answer uses the chat model | No lessons, no meaning-based search, no `practice` or `language` filter |
+| `/v1/briefs` with reviews, sign-off, export, versions | The plan's own sections; a signed version never changes and its plan is read only | No risk, forecast, milestones or evidence in the brief |
+
+A review is answered by the named PRISM account signed in as itself, and signing needs every review approved. With the
+shared token or sign-in off there is one user for everybody, so a brief cannot be signed there. `GET /v1/experts` is still
+empty, so the screens have nobody to pick as reviewer.
+
 ## My Workspace
 
 `python run.py sample` also adds example plans, notes, tasks, saved items and an assigned project for the shared token and
