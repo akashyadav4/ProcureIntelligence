@@ -1,24 +1,27 @@
 #!/usr/bin/env python3
-"""Run the PRISM backend on your own computer. Standard library only; works on Windows, macOS and Linux.
+"""Run PRISM (backend API and web app) on your own computer. Standard library only; works on Windows, macOS and Linux.
 
     python run.py setup     once: backend/.env (with an admin password) and the Python packages in backend/.venv
                             (`up` does this itself on a first run)
     python run.py sample    load the one-project sample (P156634) and example items: no Databricks needed
     python run.py sync      copy the gold tables into the backend (source: PROCINTEL_DATA_SOURCE in backend/.env)
     python run.py sync --parquet FOLDER     ... from a folder of gold Parquet files instead (no Databricks needed)
-    python run.py up        start the API on port 8100 (PRISM_API_PORT), print the address and login, then show the logs
-                            live (Ctrl+C leaves them; the API keeps running). --no-logs returns to the prompt instead
+    python run.py up        start the API on port 8100 (PRISM_API_PORT) and the web app on port 3000 (PRISM_WEB_PORT, or
+                            the next free one), connected to each other, then show both logs live (Ctrl+C leaves them;
+                            both keep running). --no-logs returns to the prompt instead. --api-only leaves the web app out.
+                            The web app needs Node.js 20.9 or later; without it only the API starts
     python run.py up --gateway     ... with the company AI gateway: its settings are in their own file, backend/.env.company
                             (made on the first run), and are checked with one test request
-    python run.py logs [--follow]  the last lines of the log, or the live log
+    python run.py logs [--follow]  the last lines of both logs, or both live
     python run.py password  show the admin login again
     python run.py status    is it running
-    python run.py down      stop it
+    python run.py down      stop both
 """
 import os
 import secrets
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -28,9 +31,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 BACKEND = ROOT / "backend"
 NATIVE = ROOT / ".native"
+FRONTEND = ROOT / "frontend"
 ENV_FILE = BACKEND / ".env"
 COMPANY_FILE = BACKEND / ".env.company"    # the company gateway's settings, read only by `up --gateway`
 PID_FILE, LOG_FILE = NATIVE / "api.pid", NATIVE / "api.log"
+WEB_PID, WEB_LOG, WEB_PORT_FILE = NATIVE / "web.pid", NATIVE / "web.log", NATIVE / "web.port"
 PORT = os.environ.get("PRISM_API_PORT", "8100")
 URL = f"http://127.0.0.1:{PORT}"
 # What `setup` and `up` add to backend/.env, so that only the key is left to fill in. Change them there for another provider.
@@ -182,11 +187,13 @@ def show_token():
     print(f'   {curl} -H "Authorization: Bearer {token}" "{URL}/v1/portfolio?view=ttl&projectId=P156634"')
 
 
-def show_ready(gateway):
+def show_ready(gateway, web):
     with urllib.request.urlopen(URL + "/health", timeout=5) as r:
         has_data = b'"hasData":true' in r.read().replace(b" ", b"")
     print("\n" + "=" * 62)
-    print(" PRISM API IS READY\n")
+    print(" PRISM IS READY\n" if web else " PRISM API IS READY\n")
+    if web:
+        print(f"   Web app    {web}")
     print(f"   API        {URL}/v1")
     print(f"   Documents  {URL}/docs")
     show_password()
@@ -215,29 +222,47 @@ def show_ready(gateway):
     print("=" * 62, flush=True)
 
 
-def follow(start):
-    """Prints what the API writes to its log from `start` on, until Ctrl+C. The API keeps running."""
-    print("\nLive log. Ctrl+C leaves it; the API keeps running.\n", flush=True)
+def follow(starts):
+    """Prints what the API and the web app write to their logs from the given places on, until Ctrl+C. Both keep running."""
+    print("\nLive logs. Ctrl+C leaves them; PRISM keeps running.\n", flush=True)
+    held = {path: [name, start, b""] for (name, path), start in zip((("api", LOG_FILE), ("web", WEB_LOG)), starts)}
     try:
-        with LOG_FILE.open("rb") as log:
-            log.seek(start)
-            while True:
-                if chunk := log.read():
-                    sys.stdout.write(chunk.decode("utf-8", errors="replace"))
-                    sys.stdout.flush()
-                else:
-                    time.sleep(0.5)
+        while True:
+            quiet = True
+            for path, state in held.items():
+                name, at, rest = state
+                if not path.exists():
+                    continue
+                with path.open("rb") as log:
+                    log.seek(at)
+                    chunk = log.read()
+                if not chunk:
+                    continue
+                quiet = False
+                *lines, rest = (rest + chunk).split(b"\n")     # a line still being written waits for its end
+                state[1], state[2] = at + len(chunk), rest
+                for line in lines:
+                    print(f"{name} | {line.decode('utf-8', errors='replace').rstrip()}", flush=True)
+            if quiet:
+                time.sleep(0.5)
     except KeyboardInterrupt:
-        print("\nLeft the log. The API is still running (python run.py logs --follow to see it again).")
+        print("\nLeft the logs. PRISM is still running (python run.py logs --follow to see them again).")
+
+
+def size(path):
+    return path.stat().st_size if path.exists() else 0
 
 
 def logs(args):
     if not LOG_FILE.exists():
         stop("no log yet: run `python run.py up` first")
     if args == ["--follow"]:
-        follow(max(0, LOG_FILE.stat().st_size - 2000))
+        follow([max(0, size(LOG_FILE) - 2000), max(0, size(WEB_LOG) - 2000)])
     elif not args:
-        print("\n".join(LOG_FILE.read_text(errors="replace").splitlines()[-60:]))
+        for name, path in (("api", LOG_FILE), ("web", WEB_LOG)):
+            if path.exists():
+                for line in path.read_text(errors="replace").splitlines()[-40:]:
+                    print(f"{name} | {line}")
     else:
         stop(__doc__)
 
@@ -252,13 +277,12 @@ def answering():
 
 def start_api(log_start):
     NATIVE.mkdir(exist_ok=True)
-    detach = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     env = environment()
     env.setdefault("PROCINTEL_COOKIE_SECURE", "0")   # plain http on this computer, so that sign-in sticks
     env["PYTHONUNBUFFERED"] = "1"                    # a log line is in the file as soon as it is written
     with LOG_FILE.open("ab") as log:
         process = subprocess.Popen([venv_python(), "-m", "uvicorn", "procintel.api.app:app", "--port", PORT],
-                                   cwd=BACKEND, env=env, stdout=log, stderr=log, **detach)
+                                   cwd=BACKEND, env=env, stdout=log, stderr=log, **detached())
     PID_FILE.write_text(str(process.pid))
     for _ in range(60):
         if process.poll() is not None:
@@ -270,8 +294,72 @@ def start_api(log_start):
     stop(f"the API did not answer; see {LOG_FILE}")
 
 
+def web_url():
+    return f"http://127.0.0.1:{WEB_PORT_FILE.read_text().strip()}" if WEB_PORT_FILE.exists() else None
+
+
+def web_answering():
+    """Whether something listens on the web app's port. A page is not asked for, so the log stays clean."""
+    return WEB_PID.exists() and WEB_PORT_FILE.exists() and not port_free(int(WEB_PORT_FILE.read_text()))
+
+
+def port_free(port):
+    for family, host in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+        try:
+            with socket.socket(family, socket.SOCK_STREAM) as s:
+                s.settimeout(0.5)
+                if s.connect_ex((host, port)) == 0:
+                    return False
+        except OSError:
+            pass
+    return True
+
+
+def detached():
+    return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+
+
+def start_web(log_start):
+    """The web app, pointed at this API with this install's token. Returns its address, or None when it cannot run."""
+    if web_answering():
+        return web_url()
+    npm = shutil.which("npm")
+    if not npm:
+        print("Node.js is not installed, so only the API is started. For the web app install Node.js 20.9 or later.")
+        return None
+    NATIVE.mkdir(exist_ok=True)
+    if not (FRONTEND / "node_modules").exists():
+        print("first run of the web app: installing its packages (this takes a few minutes) ...", flush=True)
+        if subprocess.call([npm, "ci", "--no-audit", "--no-fund"], cwd=FRONTEND):
+            print("the web app's packages could not be installed, so only the API is started")
+            return None
+    wanted = int(os.environ.get("PRISM_WEB_PORT") or 3000)
+    port = next((p for p in range(wanted, wanted + 20) if port_free(p)), None)
+    if port is None:
+        print(f"ports {wanted} to {wanted + 19} are taken: set PRISM_WEB_PORT")
+        return None
+    # The web app's server calls this API, never a hosted one, and gets only the planner token from backend/.env.
+    env = {k: v for k, v in os.environ.items() if not k.startswith(MODEL_SETTINGS)}
+    env.update(PROCINTEL_API_URL=URL, NEXT_TELEMETRY_DISABLED="1",
+               PROCINTEL_MONITORING_TOKEN=environment().get("PROCINTEL_API_TOKEN", "").strip())
+    with WEB_LOG.open("ab") as log:
+        process = subprocess.Popen([npm, "run", "dev", "--", "--hostname", "127.0.0.1", "--port", str(port)],
+                                   cwd=FRONTEND, env=env, stdout=log, stderr=log, **detached())
+    WEB_PID.write_text(str(process.pid))
+    WEB_PORT_FILE.write_text(str(port))
+    for _ in range(180):
+        if process.poll() is not None:
+            break
+        if web_answering():
+            return web_url()
+        time.sleep(1)
+    print(WEB_LOG.read_bytes()[log_start:].decode("utf-8", errors="replace"))
+    print(f"the web app did not start; see {WEB_LOG}. The API is running.")
+    return None
+
+
 def up(args):
-    if set(args) - {"--gateway", "--no-logs"}:
+    if set(args) - {"--gateway", "--no-logs", "--api-only"}:
         stop(__doc__)
     global company
     write_env()
@@ -285,21 +373,41 @@ def up(args):
         write_company_env()
         check_gateway()
     new_token = ensure_token()
-    log_start = LOG_FILE.stat().st_size if LOG_FILE.exists() else 0
+    log_start, web_start = size(LOG_FILE), size(WEB_LOG)
     if answering():
         print("already running")
         if new_token:
             print("a new API token was made: run `python run.py down`, then `up`, for the API to accept it")
     else:
         start_api(log_start)
-    show_ready(gateway)
+    web = None if "--api-only" in args else start_web(web_start)
+    show_ready(gateway, web)
     if "--no-logs" not in args and sys.stdout.isatty():   # not when a script reads the output: it would wait for ever
-        follow(log_start)
+        follow([log_start, web_start])
+
+
+def stop_web():
+    if not WEB_PID.exists():
+        return False
+    try:
+        pid = int(WEB_PID.read_text())
+        if os.name == "nt":       # npm starts further processes: end the whole tree
+            subprocess.call(["taskkill", "/PID", str(pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            os.killpg(pid, signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+    WEB_PID.unlink()
+    WEB_PORT_FILE.unlink(missing_ok=True)
+    return True
 
 
 def down():
+    web = stop_web()
+    if web:
+        print("web app stopped")
     if not PID_FILE.exists():
-        print("nothing to stop")
+        print("nothing to stop" if not web else "the API was not running")
         return
     try:
         os.kill(int(PID_FILE.read_text()), signal.SIGTERM)
@@ -307,14 +415,15 @@ def down():
             if not answering():
                 break
             time.sleep(0.25)
-        print("still answering; it may need another moment" if answering() else "stopped")
+        print("still answering; it may need another moment" if answering() else "API stopped")
     except (OSError, ValueError):
-        print("it was not running")
+        print("the API was not running")
     PID_FILE.unlink()
 
 
 def status():
-    print(f"running at {URL}" if answering() else "not running")
+    print(f"API       {'running at ' + URL if answering() else 'not running'}")
+    print(f"Web app   {'running at ' + web_url() if web_answering() else 'not running'}")
 
 
 if __name__ == "__main__":
