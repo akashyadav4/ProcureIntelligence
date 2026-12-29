@@ -11,7 +11,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-from procintel.core import db, paths
+from procintel.core import appdb
 from procintel.workspace.errors import Problem, invalid, not_found
 
 MAX_PER_KIND = 5000
@@ -30,15 +30,10 @@ def now() -> str:
 
 @contextmanager
 def _db():
-    with _LOCK:
-        paths.APP_DB.parent.mkdir(parents=True, exist_ok=True)
-        con = db.connect(paths.APP_DB)
-        try:
-            con.execute("CREATE TABLE IF NOT EXISTS workspace_items (id VARCHAR PRIMARY KEY, kind VARCHAR, owner VARCHAR, "
-                        "created_at VARCHAR, updated_at VARCHAR, body JSON)")
-            yield con
-        finally:
-            con.close()
+    with appdb.connect() as con:
+        con.execute("CREATE TABLE IF NOT EXISTS workspace_items (id VARCHAR PRIMARY KEY, kind VARCHAR, owner VARCHAR, "
+                    "created_at VARCHAR, updated_at VARCHAR, body JSON)")
+        yield con
 
 
 def _record(row: tuple) -> dict:
