@@ -123,7 +123,7 @@ def test_export_is_a_word_file(client):
 
 
 def test_saved_records_name_real_data(client):
-    contract = client.get("/v1/geospatial").json()["contracts"][0]
+    contract = client.get("/v1/geospatial/records", params={"type": "contracts"}).json()["items"][0]
     made = client.post(W + "/bookmarks", json={"target_type": "contract", "target_id": contract["contract_id"]})
     assert made.status_code == 201 and made.json()["title"]
     again = client.post(W + "/bookmarks", json={"target_type": "contract", "target_id": contract["contract_id"]})
