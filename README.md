@@ -40,13 +40,19 @@ loaded, then shows the log live in the same terminal. Ctrl+C leaves the log and 
 
 ### The AI model (chat)
 
-The first `python run.py up` writes `backend/.env` with empty `PROCINTEL_GATEWAY_*` lines and says which to fill in. After
-filling them in, run `python run.py down`, then `up`.
+`python run.py setup` writes `backend/.env` with these lines. Add your key, then `python run.py down` and `up`:
 
-- **Testing with a Groq key:** paste it after `PROCINTEL_GATEWAY_TOKEN=` and leave the rest empty. Groq is a public
-  service, so use it with public data only. Its free limit is about two questions a minute.
-- **The company gateway:** fill in the chat URL, the model name, and either the four Azure login values or a ready token
-  ([what each one is](backend/.env.company.example)). `python run.py up --gateway` checks it with one test request.
+```sh
+PROCINTEL_GATEWAY_CHAT_URL=https://api.groq.com/openai/v1/chat/completions
+PROCINTEL_GATEWAY_LLM_MODEL=openai/gpt-oss-120b
+PROCINTEL_GATEWAY_TOKEN=
+```
+
+- **Testing:** a Groq key works as is. Groq is a public service, so use it with public data only. Its free limit is about
+  two questions a minute.
+- **Another provider or the company gateway:** change the address and model. For the company's Azure login, fill in the four
+  values instead of the token ([what each one is](backend/.env.company.example)). `python run.py up --gateway` checks the
+  model with one test request.
 
 Never commit `backend/.env`.
 

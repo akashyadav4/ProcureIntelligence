@@ -2,10 +2,10 @@
 """Run the PRISM backend on your own computer. Standard library only; works on Windows, macOS and Linux.
 
     python run.py setup     once: backend/.env (with an admin password) and the Python packages in backend/.venv
+                            (`up` does this itself on a first run)
     python run.py sample    load the one-project sample (P156634) and example items: no Databricks needed
     python run.py sync      copy the gold tables into the backend (source: PROCINTEL_DATA_SOURCE in backend/.env)
     python run.py sync --parquet FOLDER     ... from a folder of gold Parquet files instead (no Databricks needed)
-                            (`up` does this itself on a first run)
     python run.py up        start the API on port 8100 (PRISM_API_PORT), print the address and login, then show the logs
                             live (Ctrl+C leaves them; the API keeps running). --no-logs returns to the prompt instead
     python run.py up --gateway     ... and first check the company AI gateway with one test request
@@ -31,6 +31,10 @@ ENV_FILE = BACKEND / ".env"
 PID_FILE, LOG_FILE = NATIVE / "api.pid", NATIVE / "api.log"
 PORT = os.environ.get("PRISM_API_PORT", "8100")
 URL = f"http://127.0.0.1:{PORT}"
+# What `setup` and `up` write into a new backend/.env, so that only the key is left to fill in. Change them there for another
+# provider. Groq is a public service: public data only.
+MODEL_DEFAULTS = {"PROCINTEL_GATEWAY_CHAT_URL": "https://api.groq.com/openai/v1/chat/completions",
+                  "PROCINTEL_GATEWAY_LLM_MODEL": "openai/gpt-oss-120b"}
 
 
 def stop(message):
@@ -58,8 +62,8 @@ def environment(extra=None):
     return env
 
 
-def write_env():
-    """backend/.env, made from the example when it is not there, with the AI gateway's lines left empty to fill in."""
+def write_env(defaults=True):
+    """backend/.env, made from the example when it is not there, with the AI model's lines."""
     if not ENV_FILE.exists():
         password = secrets.token_urlsafe(12)
         text = (BACKEND / ".env.example").read_text()
@@ -68,7 +72,7 @@ def write_env():
         ENV_FILE.write_text(text)
         ENV_FILE.chmod(0o600)
         print("wrote backend/.env (the admin password is in it)")
-    add_gateway_lines()
+    add_gateway_lines(defaults)
 
 
 def setup():
@@ -109,11 +113,13 @@ def read_env():
     return values
 
 
-def add_gateway_lines():
-    """Adds the gateway lines backend/.env lacks, empty."""
+def add_gateway_lines(defaults):
+    """Adds the model lines backend/.env lacks. A line already there is left as it is."""
     template, have = BACKEND / ".env.company.example", read_env()
     absent = [line for line in template.read_text().splitlines()
               if line.startswith("PROCINTEL_GATEWAY_") and line.split("=")[0] not in have]
+    if defaults:
+        absent = [line + MODEL_DEFAULTS.get(line.split("=")[0], "") for line in absent]
     if absent:
         with ENV_FILE.open("a") as f:
             f.write("\n# The company AI gateway (see .env.company.example)\n" + "\n".join(absent) + "\n")
@@ -129,7 +135,10 @@ def check_gateway():
     """Sends one request through the gateway. Never prints a value."""
     if missing := gateway_missing():
         stop(f"The AI model is not set up. Fill in these in {ENV_FILE} and run this again:\n   " + "\n   ".join(missing))
-    print("Checking the company AI gateway ...", flush=True)
+    url = environment().get("PROCINTEL_GATEWAY_CHAT_URL", "")
+    if url == MODEL_DEFAULTS["PROCINTEL_GATEWAY_CHAT_URL"]:
+        print(f"Note: {url} is a public service, not a company gateway.")
+    print("Checking the AI model ...", flush=True)
     if subprocess.call([venv_python(), "-m", "procintel.core.gateway"], cwd=BACKEND, env=environment()):
         stop(f"The gateway is not working. Fill in or correct the PROCINTEL_GATEWAY_ lines in {ENV_FILE} and run this again.")
 
@@ -180,14 +189,17 @@ def show_ready(gateway):
         print("   AI model   filled in, not checked (`up --gateway` sends a test request)")
     show_token()
     if missing:
+        values = environment()
         print(f"\n   Please set the AI model in {ENV_FILE}")
-        print("   With a Groq key (testing), this one line is enough:")
-        print("      PROCINTEL_GATEWAY_TOKEN=<your key>")
-        print("   With the company gateway, fill in these:")
-        for name in missing:
-            print(f"      {name}=")
-        if any(name.endswith("TENANT_ID") for name in missing):
-            print("   (a ready token in PROCINTEL_GATEWAY_TOKEN replaces the four login lines)")
+        if any(name in missing for name in MODEL_DEFAULTS):
+            print("   Fill in:")
+            for name in missing:
+                print(f"      {name}=")
+        else:
+            print("   Paste your API key:")
+            print("      PROCINTEL_GATEWAY_TOKEN=<your key>")
+            print(f"   It is used with {values['PROCINTEL_GATEWAY_LLM_MODEL']} at {values['PROCINTEL_GATEWAY_CHAT_URL']}")
+            print("   (change those two lines to use another provider)")
         print("   Then: python run.py down, and python run.py up")
     print("\n   Stop:      python run.py down")
     print("=" * 62, flush=True)
@@ -251,7 +263,7 @@ def start_api(log_start):
 def up(args):
     if set(args) - {"--gateway", "--no-logs"}:
         stop(__doc__)
-    write_env()
+    write_env(defaults="--gateway" not in args)
     if not (BACKEND / ".venv").exists():
         print("first run: installing the packages ...", flush=True)
         setup()

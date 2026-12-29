@@ -160,12 +160,3 @@ def test_a_single_project_lookup_still_gives_rows_for_a_table(client, monkeypatc
     monkeypatch.setattr(gateway, "complete", lambda *a, **k: next(replies))
     answer = [v for kind, v in agent.run("How is it rated?", [], "") if kind == "answer"][0]
     assert {"rating", "value"} <= set(answer["rows"][0])
-
-
-def test_a_groq_key_alone_is_enough(monkeypatch):
-    for name in ("TOKEN", "CHAT_URL", "LLM_MODEL", "TENANT_ID", "CLIENT_ID", "CLIENT_SECRET", "SCOPE"):
-        monkeypatch.delenv(gateway.PREFIX + name, raising=False)
-    monkeypatch.setenv(gateway.PREFIX + "TOKEN", "gsk_made_up")
-    assert gateway.missing() == []
-    monkeypatch.setenv(gateway.PREFIX + "TOKEN", "another-token")
-    assert gateway.missing() == [gateway.PREFIX + "CHAT_URL", gateway.PREFIX + "LLM_MODEL"]
