@@ -1,6 +1,6 @@
 "use client";
 
-import { circleMarker, latLngBounds, map, tileLayer, type Map as LeafletMap } from "leaflet";
+import { divIcon, latLngBounds, map, marker, tileLayer, type Map as LeafletMap, type Marker } from "leaflet";
 import { Crosshair, Globe2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export default function ProjectMap({ places, selected, onSelect }: {
 }) {
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<LeafletMap>(null);
+  const pins = useRef(new Map<string, Marker>());
   const [tileError, setTileError] = useState(false);
 
   useEffect(() => {
@@ -53,20 +54,40 @@ export default function ProjectMap({ places, selected, onSelect }: {
     const view = instance.current;
     if (!view) return;
     const markers = places.map((place) => {
-      const chosen = place.id === selected;
+      const diameter = Math.round((place.radius ?? 7) * 1.3 + 12);
+      const body = document.createElement("span");
+      body.className = "explorePinBody";
+      body.style.setProperty("--pin-color", place.color ?? "var(--wb-primary)");
+      body.style.setProperty("--pin-size", `${diameter}px`);
+      if (place.approximate) body.dataset.approximate = "";
       const label = document.createElement("span");
-      label.textContent = place.title + (place.approximate ? " (approximate)" : "");
-      const color = place.color ?? "#0071bc";
-      return circleMarker(place.at, {
-        radius: (place.radius ?? 7) + (chosen ? 2 : 0),
-        weight: chosen ? 3 : 2,
-        color: place.approximate || chosen ? "#002244" : "#fff",
-        fillColor: place.approximate && !place.color ? "#fff" : color,
-        fillOpacity: 1,
-        className: place.approximate ? "exploreApproximate" : undefined,
-      }).bindTooltip(label).on("click", () => onSelect(place)).addTo(view);
+      label.className = "explorePinLabel";
+      label.textContent = place.title;
+      body.append(label);
+      const name = place.title + (place.approximate ? " (approximate)" : "");
+      const pin = marker(place.at, {
+        icon: divIcon({ html: body, className: "explorePin", iconSize: [diameter, diameter + 5], iconAnchor: [diameter / 2, diameter + 5] }),
+      }).on({
+        click: () => onSelect(place),
+        keydown: ({ originalEvent }: import("leaflet").LeafletKeyboardEvent) => {
+          if (originalEvent.key === "Enter" || originalEvent.key === " ") {
+            originalEvent.preventDefault();
+            onSelect(place);
+          }
+        },
+      }).addTo(view);
+      pin.getElement()?.setAttribute("aria-label", name);
+      return [place.id, pin] as const;
     });
-    return () => { for (const marker of markers) marker.remove(); };
+    pins.current = new Map(markers);
+    return () => { for (const [, pin] of markers) pin.remove(); };
+  }, [places, onSelect]);
+
+  useEffect(() => {
+    for (const [id, pin] of pins.current) {
+      pin.getElement()?.setAttribute("aria-pressed", String(id === selected));
+      pin.setZIndexOffset(id === selected ? 1000 : 0);
+    }
   }, [places, selected, onSelect]);
 
   useEffect(() => {

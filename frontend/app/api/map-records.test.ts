@@ -13,7 +13,11 @@ const ask = async (path: string) => {
   const query = new URL(path, "http://backend").searchParams;
   const all = items[query.get("type")!];
   const offset = Number(query.get("offset"));
-  return Response.json({ total: all.length, items: all.slice(offset, offset + Number(query.get("limit"))) });
+  return Response.json({
+    total: all.length,
+    items: all.slice(offset, offset + Number(query.get("limit"))),
+    documents: [{ evidenceId: offset ? "later-page" : "first-page" }],
+  });
 };
 
 test("reads every page of the records", async () => {
@@ -27,6 +31,7 @@ test("gives the screens projects with their package counts", async () => {
   assert.ok(isCatalogProject(map.projects[0]));
   assert.deepEqual(map.projects[0].packages, { active: 350, finished: 100, replaced: 0, stale: 0 });
   assert.equal(map.locations.length, 1);
+  assert.deepEqual(map.documents, [{ evidenceId: "first-page" }, { evidenceId: "later-page" }]);
 });
 
 test("gives back a reply that is not a page", async () => {

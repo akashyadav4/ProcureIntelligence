@@ -1,34 +1,67 @@
 "use client";
 
-import { ArrowUpRight, LocateFixed, SendHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, LocateFixed, MapPin, SendHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatUsd, procurementMethod, sourceUrl } from "@/app/workspace/monitoring/monitoring-data";
+import { formatDate, formatUsd, sourceUrl } from "@/app/workspace/monitoring/monitoring-data";
 import { projectUrl } from "@/app/workspace/pixie/companion-navigation";
 import { codeLabel } from "@/app/workspace/planning/plan-data";
 import { useSavedProjects } from "@/app/workspace/use-saved-projects";
 import { DateText, Pending, Tag } from "../shared/ui";
 import styles from "../shared/spaces.module.css";
-import { hasCoordinates, packageName, sourcesSchema, type MapAnswer, type MapLocation, type MapPackage, type MapProject, type MapSource } from "./explore-data";
+import { hasCoordinates, sourcesSchema, type MapAnswer, type MapEvidence, type MapLocation, type MapPackage, type MapProject, type MapSource } from "./explore-data";
 import { useContract } from "../shared/contract";
 import { timeUsed } from "./progress";
+import { LocationContracts, LocationRecord, PackageRecord, ProjectRecord } from "./explore-records";
 
-export function ProjectDetails({ project, location, item, locations, packages, onLocations, onPackages, onAsk }: {
+export function ProjectDetails({
+  project, location, item, locations, packages, documents, onLocations, onPackages, onAsk, onProject, onBackToLocation, onPackage,
+}: {
   project?: MapProject;
   location?: MapLocation;
   item?: MapPackage;
   locations: MapLocation[];
   packages: MapPackage[];
+  documents: MapEvidence[];
   onLocations: () => void;
   onPackages: () => void;
   onAsk: () => void;
+  onProject: () => void;
+  onBackToLocation: () => void;
+  onPackage: (id: string) => void;
 }) {
   const saved = useSavedProjects();
   const [now] = useState(() => Date.now());
+  if (item) return <div className="explorePanelBody">
+    <Button type="button" variant="ghost" size="sm" className="exploreBack" onClick={onBackToLocation}>
+      <ArrowLeft aria-hidden />{location ? "Back to contracts" : "Back to project"}
+    </Button>
+    <PackageRecord item={item} documents={documents} />
+  </div>;
+
+  if (location) return <div className="explorePanelBody">
+    <header className="exploreSelection">
+      <Button type="button" variant="ghost" size="sm" className="exploreBack" onClick={onProject}>
+        <ArrowLeft aria-hidden /> Project overview
+      </Button>
+      <h2><MapPin size={20} aria-hidden />{location.name || "Unnamed location"}</h2>
+      <p className={styles.muted}>{project?.name || location.project_id}</p>
+      {hasCoordinates(location) && <p className={styles.muted}>
+        {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}{location.is_approximate && " · Approximate"}
+      </p>}
+      {location.implementation_status && <p>{codeLabel(location.implementation_status)}</p>}
+      <LocationRecord location={location} documents={documents} />
+      <Button type="button" variant="outline" size="sm" className="exploreBack" onClick={onPackages}>
+        Browse packages ({packages.length.toLocaleString()})
+      </Button>
+    </header>
+    <LocationContracts location={location} onPackage={onPackage} packages={packages} />
+  </div>;
+
   if (!project) return <div className="explorePanelBody">
     <h2>Selection details</h2>
-    <p className={styles.muted}>Select a marker or a result to inspect the project and its records.</p>
+    <p className={styles.muted}>Select a map pin to see the contracts linked to that place.</p>
   </div>;
 
   const savedId = saved.get(project.projectId);
@@ -49,36 +82,22 @@ export function ProjectDetails({ project, location, item, locations, packages, o
         <label>Time used <strong>{used}%</strong><progress value={used} max={100} /></label>
         <p className={styles.muted}>{formatDate(project.approvedOn)} to {formatDate(project.closingDate)}</p>
       </div>}
+      <ProjectRecord project={project} />
     </section>
     <section className="exploreDetailSection">
-      <h3>{location?.name || "Locations"}</h3>
-      {location ? <>
-        <p className={styles.muted}>{hasCoordinates(location)
-          ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}${location.is_approximate ? " · Approximate" : ""}`
-          : "Coordinates are not reported."}</p>
-        {location.implementation_status && <p>{codeLabel(location.implementation_status)}</p>}
-      </> : <p className={styles.muted}>{mapped} of {locations.length} mapped
-        {locations.some(({ is_approximate }) => is_approximate) && " · Includes approximate locations"}</p>}
+      <h3>Locations</h3>
+      <p className={styles.muted}>{mapped} of {locations.length} mapped
+        {locations.some(({ is_approximate }) => is_approximate) && " · Includes approximate locations"}</p>
       <Button type="button" variant="outline" size="sm" onClick={onLocations}><LocateFixed aria-hidden /> Browse locations</Button>
     </section>
     <section className="exploreDetailSection">
       <h3>Related procurement</h3>
-      {item && <>
-        <p>{packageName(item)}</p>
-        <dl className="exploreFacts">
-          <div><dt>Status</dt><dd>{codeLabel(item.status ?? "unknown")}</dd></div>
-          <div><dt>Method</dt><dd>{procurementMethod(item.method_code ?? null)}</dd></div>
-          <div><dt>Awarded value</dt><dd>{formatUsd(item.contract_value_usd ?? null)}</dd></div>
-        </dl>
-      </>}
-      <p className={styles.muted}>{packages.length} {location ? "linked to this location" : "in this selection"}</p>
-      {!location && <p className={styles.muted}>{project.packages.finished} finished · {project.packages.active} active</p>}
+      <p className={styles.muted}>{packages.length} packages · {project.packages.finished} finished · {project.packages.active} active</p>
       <Button type="button" variant="outline" size="sm" onClick={onPackages}>Browse packages</Button>
     </section>
     <section className="exploreDetailSection">
       <h3>Sources</h3>
       {url && <a className="exploreSourceLink" href={url} target="_blank" rel="noreferrer">World Bank project record <ArrowUpRight aria-hidden size={14} /></a>}
-      {location && !!location.evidenceIds?.length && <p className={styles.muted}>Evidence IDs {location.evidenceIds.join(", ")}</p>}
       <div className={styles.row}>
         {savedId && <Link className="exploreSourceLink" href={projectUrl(savedId)}>Open project</Link>}
         <Button type="button" variant="outline" size="sm" onClick={onAsk}>Ask about this project</Button>

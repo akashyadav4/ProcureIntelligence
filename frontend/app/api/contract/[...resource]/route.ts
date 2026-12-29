@@ -28,6 +28,12 @@ const endpoints: ProxyEndpoint[] = [
   get("dimensions/[a-z-]+", paged), send("POST", "guided-approach"),
   // The map is in the backend, not in the contract.
   { ...get("geospatial", ["country", "sector", "projectId", "rules"]), read: mapRecords, timeoutMs: slow },
+  {
+    ...get("geospatial/records", ["type", "projectId", "place", "limit", "offset"]),
+    read: (ask, query) => ["locations", "contracts"].some((type) => type === query.get("type"))
+      ? ask(`/v1/geospatial/records?${query}`)
+      : Promise.resolve(Response.json({ title: "Choose locations or contracts." }, { status: 400 })),
+  },
   get("geospatial/data"), send("POST", "geospatial/ask", slow),
   send("POST", "data-queries", slow),
   get("workbench/(?:reports|report-templates|conflicts|missing-results)", paged), get(`workbench/reports/${ID}`),

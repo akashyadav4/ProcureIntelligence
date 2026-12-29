@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
-import { ChevronsUpDown, Layers, MapPin, PanelLeftClose, PanelLeftOpen, RotateCcw, Search, Sparkles, Undo2, X } from "lucide-react";
+import { ChevronsUpDown, Layers, Map as MapIcon, MapPin, PanelLeftClose, PanelLeftOpen, RotateCcw, Search, Sparkles, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -90,12 +90,12 @@ export function Explore() {
     setView({ ...view, ...update });
   }
 
-  function openContext(next: ContextTab) {
+  const openContext = useCallback((next: ContextTab) => {
     setTab(next);
     if (window.matchMedia("(max-width: 62rem)").matches) {
       requestAnimationFrame(() => document.getElementById("explore-context")?.scrollIntoView({ block: "start" }));
     }
-  }
+  }, []);
 
   function selectProject(id: string) {
     if (id !== projectId) {
@@ -209,7 +209,7 @@ export function Explore() {
   const location = shown.locations.find((item) => item.location_id === locationId);
   const item = shown.packages.find((item) => item.package_id === packageId);
   const projectLocations = shown.locations.filter(({ project_id }) => project_id === projectId);
-  const byLocation = useMemo(() => packagesByLocation(shown.packages), [shown.packages]);
+  const byLocation = useMemo(() => packagesByLocation(shown.packages, shown.locations), [shown.packages, shown.locations]);
   const projectPackages = location ? byLocation.get(location.location_id) ?? [] : shown.packages.filter(({ project_id }) => project_id === projectId);
   const packageResults = location ? projectPackages : shown.packages;
 
@@ -231,15 +231,15 @@ export function Explore() {
   }, [shown, byLocation, view.subject, view.approximate, view.reported, view.color, view.size]);
 
   const onPlace = useCallback((place: Place) => {
+    revision.current++;
     if (projectId !== place.projectId) {
-      revision.current++;
       setHistory((previous) => [...previous, { view, projectId }]);
       updateProject(place.projectId);
     }
     setLocationId(place.id);
     setPackageId("");
-    setTab("details");
-  }, [projectId, updateProject, view]);
+    openContext("details");
+  }, [openContext, projectId, updateProject, view]);
 
   const countries = [...new Map(data?.projects.map(({ country }) => [country.code, country.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const sectors = [...new Set(data?.projects.flatMap(({ sector }) => sector ? [sector] : []))].sort();
@@ -248,6 +248,7 @@ export function Explore() {
   function inspectLocation(id: string, owner: string) {
     selectProject(owner);
     setLocationId(id);
+    openContext("details");
   }
 
   function inspectPackage(id: string, owner: string) {
@@ -255,6 +256,7 @@ export function Explore() {
     selectProject(owner);
     setPackageId(id);
     setLocationId(priorLocation);
+    openContext("details");
   }
 
   function browse(subject: MapSubject) {
@@ -263,7 +265,7 @@ export function Explore() {
   }
 
   return <div className="explorePage">
-    <PageHead title="Explore" intro="Map project locations and inspect procurement records." />
+    <PageHead title="Explore" intro="Select a map pin to see the contracts linked to that place." />
     <div className="exploreToolbar">
       <form className="exploreSearch" onSubmit={find}>
         <Search aria-hidden size={18} />
@@ -277,7 +279,7 @@ export function Explore() {
         <Button type="button" size="sm" onClick={() => openContext("agent")}><Sparkles aria-hidden /> Map agent</Button>
       </div>
     </div>
-    <div className="exploreWorkspace" data-controls={controls} data-context={!!tab}>
+    <div className="exploreWorkspace" data-controls={controls} data-context={!!tab} data-location={!!location}>
       <aside id="explore-map-controls" className={`${styles.panel} exploreControls`} aria-label="Map controls">
         <header className="exploreSideHead">
           {controls && <h2>Map controls</h2>}
@@ -333,18 +335,24 @@ export function Explore() {
         </div>
       </aside>
 
-      <section className={styles.panel} aria-label="Project map">
+      <section className={`${styles.panel} exploreMapPanel`} aria-label="Project map">
         <header className="exploreMapHead">
-          <div>
-            <h2>{project?.country.name ?? (projectId ? "Project map" : "Global portfolio")}</h2>
-            <div className="exploreScope">
-              {projectId && <Tag>{projectId}</Tag>}{view.query && <Tag>{view.query}</Tag>}
-              {projectId && <Button type="button" variant="ghost" size="sm" onClick={() => selectProject("")}>Show all projects</Button>}
+          <div className="exploreMapHeading">
+            <MapIcon size={22} aria-hidden />
+            <div>
+              <h2>{project?.country.name ?? (projectId ? "Project map" : "Global portfolio")}</h2>
+              <div className="exploreScope">
+                {projectId && <Tag>{projectId}</Tag>}{view.query && <Tag>{view.query}</Tag>}
+                {location?.name && <span className="explorePlaceTag"><MapPin size={14} aria-hidden />{location.name}</span>}
+              </div>
             </div>
           </div>
-          {!tab && <Button type="button" variant="outline" size="sm" onClick={() => openContext(projectId ? "details" : "data")}>
-            {projectId ? "Details" : "Data"}
-          </Button>}
+          <div className="exploreMapActions">
+            {projectId && <Button type="button" variant="ghost" size="sm" onClick={() => selectProject("")}>Show all projects</Button>}
+            {!tab && <Button type="button" variant="outline" size="sm" onClick={() => openContext(projectId ? "details" : "data")}>
+              {projectId ? "Details" : "Data"}
+            </Button>}
+          </div>
         </header>
         <div className="exploreStage">
           {projectParam && !query.has("projectId") ? <div className="exploreMapLoading" role="status">The project ID is invalid.</div>
@@ -395,7 +403,7 @@ export function Explore() {
             ]} />
           ) : (
             <DataTable caption="Package results" rows={packageResults.slice(0, visibleRows)} rowKey={(row) => row.package_id} columns={[
-              { label: "Package", cell: (row) => <button className="exploreResultLink" onClick={() => inspectPackage(row.package_id, row.project_id)}>{packageName(row)}<small>{row.reference}</small></button> },
+              { label: "Package", cell: (row) => <button className="exploreResultLink" onClick={() => inspectPackage(row.package_id, row.project_id)}>{packageName(row)}<small>{[row.reference, row.category].filter(Boolean).join(" · ")}</small></button> },
               { label: "Status", cell: (row) => codeLabel(row.status ?? "unknown") },
               { label: "Awarded value", number: true, cell: (row) => formatUsd(row.contract_value_usd ?? null) },
             ]} />
@@ -414,8 +422,10 @@ export function Explore() {
             </TabsList>
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Close map context" onClick={() => setTab("")}><X aria-hidden /></Button>
           </header>
-          <TabsContent value="details">
+          <TabsContent value="details" key={`${projectId}/${locationId}/${packageId}`}>
             <ProjectDetails project={project} location={location} item={item} locations={projectLocations} packages={projectPackages}
+              documents={data?.documents ?? []} onProject={() => { setLocationId(""); setPackageId(""); }}
+              onBackToLocation={() => setPackageId("")} onPackage={setPackageId}
               onLocations={() => browse("locations")} onPackages={() => browse("packages")}
               onAsk={() => { setQuestion(`What is the progress of ${projectId}?`); setTab("agent"); }} />
           </TabsContent>
