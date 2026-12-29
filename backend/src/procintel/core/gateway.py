@@ -14,6 +14,8 @@ import sys
 import httpx
 
 PREFIX = "PROCINTEL_GATEWAY_"
+# For testing: a Groq key alone is enough. A public service, so never for data that is not public.
+GROQ = {"CHAT_URL": "https://api.groq.com/openai/v1/chat/completions", "LLM_MODEL": "openai/gpt-oss-120b"}
 LOGIN_URL = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
 
 
@@ -21,8 +23,13 @@ class GatewayError(RuntimeError):
     pass
 
 
-def _get(name: str) -> str:
+def _set(name: str) -> str:
     return (os.environ.get(PREFIX + name) or "").strip()
+
+
+def _get(name: str) -> str:
+    """The setting; with a Groq key, the Groq address and model stand in for empty ones."""
+    return _set(name) or (GROQ.get(name, "") if _set("TOKEN").startswith("gsk_") else "")
 
 
 def missing() -> list[str]:

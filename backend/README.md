@@ -78,8 +78,9 @@ version has none: the map answers 503 until the next sync.
 ## Chat
 
 `/v1/assistant/conversations`, its `messages` (a stream), `feedback`, and `/v1/evidence/{claim_id}` follow the v0.5 contract.
-The model is the company gateway's: fill in `backend/.env` and start with `python run.py up --gateway`. Without it the chats
-can be listed and started, and a question returns an error event.
+The model is the company gateway's: `up` writes the empty `PROCINTEL_GATEWAY_*` lines to `backend/.env`; fill them in and
+restart. To test with public data, a Groq key in `PROCINTEL_GATEWAY_TOKEN` is enough by itself. Without a model the chats can
+be listed and started, and a question returns an error event.
 
 The model picks from fixed lookups on the gold tables (`src/procintel/chat/lookups.py`); it writes no queries. An answer that
 cites none of them is returned as `no_answer`. Its figures are not checked one by one. The contents of documents are not
@@ -117,5 +118,5 @@ cases, not a forecast. Errors are `application/problem+json`; editing a plan or 
 `up` prints the address and the admin login, then shows the log live in the same terminal. Ctrl+C leaves the log and the
 API keeps running; `--no-logs` skips it.
 
-`up --gateway` adds the `PROCINTEL_GATEWAY_*` lines to `.env`, and once they are filled in sends one test request through
-the gateway. It starts only if that works. No endpoint uses a model yet, and embeddings are not set up.
+`up` adds the empty `PROCINTEL_GATEWAY_*` lines to `.env` and says which the chat still needs. `up --gateway` also sends one
+test request through the gateway, and starts only if that works. Only the chat uses a model; embeddings are not set up.
