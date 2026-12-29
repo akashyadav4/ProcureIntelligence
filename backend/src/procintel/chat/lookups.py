@@ -42,7 +42,9 @@ def _ids(args: dict) -> list[str]:
     if not wanted:
         return [p["projectId"] for p in facts.projects()]
     if not facts.project(wanted):
-        raise BadArgument(f"no such project: {wanted}")
+        # The chat history holds no ids, so a model may make one up: tell it which there are.
+        loaded = "; ".join(f"{p['projectId']} {p['name']}" for p in facts.projects()[:LIMIT])
+        raise BadArgument(f"no such project: {wanted}. The loaded projects are: {loaded}")
     return [wanted]
 
 
@@ -136,7 +138,8 @@ def summarize(args: dict) -> dict:
         entry[0] += 1
         entry[1] += r.get(money) or 0
     ordered = sorted(totals.items(), key=(lambda i: i[0]) if group_by == "year" else (lambda i: (-i[1][1], i[0])))
-    return {"total": len(ordered), "shown": min(len(ordered), LIMIT),
+    return {"total": sum(n for n, _ in totals.values()), "total_usd": round(sum(v for _, v in totals.values()), 2),
+            "groups": len(ordered), "shown": min(len(ordered), LIMIT),
             "rows": [{group_by: key, "count": n, "value_usd": round(v, 2)} for key, (n, v) in ordered[:LIMIT]]}
 
 
@@ -161,11 +164,12 @@ LOOKUPS = {
                         "Procurement packages. status is awarded or unknown; method is a code such as RFB or QCBS.",
                         {"project_id": TEXT, "text": TEXT, "status": TEXT, "method": TEXT, "category": TEXT,
                          "min_usd": NUMBER, "max_usd": NUMBER}, ()),
-    "search_contracts": (search_contracts, "Contract records", "contracts", "Signed contracts, largest first.",
+    "search_contracts": (search_contracts, "Contract records", "contracts", "Signed contracts, one by one, largest first. To rank or total suppliers, use summarize.",
                          {"project_id": TEXT, "text": TEXT, "supplier": TEXT, "method": TEXT, "category": TEXT,
                           "min_usd": NUMBER, "max_usd": NUMBER}, ()),
     "summarize": (summarize, "Totals", "contracts",
-                  "Counts and value in US dollars, grouped. dataset: contracts or packages.",
+                  "Counts and value in US dollars, grouped. total and total_usd cover all records, groups is how many groups there are. "
+                  "dataset: contracts or packages.",
                   {"dataset": TEXT, "group_by": TEXT, "project_id": TEXT}, ("dataset", "group_by")),
     "search_documents": (search_documents, "Project documents (titles only)", "plans",
                          "Which public documents a project has, with dates and links. Their contents are not loaded.",
@@ -174,8 +178,10 @@ LOOKUPS = {
 
 
 def schemas() -> list[dict]:
+    # An argument that may be left out may also be null: some models send null, and some services then refuse the reply.
     return [{"type": "function", "function": {"name": name, "description": about, "parameters": {
-                "type": "object", "properties": {k: dict(v) for k, v in args.items()}, "required": list(required)}}}
+                "type": "object", "required": list(required),
+                "properties": {k: {"type": v["type"] if k in required else [v["type"], "null"]} for k, v in args.items()}}}}
             for name, (_, _, _, about, args, required) in LOOKUPS.items()]
 
 
