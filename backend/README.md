@@ -53,7 +53,8 @@ The admin portal still calls them and will be updated later.
 | Endpoint | What it returns |
 |---|---|
 | `GET /v1/portfolio?view=ttl` or `contract_manager` | Projects, activities, contracts, planned and actual milestones, warnings, disbursement against plan, six months of history |
-| `GET /v1/geospatial` | Every map subject with one set of filters, custom `rules`, `bounds`, `asOf` and presets |
+| `GET /v1/geospatial` | Totals, country counts, clusters, legend and filter values for one set of filters, custom `rules`, `bounds`, `asOf` and presets |
+| `GET /v1/geospatial/records?type=packages` | The full records behind those totals, a page at a time: same filters, `limit` up to 200 and `offset` |
 | `GET /v1/geospatial/projects/{id}/implementation` | One project: areas, works, reported progress, results per report, future plan. `?asOf=` and `?compareTo=` take a date |
 | `GET /v1/geospatial/data` | The data loaded and the project's documents; `?q=` searches |
 | `POST /v1/geospatial/data` | Add your own csv, json, geojson, txt, md or pdf, or a link. Private to you. `DELETE .../{id}` removes it |
@@ -70,6 +71,9 @@ passed after that plan came out, so its state is not known. Links are fetched on
 Anything no loaded source holds is `null` and listed under `coverage`. A user sees a project in the TTL view when their
 username is a team lead's email or an admin assigned it; `?projectId=` looks at any project. The sample carries made-up
 team leads (`team.lead.a@example.com`). After pulling this change, run `python run.py sample` again.
+
+The sync works out the map's tables (`map_*`, see `geospatial/index.py`) after copying the data. A store synced by an older
+version has none: the map answers 503 until the next sync.
 
 ## My Workspace
 

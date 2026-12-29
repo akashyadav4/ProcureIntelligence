@@ -45,13 +45,15 @@ def _add_details(con, projects: list[dict]) -> None:
     for p in projects:
         p["themes"], p["teamLeads"] = [], []
     loaded = {r[0] for r in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+    # all projects, or only those asked for: a page must not read the themes of every project
+    chosen, ids = ("", []) if len(by_id) > 1000 else (f"WHERE project_id IN ({', '.join('?' for _ in by_id) or 'NULL'}) ", list(by_id))
     if "project_theme" in loaded:
-        for pid, name, level, share in con.execute("SELECT project_id, name, level, share_percent FROM project_theme "
-                                                   "ORDER BY project_id, level, share_percent DESC, name").fetchall():
+        for pid, name, level, share in con.execute(f"SELECT project_id, name, level, share_percent FROM project_theme {chosen}"
+                                                   "ORDER BY project_id, level, share_percent DESC, name", ids).fetchall():
             if pid in by_id:
                 by_id[pid]["themes"].append({"name": name, "level": level, "sharePercent": share})
     if "project_team" in loaded:
-        for pid, name in con.execute("SELECT project_id, name FROM project_team ORDER BY project_id, member_no").fetchall():
+        for pid, name in con.execute(f"SELECT project_id, name FROM project_team {chosen}ORDER BY project_id, member_no", ids).fetchall():
             if pid in by_id:
                 by_id[pid]["teamLeads"].append(name)
 
@@ -71,6 +73,14 @@ def list_projects(q: str | None = None, country: str | None = None, active: bool
         params.append((today or date.today()).isoformat())
     items = [p for p in _query(where, params, today) if only is None or p["projectId"] in only]
     return {"total": len(items), "limit": limit, "offset": offset, "projects": items[offset:offset + limit]}
+
+
+def projects(project_ids: list[str], today: date | None = None) -> list[dict]:
+    """These projects, in the order asked for."""
+    if not project_ids:
+        return []
+    found = {p["projectId"]: p for p in _query([f"project_id IN ({', '.join('?' for _ in project_ids)})"], list(project_ids), today)}
+    return [found[i] for i in project_ids if i in found]
 
 
 def get_project(project_id: str, today: date | None = None) -> dict | None:

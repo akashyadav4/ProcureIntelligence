@@ -16,7 +16,23 @@ def key(name: str) -> str:
 
 def indicators(project_id: str, report_no: int | None = None) -> list[dict]:
     """The indicators of one report (the latest by default). `met` compares with the end target in the right direction."""
-    rows = records.table("result_indicator", [project_id])
+    return _indicators(records.table("result_indicator", [project_id]), report_no)
+
+
+def indicators_of(project_ids: list[str]) -> list[dict]:
+    """The latest indicators of several projects, each with its projectId."""
+    own = _by_project(records.table("result_indicator", project_ids))
+    return [{**i, "projectId": pid} for pid in project_ids for i in _indicators(own.get(pid, []))]
+
+
+def _by_project(rows: list[dict]) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for r in rows:
+        out.setdefault(r["project_id"], []).append(r)
+    return out
+
+
+def _indicators(rows: list[dict], report_no: int | None = None) -> list[dict]:
     if not rows:
         return []
     wanted = report_no or max(r["report_no"] for r in rows)
