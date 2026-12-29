@@ -5,10 +5,12 @@ type Package = { package_id: string; project_id: string; description: string | n
 
 const groups: Record<string, string> = { Goods: "GO", Works: "CW", "Consultant Services": "CS", "Non-consulting Services": "NC" };
 
-/** A package with an award counts as finished, as in the backend's own overview. The rest are active. */
+/** A package with an award counts as finished, as in the backend's own overview. A cancelled one and one that is only planned
+    are neither finished nor active. The rest are active. */
 function counts(packages: Package[]) {
   const finished = packages.filter(({ status }) => status === "awarded").length;
-  return { active: packages.length - finished, finished, replaced: 0, stale: 0 };
+  const inactive = packages.filter(({ status }) => status === "cancelled" || status === "planned").length;
+  return { active: packages.length - finished - inactive, finished, replaced: 0, stale: 0 };
 }
 
 function summary(item: Package, today: string) {

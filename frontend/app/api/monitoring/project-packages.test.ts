@@ -17,6 +17,11 @@ test("puts a project's own packages in the shape the project pages read", () => 
   assert.equal(record.procurement.bidding, 1);
 });
 
+test("does not count a cancelled or planned package as active", () => {
+  const more = [...packages, item("E", "cancelled"), item("F", "planned"), item("G", "open", "2027-01-05")];
+  assert.deepEqual(withCounts(project, more).packages, { active: 3, finished: 1, replaced: 0, stale: 0 });
+});
+
 test("leaves a full record alone and does not make up a package", () => {
   assert.equal(lacksPackages({ ...project, packages: {} }), false);
   assert.equal(lacksPackages(project), true);
