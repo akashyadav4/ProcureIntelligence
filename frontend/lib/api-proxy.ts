@@ -1,7 +1,9 @@
 import { apiToken, apiUrl } from "./server-config";
 
 /* Passes a request from the browser to the PRISM API contract, v0.5. The server adds the token, so the browser never holds it. */
-export type ProxyEndpoint = { method: string; path: RegExp; upstream: string; query?: string[]; timeoutMs?: number };
+export type ProxyEndpoint = { method: string; path: RegExp; upstream: string; query?: string[]; timeoutMs?: number;
+  /** Puts an answer together from several calls, in place of passing one through. */
+  read?: (ask: (path: string) => Promise<Response>, query: URLSearchParams) => Promise<Response> };
 
 /** One ID in a path. */
 export const ID = "[\\w~-][\\w.~-]{0,127}";
@@ -45,7 +47,9 @@ export async function proxyToApi(request: Request, path: string, endpoints: Prox
   for (const name of endpoint.query ?? []) if (url.searchParams.has(name)) query.set(name, url.searchParams.get(name)!);
   const ifMatch = request.headers.get("If-Match");
   try {
-    const upstream = await fetch(apiUrl() + endpoint.upstream + path + (query.size ? `?${query}` : ""), {
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(endpoint.timeoutMs ?? 20_000)]);
+    const ask = (to: string) => fetch(apiUrl() + to, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", redirect: "error", signal });
+    const upstream = endpoint.read ? await endpoint.read(ask, query) : await fetch(apiUrl() + endpoint.upstream + path + (query.size ? `?${query}` : ""), {
       method: request.method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -55,7 +59,7 @@ export async function proxyToApi(request: Request, path: string, endpoints: Prox
       body,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(endpoint.timeoutMs ?? 20_000)]),
+      signal,
     });
     if (await notBuilt(upstream)) {
       await upstream.body?.cancel();
