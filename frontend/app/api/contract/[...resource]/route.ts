@@ -27,7 +27,8 @@ const endpoints: ProxyEndpoint[] = [
   get("search", ["q", "type", "country", "region", "sector", "theme", "practice", "procurement_type", "method", "document_type", "year", "language", ...paged]), send("POST", "search/answer", slow),
   get("dimensions/[a-z-]+", paged), send("POST", "guided-approach"),
   // The map is in the backend, not in the contract.
-  { ...get("geospatial", ["country", "sector", "projectId"]), read: mapRecords, timeoutMs: slow },
+  { ...get("geospatial", ["country", "sector", "projectId", "rules"]), read: mapRecords, timeoutMs: slow },
+  get("geospatial/data"), send("POST", "geospatial/ask", slow),
   send("POST", "data-queries", slow),
   get("workbench/(?:reports|report-templates|conflicts|missing-results)", paged), get(`workbench/reports/${ID}`),
   send("POST", "workbench/reports"), send("PUT", `workbench/(?:reports|missing-results)/${ID}`), send("POST", `workbench/conflicts/${ID}/resolution`),
