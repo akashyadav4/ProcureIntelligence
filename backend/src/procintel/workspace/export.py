@@ -19,6 +19,10 @@ def start(user: str, plan_id: str, format: str) -> dict:
     for section_id in plans.SECTIONS:
         part = plans.section(plan, section_id)
         lines += [["heading", part["title"]], *[["text", t] for t in (part["content"] or "Nothing written yet.").split("\n")]]
+    return make(user, lines, format)
+
+
+def make(user: str, lines: list[list[str]], format: str) -> dict:
     ready = format == "docx"
     made = store.create("export", user, {"status": "done" if ready else "failed", "lines": lines if ready else [],
                                          "unavailable": [] if ready else

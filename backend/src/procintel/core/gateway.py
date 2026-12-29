@@ -1,7 +1,7 @@
-"""The company AI gateway: settings from the environment (backend/.env) only, and one chat call in the OpenAI format.
+"""The company AI gateway: settings from the environment (backend/.env) only, and chat calls in the OpenAI format.
 
-No endpoint uses a model yet. `python -m procintel.core.gateway` checks the settings and sends one test request
-(`python run.py up --gateway` does that), so the connection is proven before anything depends on it.
+The chat (procintel.chat) uses it. `python -m procintel.core.gateway` checks the settings and sends one test request
+(`python run.py up --gateway` does that).
 
 Settings, all PROCINTEL_GATEWAY_* (see backend/.env.company.example). Values are never printed.
 """
@@ -59,26 +59,34 @@ def _token(client: httpx.Client) -> str:
     return answer.json()["access_token"]
 
 
-def chat(messages: list[dict], client: httpx.Client | None = None) -> str:
-    """One reply from the gateway's model."""
+def complete(messages: list[dict], tools: list[dict] | None = None, client: httpx.Client | None = None) -> dict:
+    """The model's next message, in the OpenAI format. With tools, it may carry `tool_calls` in place of text."""
     if gone := missing():
         raise GatewayError("not set up: " + ", ".join(gone) + " empty")
     url = _get("CHAT_URL").replace("{model}", _get("LLM_MODEL"))
+    body = {"model": _get("LLM_MODEL"), "messages": messages, **({"tools": tools} if tools else {})}
     own = client is None
-    client = client or httpx.Client(verify=_verify(), timeout=httpx.Timeout(120.0, connect=15.0))
     try:
-        answer = client.post(url, json={"model": _get("LLM_MODEL"), "messages": messages},
-                             headers={**_headers(), "Authorization": f"Bearer {_token(client)}"})
+        client = client or httpx.Client(verify=_verify(), timeout=httpx.Timeout(120.0, connect=15.0))
+        answer = client.post(url, json=body, headers={**_headers(), "Authorization": f"Bearer {_token(client)}"})
         if answer.status_code != 200:
             raise GatewayError(f"the gateway answered {answer.status_code}: {answer.text[:200]}")
-        return answer.json()["choices"][0]["message"]["content"] or ""
-    except httpx.HTTPError as e:
+        message = answer.json()["choices"][0]["message"]
+        if not isinstance(message, dict):
+            raise TypeError
+        return message
+    except (httpx.HTTPError, OSError) as e:    # OSError: a CA file that is not there
         raise GatewayError(f"could not reach the gateway ({type(e).__name__})") from None
     except (ValueError, KeyError, IndexError, TypeError):
         raise GatewayError("the answer was not in the OpenAI chat format") from None
     finally:
-        if own:
+        if own and client:
             client.close()
+
+
+def chat(messages: list[dict], client: httpx.Client | None = None) -> str:
+    """One reply from the gateway's model, as text."""
+    return complete(messages, client=client).get("content") or ""
 
 
 if __name__ == "__main__":

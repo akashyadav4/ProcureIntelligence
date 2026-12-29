@@ -54,10 +54,16 @@ def _match(given: str, version: int) -> None:
         raise Problem(412, "changed", "Changed by someone else. Reload and try again")
 
 
+def _editable(plan: dict) -> None:
+    if plan["status"] == "signed":
+        raise Problem(409, "signed", "This plan is signed. Start a new version of its brief to change it")
+
+
 def change(user: str, plan_id: str, if_match: str, changes: dict) -> dict:
     with store.locked():
         plan = store.get("plan", user, plan_id)
         _match(if_match, plan["version"])
+        _editable(plan)
         for field in ("country", "sector", "step"):
             if field in changes and changes[field] is None:
                 raise invalid(field, "cannot be null")
@@ -83,6 +89,7 @@ def save_section(user: str, plan_id: str, section_id: str, if_match: str, data: 
         plan = store.get("plan", user, plan_id)
         if section_id not in SECTIONS:
             raise Problem(404, "not_found", "No such section")
+        _editable(plan)
         now = section(plan, section_id)
         version = int(now["etag"].strip('"'))
         _match(if_match, version)

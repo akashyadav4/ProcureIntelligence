@@ -81,17 +81,18 @@ def change_task(user: str, task_id: str, changes: dict) -> dict:
 def add_artifact(user: str, data: ArtifactCreate) -> dict:
     if data.answer_id or data.block_id:
         raise no_data("answer_id", "saving a visual from an answer is not available until answers are")
-    if data.file_id:
-        raise no_data("file_id", "file upload is not available yet")
-    if data.kind != "text":
-        raise no_data("kind", "only text artifacts can be saved until answers and file upload are available")
-    if not data.text:
+    if data.kind not in ("text", "file"):
+        raise no_data("kind", "only text and file artifacts can be saved: visuals from answers are not available yet")
+    if data.kind == "text" and not data.text:
         raise invalid("text", "a text artifact needs text")
+    if data.kind == "file" and not data.file_id:
+        raise invalid("file_id", "upload the file first, then give its file_id")
+    held = store.get("file", user, data.file_id, "file") if data.file_id else None
     _plan(user, data.plan_id)
     facts.check_project(data.project_id)
     return store.create("artifact", user, {
         "name": data.name, "kind": data.kind, "plan_id": data.plan_id, "project_id": data.project_id, "tags": data.tags,
-        "content": None, "file_url": None, "text": data.text, "citations": []})
+        "content": None, "file_url": None, "text": data.text or held["name"], "file_id": data.file_id, "citations": []})
 
 
 def _new(kind: str, user: str, key: tuple[str, str], body: dict) -> dict:
