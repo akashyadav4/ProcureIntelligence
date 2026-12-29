@@ -13,7 +13,8 @@ from procintel.geospatial import sources
 from procintel.portfolio import store as assignments
 from procintel.workspace import facts, items, plans, store, views
 from procintel.workspace.models import (ArtifactCreate, BookmarkCreate, ComparisonCreate, ExtensionCreate, NoteCreate,
-                                        PlanCreate, TaskCreate, WatchItemCreate)
+                                        PlanCreate, SourceItem, SourceLinkCreate, TaskCreate,
+                                        WatchItemCreate)
 
 PROJECT = "P156634"
 KINDS = ("plan", "note", "task", "artifact", "bookmark", "watch_item", "saved_search", "data_view", "saved_query",
@@ -40,6 +41,7 @@ def add(user: str) -> bool:
     plans.change(user, first["id"], str(first["version"]),
                  {"method": "RFB", "target_date": date.today() + timedelta(days=270), "step": "decide"})
     plan = first["id"]
+    plans.add_sources(user, plan, SourceLinkCreate(section="market", items=[SourceItem(kind="supplier_share")]))
     items.add_note(user, NoteCreate(title="Example: note", body="Check how long past works tenders took.", plan_id=plan,
                                     project_id=PROJECT, tags=["example"]))
     items.add_task(user, TaskCreate(title="Example: confirm the estimate", plan_id=plan,
