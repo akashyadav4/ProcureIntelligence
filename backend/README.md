@@ -12,9 +12,9 @@ From the top folder, with Python 3.11 or later:
 
 ```sh
 python run.py setup     # backend/.env with an admin password, and the packages
-python run.py sample    # the one-project sample in backend/sample (P156634)
-python run.py up        # http://127.0.0.1:8100/docs
+python run.py up        # http://127.0.0.1:8100/docs; a first run loads the sample in backend/sample (P156634)
 python run.py up --gateway   # with the company AI gateway (settings: backend/.env.company)
+python run.py sample    # load the sample again, after pulling new sample data
 ```
 
 ## Run against Databricks

@@ -23,11 +23,14 @@ ROWS = 10              # rows the model reads of a longer list; the table under 
 LONGEST_WAIT = 25      # seconds to wait for a busy gateway, once per question
 NO_ANSWER = ("I could not find this in the loaded records. Try the name of a project, package or supplier, or ask what "
              "PRISM can answer.")
+RETRY = ("You have not looked anything up for this question. Run a lookup now, even for a follow-up, and answer only from "
+         "what it returns, with its source number.")
 
 SYSTEM = """You are PRISM, a helpful colleague who knows public procurement records. Today is {today}.
 
 What you may say
 Answer only from what the lookups return. Never use figures or names from your own knowledge.
+Run a lookup for every question, follow-ups too: earlier messages are not a source. Never guess a project id.
 Each result has a "source" number. After each statement, cite the source it came from, like [1].
 Write a citation exactly as [1], with plain square brackets. Every answer cites at least one source, also a short one.
 If the question names no project, look up the loaded projects: with only one, answer about it; with several, ask which.
@@ -115,7 +118,7 @@ def _lookup(name: str, raw, sources: list[dict], found: list[dict]) -> dict:
     # A single project has no "rows": its ratings or credits are what a table is made from.
     rows = result.get("rows") or result.get("latest_ratings") or result.get("financing") or []
     about = tables.about(args)
-    found.append({"lookup": name, "rows": rows, "total": result.get("total"), "about": about,
+    found.append({"lookup": name, "rows": rows, "total": result.get("groups", result.get("total")), "about": about,
                   "figures": tables.figures(name, result, about), "chart": tables.chart(name, args, result)})
     return {"source": len(sources), **_brief(result)}
 
@@ -148,7 +151,7 @@ def run(question: str, history: list[dict], about: str = "", today: date | None 
     messages.append({"role": "user", "content": question})
     sources: list[dict] = []
     found: list[dict] = []      # the rows of each source, in the same order
-    final, waited = "", False
+    final, waited, retried = "", False, False
     for step in range(MAX_STEPS + 1):
         yield "status", "thinking" if step == 0 else "writing"
         last = step == MAX_STEPS
@@ -164,7 +167,11 @@ def run(question: str, history: list[dict], about: str = "", today: date | None 
         calls = [] if last else _calls(message, native)
         if not calls:
             final = (message.get("content") or "").strip()
-            break
+            if sources or retried or last:
+                break
+            retried = True      # with earlier messages in view, a model may answer from them, or from nowhere
+            messages += [{"role": "assistant", "content": final}, {"role": "user", "content": RETRY}]
+            continue
         yield "status", "searching"
         if native:
             messages.append({"role": "assistant", "content": message.get("content"), "tool_calls": message["tool_calls"]})

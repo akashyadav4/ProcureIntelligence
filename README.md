@@ -17,12 +17,13 @@ the web app Node.js 22.13 or later; Databricks and Docker are not needed. It is 
 ```sh
 git clone https://github.com/akashyadav4/ProcureIntelligence.git    # first time; later: git pull
 cd ProcureIntelligence
-python run.py setup     # once: installs the packages, writes backend/.env with your admin password
-python run.py sample    # loads the sample data; run it again after pulling new data
-python run.py up        # starts the API and the web app
+python run.py up        # first run: installs the packages, loads the sample data, starts the API and the web app
 ```
 
 (If `python` is not found, try `python3`, or on Windows `py`.)
+
+The sample is loaded only when there is no data yet, so later runs keep what you have, including data copied from
+Databricks with `python run.py sync`. After pulling new sample data, load it with `python run.py sample`.
 
 `up` prints the web app's address, the API's, your username and password, the API token with a request you can paste, and
 whether data is loaded, then shows both logs live in the same terminal (`api |` and `web |`). Ctrl+C leaves the logs and

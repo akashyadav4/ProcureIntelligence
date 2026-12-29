@@ -84,7 +84,7 @@ def test_an_answer_is_streamed_saved_and_backed_by_records(client, monkeypatch):
 
 
 def test_an_answer_without_a_source_is_no_answer(client, monkeypatch):
-    model(monkeypatch, say("Paris is the capital of France [3]."))
+    model(monkeypatch, say("Paris is the capital of France [3]."), say("It is Paris [1]."))
     chat = client.post(CHAT, json={}).json()
     answer = ask(client, chat["id"], "What is the capital of France?")[-1][1]["answer"]
     assert answer["status"] == "no_answer" and answer["text"] == agent.NO_ANSWER
@@ -289,7 +289,8 @@ def test_text_arrives_as_it_is_written_once_it_cites_a_source(client, monkeypatc
 
 
 def test_text_without_a_source_is_never_shown(client, monkeypatch):
-    a_gateway(monkeypatch, [{"content": "Paris "}, {"content": "is the capital [3]."}])
+    unsourced = [{"content": "Paris "}, {"content": "is the capital [3]."}]
+    a_gateway(monkeypatch, unsourced, unsourced)    # asked once more for a lookup
     events = ask(client, client.post(CHAT, json={}).json()["id"], "What is the capital of France?")
     assert "text" not in [n for n, _ in events] and events[-1][1]["answer"]["status"] == "no_answer"
 
@@ -336,3 +337,32 @@ def test_the_highest_counts_come_from_every_group_not_only_the_largest_by_value(
             counts[r["supplier_name"]] = counts.get(r["supplier_name"], 0) + 1
     ranked = lookups.run("summarize", {"dataset": "contracts", "group_by": "supplier"})["highest_counts_of_all"]
     assert list(ranked.values()) == sorted(counts.values(), reverse=True)[:5] and all(counts[k] == n for k, n in ranked.items())
+
+
+def test_a_reply_without_a_lookup_is_asked_again(client, monkeypatch):
+    sent = model(monkeypatch, say("About 12 contracts."), call("summarize", dataset="contracts", group_by="method"),
+                 say("These are the totals [1]."))
+    chat = client.post(CHAT, json={}).json()
+    assert ask(client, chat["id"], "And how many contracts?")[-1][1]["answer"]["status"] == "answered"
+    assert sent[1][0][-1]["content"] == agent.RETRY
+
+
+def test_a_summary_counts_records_not_groups(client):
+    contracts = records.table("contract_view", [PROJECT])
+    got = lookups.run("summarize", {"dataset": "contracts", "group_by": "supplier"})
+    assert got["total"] == len(contracts) > got["groups"] > got["shown"]
+    assert got["total_usd"] == pytest.approx(sum(c["amount_usd"] or 0 for c in contracts))
+
+
+def test_an_unknown_project_id_names_the_loaded_ones(client):
+    with pytest.raises(lookups.BadArgument, match=PROJECT):
+        lookups.run("search_contracts", {"project_id": "1"})
+
+
+def test_an_argument_that_may_be_left_out_may_be_null(client):
+    by_name = {s["function"]["name"]: s["function"]["parameters"]["properties"] for s in lookups.schemas()}
+    assert by_name["summarize"]["project_id"]["type"] == ["string", "null"]
+    assert by_name["summarize"]["dataset"]["type"] == "string"
+    args = {"dataset": "contracts", "group_by": "method", "project_id": None}
+    assert lookups.run("summarize", args)["total"]
+

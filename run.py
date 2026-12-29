@@ -3,7 +3,7 @@
 
     python run.py setup     once: backend/.env (with an admin password) and the Python packages in backend/.venv
                             (`up` does this itself on a first run)
-    python run.py sample    load the one-project sample (P156634) and example items: no Databricks needed
+    python run.py sample    load the sample (P156634) and example items again (`up` does this itself on a first run)
     python run.py sync      copy the gold tables into the backend (source: PROCINTEL_DATA_SOURCE in backend/.env)
     python run.py sync --parquet FOLDER     ... from a folder of gold Parquet files instead (no Databricks needed)
     python run.py up        start the API on port 8100 (PRISM_API_PORT) and the web app on port 3000 (PRISM_WEB_PORT, or
@@ -120,7 +120,7 @@ def setup():
     if not (BACKEND / ".venv").exists():
         subprocess.check_call([sys.executable, "-m", "venv", str(BACKEND / ".venv")])
     subprocess.check_call([venv_python(), "-m", "pip", "install", "-q", "-r", str(BACKEND / "requirements.lock")])
-    print("done. Next: python run.py sample (or sync), then python run.py up")
+    print("done. Next: python run.py up (a first run loads the sample data)")
 
 
 def sync(args):
@@ -133,14 +133,33 @@ def sync(args):
     sys.exit(subprocess.call(command, cwd=BACKEND, env=environment(extra)))
 
 
-def sample():
-    """The sample data, then a few example items so that no workspace screen starts empty."""
+def load_sample():
+    """The sample data, then a few example items so that no workspace screen starts empty. Returns 0 when both worked."""
     try:
         sync(["--parquet", str(BACKEND / "sample")])
     except SystemExit as done:
         if done.code:
-            raise
-    sys.exit(subprocess.call([venv_python(), "-m", "procintel.workspace.examples"], cwd=BACKEND, env=environment()))
+            return done.code
+    return subprocess.call([venv_python(), "-m", "procintel.workspace.examples"], cwd=BACKEND, env=environment())
+
+
+def sample():
+    sys.exit(load_sample())
+
+
+def has_data():
+    """Whether any data was ever loaded, from the sample or from a sync."""
+    code = "from procintel.core import paths; print(paths.DB_PATH.exists())"
+    return subprocess.check_output([venv_python(), "-c", code], cwd=BACKEND, env=environment(), text=True).strip() == "True"
+
+
+def seed():
+    """A first run starts with the sample. Once there is data it is never loaded again, so a later sync is left alone."""
+    if has_data():
+        return
+    print("first run: loading the sample data (project P156634) ...", flush=True)
+    if load_sample():
+        stop("the sample data could not be loaded; see the message above")
 
 
 def gateway_missing():
@@ -373,6 +392,7 @@ def up(args):
         write_company_env()
         check_gateway()
     new_token = ensure_token()
+    seed()
     log_start, web_start = size(LOG_FILE), size(WEB_LOG)
     if answering():
         print("already running")
