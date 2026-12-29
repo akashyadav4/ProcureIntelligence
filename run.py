@@ -347,8 +347,9 @@ def start_web(log_start):
         print("Node.js is not installed, so only the API is started. For the web app install Node.js 20.9 or later.")
         return None
     NATIVE.mkdir(exist_ok=True)
-    if not (FRONTEND / "node_modules").exists():
-        print("first run of the web app: installing its packages (this takes a few minutes) ...", flush=True)
+    installed = FRONTEND / "node_modules" / ".package-lock.json"       # npm writes it after an install
+    if not installed.exists() or installed.stat().st_mtime < (FRONTEND / "package-lock.json").stat().st_mtime:
+        print("installing the web app's packages (this takes a few minutes) ...", flush=True)
         if subprocess.call([npm, "ci", "--no-audit", "--no-fund"], cwd=FRONTEND):
             print("the web app's packages could not be installed, so only the API is started")
             return None
