@@ -52,15 +52,18 @@ class DatabricksEngine:
     def schema(self, name: str) -> str:
         return f"{self.catalog}.{name}"
 
-    def _api(self, *args: str) -> dict:
-        done = subprocess.run(["databricks", "api", *args, "--profile", self.profile], capture_output=True, text=True)
+    def _api(self, *args: str, body: str | None = None) -> dict:
+        """`body` goes in on standard input: Linux and Windows cap the length of a command line argument."""
+        sent = [] if body is None else ["--json", "@-"]
+        done = subprocess.run(["databricks", "api", *args, *sent, "--profile", self.profile], input=body,
+                              capture_output=True, text=True, encoding="utf-8")
         if done.returncode:
             raise RuntimeError(done.stderr.strip()[:500])
         return json.loads(done.stdout)
 
     def run(self, statement: str) -> list[list]:
         body = {"warehouse_id": self.warehouse_id, "statement": statement, "wait_timeout": "50s"}
-        answer = self._api("post", "/api/2.0/sql/statements", "--json", json.dumps(body))
+        answer = self._api("post", "/api/2.0/sql/statements", body=json.dumps(body))
         while answer["status"]["state"] in ("PENDING", "RUNNING"):
             time.sleep(3)
             answer = self._api("get", f"/api/2.0/sql/statements/{answer['statement_id']}")

@@ -17,7 +17,7 @@ def text(value) -> str:
 
 
 def batches(values: list[str]) -> list[list[str]]:
-    """Groups small enough for one statement: the Databricks command line takes the statement as an argument."""
+    """Groups small enough for one statement."""
     out, size = [[]], 0
     for value in values:
         length = len(json.dumps(value))      # as sent: every non-ASCII character is escaped
