@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/workspace", has: [{ type: "query", key: "view", value: "home" }], destination: "/portfolio", permanent: false },
       { source: "/workspace/home", destination: "/portfolio", permanent: false },
+      { source: "/portfolio/tracked", destination: "/portfolio/ttl", permanent: false },
       { source: "/workspace", has: [{ type: "query", key: "view", value: "chats" }], destination: "/assistant", permanent: false },
       { source: "/search", has: [{ type: "query", key: "q" }], destination: "/assistant/search", permanent: false },
       { source: "/search", destination: "/assistant", permanent: false },

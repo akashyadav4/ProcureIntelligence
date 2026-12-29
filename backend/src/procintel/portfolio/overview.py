@@ -25,8 +25,10 @@ PARTIAL = {
 }
 
 
-def scope(username: str, view: str, project_id: str | None) -> tuple[list[str], list[str] | None, str]:
+def scope(username: str, view: str, project_id: str | None, all_accessible: bool = False) -> tuple[list[str], list[str] | None, str]:
     """(projects, contracts or None for all of those projects, how the scope was chosen)."""
+    if all_accessible and not project_id:
+        return [r["project_id"] for r in records.rows("SELECT project_id FROM project_profile ORDER BY 1")], None, "all accessible records"
     if view == "contract_manager":
         ids = store.assigned(username, "contract")
         if project_id:
@@ -57,12 +59,12 @@ def _project_fits(p: dict, filters: dict) -> bool:
 
 
 def portfolio(username: str, view: str, project_id: str | None = None, period: int = 7, filters: dict | None = None,
-              today: date | None = None) -> dict:
+              today: date | None = None, *, all_accessible: bool = False) -> dict:
     """`filters` holds lists of wanted values: region, country, sector, theme, practice, projectLead, category, method, stage
     and severity."""
     today, filters = today or date.today(), {k: v for k, v in (filters or {}).items() if v}
-    ids, contract_ids, basis = scope(username, view, project_id)
-    projects = [p for p in (catalog.get_project(i, today) for i in ids) if p and _project_fits(p, filters)]
+    ids, contract_ids, basis = scope(username, view, project_id, all_accessible)
+    projects = [p for p in catalog.projects(ids, today) if _project_fits(p, filters)]
     ids = [p["projectId"] for p in projects]
     packages = plans.activities(ids)
     contracts = records.table("contract_view", ids)
@@ -77,12 +79,13 @@ def portfolio(username: str, view: str, project_id: str | None = None, period: i
     indicators = [{**i, "projectId": p} for p in ids for i in progress.indicators(p)]
     found = [w for w in rules.warnings(projects, packages, today, milestones, indicators) if _chosen(w["severity"], filters.get("severity"))]
     manager = view == "contract_manager"
-    if manager:
+    if manager and basis != "all accessible records":
         chosen = {c["contract_id"] for c in contracts}
         found = [w for w in found if w["contractId"] in chosen or not w["packageId"]]
 
     completion = {c: m for m in milestones if m["obligation"] == "contract" for c in m["contractIds"]}
-    contracts = [{**c, "implementation_status": next((k["plan_status"] for k in packages if k["package_id"] == c["package_id"]), None),
+    plan_status = {k["package_id"]: k["plan_status"] for k in packages}
+    contracts = [{**c, "implementation_status": plan_status.get(c["package_id"]),
                   "planned_completion_on": completion.get(c["contract_id"], {}).get("plannedOn"),
                   "actual_completion_on": completion.get(c["contract_id"], {}).get("actualOn"),
                   "planned_progress_percent": None, "actual_progress_percent": None, "owner": None} for c in contracts]
@@ -112,8 +115,9 @@ def portfolio(username: str, view: str, project_id: str | None = None, period: i
         "context": {"view": view, "scopeBasis": basis, "reportingDate": today.isoformat(), "comparisonDays": period,
                     "upcomingDays": UPCOMING_DAYS, "projectIds": ids, "contractIds": sorted(mine) if manager else None,
                     "filters": filters, "latestPlanPublishedOn": max((a["plan_date"] for a in everything), default=None),
-                    "note": None if ids else "Nothing is assigned to you, or nothing matches. Pass projectId, or ask an admin "
-                                             "to assign it."},
+                    "note": None if ids else ("No accessible records match this scope." if all_accessible else
+                                             "Nothing is assigned to you, or nothing matches. Pass projectId, or ask an admin "
+                                             "to assign it.")},
         "health": health,
         "whatChanged": {"since": since, "projectsWithNewWarnings": len({w["projectId"] for w in new}),
                         "newHighSeverityWarnings": sum(1 for w in new if w["severity"] == "high"),

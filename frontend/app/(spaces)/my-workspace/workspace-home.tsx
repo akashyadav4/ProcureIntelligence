@@ -16,10 +16,12 @@ import { ProjectCard } from "@/app/workspace/projects/project-card";
 import { summarizeProjectWork } from "@/app/workspace/projects/project-card-data";
 import { save } from "@/app/workspace/workspace-projects";
 import { messageOf, useApi } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 import { AddItem } from "../documents/add-item";
 import { phases, phaseState, phaseWords, planUrl } from "../plans/phases";
 import { anything, at, catalogSchema, catalogUrl, pageFor, send, taskSchema, tasksSchema, useContract, watchListSchema, whyMissing, workspaceSchema, type Attention, type Workspace } from "../shared/contract";
 import { DateText, PageHead, Pending } from "../shared/ui";
+import shared from "../shared/dashboard.module.css";
 import own from "./overview.module.css";
 import { AddWatch } from "./add-watch";
 import "@/app/workspace/workspace.css";
@@ -33,7 +35,7 @@ export function WorkspaceHome() {
     <PageHead title="Overview" intro="Where you left off, and what needs you next."><Button asChild><Link href="/plans/new"><Plus aria-hidden="true" />Start a plan</Link></Button></PageHead>
     <div className={own.page}>
       <Continue home={home} />
-      <div className={own.cards}>
+      <div className={shared.cards}>
         <MyProjects />
         <MyRisk />
         <Actions home={home} />
@@ -49,11 +51,11 @@ type Home = { data?: Workspace; error?: Error; retry: () => void };
 
 function Tile({ id, title, Icon, count, actions, children }: { id: string; title: string; Icon: LucideIcon; count?: number; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className={own.tile} aria-labelledby={id}>
+    <section className={cn(shared.card, own.tile)} aria-labelledby={id}>
       <header className={own.tileHead}>
-        <span className={own.tileIcon}><Icon size={18} aria-hidden="true" /></span>
+        <span className={shared.icon}><Icon size={18} aria-hidden="true" /></span>
         <h2 id={id}>{title}</h2>
-        {count ? <span className={own.count}>{count}</span> : null}
+        {count ? <span className={shared.count}>{count}</span> : null}
         <div className={own.tileActions}>{actions}</div>
       </header>
       {children}
@@ -72,8 +74,8 @@ function Continue({ home }: { home: Home }) {
   const ready = !!useDemoProfile();
   const phase = plan && (phases.find(({ id }) => id === plan.step) ?? phases[0]);
   return (
-    <section className={own.hero} aria-labelledby="continue">
-      <div className={own.heroMain}>
+    <section className={shared.split} aria-labelledby="continue">
+      <div className={shared.splitMain}>
         <div className={own.heroTop}>
           <div>
             <h2 id="continue">Continue where you left off</h2>
@@ -84,7 +86,7 @@ function Continue({ home }: { home: Home }) {
         {!home.data ? <Pending what="your plan" error={home.error} retry={home.retry} />
           : plan ? <PlanProgress plan={plan} /> : <Empty><p>You have no open plan. A plan takes you from lessons to a signed brief in four phases.</p><Button asChild variant="outline"><Link href="/plans/new">Start a plan</Link></Button></Empty>}
       </div>
-      <aside className={own.recent} aria-labelledby="recently-opened">
+      <aside className={cn(shared.splitAside, own.recent)} aria-labelledby="recently-opened">
         <h2 id="recently-opened">Recently opened</h2>
         {recent.length ? <ul className={own.rows}>{recent.map(({ title, detail, href }) => <li key={href}>
           <span className={own.rowIcon}>{detail === "Chat" ? <MessagesSquare size={16} aria-hidden="true" /> : <Package size={16} aria-hidden="true" />}</span>
@@ -159,7 +161,7 @@ function MyRisk() {
   return (
     <Tile id="my-risk" title="My risk" Icon={ShieldAlert} actions={<IconLink href="/plans" label="All plans" Icon={ClipboardList} />}>
       {!data ? <Pending what="risks" error={error} retry={retry} /> : !open.length ? <Empty><p>The delay risk of your open plans appears here.</p></Empty> : <>
-        <dl className={own.levels}>{levels.map((level) => {
+        <dl className={cn(shared.levels, own.riskLevels)}>{levels.map((level) => {
           const count = open.filter(({ delay_risk }) => delay_risk === level).length;
           return <div key={level} data-level={level} data-some={count > 0}><dt>{riskLabels[level]}</dt><dd>{count}</dd></div>;
         })}</dl>
