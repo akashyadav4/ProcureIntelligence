@@ -14,7 +14,7 @@ From the top folder, with Python 3.11 or later:
 python run.py setup     # backend/.env with an admin password, and the packages
 python run.py sample    # the one-project sample in backend/sample (P156634)
 python run.py up        # http://127.0.0.1:8100/docs
-python run.py up --gateway   # also checks the company AI gateway (settings: .env.company.example)
+python run.py up --gateway   # with the company AI gateway (settings: backend/.env.company)
 ```
 
 ## Run against Databricks
@@ -78,9 +78,9 @@ version has none: the map answers 503 until the next sync.
 ## Chat
 
 `/v1/assistant/conversations`, its `messages` (a stream), `feedback`, and `/v1/evidence/{claim_id}` follow the v0.5 contract.
-`setup` and `up` write the `PROCINTEL_GATEWAY_*` lines to `backend/.env`, with Groq's address and model filled in for testing
-with public data: add a key in `PROCINTEL_GATEWAY_TOKEN` and restart. For the company gateway replace those two lines. Without
-a key the chats can be listed and started, and a question returns an error event.
+`setup` and `up` write three lines to `backend/.env`, with Groq's address and model filled in for testing with public data:
+add a key in `PROCINTEL_GATEWAY_TOKEN` and restart. The company gateway has its own file, `backend/.env.company`, made and
+read by `up --gateway`. Without a model the chats can be listed and started, and a question returns an error event.
 
 The model picks from fixed lookups on the gold tables (`src/procintel/chat/lookups.py`); it writes no queries. An answer that
 cites none of them is returned as `no_answer`. Its figures are not checked one by one. The contents of documents are not
@@ -118,5 +118,5 @@ cases, not a forecast. Errors are `application/problem+json`; editing a plan or 
 `up` prints the address and the admin login, then shows the log live in the same terminal. Ctrl+C leaves the log and the
 API keeps running; `--no-logs` skips it.
 
-`up` adds the `PROCINTEL_GATEWAY_*` lines `.env` lacks and says what the chat still needs. `up --gateway` also sends one
-test request through the gateway, and starts only if that works. Only the chat uses a model; embeddings are not set up.
+`up --gateway` writes `backend/.env.company` on its first run and, once that is filled in, sends one test request through
+the gateway. It starts only if that works. Only the chat uses a model; embeddings are not set up.
