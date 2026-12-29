@@ -313,10 +313,16 @@ def _grouped(s: Selection, sql: str, ids: list) -> dict[str, list]:
 def _projects(s: Selection, ids: list[str]) -> list[dict]:
     where = _grouped(s, "SELECT project_id, list(location_id ORDER BY location_id) FROM sel_location WHERE project_id IN {ids} GROUP BY 1", ids)
     report = {r[0]: r[1:] for r in s.rows(f"SELECT project_id, status, reported_on FROM sel_report WHERE project_id IN {_in(ids)}", ids)}
-    packages = dict(s.rows(f"SELECT project_id, count(*) FROM sel_package WHERE project_id IN {_in(ids)} GROUP BY 1", ids))
+    # An awarded package is finished; a cancelled or only planned one is neither; the rest are active. The data says
+    # nothing about stale or replaced packages.
+    counts = {r[0]: {"active": r[1], "finished": r[2], "replaced": 0, "stale": 0} for r in s.rows(f"""
+        SELECT project_id, count(*) FILTER (WHERE coalesce(stage, '') NOT IN ('awarded', 'cancelled', 'planned')),
+               count(*) FILTER (WHERE stage = 'awarded')
+        FROM sel_package WHERE project_id IN {_in(ids)} GROUP BY 1""", ids)}
+    none = {"active": 0, "finished": 0, "replaced": 0, "stale": 0}
     return [{**p, "implementationStatus": report.get(p["projectId"], (None, None))[0],
              "latestProgressOn": report.get(p["projectId"], (None, None))[1], "locationIds": where.get(p["projectId"], []),
-             "packages": packages.get(p["projectId"], 0)} for p in catalog.projects(ids, s.today)]
+             "packages": counts.get(p["projectId"], none), "tracked": True} for p in catalog.projects(ids, s.today)]
 
 
 def _packages(s: Selection, ids: list[str]) -> list[dict]:

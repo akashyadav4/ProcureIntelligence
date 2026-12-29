@@ -308,3 +308,13 @@ def test_agency_is_read_for_any_country(reference, expected):
 def test_agency_areas_come_from_the_table(client):
     links = [r for r in client.get(IMPL).json()["relationships"] if r["type"] == "agency_service_area"]
     assert links
+
+
+def test_project_record_counts_its_packages_by_state(client):
+    project, = page(client, "projects")["items"]
+    states = [p["status"] for offset in (0, 200) for p in page(client, "packages", offset=offset)["items"]]
+    finished = states.count("awarded")
+    active = len(states) - finished - states.count("cancelled") - states.count("planned")
+    assert project["packages"] == {"active": active, "finished": finished, "replaced": 0, "stale": 0}
+    assert project["tracked"] is True and finished > 0
+
