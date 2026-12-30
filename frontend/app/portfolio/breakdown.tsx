@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { VIEWS } from "./definitions"
@@ -139,12 +138,11 @@ function BreakdownTable({ model, selection, entity, criteria, onSelection, onIns
   return (
     <CardContent className="space-y-4 px-4 py-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={entity} onValueChange={(value) => onSelection({ ...selection, entity: value as Entity, selection: undefined })}>
-          <SelectTrigger aria-label="Show records by entity" className="min-w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {Object.entries(entityLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <select aria-label="Show records by entity" value={entity}
+          onChange={(event) => onSelection({ ...selection, entity: event.target.value as Entity, selection: undefined })}
+          className="min-h-11 !w-auto min-w-40 rounded-md border border-input bg-card px-3 text-sm">
+          {Object.entries(entityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
         <div className="relative w-full sm:w-56">
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
