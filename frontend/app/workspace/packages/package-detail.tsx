@@ -1,7 +1,7 @@
 "use client";
 
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Map as MapIcon, Plus, RefreshCw } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, FileText, Layers3, ListChecks, Map as MapIcon, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { MonitoringState, PackageMonitoringTimeline, SourceValue } from "../monitoring/monitoring-detail";
@@ -11,8 +11,9 @@ import { summarizeSchedule, type ProcurementTimeline } from "./package-timeline-
 import { PackageNextSteps } from "./package-next-steps";
 import { PackagePlan } from "./package-plan";
 import { PackageMap } from "./package-map";
+import { ComparableTimes } from "./comparable-times";
 import { PackageComparables } from "./package-comparables";
-import { formatDate, stageLabel, type PackageRecord, type ProjectDocument } from "../monitoring/monitoring-data";
+import { formatDate, formatUsd, stageLabel, tenderAge, type PackageRecord, type ProjectDocument } from "../monitoring/monitoring-data";
 import { packageTabs, packageTabLabels, type PackageTab } from "../pixie/companion-navigation";
 
 import { draftMissingFields, readPackageActions, type PackageActions } from "./package-review-data";
@@ -102,10 +103,10 @@ export function PackageDetail({ details, monitoring, view, onViewChange, onEdit,
             }}>
             <RefreshCw aria-hidden="true" />
           </Button>
-          <Button type="button" variant="outline" aria-label="Track package for attention" aria-pressed={followed}
-            title={followed ? "Stop tracking package for attention" : "Track package for attention"} onClick={onToggleFollow}>
-            {followed ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-          </Button>
+          {/* Tracking more packages is hidden for now, beside the Watch list. One tracked before can still be let go. */}
+          {followed && <Button type="button" variant="outline" aria-label="Stop tracking this package" title="Stop tracking this package" onClick={onToggleFollow}>
+            <Check aria-hidden="true" />
+          </Button>}
         </div>
         {refreshRequested && <p className="package-refresh-status" role="status">{refreshMessage}</p>}
       </div>
@@ -137,13 +138,17 @@ export function PackageDetail({ details, monitoring, view, onViewChange, onEdit,
             </section>
             <section className="package-card" aria-labelledby="package-details-heading">
               <h2 className="package-overline" id="package-details-heading">Package details</h2>
+              {monitoring?.reason && <p className="mt-3">{monitoring.reason.replace(/\b\d{4}-\d{2}-\d{2}\b/g, formatDate)}</p>}
               <dl className="package-facts">
                 <div><dt>Procurement method</dt><dd>{details.method || (monitoring ? "Not reported" : "Method needed")}</dd></div>
                 {monitoring ? <>
                   <div><dt>Status</dt><dd className="package-capitalize">{monitoring.status ?? "Not reported"}</dd></div>
                   <div><dt>Phase</dt><dd className="package-capitalize">{monitoring.phase ?? "Not reported"}</dd></div>
                   <div><dt>Package ID</dt><dd className="package-mono">{monitoring.packageId}</dd></div>
-                  <div><dt>Age</dt><dd>{monitoring.ageDays != null ? `${monitoring.ageDays} days` : "Not reported"}</dd></div>
+                  <div><dt>Contract value or estimate</dt><dd>{formatUsd(monitoring.valueUsd ?? null)}</dd></div>
+                  <div><dt>Tender started</dt><dd>{formatDate(monitoring.tenderStart)}</dd></div>
+                  <div><dt>Contract signed</dt><dd>{formatDate(monitoring.awardDate)}</dd></div>
+                  <div><dt>Time in tender</dt><dd>{tenderAge(monitoring)}</dd></div>
                   <div><dt>Project ID</dt><dd className="package-mono">{monitoring.projectId}</dd></div>
                   <div><dt>Project closing</dt><dd>{formatDate(monitoring.closingDate)}</dd></div>
                 </> : <div><dt>Planned tender date</dt><dd>{date}</dd></div>}
@@ -186,7 +191,7 @@ export function PackageDetail({ details, monitoring, view, onViewChange, onEdit,
         </Tabs.Content>
         <Tabs.Content value="comparables" className="package-view">
           <h2 className="sr-only">Comparable packages</h2>
-          {monitoring ? <PackageComparables comparables={monitoring.comparables} /> : <p>No comparable packages are linked to this package.</p>}
+          {monitoring ? <><ComparableTimes record={monitoring} /><PackageComparables comparables={monitoring.comparables} /></> : <p>No comparable packages are linked to this package.</p>}
         </Tabs.Content>
         <Tabs.Content value="lessons" className="package-view">
           {evidenceRequest ? <PackageRisksAndLessons packageId={details.id} request={evidenceRequest} /> : <>

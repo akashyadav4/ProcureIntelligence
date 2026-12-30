@@ -94,6 +94,16 @@ def test_nobody_sees_anything_unassigned(client):
     assert body["contracts"] == [] and body["activities"] == [] and body["context"]["note"]
 
 
+def test_all_accessible_scope_is_explicit(client):
+    body = client.get("/v1/portfolio", params={"view": "contract_manager", "scope": "all"}).json()
+    assert body["context"]["scopeBasis"] == "all accessible records"
+    assert body["context"]["projectIds"] == ["P156634"]
+    assert len(body["contracts"]) == 259
+    project_view = client.get("/v1/portfolio", params={"view": "ttl", "scope": "all", "period": "7"}).json()
+    assert {w["warningId"] for w in body["warnings"]} == {w["warningId"] for w in project_view["warnings"]}
+    assert any(w["status"] == "active" and w["raisedOn"] < project_view["whatChanged"]["since"] for w in body["warnings"])
+
+
 def test_assigned_contract(client):
     one = client.get("/v1/portfolio", params={"view": "ttl", "projectId": "P156634"}).json()["contracts"][0]["contract_id"]
     assert client.put("/v1/assignments/local/contract", json={"ids": [one]}).status_code == 200

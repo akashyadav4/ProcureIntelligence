@@ -4,14 +4,15 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDemoProfile } from "@/app/workspace/demo-account/demo-storage";
 import { connect } from "./chat-service";
-import type { ChatService, Conversation, Feedback, Message, Output } from "./chat-types";
+import type { ChatService, Conversation, Feedback, Message } from "./chat-types";
+import { typist } from "./typist";
 
 export const chatHref = (id: string | null) => (id ? `/assistant/conversations/${encodeURIComponent(id)}` : "/assistant");
 const NEW = "";
 
 /** A question on its way, or one that got no answer. `id` is null until its conversation exists, and `arriving` is
     set from then until the address shows that conversation. */
-export type Pending = { id: string | null; text: string; output: Output; stage: string; answer?: string; arriving?: boolean; failed?: string };
+export type Pending = { id: string | null; text: string; stage: string; answer?: string; arriving?: boolean; failed?: string };
 type Connection = { service?: ChatService; error?: string };
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong. Try again.");
@@ -63,15 +64,16 @@ export function useChat() {
   if (pending?.arriving && pending.id === id) setPending({ ...pending, arriving: false });
   const working = pending !== null && !pending.failed;
 
-  async function ask(text: string, output: Output) {
+  async function ask(text: string) {
     const question = text.trim();
     if (!question || !service || working || (id !== null && !loaded)) return;
     const abort = new AbortController();
     controller.current = abort;
     let chat = id;
     let destination: string | undefined;
+    const typing = typist((answer) => setPending((now) => now && { ...now, answer }));
     setNotice("");
-    setPending({ id: chat, text: question, output, stage: "" });
+    setPending({ id: chat, text: question, stage: "" });
     try {
       if (chat === null) {
         const created = await service.create();
@@ -84,12 +86,14 @@ export function useChat() {
         if (arriving) router.replace(chatHref(created.id));
       }
       const target = chat;
-      const reply = await service.send(target, { text: question, output }, {
+      const reply = await service.send(target, { text: question }, {
         stage: (stage) => setPending((now) => now && { ...now, stage }),
+        draft: typing.write,
         text: (paragraph) => setPending((now) => now && { ...now, answer: [now.answer, paragraph].filter(Boolean).join("\n\n") }),
         open: (href) => { destination = href; },
         notice: setNotice,
       }, abort.signal);
+      await typing.done(abort.signal);
       const asked: Message = { id: `asked-${reply.id}`, role: "user", text: question, created_at: reply.created_at };
       setThreads((all) => ({ ...all, [target]: [...(all[target] ?? []), asked, reply] }));
       setPending(null);
@@ -99,6 +103,8 @@ export function useChat() {
       if (destination && (here === chatHref(target) || (id === null && here === chatHref(null)))) router.push(destination);
     } catch (error) {
       setPending((now) => now && { ...now, answer: undefined, failed: abort.signal.aborted ? "The answer was stopped." : messageOf(error) });
+    } finally {
+      typing.stop();
     }
   }
 

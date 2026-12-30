@@ -69,8 +69,14 @@ def _reply(owner: str, conversation_id: str, body: MessageCreate, history: list[
         for kind, value in agent.run(body.text, history, about):
             if kind == "status":
                 yield _event("status", {"stage": value})
+            elif kind == "text":
+                yield _event("text", {"text": value})
             else:
                 yield _event("message", store.save_turn(owner, conversation_id, body.text, body.output, body.language, value))
+    except gateway.GatewayBusy as e:
+        log.warning("chat: %s", e)
+        yield _event("error", {"code": "gateway_busy", "title": "The AI service is busy",
+                               "detail": "The AI service has reached its limit for this minute. Wait a minute, then try again."})
     except gateway.GatewayError as e:     # the reason goes to the log: it can quote the gateway's own reply
         log.warning("chat: %s", e)
         yield _event("error", {"code": "gateway_unavailable", "title": "The AI gateway could not answer",
@@ -82,7 +88,8 @@ def _reply(owner: str, conversation_id: str, body: MessageCreate, history: list[
 
 
 @router.post("/assistant/conversations/{conversation_id}/messages", summary="Ask, and stream the answer",
-             description="Server-sent events: `status`, then `message` or `error`. **Who:** planner.")
+             description="Server-sent events: `status`; `text` with each piece of the answer as it is written (a new `status` starts it "
+                         "over); then `message` with the finished answer, or `error`. **Who:** planner.")
 def send(request: Request, conversation_id: str, body: MessageCreate):
     owner = user(request)
     store.get(owner, conversation_id)

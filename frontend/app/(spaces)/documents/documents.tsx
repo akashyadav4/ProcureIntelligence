@@ -5,21 +5,28 @@ import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import { codeLabel } from "@/app/workspace/planning/plan-data";
 import { messageOf } from "@/lib/api-client";
-import { artifactsSchema, at, documentsSchema, notesSchema, send, taskSchema, tasksSchema, useContract, type Task } from "../shared/contract";
+import { artifactsSchema, at, documentCountsSchema, notesSchema, send, taskSchema, tasksSchema, useContract, workspaceSchema, type Task } from "../shared/contract";
 import styles from "../shared/spaces.module.css";
 import { Card, DataTable, DateText, PageHead, PageTabs, Pending, Tag } from "../shared/ui";
 import { planUrl } from "../plans/phases";
 import { AddItem } from "./add-item";
+import { DocumentLibrary } from "./document-library";
 
-const tabs = [["notes", "Notes"], ["tasks", "Tasks"], ["artifacts", "Artifacts"], ["documents", "Source documents"]] as const;
+const tabs = [["documents", "Source documents"], ["notes", "Notes"], ["tasks", "Tasks"], ["artifacts", "Artifacts"]] as const;
 
 export function Documents() {
   const requested = useSearchParams().get("tab");
-  const tab = tabs.find(([id]) => id === requested)?.[0] ?? "notes";
+  const tab = tabs.find(([id]) => id === requested)?.[0] ?? "documents";
+  // Counted again when the tab changes. A part that cannot be counted shows no number.
+  const mine = useContract("workspace", workspaceSchema, tab).data?.counts;
+  const counts = {
+    documents: useContract("document-counts", documentCountsSchema).data?.total, notes: mine?.notes, tasks: mine?.open_tasks,
+    artifacts: useContract("workspace/artifacts?limit=200", artifactsSchema, tab).data?.items.length,
+  };
   return <>
-    <PageHead title="Documents" intro="Your notes and tasks, the outputs you saved, and the documents your plans use." />
-    <PageTabs label="Documents" current={tab} tabs={tabs.map(([id, label]) => ({ id, label, href: `/documents?tab=${id}` }))} />
-    {tab === "notes" ? <Notes /> : tab === "tasks" ? <Tasks /> : tab === "artifacts" ? <Artifacts /> : <Sources />}
+    <PageHead title="Documents" intro="Find project documents and what they report, next to your own notes, tasks and saved answers." />
+    <PageTabs label="Documents" current={tab} tabs={tabs.map(([id, label]) => ({ id, label, href: `/documents?tab=${id}`, count: counts[id] }))} />
+    {tab === "notes" ? <Notes /> : tab === "tasks" ? <Tasks /> : tab === "artifacts" ? <Artifacts /> : <DocumentLibrary />}
   </>;
 }
 
@@ -90,20 +97,6 @@ function Artifacts() {
         { label: "Artifact", cell: ({ id, name }) => itemLink(id, name) }, { label: "Kind", cell: ({ kind }) => codeLabel(kind) }, { label: "Plan", cell: ({ plan_id }) => planLink(plan_id) },
         { label: "Tags", cell: (item) => tags(item.tags) }, { label: "Saved", cell: ({ created_at }) => <DateText value={created_at} /> },
       ]} /> : empty(search.words ? "No artifacts match." : "No artifacts yet. Charts, tables and maps you save appear here.")}
-    </Card>
-  );
-}
-
-function Sources() {
-  const { path, ...search } = useWords("documents");
-  const { data, error, retry } = useContract(path, documentsSchema);
-  return (
-    <Card title="Source documents" action={<Link className={styles.link} href="/extensions">Add your own data</Link>}>
-      <SearchIn what="source documents" {...search} />
-      {!data ? <Pending what="documents" error={error} retry={retry} /> : data.items.length ? <DataTable caption="Source documents" rows={data.items} rowKey={({ id }) => id} columns={[
-        { label: "Name", cell: ({ id, name }) => itemLink(id, name) }, { label: "Type", cell: ({ format }) => codeLabel(format) }, { label: "Plan", cell: ({ plan_id }) => planLink(plan_id) },
-        { label: "Tags", cell: (item) => tags(item.tags) }, { label: "Updated", cell: ({ updated_at }) => <DateText value={updated_at} /> },
-      ]} /> : empty(search.words ? "No documents match." : "No documents yet.")}
     </Card>
   );
 }

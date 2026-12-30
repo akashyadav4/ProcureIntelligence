@@ -2,7 +2,7 @@ import { MessageSquare, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-export type WorkspaceArea = "home" | "projects" | "chats";
+export type WorkspaceArea = "projects" | "chats";
 
 export function chatUrl(id?: string) {
   return "/assistant" + (id ? "/conversations/" + encodeURIComponent(id) : "");

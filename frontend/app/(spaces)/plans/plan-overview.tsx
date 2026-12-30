@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { planSchema } from "@/app/workspace/planning/plan-data";
 import { planPath, usePlanData } from "@/app/workspace/planning/use-plans";
 import styles from "../shared/spaces.module.css";
-import { BackLink, Pending } from "../shared/ui";
+import { BackLink, Card, Pending } from "../shared/ui";
 import { PhaseRibbon } from "./phase-ribbon";
 import { phases, planUrl } from "./phases";
 import { LinkedItems } from "./linked-items";
 import { PlanHead } from "./plan-head";
+import { PlanRisk } from "./plan-risk";
 import { PlanTools } from "./plan-tools";
 import own from "./plans.module.css";
 
@@ -35,6 +36,7 @@ export function PlanOverview({ planId }: { planId: string }) {
         </div>
         <Button asChild><Link href={signed ? planUrl(plan.id, "brief") : planUrl(plan.id, phase.id)}>{signed ? "Open signed brief" : read ? "Open review" : `Continue with ${phase.label}`}<ArrowRight aria-hidden="true" /></Link></Button>
       </section>
+      <div id="risk" className="scroll-mt-24"><Card title="Risk"><PlanRisk plan={plan} /></Card></div>
       <LinkedItems planId={plan.id} />
     </div>
   );

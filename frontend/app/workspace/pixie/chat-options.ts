@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, FolderOpen, ListChecks, Route, ShieldAlert } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarDays, FolderOpen, ListChecks, Route, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 
 /* What a message to Pixie can hold and the prompts offered with it, shared by Ask PRISM and the chat page. */
@@ -26,10 +26,15 @@ export const maxMessageLength = 1500;
 // server (PROCINTEL_LLM_MODEL); change this label to match it.
 export const answerModel = "GPT-4o";
 
-export const workspacePrompts = [
+/** The prompts of a new chat. Ask PRISM reads the reports and opens pages; the backend's chat answers from the records. */
+export const promptsFor = (reports: boolean) => reports ? [
   { label: "Find lessons", prompt: "Find lessons from similar procurements.", icon: BookOpen },
   { label: "Review risks", prompt: "What risks should I check before issuing a tender?", icon: ShieldAlert },
-  { label: "Open projects", prompt: "Show projects", icon: FolderOpen },
+  { label: "Open projects", prompt: "Open projects", icon: FolderOpen },
+] : [
+  { label: "Review risks", prompt: "What are the high risks, and what causes them?", icon: ShieldAlert },
+  { label: "See late steps", prompt: "Which procurement steps are late?", icon: CalendarClock },
+  { label: "List projects", prompt: "Which projects can you answer about?", icon: FolderOpen },
 ];
 
 /** The documents attached to a message. */

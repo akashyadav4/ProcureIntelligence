@@ -1,7 +1,7 @@
 import { rememberWork } from "@/app/workspace/home/recent-work";
 import { askPixie, pixieErrorMessage, unfinishedCommand } from "@/app/workspace/pixie/ask-pixie";
 import { maxMessageLength } from "@/app/workspace/pixie/chat-options";
-import { resolveNavigation } from "@/app/workspace/pixie/companion-navigation";
+import { isNavigationRequest, resolveNavigation, type NavigationIntent } from "@/app/workspace/pixie/companion-navigation";
 import type { TenderTurn } from "@/app/workspace/pixie/tender-conversation";
 import { readSavedChats, saveChatTurn } from "@/app/workspace/pixie/workspace-chats";
 import { chatIdentity, isProjectReference, loadProjectPackages, readProjects, readStorage, savePackageTurn, type Project } from "@/app/workspace/workspace-projects";
@@ -60,6 +60,10 @@ export function messagesOf(id: string, turns: TenderTurn[]): Message[] {
   });
 }
 
+/** Whether a message may open a page. Here only a request to open one does ("Open the documents for P156634"), or the
+    reply to "Which project?" after such a request. Asking about a project never leaves the chat. */
+export const mayOpenPage = (question: string, previous?: string) => previous !== undefined || isNavigationRequest(question);
+
 const notBuilt = async () => { throw new ChatError("not_available", "The backend does not have this part yet."); };
 
 export function prismService(): ChatService {
@@ -97,13 +101,13 @@ export function prismService(): ChatService {
           projectId, packageId, draft, turns, previous, hasProject: !!project, hasPackage: !!(draft || packageId),
         }, {
           signal,
-          findNavigation: (intent, stop) => resolveNavigation(intent, {
+          findNavigation: mayOpenPage(question.text, previous) ? (intent: NavigationIntent, stop: AbortSignal) => resolveNavigation(intent, {
             projects, currentProjectId: project?.id, currentPackageId: draft?.id ?? packageId,
             loadPackages: async (item) => {
               const entry = projects.find((candidate) => candidate.id === item.id);
               return entry ? loadProjectPackages(entry, stop) : item.packages;
             },
-          }),
+          }) : undefined,
           onProgress: ({ type, text }) => (type === "stage" ? progress.stage(text) : progress.text?.(text)),
         });
         signal.throwIfAborted();

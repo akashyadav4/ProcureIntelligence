@@ -1,0 +1,32 @@
+.card, .split {
+  min-width: 0; border: 1px solid var(--wb-line); border-radius: 16px;
+  background: var(--wb-surface); box-shadow: var(--shadow-sm);
+}
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+@container (max-width: 68rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 42rem) { .cards { grid-template-columns: minmax(0, 1fr); } }
+
+.icon {
+  display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem;
+  border-radius: 10px; background: var(--wb-tint); color: var(--wb-primary);
+}
+.count {
+  padding: .0625rem .5rem; border-radius: 999px; background: var(--wb-neutral-bg);
+  color: var(--wb-neutral); font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); overflow: hidden; }
+.splitMain { display: grid; align-content: space-between; gap: 1.25rem; padding: 1.5rem; }
+.splitAside { padding: 1.5rem 1.25rem; border-inline-start: 1px solid var(--wb-line); background: var(--wb-page); }
+@container (max-width: 56rem) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .splitAside { border-inline-start: 0; border-top: 1px solid var(--wb-line); }
+}
+@container (max-width: 34rem) { .splitMain { padding: 1.25rem 1rem; } }
+
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.levels > div { min-width: 0; padding: .625rem .75rem; border-radius: 10px; background: var(--wb-page); }
+.levels dt { color: var(--wb-ink-muted); font-size: .8125rem; overflow-wrap: anywhere; }
+.levels dd { color: var(--wb-ink-heading); font-size: 1.5rem; line-height: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.levels :is([data-level="high"], [data-level="critical"])[data-some="true"] { background: var(--wb-warning-bg); & dt, & dd { color: var(--wb-warning); } }
+.levels :is([data-level="medium"], [data-level="watch"])[data-some="true"] { background: var(--wb-tint); & dt, & dd { color: var(--wb-primary-pressed); } }

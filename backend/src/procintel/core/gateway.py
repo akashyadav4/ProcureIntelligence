@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from typing import Iterator
 
 import httpx
 
@@ -19,6 +20,21 @@ LOGIN_URL = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
 
 class GatewayError(RuntimeError):
     pass
+
+
+class GatewayBusy(GatewayError):
+    """The gateway took too many requests or tokens in the last minute. `wait` is how many seconds it asks for."""
+
+    def __init__(self, message: str, wait: float):
+        super().__init__(message)
+        self.wait = wait
+
+
+def _wait(answer: httpx.Response) -> float:
+    try:
+        return max(0.0, float(answer.headers.get("retry-after", "")))
+    except ValueError:      # none given, or a date
+        return 60.0
 
 
 def _get(name: str) -> str:
@@ -59,25 +75,93 @@ def _token(client: httpx.Client) -> str:
     return answer.json()["access_token"]
 
 
-def complete(messages: list[dict], tools: list[dict] | None = None, client: httpx.Client | None = None) -> dict:
-    """The model's next message, in the OpenAI format. With tools, it may carry `tool_calls` in place of text."""
+def _request(messages: list[dict], tools: list[dict] | None) -> tuple[str, dict]:
     if gone := missing():
         raise GatewayError("not set up: " + ", ".join(gone) + " empty")
-    url = _get("CHAT_URL").replace("{model}", _get("LLM_MODEL"))
     body = {"model": _get("LLM_MODEL"), "messages": messages, **({"tools": tools} if tools else {})}
+    return _get("CHAT_URL").replace("{model}", _get("LLM_MODEL")), body
+
+
+def _check(answer: httpx.Response) -> None:
+    if answer.status_code == 429:
+        raise GatewayBusy(f"the gateway is busy: {answer.text[:300]}", _wait(answer))
+    if answer.status_code != 200:
+        raise GatewayError(f"the gateway answered {answer.status_code}: {answer.text[:200]}")
+
+
+def _message(answer: httpx.Response) -> dict:
+    message = answer.json()["choices"][0]["message"]
+    if not isinstance(message, dict):
+        raise TypeError
+    return message
+
+
+def complete(messages: list[dict], tools: list[dict] | None = None, client: httpx.Client | None = None) -> dict:
+    """The model's next message, in the OpenAI format. With tools, it may carry `tool_calls` in place of text."""
+    url, body = _request(messages, tools)
     own = client is None
     try:
         client = client or httpx.Client(verify=_verify(), timeout=httpx.Timeout(120.0, connect=15.0))
         answer = client.post(url, json=body, headers={**_headers(), "Authorization": f"Bearer {_token(client)}"})
-        if answer.status_code != 200:
-            raise GatewayError(f"the gateway answered {answer.status_code}: {answer.text[:200]}")
-        message = answer.json()["choices"][0]["message"]
-        if not isinstance(message, dict):
-            raise TypeError
-        return message
+        _check(answer)
+        return _message(answer)
     except (httpx.HTTPError, OSError) as e:    # OSError: a CA file that is not there
         raise GatewayError(f"could not reach the gateway ({type(e).__name__})") from None
     except (ValueError, KeyError, IndexError, TypeError):
+        raise GatewayError("the answer was not in the OpenAI chat format") from None
+    finally:
+        if own and client:
+            client.close()
+
+
+def stream(messages: list[dict], tools: list[dict] | None = None, client: httpx.Client | None = None) -> Iterator[tuple[str, object]]:
+    """The same message as it is written: ("text", piece) for each piece, then ("message", the whole message).
+
+    With PROCINTEL_GATEWAY_STREAM=off, or from a gateway that answers in one go, there is only the message."""
+    if _get("STREAM").lower() in ("0", "false", "no", "off"):
+        yield "message", complete(messages, tools, client)
+        return
+    url, body = _request(messages, tools)
+    own = client is None
+    text, calls = "", {}
+    try:
+        client = client or httpx.Client(verify=_verify(), timeout=httpx.Timeout(120.0, connect=15.0))
+        with client.stream("POST", url, json={**body, "stream": True},
+                           headers={**_headers(), "Authorization": f"Bearer {_token(client)}"}) as answer:
+            if answer.status_code != 200 or "event-stream" not in answer.headers.get("content-type", ""):
+                answer.read()
+                _check(answer)
+                yield "message", _message(answer)
+                return
+            finished = False
+            for line in answer.iter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    finished = True
+                    break
+                chunk = json.loads(data)
+                if chunk.get("error"):
+                    raise GatewayError(f"the gateway stopped: {str(chunk['error'])[:200]}")
+                for choice in chunk.get("choices") or []:
+                    finished = finished or bool(choice.get("finish_reason"))
+                    delta = choice.get("delta") or {}
+                    for piece in delta.get("tool_calls") or []:
+                        call = calls.setdefault(piece.get("index", len(calls)), {"id": None, "type": "function", "function": {"name": "", "arguments": ""}})
+                        call["id"] = piece.get("id") or call["id"]
+                        for key, value in (piece.get("function") or {}).items():
+                            if key in call["function"] and isinstance(value, str):
+                                call["function"][key] += value
+                    if delta.get("content"):
+                        text += delta["content"]
+                        yield "text", delta["content"]
+        if not finished:
+            raise GatewayError("the answer stopped before it was finished")
+        yield "message", {"role": "assistant", "content": text or None, **({"tool_calls": [calls[i] for i in sorted(calls)]} if calls else {})}
+    except (httpx.HTTPError, OSError) as e:
+        raise GatewayError(f"could not reach the gateway ({type(e).__name__})") from None
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise GatewayError("the answer was not in the OpenAI chat format") from None
     finally:
         if own and client:

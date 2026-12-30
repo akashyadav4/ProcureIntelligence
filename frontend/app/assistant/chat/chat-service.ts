@@ -20,11 +20,13 @@ async function call(path: string, init?: RequestInit) {
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const at = (id: string) => encodeURIComponent(id);
 
-/** Reads the reply stream: `status` events, then one `message` or `error`. */
-export async function readReply(body: ReadableStream<Uint8Array>, onStage: (stage: string) => void): Promise<Message> {
+/** Reads the reply stream: `status` events, the answer in pieces as `text` events, then one `message` or `error`.
+    `onDraft` gets the answer so far; a new `status` starts it over. */
+export async function readReply(body: ReadableStream<Uint8Array>, onStage: (stage: string) => void, onDraft: (answer: string) => void = () => {}): Promise<Message> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
+  let draft = "";
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -38,7 +40,11 @@ export async function readReply(body: ReadableStream<Uint8Array>, onStage: (stag
         const text = lines.filter((line) => line.startsWith("data:")).map((line) => line.slice(5)).join("\n");
         if (!name || !text) continue;
         const data = JSON.parse(text);
-        if (name === "status") onStage(data.stage);
+        if (name === "status") {
+          onStage(data.stage);
+          if (draft) onDraft(draft = "");
+        }
+        if (name === "text") onDraft(draft += data.text);
         if (name === "message") return data;
         if (name === "error") throw new ChatError(data.code, data.detail ?? data.title);
       }
@@ -67,10 +73,11 @@ const liveService: ChatService = {
   },
   create: async () => (await call("/conversations", json("POST", {}))).json(),
   messages: async (id) => (await (await call(`/conversations/${at(id)}`)).json()).messages,
-  async send(id, question, progress, signal) {
-    const response = await call(`/conversations/${at(id)}/messages`, { ...json("POST", question), signal });
+  async send(id, { text }, progress, signal) {
+    // PRISM chooses between text, tables and charts itself.
+    const response = await call(`/conversations/${at(id)}/messages`, { ...json("POST", { text, output: "auto" }), signal });
     if (!response.body) throw new ChatError("interrupted", "The answer was empty. Try again.");
-    return readReply(response.body, progress.stage);
+    return readReply(response.body, progress.stage, progress.draft);
   },
   async feedback(id, value) { await call(`/messages/${at(id)}/feedback`, json("PUT", { value })); },
   evidence: readEvidence,

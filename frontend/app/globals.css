@@ -45,6 +45,7 @@
   --wb-info-icon: #0071bc;
   --wb-success-bg: #f6fef0;
   --wb-success: #388004;
+  --wb-success-icon: #388004;
   --wb-warning-bg: #fef3d7;
   --wb-warning: #473201;
   --wb-warning-icon: #896001;
@@ -53,6 +54,29 @@
   --wb-error-icon: #c91c25;
   --wb-neutral-bg: #e7edf3;
   --wb-neutral: #3d4c5c;
+  /* Chart colours (DESIGN.md section 6): categories 1, 2 and 4 in the shades that stand out 3:1 on white, the middle
+     of the blue scale, the reference grey and the pale grey. The blue
+     scale from least to most is for levels of risk, each with the text colour that reads on it. */
+  --wb-blue-2: #75ccec;
+  --wb-blue-3: #089bd4;
+  --wb-blue-4: #0169a1;
+  --wb-blue-5: #023b6f;
+  --wb-on-blue-2: #002244;
+  --wb-on-blue-5: #ffffff;
+  /* The dark panel of the speedometer. It looks the same in the light and the dark theme. */
+  --wb-stage: #002244;
+  --wb-stage-glow: #023b6f;
+  --wb-stage-dim: #586e84;
+  --wb-stage-lit: #089bd4;
+  --wb-stage-bright: #75ccec;
+  --wb-stage-ink: #ffffff;
+  --wb-stage-muted: #ced4de;
+  --wb-chart-1: #106ca1;
+  --wb-chart-2: #b65f0c;
+  --wb-chart-4: #208383;
+  --wb-chart-blue: #089bd4;
+  --wb-chart-grey: #8a969f;
+  --wb-chart-pale: #ced4de;
   --wb-shadow-popover: 0 5px 25px rgba(160, 158, 143, .25);
   --wb-shadow-float: 0 1px 2px rgba(0, 34, 68, .12), 0 8px 24px rgba(0, 34, 68, .16);
   --wb-radius-xs: 2px;
@@ -113,6 +137,10 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-input: var(--wb-line-strong);
+  --color-popover: var(--wb-surface);
+  --color-popover-foreground: var(--wb-ink);
+  --color-destructive: var(--wb-error);
   --radius-lg: var(--radius);
 }
 
@@ -124,6 +152,7 @@
   h2, h3 { font-weight: 600; }
   a, button { touch-action: manipulation; }
   :focus-visible { outline: 2px solid var(--wb-focus); outline-offset: 2px; }
+  .portfolio-surface :where(*) { border-color: var(--wb-line); }
   ::selection { background: var(--wb-tint); color: var(--wb-ink-heading); }
   svg { @apply shrink-0; }
   code, kbd, .mono { font-family: var(--font-prism-mono); }
@@ -144,15 +173,24 @@
   .ui-button[data-variant="default"] { background: var(--wb-primary); border-color: var(--wb-primary); color: #fff; }
   .ui-button[data-variant="secondary"] { background: var(--wb-navy); border-color: var(--wb-navy); color: #fff; }
   .ui-button[data-variant="outline"] { background: var(--wb-surface); border-color: var(--wb-primary); color: var(--wb-primary); }
+  .ui-button:is([data-variant="ghost"], [data-variant="link"]) { color: var(--wb-primary); }
+  .ui-button[data-variant="link"] { text-underline-offset: .2em; }
+  .ui-button[data-size="sm"] { min-height: 2.25rem; padding: .375rem .75rem; }
+  .ui-button[data-size="xs"] { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; }
+  .ui-button[data-size="icon-sm"] { width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; }
   @media (hover: hover) {
     .ui-button[data-variant="default"]:hover { background: var(--wb-primary-hover); border-color: var(--wb-primary-hover); }
     .ui-button[data-variant="secondary"]:hover { background: var(--wb-primary-hover); border-color: var(--wb-primary-hover); }
     .ui-button[data-variant="outline"]:hover { background: var(--wb-tint); }
+    .ui-button[data-variant="ghost"]:hover { background: var(--wb-tint); }
+    .ui-button[data-variant="link"]:hover { text-decoration: underline; }
   }
   .ui-button[data-variant="default"]:active { background: var(--wb-primary-pressed); }
   .ui-button:disabled, .ui-button[aria-disabled="true"] {
     background: var(--wb-surface-2); border-color: var(--wb-surface-2); color: var(--wb-ink-muted); cursor: default;
   }
+  .ui-button:is([data-variant="ghost"], [data-variant="link"]):disabled { background: transparent; border-color: transparent; }
+  @media (pointer: coarse) { .ui-button:is([data-size="sm"], [data-size="xs"], [data-size="icon-sm"]) { min-height: 2.75rem; } }
   .ui-button svg { @apply size-4; }
 
   .ui-accordion-item { border-top: 1px solid var(--wb-line); }

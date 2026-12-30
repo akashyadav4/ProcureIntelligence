@@ -1,57 +1,63 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useProjects } from "@/app/workspace/home/use-continue-working";
 import { countryName } from "@/app/workspace/monitoring/monitoring-data";
-import { planListSchema, planSteps, riskLabels, statusLabels, stepLabels, type PlanSummary } from "@/app/workspace/planning/plan-data";
+import { planListSchema, planningUrl, planSteps, statusLabels, stepLabels, type PlanSummary } from "@/app/workspace/planning/plan-data";
 import { StatusBadge } from "@/app/workspace/planning/status-badge";
 import { usePlanData } from "@/app/workspace/planning/use-plans";
+import { useApi } from "@/lib/api-client";
+import { catalogSchema, catalogUrl } from "../shared/contract";
+import { Field } from "../shared/guide";
 import styles from "../shared/spaces.module.css";
-import { DataTable, DateText, PageHead, Pending } from "../shared/ui";
-import { planUrl } from "./phases";
+import { Card, DataTable, DateText, PageHead, Pending } from "../shared/ui";
+import { plansUrl, planUrl } from "./phases";
+import { PlanAnalysis } from "./plan-analysis";
 
-const views = [["all", "All plans"], ["mine", "Mine"], ["shared", "Shared with me"]] as const;
-
+/** The published procurement plans of one project at a time, analysed. New plans are off for now. */
 export function Plans() {
-  const [view, setView] = useState<(typeof views)[number][0]>("all");
-  const [status, setStatus] = useState("");
-  const [words, setWords] = useState("");
-  const q = useDeferredValue(words.trim());
-  const query = new URLSearchParams({ view, limit: "100", ...(status && { status }), ...(q && { q }) });
-  const { data, error, retry } = usePlanData(`/plans?${query}`, planListSchema);
+  const { data, error, retry } = useApi(catalogUrl, catalogSchema);
+  const homes = new Map(useProjects().filter(({ archived }) => !archived).flatMap(({ reference, id }) => (reference ? [[reference, id] as const] : [])));
+  const router = useRouter();
+  const picked = useSearchParams().get("project");
+  const mine = data?.projects.filter(({ projectId }) => homes.has(projectId)) ?? [];
+  const asked = data?.projects.find(({ projectId }) => projectId === picked);
+  const own = mine.length ? mine : data?.projects ?? [];
+  // A link may open a project that is not in the workspace.
+  const list = asked && !own.includes(asked) ? [asked, ...own] : own;
+  const project = asked ?? list.at(0);
+  const home = project && homes.get(project.projectId);
 
   return <>
-    <PageHead title="Procurement plans" intro="Each plan has four phases: Understand, Decide, Draft, and Review and sign.">
-      <Button asChild><Link href="/plans/new"><Plus aria-hidden="true" />Start a plan</Link></Button>
-    </PageHead>
-    <section className={styles.card} aria-label="Plans">
-      <div className={styles.rowApart}>
-        <div className={styles.chips} role="group" aria-label="Whose plans">
-          {views.map(([key, label]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>)}
+    <PageHead title="Procurement plans" intro="What the published plans show: how much is bought, how, and which steps run late." />
+    <div className={styles.stack}>
+      {!data ? <Pending what="projects" error={error} retry={retry} /> : !project ? <p className={styles.muted}>The backend has no projects yet.</p> : <>
+        {list.length > 1 ? <Field id="plan-project" label="Project">{(props) => <select {...props} className="max-w-[40rem]" value={project.projectId} onChange={(event) => router.replace(plansUrl(event.target.value), { scroll: false })}>
+          {list.map(({ projectId, name }) => <option key={projectId} value={projectId}>{name} ({projectId})</option>)}
+        </select>}</Field> : null}
+        <div className={styles.rowApart}>
+          <div><h2 className="text-lg font-semibold">{project.name}</h2><p className={styles.muted}>{project.country.name}, {project.projectId}</p></div>
+          {home ? <Link className={styles.link} href={planningUrl(home)}>Open project</Link> : null}
         </div>
-        <div className={styles.row}>
-          <input type="search" className="w-56!" aria-label="Search plans" placeholder="Search plans" value={words} onChange={(event) => setWords(event.target.value)} />
-          <select className="w-auto!" aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">Any status</option>
-            {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-        </div>
-      </div>
-      <div className="mt-4">
-        {!data ? <Pending what="plans" error={error} retry={retry} />
-          : data.items.length ? <DataTable<PlanSummary> caption="Procurement plans" rows={data.items} rowKey={({ id }) => id} columns={[
-            { label: "Plan", cell: (plan) => <><Link href={planUrl(plan.id)}>{plan.name}</Link><small className="mono">{plan.id}</small></> },
-            { label: "Country", cell: (plan) => countryName(plan.country) },
-            { label: "Phase", cell: (plan) => `${planSteps.indexOf(plan.step) + 1} of 4: ${stepLabels[plan.step]}` },
-            { label: "Status", cell: (plan) => <StatusBadge tone={plan.status}>{statusLabels[plan.status]}</StatusBadge> },
-            { label: "Delay risk", cell: (plan) => plan.delay_risk ? <StatusBadge tone={plan.delay_risk}>{riskLabels[plan.delay_risk]}</StatusBadge> : <span className={styles.muted}>Not assessed</span> },
-            { label: "Target date", cell: (plan) => <DateText value={plan.target_date} /> },
-            { label: "Owner", cell: (plan) => plan.owner.name },
-          ]} />
-          : <p role="status" className={styles.muted}>No plans match. Clear a filter or start a plan.</p>}
-      </div>
-    </section>
+        <PlanAnalysis key={project.projectId} reference={project.projectId} />
+      </>}
+      <SavedPlans />
+    </div>
   </>;
+}
+
+/** Plans that were saved before stay within reach. Without one, nothing shows. */
+export function SavedPlans({ reference }: { reference?: string }) {
+  const { data } = usePlanData(`/plans?${new URLSearchParams({ view: "all", limit: "100", ...(reference && { project_id: reference }) })}`, planListSchema);
+  if (!data?.items.length) return null;
+  return <Card title="Saved plans">
+    <DataTable<PlanSummary> caption="Saved plans" rows={data.items} rowKey={({ id }) => id} columns={[
+      { label: "Plan", cell: (plan) => <Link href={planUrl(plan.id)}>{plan.name}</Link> },
+      { label: "Country", cell: (plan) => countryName(plan.country) },
+      { label: "Phase", cell: (plan) => `${planSteps.indexOf(plan.step) + 1} of 4: ${stepLabels[plan.step]}` },
+      { label: "Status", cell: (plan) => <StatusBadge tone={plan.status}>{statusLabels[plan.status]}</StatusBadge> },
+      { label: "Changed", cell: (plan) => <DateText value={plan.updated_at} /> },
+    ]} />
+  </Card>;
 }

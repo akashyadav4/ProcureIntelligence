@@ -1,23 +1,20 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { codeLabel, methodLabel, monthsLabel, riskLabels, stepLabels } from "@/app/workspace/planning/plan-data";
-import { StatusBadge } from "@/app/workspace/planning/status-badge";
+import { methodLabel, monthsLabel, riskLabels, stepLabels } from "@/app/workspace/planning/plan-data";
 import { messageOf } from "@/lib/api-client";
-import { at, briefSchema, checkSchema, expertsSchema, finish, read, reviewLabels, reviewSchema, reviewsSchema, riskSchema, send, useContract, whyMissing, type Check } from "../../shared/contract";
+import { at, briefSchema, checkSchema, expertsSchema, finish, read, reviewLabels, reviewSchema, reviewsSchema, send, useContract, whyMissing, type Check } from "../../shared/contract";
 import { CheckField, Field, FieldError, Guide, StepForm } from "../../shared/guide";
 import styles from "../../shared/spaces.module.css";
 import { DataTable, Pending, Tag } from "../../shared/ui";
 import { usePhaseSteps, type PhaseProps } from "../plan-phase";
 import { planUrl } from "../phases";
+import { PlanRisk } from "../plan-risk";
 import { useBriefId } from "../use-brief";
 import { Findings } from "./findings";
-
-const Why = dynamic(() => import("../../shared/why").then((module) => module.Why));
 
 export function ReviewPhase(props: PhaseProps) {
   const brief = useBriefId(props.plan.id);
@@ -47,7 +44,7 @@ function Review(props: PhaseProps & { briefId?: string; problem?: string; retryB
   });
   return (
     <Guide title="Review and sign" steps={steps} current={current} onStep={go}>
-      {current === "risk" ? <Risk key="risk" planId={plan.id} moved={moved} onNext={forward} /> : null}
+      {current === "risk" ? <Risk key="risk" plan={plan} moved={moved} onNext={forward} /> : null}
       {current === "wording" ? <PlanCheck key="wording" planId={plan.id} moved={moved} onBack={back} onNext={forward} /> : null}
       {current === "reviewers" ? <StepForm key="reviewers" moved={moved} title="Who will review this plan?" intro="You can sign when every reviewer has approved it." onBack={back} onNext={forward}>
         {!data ? <Pending what="reviewers" error={problem ?? error} retry={briefId ? retry : retryBrief} />
@@ -64,17 +61,8 @@ function Review(props: PhaseProps & { briefId?: string; problem?: string; retryB
 
 type Moves = { moved: boolean; onBack?: () => void; onNext: () => void };
 
-function Risk({ planId, ...moves }: Moves & { planId: string }) {
-  const { data, error, retry } = useContract(`workspace/plans/${at(planId)}/risks`, riskSchema);
-  return (
-    <StepForm {...moves} title="How risky is this plan?">
-      {!data ? <Pending what="the risk score" error={error} retry={retry} /> : <>
-        {data.overall ? <div className={styles.row}><StatusBadge tone={data.overall}>{riskLabels[data.overall]} risk overall</StatusBadge>{data.claim_id ? <Why claimId={data.claim_id} subject="score" /> : null}</div>
-          : <p>Not assessed. {whyMissing(data, "overall")}</p>}
-        <ul className={styles.lines}>{data.parts.map(({ kind, level }) => <li key={kind} className={styles.rowApart}><span>{kind === "re_bid" ? "Repeat tender" : codeLabel(kind)}</span><StatusBadge tone={level}>{riskLabels[level]}</StatusBadge></li>)}</ul>
-      </>}
-    </StepForm>
-  );
+function Risk({ plan, ...moves }: Moves & { plan: PhaseProps["plan"] }) {
+  return <StepForm {...moves} title="How risky is this plan?"><PlanRisk plan={plan} /></StepForm>;
 }
 
 function PlanCheck({ planId, ...moves }: Moves & { planId: string }) {

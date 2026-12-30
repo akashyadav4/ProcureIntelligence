@@ -47,8 +47,7 @@
 .amount { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .625rem; color: var(--wb-ink-heading); font-size: 1.125rem; font-weight: 600; }
 
 /* The chart. Both pairs of colours stay apart for people with colour blindness, and stand out 3:1 from the page. */
-.lower { --predicted: #c97800; --actual: #1b7ddd; }
-:global(:root[data-theme="dark"]) .lower { --predicted: #d28e05; --actual: #338ced; }
+.lower { --predicted: var(--wb-chart-2); --actual: var(--wb-chart-1); }
 .lower [data-series="predicted"] { --line: var(--predicted); }
 .lower [data-series="actual"] { --line: var(--actual); }
 .legend { display: flex; gap: 1.25rem; color: var(--wb-ink-muted); font-size: .875rem; }

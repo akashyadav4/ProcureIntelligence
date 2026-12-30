@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     if (!upstream.ok || !upstream.body || !contentType?.startsWith("text/event-stream")) {
       await upstream.body?.cancel();
       if (upstream.status === 404 || upstream.status === 501) {
-        return errorResponse(501, "The backend cannot answer questions yet. You can still name a project or a package to open it.");
+        return errorResponse(501, "The backend cannot answer questions yet. You can still ask to open a project or a package.");
       }
       if (upstream.status === 429) return errorResponse(429, "The answer service is busy. Try again shortly.");
       if (upstream.status === 401 || upstream.status === 403) {

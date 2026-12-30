@@ -109,7 +109,7 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, onE
           <h3>Suggested actions</h3>
           {actions.length + verifyCount > 0 && <PackageStepCounts attentionCount={actions.length} verifyCount={verifyCount} />}
         </header>
-        {checksReady && actions.length + toVerify.length === 0 && <p>No suggested actions found in the available evidence.</p>}
+        {checksReady && actions.length + toVerify.length === 0 && <p>{checked?.noFindings ?? "No suggested actions found in the available evidence."}</p>}
         <ul className="package-step-list">
         {actions.map((action) => {
           const finding = findings.get(action.finding_id);
@@ -143,7 +143,7 @@ export function PackageNextSteps({ packageId, draft, missingFields, request, onE
       </section>
       {request && !review && <MonitoringState resource="next steps" retry={request.retry}
         error={request.error ?? (request.data ? "Could not read the next steps for this package." : undefined)} />}
-      {checksReady && unavailableFields.length === 0 && attentionCount === 0 && verifyCount === 0 && <p>No next steps found in the available evidence.</p>}
+      {checksReady && !checked?.noFindings && unavailableFields.length === 0 && attentionCount === 0 && verifyCount === 0 && <p>No next steps found in the available evidence.</p>}
       {!request && !review && <p>Risk and lesson checks are unavailable for this package. <button type="button" className="package-step-lessons-link" onClick={onViewLessons}>View risks and lessons</button></p>}
     </div>
   );

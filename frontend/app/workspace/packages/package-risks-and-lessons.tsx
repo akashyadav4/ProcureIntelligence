@@ -32,7 +32,7 @@ type Lesson = {
     countryCode: string | null;
   };
 };
-export type PackageEvidence = { packageId: string; risks: Risk[]; lessons: Lesson[]; caveats: string[] };
+export type PackageEvidence = { packageId: string; risks: Risk[]; lessons: Lesson[]; caveats: string[]; };
 
 function isString(value: unknown): value is string {
   return typeof value === "string";
@@ -119,7 +119,7 @@ function RiskList({ risks, caveats }: { risks: Risk[]; caveats: string[] }) {
         <div className="package-disclosure-body">
         <p className="package-evidence-meta">{[
           evidenceStage(risk.stage),
-          risk.basis === "model" ? "Model estimate" : risk.basis === "statistic" ? "Historical statistic" : risk.basis,
+          risk.basis === "model" ? "Model estimate" : risk.basis === "statistic" ? "Historical statistic" : risk.basis === "rule" ? "Fixed rule on dated records" : risk.basis,
         ].filter(Boolean).join(" · ")}</p>
         <p>{risk.detail}</p>
         {(sources.length > 0 || risk.basis === "model") && <div className="package-citation-actions">

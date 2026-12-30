@@ -1,9 +1,10 @@
 "use client";
 
-import { MessagesSquare } from "lucide-react";
+import { ExternalLink, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { AnswerBlocks } from "@/app/assistant/chat/answer-blocks";
 import { Button } from "@/components/ui/button";
+import { sourceUrl } from "@/app/workspace/monitoring/monitoring-data";
 import { codeLabel } from "@/app/workspace/planning/plan-data";
 import { artifactSchema, askUrl, at, documentSchema, useContract } from "../shared/contract";
 import styles from "../shared/spaces.module.css";
@@ -39,12 +40,12 @@ function Source({ id }: { id: string }) {
   const back = backTo("documents", "All source documents");
   if (!data) return <><PageHead title="Source document" back={back} /><Pending what="the document" error={error} retry={retry} /></>;
   return <>
-    <PageHead title={data.name} back={back}><Ask name={data.name} what="document" /></PageHead>
+    <PageHead title={data.name} back={back}>{sourceUrl(data.url) ? <Button asChild variant="outline"><a href={sourceUrl(data.url)} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Open original document</a></Button> : null}<Ask name={data.name} what="document" /></PageHead>
     <Facts id={id} plan={data.plan_id} tags={data.tags} date={data.updated_at} />
     <Card title={data.format === "document" ? "Highlighted passages" : codeLabel(data.format)}>
       {data.original_language && data.translated ? <p className={`${styles.muted} mb-4`}>Translated from {languages.of(data.original_language)}.</p> : null}
-      {data.passages.length ? <ul className={styles.lines}>{data.passages.map(({ locator, text }) => <li key={locator + text}><p className={styles.muted}>{locator}</p><blockquote>{text}</blockquote></li>)}</ul>
-        : data.extension_id ? <p>You added this {data.format === "model" ? "model" : "data"}. <Link className={styles.link} href={`/extensions?type=${data.format === "model" ? "model" : "data"}`}>See its checks in Extensions</Link></p>
+      {data.passages.length ? <ul className={styles.lines}>{data.passages.map(({ locator, text }, index) => <li key={index}><p className={styles.muted}>{locator}</p><blockquote>{text}</blockquote></li>)}</ul>
+        : data.extension_id ? <p>You added this {data.format === "model" ? "model" : "data"}.</p>
         : <p className={styles.muted}>No passages are highlighted.</p>}
     </Card>
   </>;

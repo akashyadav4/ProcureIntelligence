@@ -1,43 +1,84 @@
 "use client";
 
 import * as Tabs from "@radix-ui/react-tabs";
+import { ArrowUpRight, Circle, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import type { AnswerBlock, ChartBlock, Citation, MetricBlock, TableData } from "./chat-types";
+import { sourceUrl } from "@/app/workspace/monitoring/monitoring-data";
+import type { AnswerBlock, ChartBlock, Citation, Column, MetricBlock, TableData } from "./chat-types";
 
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const withUnit = (value: string, unit?: string | null) => (unit ? `${value}${unit === "%" ? "" : " "}${unit}` : value);
 
+const short = new Intl.NumberFormat("en", { notation: "compact", compactDisplay: "long", maximumFractionDigits: 1 });
+/** An amount in words: "USD 19 million", "98%", "59 days". */
+export const amount = (value: number, unit?: string | null) => (unit === "USD" ? `USD ${short.format(value)}` : withUnit(number.format(value), unit));
+
 export const formatDay = (date: string) => (Number.isNaN(Date.parse(date)) ? date : day.format(Date.parse(date)));
 
+const FIRST = 10;
+const DATE = /^\d{4}-\d{2}-\d{2}/;
+const levelIcons: Record<string, LucideIcon> = { High: TriangleAlert, Medium: Info, Low: Circle };
+
+/** One cell in words: dates as dates, money without cents, and a dash with its meaning for what is not recorded. */
+export function cellText(value: unknown, { type, unit }: Pick<Column, "type" | "unit">) {
+  if (value === null || value === undefined || value === "") return null;
+  if (type === "date" && DATE.test(String(value))) return formatDay(String(value).slice(0, 10));
+  if (typeof value === "number") return unit === "USD" ? whole.format(value) : number.format(value);
+  return String(value);
+}
+
+function Cell({ column, row, first }: { column: Column; row: Record<string, unknown>; first: boolean }) {
+  const text = cellText(row[column.key], column);
+  if (text === null) return <span className="text-muted-foreground"><span aria-hidden>–</span><span className="sr-only">Not recorded</span></span>;
+  const Icon = column.key === "level" ? levelIcons[text] : undefined;
+  if (Icon) return <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap"><Icon aria-hidden className="size-4 shrink-0" />{text}</span>;
+  if (column.key === "status") return <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{text}</span>;
+  const url = first && typeof row.url === "string" ? sourceUrl(row.url) : undefined;
+  if (url) return <a href={url} target="_blank" rel="noreferrer" className="font-semibold text-primary underline underline-offset-2">{text} <ArrowUpRight aria-hidden className="inline size-3.5" /></a>;
+  return text;
+}
+
+/** A table after the design rules: how many rows, units in the headings, numbers to the right. Long ones open on demand. */
 function DataTable({ title, data }: { title: string; data: TableData }) {
+  const [all, setAll] = useState(false);
+  const total = Math.max(data.total_rows ?? 0, data.rows.length);
+  const rows = all ? data.rows : data.rows.slice(0, FIRST);
+  const wide = (column: Column, index: number) => index === 0 && column.type === "string" && column.key !== "level" ? "min-w-56" : column.type === "string" ? "min-w-28" : "whitespace-nowrap";
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            {data.columns.map(({ key, label, type, unit }) => (
-              <th key={key} scope="col" className={`border-b border-border px-2 py-2 font-semibold ${type === "number" ? "text-end" : "text-start"}`}>{label}{unit ? ` (${unit})` : ""}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((row, index) => (
-            <tr key={index}>
-              {data.columns.map(({ key, type }) => {
-                const value = row[key];
-                const shown = value === null || value === undefined ? "Not available" : typeof value === "number" ? number.format(value) : String(value);
-                return <td key={key} className={`border-b border-border px-2 py-2 ${type === "number" ? "text-end tabular-nums" : ""}`}>{shown}</td>;
-              })}
+    <>
+      <p className="mb-2 text-sm text-muted-foreground">{rows.length < total ? `Showing ${rows.length} of ${number.format(total)}` : `${number.format(total)} ${total === 1 ? "row" : "rows"}`}</p>
+      <div className="overflow-x-auto rounded-lg border border-border" tabIndex={0} role="region" aria-label={title}>
+        <table className="w-full border-collapse text-sm">
+          <thead className="bg-muted">
+            <tr>
+              {data.columns.map(({ key, label, type, unit }) => (
+                <th key={key} scope="col" className={`px-3 py-2.5 align-bottom font-semibold whitespace-nowrap ${type === "number" ? "text-end" : "text-start"}`}>{label}{unit ? ` (${unit})` : ""}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {data.truncated ? <p className="mt-2 text-xs text-muted-foreground">Showing {data.rows.length}{data.total_rows ? ` of ${number.format(data.total_rows)}` : ""} rows.</p> : null}
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index} className="border-t border-border hover:bg-accent/50">
+                {data.columns.map((column, place) => (
+                  <td key={column.key} className={`px-3 py-2.5 align-top ${column.type === "number" ? "text-end tabular-nums" : ""} ${wide(column, place)}`}><Cell column={column} row={row} first={place === 0} /></td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {data.rows.length > FIRST ? (
+        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mt-3 min-h-9 cursor-pointer rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:border-primary pointer-coarse:min-h-11">
+          {all ? `Show the first ${FIRST}` : `Show ${data.rows.length} rows`}
+        </button>
+      ) : null}
+    </>
   );
 }
 
+const MOST_BARS = 8;
 type Bar = { label: string; low: number; high: number };
 
 /** The bars of a chart, or null when it is a kind the chat shows as a table. */
@@ -52,7 +93,7 @@ export function barsOf({ chart_type, series, x, y, data }: ChartBlock): Bar[] | 
 function BarChart({ bars, unit, description, isRange }: { bars: Bar[]; unit?: string | null; description: string; isRange: boolean }) {
   const top = Math.max(...bars.map(({ high }) => high)) || 1;
   const share = (value: number) => `calc((100% - 8rem) * ${value / top})`;
-  const text = ({ low, high }: Bar) => withUnit(isRange ? `${number.format(low)} to ${number.format(high)}` : number.format(high), unit);
+  const text = ({ low, high }: Bar) => (isRange ? withUnit(`${number.format(low)} to ${number.format(high)}`, unit) : amount(high, unit));
   return (
     <div className="@container">
       <p className="sr-only">{description}</p>
@@ -75,26 +116,31 @@ function BarChart({ bars, unit, description, isRange }: { bars: Bar[]; unit?: st
 
 function Chart({ block }: { block: ChartBlock }) {
   const [asTable, setAsTable] = useState(false);
-  const bars = barsOf(block);
-  if (!bars) return <DataTable title={block.title} data={block.data} />;
+  const every = barsOf(block);
+  // Time is shown whole; of other groups the largest ones, with the rest in the table.
+  const bars = every && (block.x === "year" ? every : every.slice(0, MOST_BARS));
+  if (!every || !bars) return <DataTable title={block.title} data={block.data} />;
   const unit = block.data.columns.find(({ key }) => key === block.y[0])?.unit;
   return (
     <>
       <button type="button" onClick={() => setAsTable(!asTable)} className="mb-3 min-h-8 cursor-pointer rounded-sm text-sm font-semibold text-primary hover:underline pointer-coarse:min-h-11">
         {asTable ? "View as chart" : "View as table"}
       </button>
-      {asTable ? <DataTable title={block.title} data={block.data} /> : <BarChart bars={bars} unit={unit} description={block.description} isRange={block.chart_type === "range"} />}
+      {asTable ? <DataTable title={block.title} data={block.data} /> : <>
+        <BarChart bars={bars} unit={unit} description={block.description} isRange={block.chart_type === "range"} />
+        {bars.length < every.length ? <p className="mt-3 text-sm text-muted-foreground">The first {bars.length} of {every.length}. The table has them all.</p> : null}
+      </>}
     </>
   );
 }
 
 function Metric({ block }: { block: MetricBlock }) {
-  const value = block.value_high ? `${number.format(block.value)} to ${number.format(block.value_high)}` : number.format(block.value);
+  const value = block.value_high ? withUnit(`${number.format(block.value)} to ${number.format(block.value_high)}`, block.unit) : amount(block.value, block.unit);
   return (
     <div className="rounded-lg border border-border bg-card px-4 py-3">
       <p className="text-sm text-muted-foreground">{block.title}</p>
-      <p className="text-2xl font-semibold">{withUnit(value, block.unit)}</p>
-      {block.compared_with ? <p className="text-sm text-muted-foreground">{block.compared_with.label}: {withUnit(number.format(block.compared_with.value), block.unit)}</p> : null}
+      <p className="text-xl leading-snug font-semibold tabular-nums">{value}</p>
+      {block.compared_with ? <p className="text-sm text-muted-foreground">{block.compared_with.label}: {amount(block.compared_with.value, block.unit)}</p> : null}
     </div>
   );
 }
@@ -112,11 +158,16 @@ function Visual({ block }: { block: Exclude<AnswerBlock, MetricBlock> }) {
   return <p>{block.description}</p>;
 }
 
-const names: Record<string, string> = { chart: "Chart", table: "Table", map: "Places", graph: "Connections" };
+const names: Record<string, string> = { chart: "Chart", map: "Places", graph: "Connections" };
+
+/** The key figures of an answer, a card each. */
+export function Figures({ blocks }: { blocks: AnswerBlock[] }) {
+  const metrics = blocks.filter((block) => block.type === "metric");
+  return metrics.length ? <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">{metrics.map((block) => <Metric key={block.id} block={block} />)}</div> : null;
+}
 
 /** The visuals of an answer: key figures first, then the rest, one tab each when there are several. */
 export function AnswerBlocks({ blocks, citations }: { blocks: AnswerBlock[]; citations: Citation[] }) {
-  const metrics = blocks.filter((block) => block.type === "metric");
   const visuals = blocks.filter((block) => block.type !== "metric");
   const foot = (block: AnswerBlock) => {
     const sources = citations.filter(({ number: n }) => block.citation_numbers.includes(n)).map(({ number: n, title }) => `[${n}] ${title}`);
@@ -124,21 +175,21 @@ export function AnswerBlocks({ blocks, citations }: { blocks: AnswerBlock[]; cit
   };
   const body = (block: (typeof visuals)[number]) => (
     <>
-      <h3 className="mb-3 font-semibold">{block.title}</h3>
+      <h3 className="mb-1 font-semibold">{block.title}</h3>
       <Visual block={block} />
       <p className="mt-3 text-xs text-muted-foreground">{foot(block)}</p>
     </>
   );
   return (
     <>
-      {metrics.length ? <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">{metrics.map((block) => <Metric key={block.id} block={block} />)}</div> : null}
+      <Figures blocks={blocks} />
       {visuals.length === 1 ? <section className="rounded-lg border border-border bg-card p-4">{body(visuals[0])}</section> : null}
       {visuals.length > 1 ? (
         <Tabs.Root defaultValue={visuals[0].id} className="rounded-lg border border-border bg-card p-4">
           <Tabs.List aria-label="Data in this answer" className="mb-4 flex flex-wrap gap-1 border-b border-border">
             {visuals.map((block) => (
               <Tabs.Trigger key={block.id} value={block.id} className="-mb-px min-h-10 cursor-pointer border-b-2 border-transparent px-3 text-sm font-semibold text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:text-primary pointer-coarse:min-h-11">
-                {names[block.type]}
+                {block.type === "table" ? block.title : names[block.type]}
               </Tabs.Trigger>
             ))}
           </Tabs.List>

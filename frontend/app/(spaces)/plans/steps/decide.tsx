@@ -1,16 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useState } from "react";
 import { formatDate } from "@/app/workspace/monitoring/monitoring-data";
 import { TimelineResult } from "@/app/workspace/planning/timeline-result";
-import { canShowRange, methodLabel, methodsSchema, monthsLabel, riskLabels, timelineSchema, whyMissing } from "@/app/workspace/planning/plan-data";
+import { canShowRange, methodLabel, methodsSchema, timelineSchema, whyMissing } from "@/app/workspace/planning/plan-data";
 import { StatusBadge } from "@/app/workspace/planning/status-badge";
 import { planPath, usePlanData } from "@/app/workspace/planning/use-plans";
-import { at, runsSchema, useContract } from "../../shared/contract";
+import { at, useContract } from "../../shared/contract";
 import { tenderRecordsSchema, timesByMethod } from "@/app/workspace/planning/tender-times";
-import { TenderSimulation } from "../../sandbox/tender-simulation";
 import { Choices, Field, FieldError, Guide, StepForm } from "../../shared/guide";
 import styles from "../../shared/spaces.module.css";
 import { Pending } from "../../shared/ui";
@@ -19,32 +17,21 @@ import { usePhaseSteps, type PhaseProps } from "../plan-phase";
 const Why = dynamic(() => import("../../shared/why").then((module) => module.Why));
 type StepProps = PhaseProps & { moved: boolean; onBack?: () => void; onNext: () => void | Promise<void> };
 
-/** Phase 2: the method, the target date and, if wanted, a test of the plan. */
+/** Phase 2: the method and the target date. Testing a plan is hidden with the simulation sandbox. */
 export function DecidePhase(props: PhaseProps) {
   const { plan, complete } = props;
-  const runs = useContract(`scenarios?plan_id=${at(plan.id)}`, runsSchema);
-  const last = runs.data?.items[0];
   const { steps, current, go, moved, back, forward } = usePhaseSteps("decide", plan, {
     method: { done: !!plan.method, answer: plan.method ? methodLabel(plan.method) : undefined },
     timeline: { done: !!plan.target_date, answer: plan.target_date ? formatDate(plan.target_date) : undefined },
-    test: { done: !!last, optional: true, answer: last?.name },
   });
   const step = { ...props, moved, onBack: back };
   return (
     <Guide title="Decide" steps={steps} current={current} onStep={go}>
       {current === "method" ? <Method key="method" {...step} onNext={forward} /> : null}
-      {current === "timeline" ? <Timeline key="timeline" {...step} onNext={forward} /> : null}
-      {current === "test" ? <StepForm key="test" moved={moved} title="Do you want to test this plan?" intro="Play past tenders against your target date, with another method or start date. This step is optional, and a test never changes your plan." next="Finish Decide" onBack={back} onNext={async () => {
-        if (!props.locked && !plan.method) { go("method"); return; }
-        if (!props.locked && !plan.target_date) { go("timeline"); return; }
+      {current === "timeline" ? <Timeline key="timeline" {...step} onNext={async () => {
+        if (!props.locked && !plan.method) return go("method");
         await complete();
-      }}>
-        <TenderSimulation plan={plan} />
-        {runs.data?.items.length ? <ul className={styles.lines} aria-label="Saved runs">{runs.data.items.map((run) => <li key={run.id} className={styles.rowApart}>
-            <span><Link className={styles.link} href={`/sandbox/${at(run.id)}`}>{run.name}</Link>{run.after ? <span className={`${styles.muted} block`}>{monthsLabel(run.after.duration)} after the change</span> : null}</span>
-            {run.after ? <StatusBadge tone={run.after.delay_risk}>{riskLabels[run.after.delay_risk]} delay risk</StatusBadge> : null}
-          </li>)}</ul> : null}
-      </StepForm> : null}
+      }} /> : null}
     </Guide>
   );
 }
@@ -78,7 +65,7 @@ function Timeline({ plan, locked, save, moved, onBack, onNext }: StepProps) {
   const [date, setDate] = useState(plan.target_date ?? "");
   const unsaved = date !== (plan.target_date ?? "");
   return (
-    <StepForm moved={moved} title="When should the contract be signed?" intro="PRISM compares your date with similar projects." next={unsaved ? "Save and compare" : "Continue"} onBack={onBack} onNext={async () => {
+    <StepForm moved={moved} title="When should the contract be signed?" intro="PRISM compares your date with similar projects." next={unsaved ? "Save and compare" : "Finish Decide"} onBack={onBack} onNext={async () => {
       if (locked) return onNext();
       if (!date) throw new FieldError("plan-date", "Enter a target date.");
       // The comparison is the point of this step, so a new date shows it before the next step opens.
