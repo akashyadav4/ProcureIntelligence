@@ -92,6 +92,11 @@ cd backend && python3.13 -m venv .venv && .venv/bin/python -m pip install -r req
 Work on a branch and open a pull request into `dev`. `dev` is merged into `main` when it is ready. Never commit secrets: `backend/.env`
 and `frontend/.env.local` stay on your computer.
 
+Packages are fixed: the lock files say exactly what gets installed, and `packages.approved.txt` lists all of it. When a change
+touches packages, run `python scripts/check_packages.py` to see what was added, removed or upgraded, and
+`python scripts/check_packages.py --update` to approve it. Try a new package wherever PRISM has to run first: a company
+package server may not have it.
+
 ## How PRISM fits together
 
 ```
